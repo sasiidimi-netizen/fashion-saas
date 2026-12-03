@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { openDb } from '../src/db.js';
+import { openTestDb } from './util.js';
 import { buildApp } from '../src/app.js';
 
 async function setup() {
-  const app = await buildApp(await openDb(), { jwtSecret: 'x'.repeat(40) });
+  const app = await buildApp(await openTestDb(), { jwtSecret: 'x'.repeat(40) });
   const reg = async (e: string) => (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: e, password: 'correct-horse-9' } })).json();
   const call = (t: string, method: any, url: string, payload?: any) => app.inject({ method, url, payload, headers: { authorization: 'Bearer ' + t } });
   const a = await reg('a@x.com'), b = await reg('b@x.com');

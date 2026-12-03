@@ -103,7 +103,15 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit) {
       });
       if (!res.replay) await audit(s.id, null, 'order.create', 'order', res.order.id, { number: res.order.number });
       return reply.code(res.replay ? 200 : 201).send({ ...res.order, payment_method: 'cod', replay: res.replay });
-    } catch (e) { if (e instanceof Fail) return reply.code(e.code).send(e.body); throw e; }
+    } catch (e: any) {
+      if (e instanceof Fail) return reply.code(e.code).send(e.body);
+      // Two concurrent requests with the same key: the loser hits the unique index; its transaction rolled back, so return the winner's order.
+      if (e?.code === '23505' && String(e?.constraint ?? e?.message).includes('idempotency')) {
+        const prior = (await db.query<any>('select id,number,status,total_paise from orders where store_id=$1 and idempotency_key=$2', [s.id, key])).rows[0];
+        if (prior) return reply.code(200).send({ ...prior, payment_method: 'cod', replay: true });
+      }
+      throw e;
+    }
   });
 
   // ---- seller side

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { openDb } from '../src/db.js';
+import { openTestDb } from './util.js';
 import { buildApp } from '../src/app.js';
 
 async function setup(stock = 3) {
-  const app = await buildApp(await openDb(), { jwtSecret: 'x'.repeat(40) });
+  const app = await buildApp(await openTestDb(), { jwtSecret: 'x'.repeat(40) });
   const a = (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: 'a@x.com', password: 'correct-horse-9' } })).json().access_token;
   const call = (method: any, url: string, payload?: any, headers: any = {}) => app.inject({ method, url, payload, headers: { authorization: 'Bearer ' + a, ...headers } });
   const pub = (method: any, url: string, payload?: any, headers: any = {}) => app.inject({ method, url, payload, headers });
@@ -99,4 +99,12 @@ test('tenant isolation on orders', async () => {
   assert.equal((await app.inject({ method: 'POST', url: `/v1/stores/${sb.id}/orders/${o.id}/transition`, payload: { to: 'confirmed' }, headers: h })).statusCode, 404);
   assert.deepEqual((await app.inject({ method: 'GET', url: `/v1/stores/${sb.id}/orders`, headers: h })).json().orders, []);
   assert.equal((await call('GET', `${b}/orders/${o.id}`)).json().status, 'new');
+});
+
+test('same idempotency key sent concurrently creates exactly one order', async () => {
+  const { pub, call, b, body } = await setup(5);
+  const rs = await Promise.all(Array.from({ length: 5 }, () => pub('POST', '/public/alpha/orders', body(1), { 'idempotency-key': 'dup-key-12345678' })));
+  assert.ok(rs.every((r) => r.statusCode === 200 || r.statusCode === 201), rs.map((r) => r.statusCode).join());
+  assert.equal(new Set(rs.map((r) => r.json().id)).size, 1);
+  assert.equal((await call('GET', `${b}/orders`)).json().orders.length, 1);
 });

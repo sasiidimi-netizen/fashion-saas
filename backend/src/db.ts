@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 export interface Queryable { query<T = any>(sql: string, params?: any[]): Promise<{ rows: T[] }>; }
 export interface Db extends Queryable {
   exec(sql: string): Promise<unknown>;
+  close(): Promise<void>;
   transaction<R>(fn: (tx: Queryable & { exec(sql: string): Promise<unknown> }) => Promise<R>): Promise<R>;
 }
 const here = dirname(fileURLToPath(import.meta.url));
@@ -32,6 +33,7 @@ export async function openDb(dataDir?: string, databaseUrl?: string): Promise<Db
     db = {
       query: (sql, params) => pool.query(sql, params) as any,
       exec: (sql) => pool.query(sql),
+      close: () => pool.end(),
       async transaction(fn) {
         const c = await pool.connect();
         try {
@@ -45,7 +47,7 @@ export async function openDb(dataDir?: string, databaseUrl?: string): Promise<Db
   } else {
     const lite = new PGlite(dataDir);
     await lite.waitReady;
-    db = { query: (s, p) => lite.query(s, p) as any, exec: (s) => lite.exec(s), transaction: (fn) => lite.transaction((tx) => fn(tx as any)) };
+    db = { query: (s, p) => lite.query(s, p) as any, exec: (s) => lite.exec(s), close: () => lite.close(), transaction: (fn) => lite.transaction((tx) => fn(tx as any)) };
   }
   await migrate(db);
   return db;
