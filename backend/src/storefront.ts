@@ -1,0 +1,367 @@
+import type { FastifyInstance } from 'fastify';
+import type { Db } from './db.js';
+
+// Server-rendered customer storefront (spec section 6). Plain HTML + a small amount of progressive JS.
+// Every value that reaches HTML goes through esc(). Prices and stock come from the database.
+
+export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+export const rs = (p: number | string) => { const n = Number(p) / 100; return '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }); };
+// Cloudinary delivery URLs get automatic format/quality and a width cap. Other URLs pass through.
+export const img = (url: string, w: number) => (url.includes('res.cloudinary.com') && url.includes('/upload/') ? url.replace('/upload/', `/upload/f_auto,q_auto,w_${w}/`) : url);
+
+const ORDER=['XXS','XS','S','M','L','XL','XXL','XXXL','2XL','3XL','4XL','FREE','FREE SIZE'];
+export const sizeSort=(a:string,b:string)=>{const f=(x:string)=>{const i=ORDER.indexOf(x.toUpperCase());return i>=0?[0,i,'']:/^\d+$/.test(x)?[1,Number(x),'']:[2,0,x]};const A=f(a),B=f(b);return A[0]!==B[0]?(A[0] as number)-(B[0] as number):A[1]!==B[1]?(A[1] as number)-(B[1] as number):String(A[2]).localeCompare(String(B[2]))};
+export const CSS = `
+:root{--canvas:#F7F8F6;--surface:#fff;--ink:#17211D;--mut:#5E6B65;--line:#E3E8E4;--pri:#245B4A;--tint:#EAF2EE;--sand:#C28B5A;--err:#B3261E;--ok:#1E7B4F;--r:12px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Malayalam",sans-serif;background:var(--canvas);color:var(--ink)}
+a{color:inherit;text-decoration:none}img{max-width:100%;display:block}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+.top{position:sticky;top:0;z-index:20;background:rgba(247,248,246,.96);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:56px}
+.brand{font-weight:700;font-size:18px;letter-spacing:-.01em;color:var(--pri)}
+.nav{display:flex;gap:18px;align-items:center;font-size:15px}.nav a{color:var(--mut)}.nav a:hover{color:var(--ink)}
+.cartbtn{position:relative;display:inline-flex;align-items:center;gap:6px;color:var(--ink)!important;font-weight:600;min-height:44px}
+.badge{background:var(--pri);color:#fff;border-radius:99px;font-size:12px;min-width:20px;height:20px;line-height:20px;text-align:center;padding:0 6px}
+.hero{background:var(--tint);border-bottom:1px solid var(--line)}
+.hero .wrap{padding:44px 16px 40px}
+.hero h1{margin:0 0 8px;font-size:clamp(28px,6vw,44px);line-height:1.1;letter-spacing:-.02em;color:var(--pri)}
+.hero p{margin:0 0 20px;color:var(--mut);max-width:560px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:var(--r);background:var(--pri);color:#fff;font:600 16px Inter,system-ui,sans-serif;border:0;cursor:pointer}
+.btn.sec{background:var(--surface);color:var(--pri);border:1px solid var(--pri)}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.block{width:100%}
+h2.sec{font-size:22px;letter-spacing:-.01em;margin:32px 0 14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.chip{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:14px}
+.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(min-width:720px){.grid{grid-template-columns:repeat(3,1fr);gap:20px}}@media(min-width:1000px){.grid{grid-template-columns:repeat(4,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:block}
+.ph{aspect-ratio:4/5;background:var(--tint);position:relative;overflow:hidden}.ph img{width:100%;height:100%;object-fit:cover}
+.ph.none{display:flex;align-items:center;justify-content:center;color:var(--pri);font-size:34px;font-weight:700}
+.tag{position:absolute;left:8px;top:8px;background:var(--sand);color:#fff;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px}
+.tag.out{background:var(--ink)}
+.cb{padding:10px 12px 14px}.cb .t{font-size:15px;font-weight:500;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:39px}
+.price{font-weight:700}.was{color:var(--mut);text-decoration:line-through;font-weight:400;margin-left:6px;font-size:14px}.off{color:var(--ok);font-size:13px;margin-left:6px;font-weight:600}
+.mut{color:var(--mut)}
+.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:16px 0;flex-wrap:wrap}
+select,input,textarea{font:inherit;width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--ink)}
+label{display:block;font-size:14px;font-weight:500;margin:12px 0 4px}
+.flt{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:0 14px;margin:10px 0}
+.flt summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.flt form{padding-bottom:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:0;border-radius:var(--r);background:var(--tint)}
+.gal .s{flex:0 0 100%;scroll-snap-align:center;aspect-ratio:4/5}.gal img{width:100%;height:100%;object-fit:cover}
+.thumbs{display:flex;gap:8px;margin-top:8px;overflow-x:auto}.thumbs a{flex:0 0 64px;aspect-ratio:1;border-radius:8px;overflow:hidden;border:1px solid var(--line)}.thumbs img{width:100%;height:100%;object-fit:cover}
+.pdp{display:grid;gap:20px;padding-top:12px}@media(min-width:860px){.pdp{grid-template-columns:1.1fr 1fr;gap:40px}}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opt{min-width:48px;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);font:500 15px Inter,system-ui,sans-serif;cursor:pointer;color:var(--ink)}
+.opt[aria-pressed=true]{border-color:var(--pri);background:var(--tint);color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri)}
+.opt[disabled]{color:#9aa5a0;background:repeating-linear-gradient(135deg,#fff,#fff 6px,#f0f2f1 6px,#f0f2f1 12px);text-decoration:line-through;cursor:not-allowed}
+.qty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.qty button{width:48px;height:48px;border:0;background:none;font-size:20px;cursor:pointer;color:var(--ink)}.qty span{min-width:36px;text-align:center;font-weight:600}
+.buy{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px}
+.buy .btn{flex:1}
+@media(min-width:860px){.buy{position:static;border:0;padding:0;background:none}}
+.pol{border-top:1px solid var(--line);margin-top:18px}.pol details{border-bottom:1px solid var(--line)}.pol summary{min-height:52px;display:flex;align-items:center;font-weight:600;cursor:pointer}.pol p{margin:0 0 14px;color:var(--mut)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0}.row.tot{border-top:1px solid var(--line);font-weight:700;font-size:18px;margin-top:6px;padding-top:14px}
+.line{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.line .th{flex:0 0 72px;aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:var(--tint)}.line .th img{width:100%;height:100%;object-fit:cover}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.err{color:var(--err);font-size:14px;margin:6px 0}.note{background:var(--tint);border-radius:var(--r);padding:12px 14px;color:var(--pri);font-size:14px}
+.empty{text-align:center;padding:56px 16px}.empty h2{margin:0 0 6px}
+footer{margin-top:56px;background:var(--surface);border-top:1px solid var(--line);padding:28px 0 90px;color:var(--mut);font-size:14px}
+footer .cols{display:flex;gap:28px;flex-wrap:wrap;justify-content:space-between}footer a{display:block;padding:6px 0}footer b{color:var(--ink)}
+.crumb{font-size:14px;color:var(--mut);padding:14px 0 0}.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px;z-index:99}
+:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+`;
+
+type Store = { id: string; slug: string; name: string; shipping_flat_paise: string; cod_enabled: boolean; cod_fee_paise: string };
+
+export function registerStorefront(app: FastifyInstance, db: Db, opts: { simulator: boolean }) {
+  const html = (reply: any, code: number, body: string) => reply.code(code).header('content-type', 'text/html; charset=utf-8').header('cache-control', 'no-cache').send(body);
+
+  async function getStore(slug: string): Promise<Store | undefined> {
+    return (await db.query<Store>("select id,slug,name,shipping_flat_paise,cod_enabled,cod_fee_paise from stores where slug=$1 and status='published'", [slug])).rows[0];
+  }
+
+  function layout(s: Store | null, o: { title: string; desc?: string; body: string; canonical?: string; ld?: object; noindex?: boolean; script?: string; buybar?: string }) {
+    const name = s ? s.name : 'Store';
+    const base = s ? `/s/${encodeURIComponent(s.slug)}` : '';
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>${esc(o.title)}</title>${o.desc ? `<meta name="description" content="${esc(o.desc)}">` : ''}${o.noindex ? '<meta name="robots" content="noindex">' : ''}
+${o.canonical ? `<link rel="canonical" href="${esc(o.canonical)}">` : ''}<meta property="og:title" content="${esc(o.title)}"><meta property="og:type" content="website">${o.desc ? `<meta property="og:description" content="${esc(o.desc)}">` : ''}
+<meta name="theme-color" content="#245B4A"><link rel="stylesheet" href="/static/store.css">${o.ld ? `<script type="application/ld+json">${JSON.stringify(o.ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap"><a class="brand" href="${base}">${esc(name)}</a>
+<nav class="nav" aria-label="Main"><a href="${base}/shop">Shop</a><a class="cartbtn" href="${base}/cart" aria-label="Cart">Cart <span class="badge" id="cc">0</span></a></nav></div></header>
+<main id="main">${o.body}</main>
+${s ? `<footer><div class="wrap"><div class="cols"><div><b>${esc(s.name)}</b><div>Shipping ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'free'}${s.cod_enabled ? ' · Cash on delivery available' : ''}</div></div>
+<div><a href="${base}/shop">All products</a><a href="${base}/policy/shipping">Shipping</a><a href="${base}/policy/returns">Returns and exchanges</a></div>
+<div><a href="${base}/policy/privacy">Privacy</a><a href="${base}/policy/terms">Terms</a></div></div></div></footer>` : ''}
+${o.buybar ?? ''}
+<script>window.SLUG=${JSON.stringify(s?.slug ?? '')};window.RS=function(p){var n=p/100;return '₹'+n.toLocaleString('en-IN',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})};(function(){try{var c=JSON.parse(localStorage.getItem('cart:'+window.SLUG)||'{}');var n=0;for(var k in c)n+=c[k];document.getElementById('cc').textContent=n}catch(e){}})()</script>
+${o.script ? `<script>${o.script}</script>` : ''}</body></html>`;
+  }
+
+  const notFound = (reply: any, s: Store | null = null) =>
+    html(reply, 404, layout(s, { title: 'Not found', noindex: true, body: `<div class="wrap empty"><h2>This page is not available</h2><p class="mut">The store or product you opened may have moved or is not open yet.</p>${s ? `<a class="btn" href="/s/${encodeURIComponent(s.slug)}/shop">Browse products</a>` : ''}</div>` }));
+
+  type P = { id: string; title: string; description: string; price_paise: string; compare_at_paise: string | null; category_id: string | null; created_at: string; images: string[]; variants: { id: string; size: string; colour: string; price_paise: string; avail: number }[] };
+  async function products(s: Store): Promise<P[]> {
+    return (await db.query<P>(
+      `select p.id,p.title,p.description,p.price_paise,p.compare_at_paise,p.category_id,p.created_at,
+        (select coalesce(json_agg(i.url order by i.position,i.created_at),'[]'::json) from product_images i where i.product_id=p.id) as images,
+        (select coalesce(json_agg(json_build_object('id',v.id,'size',v.size,'colour',v.colour,'price_paise',coalesce(v.price_paise,p.price_paise),'avail',greatest(v.on_hand-v.reserved,0)) order by v.size,v.colour),'[]'::json) from variants v where v.product_id=p.id) as variants
+       from products p where p.store_id=$1 and p.status='active' order by p.created_at desc limit 300`, [s.id])).rows;
+  }
+  const inStock = (p: P) => p.variants.some((v) => Number(v.avail) > 0);
+  const minPrice = (p: P) => Math.min(Number(p.price_paise), ...p.variants.map((v) => Number(v.price_paise)));
+  const pct = (p: P) => (p.compare_at_paise && Number(p.compare_at_paise) > Number(p.price_paise) ? Math.round((1 - Number(p.price_paise) / Number(p.compare_at_paise)) * 100) : 0);
+
+  function card(s: Store, p: P) {
+    const out = !inStock(p), d = pct(p);
+    return `<a class="card" href="/s/${encodeURIComponent(s.slug)}/p/${encodeURIComponent(p.id)}"><div class="ph${p.images[0] ? '' : ' none'}">${p.images[0] ? `<img src="${esc(img(p.images[0], 480))}" alt="${esc(p.title)}" loading="lazy" width="480" height="600">` : esc(p.title.slice(0, 1).toUpperCase())}${out ? '<span class="tag out">Sold out</span>' : d ? `<span class="tag">${d}% off</span>` : ''}</div>
+<div class="cb"><div class="t">${esc(p.title)}</div><div><span class="price">${rs(p.price_paise)}</span>${d ? `<span class="was">${rs(p.compare_at_paise!)}</span>` : ''}</div></div></a>`;
+  }
+
+  // ---- Home
+  app.get('/s/:slug', async (req, reply) => {
+    const s = await getStore((req.params as any).slug);
+    if (!s) return notFound(reply);
+    const base = `/s/${encodeURIComponent(s.slug)}`;
+    const ps = await products(s);
+    const cats = (await db.query<any>('select c.id,c.name,c.slug,(select count(*) from products p where p.category_id=c.id and p.status=\'active\') n from categories c where c.store_id=$1 order by c.name', [s.id])).rows.filter((c) => Number(c.n) > 0);
+    const body = `<section class="hero"><div class="wrap"><h1>${esc(s.name)}</h1><p>Handpicked clothing, delivered to your door.${s.cod_enabled ? ' Pay on delivery or online.' : ''}</p><a class="btn" href="${base}/shop">Shop now</a></div></section>
+<div class="wrap">${cats.length ? `<div class="chips" aria-label="Categories">${cats.map((c) => `<a class="chip" href="${base}/shop?cat=${encodeURIComponent(c.slug)}">${esc(c.name)}</a>`).join('')}</div>` : ''}
+${ps.length ? `<h2 class="sec">New arrivals</h2><div class="grid">${ps.slice(0, 8).map((p) => card(s, p)).join('')}</div>${ps.length > 8 ? `<p style="text-align:center;margin-top:22px"><a class="btn sec" href="${base}/shop">View all ${ps.length} products</a></p>` : ''}`
+      : '<div class="empty"><h2>New styles are on the way</h2><p class="mut">This store has not listed products yet. Please check back soon.</p></div>'}</div>`;
+    return html(reply, 200, layout(s, { title: s.name, desc: `Shop ${s.name} online.`, canonical: base, body }));
+  });
+
+  // ---- Collection with filters and sort
+  app.get('/s/:slug/shop', async (req, reply) => {
+    const s = await getStore((req.params as any).slug);
+    if (!s) return notFound(reply);
+    const q = req.query as Record<string, string>;
+    const base = `/s/${encodeURIComponent(s.slug)}`;
+    const all = await products(s);
+    const cats = (await db.query<any>('select id,name,slug from categories where store_id=$1 order by name', [s.id])).rows;
+    const cat = cats.find((c) => c.slug === q.cat);
+    const sizes = [...new Set(all.flatMap((p) => p.variants.map((v) => v.size).filter(Boolean)))].sort(sizeSort);
+    const colours = [...new Set(all.flatMap((p) => p.variants.map((v) => v.colour).filter(Boolean)))].sort();
+    const min = q.min ? Math.round(Number(q.min) * 100) : null, max = q.max ? Math.round(Number(q.max) * 100) : null;
+    let list = all.filter((p) => (!cat || p.category_id === cat.id)
+      && (!q.size || p.variants.some((v) => v.size === q.size && Number(v.avail) > 0))
+      && (!q.colour || p.variants.some((v) => v.colour === q.colour && Number(v.avail) > 0))
+      && (min == null || Number.isNaN(min) || minPrice(p) >= min) && (max == null || Number.isNaN(max) || minPrice(p) <= max)
+      && (q.avail !== '1' || inStock(p)));
+    const sort = ['new', 'plh', 'phl'].includes(q.sort) ? q.sort : 'new';
+    if (sort === 'plh') list = [...list].sort((a, b) => minPrice(a) - minPrice(b));
+    if (sort === 'phl') list = [...list].sort((a, b) => minPrice(b) - minPrice(a));
+    const active: { k: string; label: string }[] = [];
+    if (cat) active.push({ k: 'cat', label: cat.name });
+    if (q.size) active.push({ k: 'size', label: `Size ${q.size}` });
+    if (q.colour) active.push({ k: 'colour', label: q.colour });
+    if (min != null && !Number.isNaN(min)) active.push({ k: 'min', label: `From ${rs(min)}` });
+    if (max != null && !Number.isNaN(max)) active.push({ k: 'max', label: `Up to ${rs(max)}` });
+    if (q.avail === '1') active.push({ k: 'avail', label: 'In stock' });
+    const without = (k: string) => { const u = new URLSearchParams(); for (const [kk, vv] of Object.entries(q)) if (kk !== k && vv) u.set(kk, String(vv)); const t = u.toString(); return `${base}/shop${t ? '?' + t : ''}`; };
+    const opt = (v: string, cur: string | undefined, label = v) => `<option value="${esc(v)}"${cur === v ? ' selected' : ''}>${esc(label)}</option>`;
+    const body = `<div class="wrap"><div class="crumb"><a href="${base}">Home</a> / Shop${cat ? ` / ${esc(cat.name)}` : ''}</div>
+<h1 style="margin:10px 0 0;font-size:28px;letter-spacing:-.01em">${esc(cat ? cat.name : 'All products')}</h1><div class="mut">${list.length} ${list.length === 1 ? 'product' : 'products'}</div>
+${cats.length ? `<div class="chips"><a class="chip${cat ? '' : ' on'}" href="${without('cat')}">All</a>${cats.map((c) => `<a class="chip${cat?.id === c.id ? ' on' : ''}" href="${base}/shop?cat=${encodeURIComponent(c.slug)}">${esc(c.name)}</a>`).join('')}</div>` : ''}
+<details class="flt"${active.some((a) => a.k !== 'cat') ? ' open' : ''}><summary>Filter and sort</summary><form method="get" action="${base}/shop">
+${cat ? `<input type="hidden" name="cat" value="${esc(cat.slug)}">` : ''}
+<label for="sort">Sort by</label><select id="sort" name="sort">${opt('new', sort, 'Newest')}${opt('plh', sort, 'Price: low to high')}${opt('phl', sort, 'Price: high to low')}</select>
+${sizes.length ? `<label for="size">Size</label><select id="size" name="size"><option value="">Any size</option>${sizes.map((x) => opt(x, q.size)).join('')}</select>` : ''}
+${colours.length ? `<label for="colour">Colour</label><select id="colour" name="colour"><option value="">Any colour</option>${colours.map((x) => opt(x, q.colour)).join('')}</select>` : ''}
+<div class="two"><div><label for="min">Min price (₹)</label><input id="min" name="min" inputmode="numeric" value="${esc(q.min ?? '')}"></div><div><label for="max">Max price (₹)</label><input id="max" name="max" inputmode="numeric" value="${esc(q.max ?? '')}"></div></div>
+<label style="display:flex;gap:10px;align-items:center"><input style="width:22px;min-height:22px" type="checkbox" name="avail" value="1"${q.avail === '1' ? ' checked' : ''}> In stock only</label>
+<button class="btn block" style="margin-top:12px">Apply</button></form></details>
+${active.length ? `<div class="chips">${active.map((a) => `<a class="chip on" href="${without(a.k)}" aria-label="Remove filter ${esc(a.label)}">${esc(a.label)} ✕</a>`).join('')}<a class="chip" href="${base}/shop">Clear all</a></div>` : ''}
+${list.length ? `<div class="grid">${list.map((p) => card(s, p)).join('')}</div>` : `<div class="empty"><h2>No products match</h2><p class="mut">Try removing a filter.</p>${active.length ? `<a class="btn sec" href="${base}/shop">Clear all filters</a>` : ''}</div>`}</div>`;
+    return html(reply, 200, layout(s, { title: `${cat ? cat.name : 'Shop'} | ${s.name}`, desc: `Browse ${cat ? cat.name : 'all products'} at ${s.name}.`, canonical: `${base}/shop${cat ? '?cat=' + encodeURIComponent(cat.slug) : ''}`, body, noindex: active.some((a) => a.k !== 'cat') }));
+  });
+
+  // ---- Product page
+  app.get('/s/:slug/p/:id', async (req, reply) => {
+    const s = await getStore((req.params as any).slug);
+    if (!s) return notFound(reply);
+    const base = `/s/${encodeURIComponent(s.slug)}`;
+    const p = (await products(s)).find((x) => x.id === (req.params as any).id);
+    if (!p) return notFound(reply, s);
+    const colours = [...new Set(p.variants.map((v) => v.colour).filter(Boolean))];
+    const sizes = [...new Set(p.variants.map((v) => v.size).filter(Boolean))].sort(sizeSort);
+    const d = pct(p), out = !inStock(p);
+    const cat = p.category_id ? (await db.query<any>('select name,slug from categories where id=$1', [p.category_id])).rows[0] : null;
+    const data = p.variants.map((v) => ({ id: v.id, size: v.size, colour: v.colour, price: Number(v.price_paise), avail: Number(v.avail) }));
+    const gallery = p.images.length
+      ? `<div class="gal" id="gal" tabindex="0" aria-label="Product photos">${p.images.map((u, i) => `<div class="s" id="g${i}"><img src="${esc(img(u, 900))}" alt="${esc(p.title)} photo ${i + 1}"${i ? ' loading="lazy"' : ''} width="900" height="1125"></div>`).join('')}</div>
+${p.images.length > 1 ? `<div class="thumbs">${p.images.map((u, i) => `<a href="#g${i}" aria-label="Photo ${i + 1}"><img src="${esc(img(u, 120))}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}`
+      : `<div class="ph none" style="border-radius:12px;font-size:64px">${esc(p.title.slice(0, 1).toUpperCase())}</div>`;
+    const optBtns = (label: string, key: string, vals: string[]) => vals.length ? `<div style="margin-top:18px"><div style="font-weight:600;margin-bottom:8px">${label}: <span class="mut" id="sel-${key}"></span></div><div class="opts" role="group" aria-label="${label}">${vals.map((x) => `<button type="button" class="opt" data-${key}="${esc(x)}" aria-pressed="false">${esc(x)}</button>`).join('')}</div></div>` : '';
+    const body = `<div class="wrap"><div class="crumb"><a href="${base}">Home</a> / <a href="${base}/shop">Shop</a>${cat ? ` / <a href="${base}/shop?cat=${encodeURIComponent(cat.slug)}">${esc(cat.name)}</a>` : ''}</div>
+<div class="pdp"><div>${gallery}</div><div>
+<h1 style="margin:0 0 6px;font-size:26px;letter-spacing:-.01em;line-height:1.2">${esc(p.title)}</h1>
+<div style="font-size:22px"><span class="price" id="pr">${rs(minPrice(p))}</span>${d ? `<span class="was">${rs(p.compare_at_paise!)}</span><span class="off">${d}% off</span>` : ''}</div><div class="mut" style="font-size:13px">Inclusive of all taxes</div>
+${optBtns('Colour', 'colour', colours)}${optBtns('Size', 'size', sizes)}
+<div id="msg" class="err" role="status" aria-live="polite"></div><div id="stk" class="mut" style="font-size:14px;margin-top:6px"></div>
+<div style="margin-top:16px"><div style="font-weight:600;margin-bottom:8px">Quantity</div><div class="qty"><button type="button" id="qm" aria-label="Decrease">−</button><span id="qv">1</span><button type="button" id="qp" aria-label="Increase">+</button></div></div>
+<div class="pol">${p.description ? `<details open><summary>Description</summary><p>${esc(p.description).replace(/\n/g, '<br>')}</p></details>` : ''}
+<details><summary>Shipping and payment</summary><p>Shipping ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'is free'}.${s.cod_enabled ? ` Cash on delivery available${Number(s.cod_fee_paise) ? ` (${rs(s.cod_fee_paise)} fee)` : ''}.` : ''} <a href="${base}/policy/shipping" style="text-decoration:underline">Full policy</a></p></details>
+<details><summary>Returns and exchanges</summary><p><a href="${base}/policy/returns" style="text-decoration:underline">Read the returns and exchange policy</a></p></details></div>
+</div></div></div>`;
+    const buybar = `<div class="buy"><button class="btn sec" id="add"${out ? ' disabled' : ''}>Add to cart</button><button class="btn" id="now"${out ? ' disabled' : ''}>${out ? 'Sold out' : 'Buy now'}</button></div>`;
+    const script = `(function(){var V=${JSON.stringify(data).replace(/</g, '\\u003c')},sel={colour:'',size:''},q=1,KEY='cart:'+SLUG;
+var $=function(i){return document.getElementById(i)},bt=[].slice.call(document.querySelectorAll('.opt'));
+function ok(c,sz){return V.some(function(v){return (!c||v.colour===c)&&(!sz||v.size===sz)&&v.avail>0})}
+function cur(){var hasC=${colours.length ? 'true' : 'false'},hasS=${sizes.length ? 'true' : 'false'};if((hasC&&!sel.colour)||(hasS&&!sel.size))return null;return V.filter(function(v){return v.colour===sel.colour&&v.size===sel.size})[0]||V.filter(function(v){return (!hasC||v.colour===sel.colour)&&(!hasS||v.size===sel.size)})[0]||null}
+function paint(){bt.forEach(function(b){var k=b.dataset.colour!==undefined?'colour':'size',val=b.dataset[k];b.setAttribute('aria-pressed',sel[k]===val?'true':'false');var c=k==='colour'?val:sel.colour,z=k==='size'?val:sel.size;b.disabled=!ok(c,z)});
+['colour','size'].forEach(function(k){var e=$('sel-'+k);if(e)e.textContent=sel[k]});var v=cur();if(v){$('pr').textContent=RS(v.price);$('stk').textContent=v.avail>0&&v.avail<=3?'Only '+v.avail+' left':''}
+$('qv').textContent=q}
+bt.forEach(function(b){b.onclick=function(){if(b.disabled)return;var k=b.dataset.colour!==undefined?'colour':'size';sel[k]=sel[k]===b.dataset[k]?'':b.dataset[k];$('msg').textContent='';var v=cur();if(v&&q>v.avail)q=Math.max(1,v.avail);paint()}});
+$('qm').onclick=function(){q=Math.max(1,q-1);paint()};$('qp').onclick=function(){var v=cur();var m=v?Math.min(10,v.avail):10;q=Math.min(m,q+1);paint()};
+function add(go){var v=cur();if(!v){$('msg').textContent='Please choose '+(${colours.length ? `!sel.colour?'a colour':''` : "''"}${colours.length && sizes.length ? "+(!sel.colour&&!sel.size?' and ':'')" : ''}${sizes.length ? `+(!sel.size?'a size':'')` : ''})+'.';return}
+if(v.avail<1){$('msg').textContent='This option is sold out.';return}var c={};try{c=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}c[v.id]=Math.min(Math.min(20,v.avail),(c[v.id]||0)+q);localStorage.setItem(KEY,JSON.stringify(c));
+var n=0;for(var k in c)n+=c[k];$('cc').textContent=n;if(go)location.href='/s/'+SLUG+'/cart';else{$('msg').style.color='#1E7B4F';$('msg').textContent='Added to cart';setTimeout(function(){$('msg').textContent='';$('msg').style.color=''},2000)}}
+$('add').onclick=function(){add(false)};$('now').onclick=function(){add(true)};
+${sizes.length + colours.length === 0 ? "var only=V[0];if(only){sel.colour=only.colour;sel.size=only.size}" : ''}
+if(V.length===1){sel.colour=V[0].colour;sel.size=V[0].size}paint()})()`;
+    const ld = { '@context': 'https://schema.org', '@type': 'Product', name: p.title, description: p.description || undefined, image: p.images.map((u) => img(u, 900)), offers: { '@type': 'Offer', priceCurrency: 'INR', price: (minPrice(p) / 100).toFixed(2), availability: out ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock' } };
+    return html(reply, 200, layout(s, { title: `${p.title} | ${s.name}`, desc: (p.description || `${p.title} at ${s.name}`).slice(0, 160), canonical: `${base}/p/${encodeURIComponent(p.id)}`, ld, body, buybar, script }));
+  });
+
+  // ---- Cart (items live in the browser; prices and stock are re-checked by the server quote)
+  app.get('/s/:slug/cart', async (req, reply) => {
+    const s = await getStore((req.params as any).slug);
+    if (!s) return notFound(reply);
+    const base = `/s/${encodeURIComponent(s.slug)}`;
+    const body = `<div class="wrap" style="max-width:720px"><h1 style="font-size:26px;margin:20px 0 4px">Your cart</h1><div id="cart" aria-live="polite"><div class="mut" style="padding:30px 0">Loading cart…</div></div></div>`;
+    const script = `(function(){var KEY='cart:'+SLUG,root=document.getElementById('cart');
+var rs=RS;
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+function get(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}function set(c){localStorage.setItem(KEY,JSON.stringify(c));var n=0;for(var k in c)n+=c[k];document.getElementById('cc').textContent=n}
+function empty(){root.innerHTML='<div class="empty"><h2>Your cart is empty</h2><p class="mut">Add something you like.</p><a class="btn" href="${base}/shop">Browse products</a></div>'}
+async function draw(){var c=get(),ids=Object.keys(c);if(!ids.length)return empty();
+var items=ids.map(function(id){return {variant_id:id,qty:c[id]}});
+var r=await fetch('/public/'+SLUG+'/quote',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items:items,payment_method:'online'})});var j=await r.json().catch(function(){return {}});
+if(r.status===422&&j.error==='cod_disabled'){r=await fetch('/public/'+SLUG+'/quote',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items:items})});j=await r.json().catch(function(){return {}})}
+if(!r.ok){root.innerHTML='<div class="box"><p class="err">Some items in your cart are no longer available.</p><button class="btn" id="clr">Clear cart</button></div>';document.getElementById('clr').onclick=function(){set({});empty()};return}
+var oos={};(j.out_of_stock||[]).forEach(function(o){oos[o.variant_id]=o.available});var blocked=Object.keys(oos).length>0;
+root.innerHTML=j.lines.map(function(l){var a=oos[l.variant_id];return '<div class="line"><div style="flex:1"><div style="font-weight:600">'+esc(l.title)+'</div><div class="mut">'+rs(l.unit_price_paise)+' each</div>'+(a!==undefined?'<div class="err">'+(a>0?'Only '+a+' available':'Sold out')+'</div>':'')+
+'<div style="margin-top:8px;display:flex;gap:12px;align-items:center"><div class="qty"><button aria-label="Decrease" data-m="'+l.variant_id+'">−</button><span>'+l.qty+'</span><button aria-label="Increase" data-p="'+l.variant_id+'">+</button></div><button class="chip" data-r="'+l.variant_id+'">Remove</button></div></div><div style="font-weight:700">'+rs(l.unit_price_paise*l.qty)+'</div></div>'}).join('')+
+'<div class="box" style="margin-top:16px"><div class="row"><span>Subtotal</span><span>'+rs(j.subtotal_paise)+'</span></div><div class="row"><span>Shipping</span><span>'+(j.shipping_paise?rs(j.shipping_paise):'Free')+'</span></div><div class="mut" style="font-size:13px">Cash on delivery fee, if any, is shown at checkout.</div></div>'+
+'<a class="btn block" style="margin-top:16px'+(blocked?';opacity:.45;pointer-events:none':'')+'" href="${base}/checkout">Checkout</a>';
+root.onclick=function(e){var t=e.target,c=get();if(t.dataset.m){c[t.dataset.m]=Math.max(0,c[t.dataset.m]-1);if(!c[t.dataset.m])delete c[t.dataset.m]}else if(t.dataset.p){c[t.dataset.p]=Math.min(20,c[t.dataset.p]+1)}else if(t.dataset.r){delete c[t.dataset.r]}else return;set(c);draw()}}
+draw()})()`;
+    return html(reply, 200, layout(s, { title: `Cart | ${s.name}`, body, script, noindex: true }));
+  });
+
+  // ---- Checkout
+  app.get('/s/:slug/checkout', async (req, reply) => {
+    const s = await getStore((req.params as any).slug);
+    if (!s) return notFound(reply);
+    const base = `/s/${encodeURIComponent(s.slug)}`;
+    const body = `<div class="wrap" style="max-width:720px"><h1 style="font-size:26px;margin:20px 0 4px">Checkout</h1>
+<form id="f" novalidate><div class="box"><b>Contact</b>
+<label for="name">Full name</label><input id="name" autocomplete="name" required><div class="err" id="e-name"></div>
+<label for="phone">Mobile number</label><input id="phone" inputmode="numeric" autocomplete="tel-national" maxlength="10" required><div class="err" id="e-phone"></div>
+<label for="email">Email (optional)</label><input id="email" type="email" autocomplete="email"><div class="err" id="e-email"></div></div>
+<div class="box" style="margin-top:14px"><b>Delivery address</b>
+<label for="l1">Address line 1</label><input id="l1" autocomplete="address-line1" required><div class="err" id="e-l1"></div>
+<label for="l2">Address line 2 (optional)</label><input id="l2" autocomplete="address-line2">
+<div class="two"><div><label for="city">City</label><input id="city" autocomplete="address-level2" required><div class="err" id="e-city"></div></div><div><label for="pin">PIN code</label><input id="pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" required><div class="err" id="e-pin"></div></div></div>
+<label for="state">State</label><input id="state" autocomplete="address-level1" required><div class="err" id="e-state"></div></div>
+<div class="box" style="margin-top:14px"><b>Payment</b><div id="pm" style="margin-top:8px"></div></div>
+<div class="box" style="margin-top:14px" id="sum">Loading summary…</div>
+<div class="err" id="top" role="alert"></div>
+<button class="btn block" id="go" style="margin-top:14px">Place order</button></form></div>`;
+    const script = `(function(){var KEY='cart:'+SLUG,cod=${s.cod_enabled ? 'true' : 'false'},method=cod?'cod':'online',Q=null;
+var $=function(i){return document.getElementById(i)};var rs=RS;
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+function cart(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
+function items(){var c=cart();return Object.keys(c).map(function(id){return {variant_id:id,qty:c[id]}})}
+if(!items().length){location.replace('${base}/cart');return}
+function pm(){$('pm').innerHTML=(cod?'<label style="display:flex;gap:10px;align-items:center"><input style="width:22px;min-height:22px" type="radio" name="m" value="cod"'+(method==='cod'?' checked':'')+'> Cash on delivery</label>':'')+'<label style="display:flex;gap:10px;align-items:center"><input style="width:22px;min-height:22px" type="radio" name="m" value="online"'+(method==='online'?' checked':'')+'> Pay online (test mode, no real money)</label>';
+[].forEach.call(document.getElementsByName('m'),function(r){r.onchange=function(){method=r.value;quote()}})}
+async function quote(){var r=await fetch('/public/'+SLUG+'/quote',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items:items(),payment_method:method})});var j=await r.json().catch(function(){return {}});
+if(!r.ok){$('sum').innerHTML='<span class="err">Some items are unavailable. <a href="${base}/cart" style="text-decoration:underline">Review your cart</a></span>';$('go').disabled=true;return}
+Q=j;$('go').disabled=(j.out_of_stock||[]).length>0;
+$('sum').innerHTML=j.lines.map(function(l){return '<div class="row"><span>'+esc(l.title)+' × '+l.qty+'</span><span>'+rs(l.unit_price_paise*l.qty)+'</span></div>'}).join('')+'<div class="row"><span>Shipping</span><span>'+(j.shipping_paise?rs(j.shipping_paise):'Free')+'</span></div>'+(j.fee_paise?'<div class="row"><span>Cash on delivery fee</span><span>'+rs(j.fee_paise)+'</span></div>':'')+'<div class="row tot"><span>Total</span><span>'+rs(j.total_paise)+'</span></div>'}
+pm();quote();
+var idem=sessionStorage.getItem('idem')||('o-'+Date.now()+'-'+Math.random().toString(36).slice(2,10));sessionStorage.setItem('idem',idem);
+function bad(k,m){$('e-'+k).textContent=m;return 1}
+$('f').onsubmit=async function(e){e.preventDefault();['name','phone','email','l1','city','pin','state'].forEach(function(k){$('e-'+k).textContent=''});$('top').textContent='';var n=0;
+var v={name:$('name').value.trim(),phone:$('phone').value.replace(/\\s/g,''),email:$('email').value.trim(),l1:$('l1').value.trim(),l2:$('l2').value.trim(),city:$('city').value.trim(),pin:$('pin').value.trim(),state:$('state').value.trim()};
+if(!v.name)n+=bad('name','Enter your name');if(!/^[6-9]\\d{9}$/.test(v.phone))n+=bad('phone','Enter a valid 10-digit mobile number');if(v.email&&!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(v.email))n+=bad('email','Enter a valid email');
+if(v.l1.length<3)n+=bad('l1','Enter your address');if(v.city.length<2)n+=bad('city','Enter your city');if(!/^[1-9]\\d{5}$/.test(v.pin))n+=bad('pin','Enter a valid 6-digit PIN code');if(v.state.length<2)n+=bad('state','Enter your state');if(n)return;
+$('go').disabled=true;$('go').textContent='Placing order…';
+var body={items:items(),payment_method:method,customer:{name:v.name,phone:v.phone},address:{line1:v.l1,city:v.city,state:v.state,pincode:v.pin}};if(v.email)body.customer.email=v.email;if(v.l2)body.address.line2=v.l2;
+try{var r=await fetch('/public/'+SLUG+'/orders',{method:'POST',headers:{'content-type':'application/json','idempotency-key':idem},body:JSON.stringify(body)});var j=await r.json().catch(function(){return {}});
+if(r.status===409){$('top').innerHTML='An item just sold out. <a href="${base}/cart" style="text-decoration:underline">Review your cart</a>';sessionStorage.removeItem('idem')}
+else if(!r.ok){$('top').textContent='We could not place your order. Please check your details and try again.'}
+else{sessionStorage.removeItem('idem');localStorage.removeItem(KEY);location.href=j.payment&&j.payment.checkout_url?j.payment.checkout_url:'${base}/order/'+j.id}}catch(x){$('top').textContent='Network problem. Please try again.'}
+$('go').disabled=false;$('go').textContent='Place order'}})()`;
+    return html(reply, 200, layout(s, { title: `Checkout | ${s.name}`, body, script, noindex: true }));
+  });
+
+  // ---- Order confirmation (the order id is an unguessable UUID; it is only shown after purchase)
+  app.get('/s/:slug/order/:id', async (req, reply) => {
+    const s = await getStore((req.params as any).slug);
+    if (!s) return notFound(reply);
+    const o = (await db.query<any>(`select o.id,o.number,o.status,o.payment_method,o.total_paise,o.customer_name,
+      (select status from payments p where p.order_id=o.id order by p.created_at desc limit 1) as pay_status
+      from orders o where o.id=$1 and o.store_id=$2`, [(req.params as any).id, s.id])).rows[0];
+    if (!o) return notFound(reply, s);
+    const items = (await db.query<any>('select title,qty,unit_price_paise from order_items where order_id=$1', [o.id])).rows;
+    const failed = o.status === 'cancelled' || o.pay_status === 'failed';
+    const body = `<div class="wrap" style="max-width:640px"><div class="empty" style="padding-bottom:12px"><div style="font-size:40px">${failed ? '⚠️' : '✓'}</div><h1 style="margin:6px 0">${failed ? 'Order not completed' : 'Thank you, ' + esc(String(o.customer_name).split(' ')[0])}</h1>
+<p class="mut">${failed ? 'Payment did not go through, so this order was cancelled and nothing was charged.' : `Order #${esc(o.number)} is placed. ${o.payment_method === 'cod' ? 'Pay in cash when it arrives.' : o.pay_status === 'paid' ? 'Payment received.' : 'We are waiting for your payment confirmation.'}`}</p></div>
+<div class="box">${items.map((i: any) => `<div class="row"><span>${esc(i.title)} × ${esc(i.qty)}</span><span>${rs(Number(i.unit_price_paise) * Number(i.qty))}</span></div>`).join('')}<div class="row tot"><span>Total</span><span>${rs(o.total_paise)}</span></div></div>
+<p style="text-align:center;margin-top:20px"><a class="btn sec" href="/s/${encodeURIComponent(s.slug)}/shop">Continue shopping</a></p></div>`;
+    return html(reply, 200, layout(s, { title: `Order #${o.number} | ${s.name}`, body, noindex: true }));
+  });
+
+  // ---- Policies (factual; built from the store's own shipping and COD settings)
+  app.get('/s/:slug/policy/:name', async (req, reply) => {
+    const s = await getStore((req.params as any).slug);
+    if (!s) return notFound(reply);
+    const n = (req.params as any).name;
+    const pages: Record<string, [string, string]> = {
+      shipping: ['Shipping', `<p>Shipping charge: ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'free'} per order.</p>${s.cod_enabled ? `<p>Cash on delivery is available${Number(s.cod_fee_paise) ? ` with a ${rs(s.cod_fee_paise)} fee` : ''}.</p>` : '<p>Cash on delivery is not available. Please pay online.</p>'}<p>Orders are packed after confirmation by the seller. Contact the seller with your order number for delivery updates.</p>`],
+      returns: ['Returns and exchanges', '<p>If an item arrives damaged or is not what you ordered, contact the seller with your order number as soon as you receive it. Return and exchange terms are agreed with the seller for each order.</p>'],
+      privacy: ['Privacy', '<p>We collect your name, mobile number, optional email and delivery address only to process and deliver your order. We do not sell your data. Payment details are handled by the payment provider and are not stored here.</p>'],
+      terms: ['Terms', '<p>By placing an order you confirm the details you gave are correct. Prices are in Indian rupees and include applicable taxes. Orders can be cancelled by the seller if an item is unavailable.</p>'],
+    };
+    const pg = pages[n];
+    if (!pg) return notFound(reply, s);
+    return html(reply, 200, layout(s, { title: `${pg[0]} | ${s.name}`, canonical: `/s/${encodeURIComponent(s.slug)}/policy/${n}`, body: `<div class="wrap" style="max-width:720px"><h1 style="font-size:26px;margin:24px 0 8px">${pg[0]}</h1><div class="box">${pg[1]}</div></div>` }));
+  });
+
+  app.get('/s/:slug/sitemap.xml', async (req, reply) => {
+    const s = await getStore((req.params as any).slug);
+    if (!s) return notFound(reply);
+    const host = `https://${(req.headers.host as string) ?? 'localhost'}`, b = `${host}/s/${encodeURIComponent(s.slug)}`;
+    const ps = await products(s);
+    const urls = [b, `${b}/shop`, ...ps.map((p) => `${b}/p/${encodeURIComponent(p.id)}`)];
+    return reply.header('content-type', 'application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${esc(u)}</loc></url>`).join('')}</urlset>`);
+  });
+  app.get('/favicon.ico', async (_r, reply) => reply.code(204).send());
+  app.get('/robots.txt', async (_r, reply) => reply.header('content-type', 'text/plain').send('User-agent: *\nDisallow: /v1/\nDisallow: /public/\nDisallow: /webhooks/\n'));
+  app.get('/static/store.css', async (_r, reply) => reply.header('content-type', 'text/css').header('cache-control', 'public, max-age=300').send(CSS));
+
+  // Test-mode stand-in for a provider's hosted payment page.
+  if (opts.simulator) {
+    app.get('/public/testpay/pay/:ref', async (req, reply) => {
+      const ref = (req.params as any).ref;
+      const r = (await db.query<any>(`select p.amount_paise,o.id order_id,s.slug from payments p join orders o on o.id=p.order_id join stores s on s.id=o.store_id where p.provider_ref=$1`, [ref])).rows[0];
+      if (!r) return notFound(reply);
+      const dest = `/s/${encodeURIComponent(r.slug)}/order/${encodeURIComponent(r.order_id)}`;
+      const body = `<div class="wrap" style="max-width:480px"><div class="box" style="margin-top:32px;text-align:center"><div class="note">Test payment page. No real money moves.</div><h1 style="font-size:24px;margin:16px 0 4px">Pay ${rs(r.amount_paise)}</h1>
+<button class="btn block" id="ok" style="margin-top:14px">Pay now (test)</button><button class="btn sec block" id="no" style="margin-top:10px">Simulate failed payment</button><div class="err" id="e"></div></div></div>`;
+      const script = `(function(){function go(o){fetch('/public/testpay/simulate/${esc(ref)}',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({outcome:o})}).then(function(r){if(r.ok)location.href=${JSON.stringify(dest)};else document.getElementById('e').textContent='Payment could not be processed.'})}
+document.getElementById('ok').onclick=function(){go('succeeded')};document.getElementById('no').onclick=function(){go('failed')}})()`;
+      return html(reply, 200, layout(null, { title: 'Test payment', body, script, noindex: true }));
+    });
+  }
+}

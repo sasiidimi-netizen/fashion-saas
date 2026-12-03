@@ -9,6 +9,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { registerCatalog } from './catalog.js';
 import { registerOrders } from './orders.js';
+import { registerStorefront } from './storefront.js';
 import { registerPayments, testProvider } from './payments.js';
 import { registerMedia, cloudinaryFromUrl, type MediaProvider } from './media.js';
 
@@ -30,7 +31,7 @@ export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?
   // Auth: every /v1/stores/:storeId/* route resolves membership on the server.
   app.decorateRequest('userId', null);
   app.addHook('preHandler', async (req, reply) => {
-    if (req.url.startsWith('/v1/auth/') || req.url === '/health' || req.url.startsWith('/public/') || req.url.startsWith('/webhooks/') || req.url.startsWith('/s/') || req.url.startsWith('/app') || req.url.startsWith('/static/')) return;
+    if (req.url.startsWith('/v1/auth/') || req.url === '/health' || req.url.startsWith('/public/') || req.url.startsWith('/webhooks/') || req.url.startsWith('/s/') || req.url === '/robots.txt' || req.url === '/favicon.ico' || req.url.startsWith('/app') || req.url.startsWith('/static/')) return;
     const h = req.headers.authorization;
     if (!h?.startsWith('Bearer ')) return reply.code(401).send({ error: 'unauthorized' });
     try {
@@ -49,7 +50,6 @@ export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?
   const web = join(dirname(fileURLToPath(import.meta.url)), '..', 'web');
   const page = (f: string, type: string) => async (_r: any, reply: any) => reply.header('content-type', type).header('cache-control', 'no-cache').send(readFileSync(join(web, f)));
   app.get('/app', page('seller.html', 'text/html; charset=utf-8'));
-  app.get('/s/:slug', page('store.html', 'text/html; charset=utf-8'));
   app.get('/static/common.css', page('common.css', 'text/css'));
   app.get('/health', async () => ({ ok: true }));
 
@@ -125,6 +125,7 @@ export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?
   registerCatalog(app, db, audit);
   const provider = testProvider(opts.paymentSecret ?? process.env.PAYMENT_WEBHOOK_SECRET ?? opts.jwtSecret + ':testpay');
   registerOrders(app, db, audit, provider);
+  registerStorefront(app, db, { simulator: opts.paymentSimulator ?? process.env.PAYMENTS_MODE !== 'live' });
   const media = opts.media !== undefined ? opts.media : (process.env.CLOUDINARY_URL ? cloudinaryFromUrl(process.env.CLOUDINARY_URL) : null);
   registerMedia(app, db, audit, media);
   app.decorate('media', media as any);
