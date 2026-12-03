@@ -10,6 +10,7 @@ import 'package:seller_app/screens/customers.dart';
 import 'package:seller_app/screens/analytics.dart';
 import 'package:seller_app/screens/team.dart';
 import 'package:seller_app/screens/subscription.dart';
+import 'package:seller_app/screens/create_store.dart';
 import 'fakes.dart';
 
 void main() {
@@ -50,6 +51,10 @@ void main() {
     await t.tap(find.text('Invite')); await snap('team_invite');
     await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: SubscriptionScreen(api2)));
     await snap('subscription');
+    await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: CreateStoreScreen(api, onDone: () {}, onLogout: () {})));
+    await snap('wizard');
+    await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: CreateStoreScreen(api, onDone: () {}, onLogout: () {}, existing: {'id': 's1', 'name': 'Mundakkal Threads', 'slug': 'mundakkal', 'status': 'draft', 'wizard_progress': 7, 'business_category': 'fashion', 'operating_model': 'ready_stock', 'contact_phone': '9876543210', 'shipping_flat_paise': 6000, 'cod_fee_paise': 0, 'cod_enabled': true, 'policy_returns': '7-day returns on unworn items.', 'policy_shipping': ''})));
+    await snap('wizard_checklist');
 
   });
 }

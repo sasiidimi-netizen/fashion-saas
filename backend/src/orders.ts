@@ -188,12 +188,31 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
   app.patch('/v1/stores/:storeId/settings', async (req, reply) => {
     const r = req as any;
     if (r.role !== 'owner') return reply.code(403).send({ error: 'forbidden' });
-    const b = z.object({ status: z.enum(['draft', 'published']).optional(), shipping_flat_paise: z.number().int().min(0).optional(), cod_enabled: z.boolean().optional(), cod_fee_paise: z.number().int().min(0).optional() }).safeParse(req.body);
-    if (!b.success) return reply.code(400).send({ error: 'invalid' });
-    const d = b.data;
-    await db.query('update stores set status=coalesce($1,status),shipping_flat_paise=coalesce($2,shipping_flat_paise),cod_enabled=coalesce($3,cod_enabled),cod_fee_paise=coalesce($4,cod_fee_paise) where id=$5',
-      [d.status ?? null, d.shipping_flat_paise ?? null, d.cod_enabled ?? null, d.cod_fee_paise ?? null, r.params.storeId]);
-    await audit(r.params.storeId, r.userId, 'store.settings', 'store', r.params.storeId, d);
+    const b = z.object({ status: z.enum(['draft', 'published']).optional(), shipping_flat_paise: z.number().int().min(0).optional(), cod_enabled: z.boolean().optional(), cod_fee_paise: z.number().int().min(0).optional(),
+      business_category: z.string().max(60).optional(), operating_model: z.string().max(60).optional(),
+      pickup_address: z.object({ line1: z.string().min(3).max(200), line2: z.string().max(200).optional(), city: z.string().min(2).max(60), state: z.string().min(2).max(60), pincode: z.string().regex(/^[1-9]\d{5}$/), phone: z.string().regex(/^[6-9]\d{9}$/) }).optional(),
+      pickup_confirmed: z.boolean().optional(), wizard_progress: z.number().int().min(0).max(8).optional(),
+      contact_phone: z.string().max(20).optional(), policy_shipping: z.string().max(2000).optional(), policy_returns: z.string().max(2000).optional() }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
+    const d = b.data as Record<string, unknown>, keys = Object.keys(d);
+    if (keys.length) await db.query(`update stores set ${keys.map((k, i) => `${k}=$${i + 1}`).join(',')} where id=$${keys.length + 1}`,
+      [...keys.map((k) => k === 'pickup_address' ? JSON.stringify(d[k]) : d[k]), r.params.storeId]);
+    await audit(r.params.storeId, r.userId, 'store.settings', 'store', r.params.storeId, { fields: keys });
     return { ok: true };
+  });
+
+  // Launch checklist: only actual remaining launch requirements, computed live.
+  app.get('/v1/stores/:storeId/launch-checklist', async (req) => {
+    const sid = (req.params as any).storeId;
+    const s = (await db.query<any>('select status, shipping_flat_paise, cod_enabled, pickup_address, pickup_confirmed, policy_returns from stores where id=$1', [sid])).rows[0];
+    const products = (await db.query<any>("select count(*)::int as n from products where store_id=$1 and status='active'", [sid])).rows[0].n;
+    const items = [
+      { key: 'active_product', label: 'Add at least one active product', done: products > 0 },
+      { key: 'pickup_address', label: 'Confirm pickup address', done: !!(s.pickup_confirmed && s.pickup_address) },
+      { key: 'return_policy', label: 'Add a return/exchange policy', done: !!s.policy_returns },
+      { key: 'payments', label: 'Choose how customers pay (COD or online)', done: !!s.cod_enabled },
+      { key: 'published', label: 'Publish the store', done: s.status === 'published' },
+    ];
+    return { items, remaining: items.filter((i) => !i.done) };
   });
 }

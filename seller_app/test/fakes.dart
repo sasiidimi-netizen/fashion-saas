@@ -105,6 +105,13 @@ Api fakeApi({bool empty = false, bool signedIn = true}) {
       {'code': 'free', 'name': 'Free', 'price_paise': 0, 'entitlements': {'max_products': 50, 'max_staff': 2, 'analytics': 'basic'}, 'sort': 0},
       {'code': 'growth', 'name': 'Growth', 'price_paise': 49900, 'entitlements': {'max_products': 500, 'max_staff': 10, 'analytics': 'full'}, 'sort': 1},
       {'code': 'scale', 'name': 'Scale', 'price_paise': 99900, 'entitlements': {'max_products': 10000, 'max_staff': 50, 'analytics': 'full'}, 'sort': 2}]});
+    if (p == '/v1/stores/s1/launch-checklist') return j({'items': [
+      {'key': 'active_product', 'label': 'Add at least one active product', 'done': true},
+      {'key': 'pickup_address', 'label': 'Confirm pickup address', 'done': true},
+      {'key': 'return_policy', 'label': 'Add a return/exchange policy', 'done': true},
+      {'key': 'payments', 'label': 'Choose how customers pay (COD or online)', 'done': true},
+      {'key': 'published', 'label': 'Publish the store', 'done': false}],
+      'remaining': [{'key': 'published', 'label': 'Publish the store', 'done': false}]});
     if (p == '/v1/stores/s1/dashboard') return j(dash());
     if (p == '/v1/stores/s1/orders') return j({'orders': orders});
     if (p.startsWith('/v1/stores/s1/orders/')) {

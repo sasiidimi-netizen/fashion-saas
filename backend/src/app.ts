@@ -123,7 +123,7 @@ export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?
   });
 
   app.get('/v1/stores/:storeId', async (req) => {
-    const r = await db.query('select id,slug,name,status,currency,shipping_flat_paise,cod_enabled,cod_fee_paise from stores where id=$1', [(req.params as any).storeId]);
+    const r = await db.query('select id,slug,name,status,currency,shipping_flat_paise,cod_enabled,cod_fee_paise,business_category,operating_model,pickup_address,pickup_confirmed,wizard_progress,contact_phone,policy_returns,policy_shipping from stores where id=$1', [(req.params as any).storeId]);
     return r.rows[0];
   });
 

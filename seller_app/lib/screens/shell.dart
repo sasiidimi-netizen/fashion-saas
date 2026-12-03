@@ -52,6 +52,8 @@ class _ShellState extends State<AppShell> {
         final first = list.first as Map;
         final detail = await api.call('GET', '/v1/stores/${first['id']}') as Map;
         store = {...first, ...detail};
+        // a draft store with an unfinished wizard resumes setup (save and continue later)
+        if (store!['status'] == 'draft' && (store!['wizard_progress'] as num? ?? 0) < 8) creating = true;
       }
       loadErr = null;
     } catch (e) {
@@ -73,7 +75,7 @@ class _ShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     if (loading) return const Scaffold(body: Center(child: CircularProgressIndicator(color: T.primary)));
     if (loadErr != null) return Scaffold(body: SafeArea(child: ErrorState(loadErr!, onRetry: load)));
-    if (creating) return CreateStoreScreen(api, onDone: load, onLogout: logout);
+    if (creating) return CreateStoreScreen(api, onDone: load, onLogout: logout, existing: store);
     final ctx = Ctx(api, store!, load, goTab, logout);
     final pages = <Widget>[
       HomeTab(ctx),
