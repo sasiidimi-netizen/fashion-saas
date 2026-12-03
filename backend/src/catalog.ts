@@ -52,7 +52,9 @@ export function registerCatalog(app: FastifyInstance, db: Db, audit: Audit) {
   app.get(`${P}/products`, async (req) => {
     const q = z.object({ status: z.enum(['draft', 'active', 'archived']).optional(), q: z.string().max(80).optional() }).parse(req.query);
     const r = await db.query(
-      `select p.id,p.title,p.status,p.price_paise,p.category_id,p.version,
+      `select p.id,p.title,p.status,p.price_paise,p.category_id,p.version,p.updated_at,
+        (select url from product_images i where i.product_id=p.id order by position,created_at limit 1) as image_url,
+        (select count(*) from variants v where v.product_id=p.id)::int as variant_count,
         coalesce((select sum(on_hand-reserved) from variants v where v.product_id=p.id),0)::int as available
        from products p where p.store_id=$1 and ($2::text is null or p.status=$2) and ($3::text is null or p.title ilike '%'||$3||'%')
        order by p.created_at desc limit 200`, [sid(req), q.status ?? null, q.q ?? null]);

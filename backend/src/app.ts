@@ -10,10 +10,11 @@ import { fileURLToPath } from 'node:url';
 import { registerCatalog } from './catalog.js';
 import { registerOrders } from './orders.js';
 import { registerPayments, testProvider } from './payments.js';
+import { registerMedia, cloudinaryFromUrl, type MediaProvider } from './media.js';
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
-export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?: string; paymentSimulator?: boolean }) {
+export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?: string; paymentSimulator?: boolean; media?: MediaProvider | null }) {
   const app = Fastify({ logger: false });
   const key = new TextEncoder().encode(opts.jwtSecret);
   const audit = (store_id: string | null, actor: string | null, action: string, entity: string, entity_id: string | null, detail: object = {}) =>
@@ -117,6 +118,9 @@ export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?
   registerCatalog(app, db, audit);
   const provider = testProvider(opts.paymentSecret ?? process.env.PAYMENT_WEBHOOK_SECRET ?? opts.jwtSecret + ':testpay');
   registerOrders(app, db, audit, provider);
+  const media = opts.media !== undefined ? opts.media : (process.env.CLOUDINARY_URL ? cloudinaryFromUrl(process.env.CLOUDINARY_URL) : null);
+  registerMedia(app, db, audit, media);
+  app.decorate('media', media as any);
   registerPayments(app, db, audit, provider, { simulator: opts.paymentSimulator ?? process.env.PAYMENTS_MODE !== 'live' });
   return app;
 }

@@ -48,6 +48,7 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
     if (!s) return reply.code(404).send({ error: 'not_found' });
     const r = await db.query(
       `select p.id,p.title,p.description,p.price_paise,p.compare_at_paise,
+        (select coalesce(json_agg(i.url order by i.position,i.created_at),'[]'::json) from product_images i where i.product_id=p.id) as images,
         (select coalesce(json_agg(json_build_object('id',v.id,'size',v.size,'colour',v.colour,'price_paise',coalesce(v.price_paise,p.price_paise),'in_stock',(v.on_hand-v.reserved)>0) order by v.size,v.colour),'[]'::json) from variants v where v.product_id=p.id) as variants
        from products p where p.store_id=$1 and p.status='active' order by p.created_at desc limit 100`, [s.id]);
     return { store: { name: s.name }, products: r.rows };
@@ -126,9 +127,14 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
   // ---- seller side
   const P = '/v1/stores/:storeId/orders';
   app.get(P, async (req) => {
-    const q = z.object({ status: z.string().optional() }).parse(req.query);
-    const r = await db.query('select id,number,status,payment_method,payment_status,customer_name,total_paise,created_at from orders where store_id=$1 and ($2::text is null or status=$2) order by number desc limit 200',
-      [(req.params as any).storeId, q.status ?? null]);
+    const q = z.object({ status: z.string().optional(), q: z.string().max(60).optional() }).parse(req.query);
+    const r = await db.query(`select o.id,o.number,o.status,o.payment_method,o.payment_status,o.customer_name,o.total_paise,o.created_at,
+        (select coalesce(sum(qty),0) from order_items i where i.order_id=o.id)::int as item_count,
+        (select url from product_images pi join order_items oi on oi.order_id=o.id join variants v on v.id=oi.variant_id where pi.product_id=v.product_id order by oi.id, pi.position limit 1) as image_url
+        from orders o where o.store_id=$1 and ($2::text is null or o.status=$2)
+        and ($3::text is null or o.customer_name ilike '%'||$3||'%' or o.customer_phone ilike '%'||$3||'%' or ('#'||o.number::text)=$3 or o.number::text=$3)
+        order by o.number desc limit 200`,
+      [(req.params as any).storeId, q.status ?? null, q.q ?? null]);
     return { orders: r.rows };
   });
   app.get(`${P}/:id`, async (req, reply) => {
