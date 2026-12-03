@@ -125,6 +125,28 @@ Api fakeApi({bool empty = false, bool signedIn = true}) {
       {'kind': 'return_update', 'label': 'Return update', 'preview': 'Your return request for order #1042 is approved.'},
       {'kind': 'welcome', 'label': 'Welcome message', 'preview': 'Welcome to Mundakkal Threads! We are glad to have you.'}],
       'note': 'Messages are queued and logged while SMS and WhatsApp providers are not connected (test mode).'});
+    if (p == '/v1/account') return j({'account': {'id': 'u1', 'email': 'sasi@example.com', 'name': 'Sasi Dimi', 'created_at': '2026-11-01T10:00:00Z'}, 'sessions': [{'id': 'ses1', 'created_at': '2026-12-03T09:00:00Z', 'expires_at': '2027-01-02T09:00:00Z'}]});
+    if (p == '/v1/stores/s1/settings') return j({'settings': {'name': 'Mundakkal Threads', 'slug': 'mundakkal', 'business_category': 'fashion', 'operating_model': 'ready_stock', 'contact_phone': '9876543210', 'pickup_address': null, 'pickup_confirmed': true, 'shipping_flat_paise': 6000, 'cod_fee_paise': 0, 'cod_enabled': true, 'gstin': null, 'invoice_prefix': 'INV', 'tax_pct': 0, 'status': 'published'}});
+    if (p == '/v1/stores/s1/domains') return j({'domains': [{'id': 'd1', 'domain': 'shop.mundakkal.in', 'status': 'pending', 'note': 'Pending verification by the platform team.', 'created_at': '2026-12-01T10:00:00Z'}]});
+    if (p == '/v1/stores/s1/integrations') return j({'integrations': [
+      {'key': 'payments', 'label': 'Online payments (UPI/cards)', 'status': 'test_mode', 'note': 'Test gateway active. A live payment gateway needs provider approval.'},
+      {'key': 'courier', 'label': 'Courier and shipping labels', 'status': 'not_connected', 'note': 'Courier integration is pending a provider account.'},
+      {'key': 'sms', 'label': 'SMS alerts', 'status': 'not_connected', 'note': 'SMS provider not connected; customer messages are queued and logged.'},
+      {'key': 'whatsapp', 'label': 'WhatsApp messages', 'status': 'not_connected', 'note': 'WhatsApp Business provider not connected.'},
+      {'key': 'images', 'label': 'Image storage', 'status': 'connected', 'note': 'Cloudinary connected.'},
+      {'key': 'email', 'label': 'Transactional email', 'status': 'not_connected', 'note': 'Email provider not connected.'}]});
+    if (p == '/v1/stores/s1/help/articles' || p.startsWith('/v1/stores/s1/help/articles?')) return j({'articles': [
+      {'id': 'add-product', 'title': 'Add your first product', 'body': 'Open the Products tab and tap New product. Give it a title, a price and at least one clear photo.', 'tags': ['products']},
+      {'id': 'orders-flow', 'title': 'How orders move', 'body': 'A new order starts as New. Confirm it, pack it, then mark it Shipped with the courier name and tracking number.', 'tags': ['orders']},
+      {'id': 'discounts', 'title': 'Create a discount code', 'body': 'From More, open Discounts and tap New discount.', 'tags': ['discounts']}]});
+    if (p == '/v1/stores/s1/help/tickets') return j({'tickets': [
+      {'id': 't1', 'subject': 'Payment problem on order #1042', 'category': 'payment', 'status': 'open', 'order_id': 'o1', 'order_number': 1042, 'created_at': '2026-12-03T10:00:00Z', 'updated_at': '2026-12-03T10:30:00Z', 'message_count': 2},
+      {'id': 't2', 'subject': 'How do I change my plan?', 'category': 'general', 'status': 'resolved', 'order_id': null, 'order_number': null, 'created_at': '2026-12-01T10:00:00Z', 'updated_at': '2026-12-02T10:00:00Z', 'message_count': 3}]});
+    if (p == '/v1/stores/s1/help/tickets/t1') return j({'ticket': {'id': 't1', 'subject': 'Payment problem on order #1042', 'category': 'payment', 'status': 'open', 'order_id': 'o1', 'order_number': 1042, 'created_at': '2026-12-03T10:00:00Z', 'updated_at': '2026-12-03T10:30:00Z'},
+      'messages': [
+        {'id': 'm1', 'author_kind': 'seller', 'author': 'Sasi Dimi', 'body': 'The customer paid online but the order still shows pending payment.', 'attachments': [{'url': 'https://img.test/a.jpg', 'name': 'screenshot.jpg'}], 'created_at': '2026-12-03T10:00:00Z'},
+        {'id': 'm2', 'author_kind': 'platform', 'author': 'Support', 'body': 'We are checking the payment reference with the gateway.', 'attachments': [], 'created_at': '2026-12-03T10:30:00Z'}]});
+    if (p == '/v1/stores/s1/export') return j({'exported_at': '2026-12-03T11:00:00Z', 'store': {'slug': 'mundakkal'}, 'products': [{}], 'orders': [{}, {}], 'coupons': [{}], 'returns': []});
     if (p == '/v1/stores/s1/dashboard') return j(dash());
     if (p == '/v1/stores/s1/orders') return j({'orders': orders});
     if (p.startsWith('/v1/stores/s1/orders/')) {

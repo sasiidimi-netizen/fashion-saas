@@ -12,6 +12,8 @@ import 'package:seller_app/screens/team.dart';
 import 'package:seller_app/screens/subscription.dart';
 import 'package:seller_app/screens/create_store.dart';
 import 'package:seller_app/screens/notifications.dart';
+import 'package:seller_app/screens/settings_hub.dart';
+import 'package:seller_app/screens/help.dart';
 import 'fakes.dart';
 
 void main() {
@@ -52,6 +54,12 @@ void main() {
     await t.tap(find.text('Invite')); await snap('team_invite');
     await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: NotificationsScreen(api2)));
     await snap('notifications');
+    await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: SettingsHubScreen(api2)));
+    await snap('settings_hub');
+    await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: HelpScreen(api2)));
+    await snap('help');
+    await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: TicketScreen(api2, 't1')));
+    await snap('ticket');
     await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: SubscriptionScreen(api2)));
     await snap('subscription');
     await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: CreateStoreScreen(api, onDone: () {}, onLogout: () {})));
