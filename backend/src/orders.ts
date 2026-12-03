@@ -1,3 +1,4 @@
+import { resolveCoupon, redeemCoupon, releaseCoupon, CouponError } from './coupons.js';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
@@ -28,7 +29,7 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
       if (seen.has(l.variant_id)) throw new Fail(400, { error: 'duplicate_line' });
       seen.add(l.variant_id);
       const r = await tx.query<any>(
-        `select v.id,v.sku,v.size,v.colour,coalesce(v.price_paise,p.price_paise) as price,p.title,(v.on_hand-v.reserved) as avail
+        `select v.id,v.sku,v.size,v.colour,coalesce(v.price_paise,p.price_paise) as price,p.id as product_id,p.category_id,p.title,(v.on_hand-v.reserved) as avail
          from variants v join products p on p.id=v.product_id where v.id=$1 and v.store_id=$2 and p.status='active'`, [l.variant_id, storeId]);
       const v = r.rows[0];
       if (!v) throw new Fail(422, { error: 'unavailable', variant_id: l.variant_id });
@@ -36,11 +37,12 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
     }
     void lock; return out;
   }
-  const totals = (s: any, lines: any[], method: 'cod' | 'online') => {
+  const totals = (s: any, lines: any[], method: 'cod' | 'online', discount = 0) => {
     const subtotal = lines.reduce((t, l) => t + l.price * l.qty, 0);
     const shipping = Number(s.shipping_flat_paise), fee = method === 'cod' ? Number(s.cod_fee_paise) : 0;
-    return { subtotal_paise: subtotal, shipping_paise: shipping, fee_paise: fee, total_paise: subtotal + shipping + fee };
+    return { subtotal_paise: subtotal, discount_paise: discount, shipping_paise: shipping, fee_paise: fee, total_paise: subtotal - discount + shipping + fee };
   };
+  const couponFail = (e: unknown) => { if (e instanceof CouponError) throw new Fail(422, { error: 'coupon_invalid', reason: e.reason, message: e.text }); throw e; };
 
   // ---- public storefront API (no auth, store must be published)
   app.get('/public/:slug/products', async (req, reply) => {
@@ -55,7 +57,7 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
   });
 
   app.post('/public/:slug/quote', async (req, reply) => {
-    const b = z.object({ items, payment_method: z.enum(['cod', 'online']).default('cod') }).safeParse(req.body);
+    const b = z.object({ items, payment_method: z.enum(['cod', 'online']).default('cod'), coupon_code: z.string().max(24).optional(), phone: z.string().regex(/^[6-9]\d{9}$/).optional() }).safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'invalid' });
     const s = await store((req.params as any).slug);
     if (!s) return reply.code(404).send({ error: 'not_found' });
@@ -63,7 +65,9 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
     try {
       const lines = await price(db, s.id, b.data.items, false);
       const short = lines.filter((l) => l.avail < l.qty).map((l) => ({ variant_id: l.id, available: Math.max(0, Number(l.avail)) }));
-      return { lines: lines.map((l) => ({ variant_id: l.id, title: l.title, qty: l.qty, unit_price_paise: l.price })), ...totals(s, lines, b.data.payment_method), out_of_stock: short };
+      let cp: any = null;
+      try { cp = await resolveCoupon(db, s.id, b.data.coupon_code, lines, Number(s.shipping_flat_paise), b.data.phone); } catch (e) { couponFail(e); }
+      return { lines: lines.map((l) => ({ variant_id: l.id, title: l.title, qty: l.qty, unit_price_paise: l.price })), ...totals(s, lines, b.data.payment_method, cp?.discount ?? 0), coupon: cp ? { code: cp.coupon.code, kind: cp.coupon.kind, auto: !b.data.coupon_code } : null, out_of_stock: short };
     } catch (e) { if (e instanceof Fail) return reply.code(e.code).send(e.body); throw e; }
   });
 
@@ -71,7 +75,7 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
     const key = req.headers['idempotency-key'];
     if (typeof key !== 'string' || key.length < 8 || key.length > 80) return reply.code(400).send({ error: 'idempotency_key_required' });
     const b = z.object({
-      items, payment_method: z.enum(['cod', 'online']).default('cod'), // online runs through the payment adapter (test mode; real gateways are provider-blocked)
+      items, coupon_code: z.string().max(24).optional(), payment_method: z.enum(['cod', 'online']).default('cod'), // online runs through the payment adapter (test mode; real gateways are provider-blocked)
       customer: z.object({ name: z.string().min(1).max(100), phone: z.string().regex(/^[6-9]\d{9}$/), email: z.string().email().optional() }),
       address: z.object({ line1: z.string().min(3).max(200), line2: z.string().max(200).optional(), city: z.string().min(2).max(60), state: z.string().min(2).max(60), pincode: z.string().regex(/^[1-9]\d{5}$/) }),
     }).safeParse(req.body);
@@ -93,13 +97,16 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
           const r = await tx.query('update variants set reserved=reserved+$1 where id=$2 and store_id=$3 and on_hand-reserved>=$1 returning id', [l.qty, l.id, s.id]);
           if (!r.rows.length) throw new Fail(409, { error: 'out_of_stock', variant_id: l.id });
         }
-        const t = totals(s, lines, method);
+        let cp: any = null;
+        try { cp = await resolveCoupon(tx, s.id, d.coupon_code, lines, Number(s.shipping_flat_paise), d.customer.phone); } catch (e) { couponFail(e); }
+        const t = totals(s, lines, method, cp?.discount ?? 0);
         const seq = (await tx.query<any>('update stores set order_seq=order_seq+1 where id=$1 returning order_seq', [s.id])).rows[0].order_seq;
         const id = randomUUID();
         await tx.query(
-          `insert into orders(id,store_id,number,idempotency_key,payment_method,customer_name,customer_phone,customer_email,address,subtotal_paise,shipping_paise,fee_paise,total_paise)
-           values($1,$2,$3,$4,$13,$5,$6,$7,$8,$9,$10,$11,$12)`,
-          [id, s.id, seq, key, d.customer.name, d.customer.phone, d.customer.email ?? null, JSON.stringify(d.address), t.subtotal_paise, t.shipping_paise, t.fee_paise, t.total_paise, method]);
+          `insert into orders(id,store_id,number,idempotency_key,payment_method,customer_name,customer_phone,customer_email,address,subtotal_paise,shipping_paise,fee_paise,total_paise,discount_paise,coupon_code)
+           values($1,$2,$3,$4,$13,$5,$6,$7,$8,$9,$10,$11,$12,$14,$15)`,
+          [id, s.id, seq, key, d.customer.name, d.customer.phone, d.customer.email ?? null, JSON.stringify(d.address), t.subtotal_paise, t.shipping_paise, t.fee_paise, t.total_paise, method, t.discount_paise, cp?.coupon.code ?? null]);
+        if (cp) { try { await redeemCoupon(tx, cp.coupon, id, s.id, d.customer.phone, cp.discount); } catch (e) { couponFail(e); } }
         for (const l of lines)
           await tx.query('insert into order_items(order_id,store_id,variant_id,title,sku,size,colour,unit_price_paise,qty) values($1,$2,$3,$4,$5,$6,$7,$8,$9)',
             [id, s.id, l.id, l.title, l.sku, l.size, l.colour, l.price, l.qty]);
@@ -167,6 +174,7 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
           }
         } else if (b.data.to === 'cancelled') {
           for (const i of its) await tx.query('update variants set reserved=reserved-$1 where id=$2 and store_id=$3 and reserved>=$1', [i.qty, i.variant_id, sid]);
+          await releaseCoupon(tx, id);
         }
         if (b.data.to === 'delivered') await tx.query("update orders set payment_status='paid' where id=$1 and payment_method='cod'", [id]);
         await tx.query('insert into order_events(order_id,store_id,from_status,to_status,actor_id) values($1,$2,$3,$4,$5)', [id, sid, cur.status, b.data.to, r.userId]);

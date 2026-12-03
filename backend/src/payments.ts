@@ -1,3 +1,4 @@
+import { releaseCoupon } from './coupons.js';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
@@ -60,6 +61,7 @@ async function cancelAndRelease(tx: any, orderId: string, storeId: string, paySt
   const its = (await tx.query('select variant_id,qty from order_items where order_id=$1', [orderId])).rows;
   for (const i of its) await tx.query('update variants set reserved=reserved-$1 where id=$2 and store_id=$3 and reserved>=$1', [i.qty, i.variant_id, storeId]);
   await tx.query("insert into order_events(order_id,store_id,from_status,to_status) values($1,$2,'new','cancelled')", [orderId, storeId]);
+  await releaseCoupon(tx, orderId);
 }
 
 export function registerPayments(app: FastifyInstance, db: Db, audit: Audit, provider: PaymentProvider & { sign?: (raw: string) => string }, opts: { simulator: boolean }) {

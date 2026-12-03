@@ -154,7 +154,8 @@ export function registerReturns(app: FastifyInstance, db: Db, audit: Audit, prov
     if (!r) return reply.code(404).send({ error: 'not_found' });
     const items = (await db.query(`select ri.qty,ri.exchange_variant_id,oi.title,oi.size,oi.colour,oi.unit_price_paise,(select size||' / '||colour from variants where id=ri.exchange_variant_id) as exchange_to from return_items ri join order_items oi on oi.id=ri.order_item_id where ri.return_id=$1 order by ri.id`, [r.id])).rows;
     const events = (await db.query('select from_status,to_status,actor_type,note,at from return_events where return_id=$1 order by id', [r.id])).rows;
-    const value = items.reduce((t: number, i: any) => t + Number(i.unit_price_paise) * i.qty, 0);
+    const ord = (await db.query<any>('select subtotal_paise,discount_paise from orders where id=$1', [r.order_id])).rows[0];
+    const value = Math.floor(items.reduce((t: number, i: any) => t + Number(i.unit_price_paise) * i.qty, 0) * (Number(ord.subtotal_paise) - Number(ord.discount_paise)) / Number(ord.subtotal_paise));
     return { ...r, items, events, items_value_paise: value, next: RETURN_TRANSITIONS[r.status] };
   });
   app.post(`${P}/returns/:id/transition`, async (req, reply) => {
@@ -170,7 +171,9 @@ export function registerReturns(app: FastifyInstance, db: Db, audit: Audit, prov
         if (!RETURN_TRANSITIONS[cur.status].includes(b.data.to)) throw new Fail(409, { error: 'illegal_transition', from: cur.status, to: b.data.to });
         if (b.data.to === 'rejected' && !b.data.note.trim()) throw new Fail(422, { error: 'note_required' });
         const its = (await tx.query<any>('select ri.qty,ri.exchange_variant_id,oi.variant_id,oi.unit_price_paise from return_items ri join order_items oi on oi.id=ri.order_item_id where ri.return_id=$1', [id])).rows;
-        const value = its.reduce((t: number, i: any) => t + Number(i.unit_price_paise) * i.qty, 0);
+        const ord = (await tx.query<any>('select subtotal_paise,discount_paise from orders where id=$1', [cur.order_id])).rows[0];
+        // a coupon discount is shared across the items, so refunds are worth what the customer actually paid for them
+        const value = Math.floor(its.reduce((t: number, i: any) => t + Number(i.unit_price_paise) * i.qty, 0) * (Number(ord.subtotal_paise) - Number(ord.discount_paise)) / Number(ord.subtotal_paise));
         const sets: string[] = ['status=$1', 'updated_at=now()']; const vals: unknown[] = [b.data.to];
         if (b.data.to === 'inspected') {
           const restock = b.data.restock ?? true;

@@ -283,6 +283,7 @@ draw()})()`;
 <div class="two"><div><label for="city">City</label><input id="city" autocomplete="address-level2" required><div class="err" id="e-city"></div></div><div><label for="pin">PIN code</label><input id="pin" inputmode="numeric" maxlength="6" autocomplete="postal-code" required><div class="err" id="e-pin"></div></div></div>
 <label for="state">State</label><input id="state" autocomplete="address-level1" required><div class="err" id="e-state"></div></div>
 <div class="box" style="margin-top:14px"><b>Payment</b><div id="pm" style="margin-top:8px"></div></div>
+<div class="box" style="margin-top:14px"><b>Discount code</b><div style="display:flex;gap:8px;margin-top:8px"><input id="cc" placeholder="Enter code" autocomplete="off" maxlength="24" style="flex:1;text-transform:uppercase"><button type="button" class="btn sec" id="ca">Apply</button></div><div id="cm" role="status" style="margin-top:6px;font-size:14px"></div></div>
 <div class="box" style="margin-top:14px" id="sum">Loading summary…</div>
 <div class="err" id="top" role="alert"></div>
 <button class="btn block" id="go" style="margin-top:14px">Place order</button></form></div>`;
@@ -294,10 +295,13 @@ function items(){var c=cart();return Object.keys(c).map(function(id){return {var
 if(!items().length){location.replace('${base}/cart');return}
 function pm(){$('pm').innerHTML=(cod?'<label style="display:flex;gap:10px;align-items:center"><input style="width:22px;min-height:22px" type="radio" name="m" value="cod"'+(method==='cod'?' checked':'')+'> Cash on delivery</label>':'')+'<label style="display:flex;gap:10px;align-items:center"><input style="width:22px;min-height:22px" type="radio" name="m" value="online"'+(method==='online'?' checked':'')+'> Pay online (test mode, no real money)</label>';
 [].forEach.call(document.getElementsByName('m'),function(r){r.onchange=function(){method=r.value;quote()}})}
-async function quote(){var r=await fetch('/public/'+SLUG+'/quote',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items:items(),payment_method:method})});var j=await r.json().catch(function(){return {}});
+var CODE='';try{CODE=sessionStorage.getItem('coupon:'+SLUG)||''}catch(e){}
+async function quote(){var qb={items:items(),payment_method:method};if(CODE)qb.coupon_code=CODE;var r=await fetch('/public/'+SLUG+'/quote',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(qb)});var j=await r.json().catch(function(){return {}});
+if(r.status===422&&j.error==='coupon_invalid'){CODE='';sessionStorage.removeItem('coupon:'+SLUG);$('cm').innerHTML='<span class="err">'+esc(j.message)+'</span>';return quote()}
 if(!r.ok){$('sum').innerHTML='<span class="err">Some items are unavailable. <a href="${base}/cart" style="text-decoration:underline">Review your cart</a></span>';$('go').disabled=true;return}
-Q=j;$('go').disabled=(j.out_of_stock||[]).length>0;
-$('sum').innerHTML=j.lines.map(function(l){return '<div class="row"><span>'+esc(l.title)+' × '+l.qty+'</span><span>'+rs(l.unit_price_paise*l.qty)+'</span></div>'}).join('')+'<div class="row"><span>Shipping</span><span>'+(j.shipping_paise?rs(j.shipping_paise):'Free')+'</span></div>'+(j.fee_paise?'<div class="row"><span>Cash on delivery fee</span><span>'+rs(j.fee_paise)+'</span></div>':'')+'<div class="row tot"><span>Total</span><span>'+rs(j.total_paise)+'</span></div>'}
+Q=j;$('go').disabled=(j.out_of_stock||[]).length>0;if(j.coupon){$('cm').innerHTML='<span style="color:#1E7B4F">'+esc(j.coupon.code)+(j.coupon.auto?' applied automatically':' applied')+'</span>'}
+$('sum').innerHTML=j.lines.map(function(l){return '<div class="row"><span>'+esc(l.title)+' × '+l.qty+'</span><span>'+rs(l.unit_price_paise*l.qty)+'</span></div>'}).join('')+(j.discount_paise?'<div class="row"><span>Discount'+(j.coupon?' ('+esc(j.coupon.code)+')':'')+'</span><span>-'+rs(j.discount_paise)+'</span></div>':'')+'<div class="row"><span>Shipping</span><span>'+(j.shipping_paise?rs(j.shipping_paise):'Free')+'</span></div>'+(j.fee_paise?'<div class="row"><span>Cash on delivery fee</span><span>'+rs(j.fee_paise)+'</span></div>':'')+'<div class="row tot"><span>Total</span><span>'+rs(j.total_paise)+'</span></div>'}
+$('ca').onclick=function(){var v=$('cc').value.trim().toUpperCase();if(!v){return}CODE=v;sessionStorage.setItem('coupon:'+SLUG,v);$('cm').textContent='';quote()};
 pm();quote();
 var idem=sessionStorage.getItem('idem')||('o-'+Date.now()+'-'+Math.random().toString(36).slice(2,10));sessionStorage.setItem('idem',idem);
 function bad(k,m){$('e-'+k).textContent=m;return 1}
@@ -306,11 +310,12 @@ var v={name:$('name').value.trim(),phone:$('phone').value.replace(/\\s/g,''),ema
 if(!v.name)n+=bad('name','Enter your name');if(!/^[6-9]\\d{9}$/.test(v.phone))n+=bad('phone','Enter a valid 10-digit mobile number');if(v.email&&!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(v.email))n+=bad('email','Enter a valid email');
 if(v.l1.length<3)n+=bad('l1','Enter your address');if(v.city.length<2)n+=bad('city','Enter your city');if(!/^[1-9]\\d{5}$/.test(v.pin))n+=bad('pin','Enter a valid 6-digit PIN code');if(v.state.length<2)n+=bad('state','Enter your state');if(n)return;
 $('go').disabled=true;$('go').textContent='Placing order…';
-var body={items:items(),payment_method:method,customer:{name:v.name,phone:v.phone},address:{line1:v.l1,city:v.city,state:v.state,pincode:v.pin}};if(v.email)body.customer.email=v.email;if(v.l2)body.address.line2=v.l2;
+var body={items:items(),payment_method:method,customer:{name:v.name,phone:v.phone},address:{line1:v.l1,city:v.city,state:v.state,pincode:v.pin}};if(CODE)body.coupon_code=CODE;if(v.email)body.customer.email=v.email;if(v.l2)body.address.line2=v.l2;
 try{var r=await fetch('/public/'+SLUG+'/orders',{method:'POST',headers:{'content-type':'application/json','idempotency-key':idem},body:JSON.stringify(body)});var j=await r.json().catch(function(){return {}});
 if(r.status===409){$('top').innerHTML='An item just sold out. <a href="${base}/cart" style="text-decoration:underline">Review your cart</a>';sessionStorage.removeItem('idem')}
+else if(r.status===422&&j.error==='coupon_invalid'){$('top').textContent=j.message;CODE='';sessionStorage.removeItem('coupon:'+SLUG);quote();sessionStorage.removeItem('idem')}
 else if(!r.ok){$('top').textContent='We could not place your order. Please check your details and try again.'}
-else{sessionStorage.removeItem('idem');localStorage.removeItem(KEY);location.href=j.payment&&j.payment.checkout_url?j.payment.checkout_url:'${base}/order/'+j.id}}catch(x){$('top').textContent='Network problem. Please try again.'}
+else{sessionStorage.removeItem('idem');sessionStorage.removeItem('coupon:'+SLUG);localStorage.removeItem(KEY);location.href=j.payment&&j.payment.checkout_url?j.payment.checkout_url:'${base}/order/'+j.id}}catch(x){$('top').textContent='Network problem. Please try again.'}
 $('go').disabled=false;$('go').textContent='Place order'}})()`;
     return html(reply, 200, layout(s, { title: `Checkout | ${s.name}`, body, script, noindex: true }));
   });
@@ -319,7 +324,7 @@ $('go').disabled=false;$('go').textContent='Place order'}})()`;
   app.get('/s/:slug/order/:id', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
-    const o = (await db.query<any>(`select o.id,o.number,o.status,o.payment_method,o.total_paise,o.customer_name,
+    const o = (await db.query<any>(`select o.id,o.number,o.status,o.payment_method,o.total_paise,o.discount_paise,o.coupon_code,o.customer_name,
       (select status from payments p where p.order_id=o.id order by p.created_at desc limit 1) as pay_status
       from orders o where o.id=$1 and o.store_id=$2`, [(req.params as any).id, s.id])).rows[0];
     if (!o) return notFound(reply, s);
@@ -327,7 +332,7 @@ $('go').disabled=false;$('go').textContent='Place order'}})()`;
     const failed = o.status === 'cancelled' || o.pay_status === 'failed';
     const body = `<div class="wrap" style="max-width:640px"><div class="empty" style="padding-bottom:12px"><div style="font-size:40px">${failed ? '⚠️' : '✓'}</div><h1 style="margin:6px 0">${failed ? 'Order not completed' : 'Thank you, ' + esc(String(o.customer_name).split(' ')[0])}</h1>
 <p class="mut">${failed ? 'Payment did not go through, so this order was cancelled and nothing was charged.' : `Order #${esc(o.number)} is placed. ${o.payment_method === 'cod' ? 'Pay in cash when it arrives.' : o.pay_status === 'paid' ? 'Payment received.' : 'We are waiting for your payment confirmation.'}`}</p></div>
-<div class="box">${items.map((i: any) => `<div class="row"><span>${esc(i.title)} × ${esc(i.qty)}</span><span>${rs(Number(i.unit_price_paise) * Number(i.qty))}</span></div>`).join('')}<div class="row tot"><span>Total</span><span>${rs(o.total_paise)}</span></div></div>
+<div class="box">${items.map((i: any) => `<div class="row"><span>${esc(i.title)} × ${esc(i.qty)}</span><span>${rs(Number(i.unit_price_paise) * Number(i.qty))}</span></div>`).join('')}${Number(o.discount_paise) > 0 ? `<div class="row"><span>Discount (${esc(o.coupon_code)})</span><span>-${rs(o.discount_paise)}</span></div>` : ''}<div class="row tot"><span>Total</span><span>${rs(o.total_paise)}</span></div></div>
 <p style="text-align:center;margin-top:20px"><a class="btn sec" href="/s/${encodeURIComponent(s.slug)}/shop">Continue shopping</a> <a class="btn sec" href="/s/${encodeURIComponent(s.slug)}/order/${encodeURIComponent(o.id)}/return">Return or exchange</a></p></div>`;
     return html(reply, 200, layout(s, { title: `Order #${o.number} | ${s.name}`, body, noindex: true }));
   });
