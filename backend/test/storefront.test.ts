@@ -43,6 +43,16 @@ test('storefront pages render server-side with real data, filters and no empty s
   const best = await get(app, '/s/mundakkal/shop?sort=best'); assert.match(best.body, /Best selling/);
   assert.ok(best.body.indexOf('Handloom Cotton Kurta') < best.body.indexOf('Printed Palazzo'), 'best selling orders by units sold');
   assert.match(home.body, /type="search" name="q"/); // header search box on every page
+  // 6.5: phone-reason copy + separate marketing opt-in, unchecked by default
+  const co = await get(app, '/s/mundakkal/checkout');
+  assert.match(co.body, /Needed only for delivery updates/);
+  assert.match(co.body, /type="checkbox" id="mkt"/); assert.ok(!/id="mkt"[^>]*checked/.test(co.body));
+  // marketing_opt_in on the order is recorded in customer_marketing; default is off
+  assert.equal((await db.query("select * from customer_marketing where phone='9876543211'")).rows.length, 0); // previous COD order without opt-in
+  const oc2 = await app.inject({ method: 'POST', url: '/public/mundakkal/orders', headers: { 'idempotency-key': 'sf-mkt-0001' }, payload: { items: [{ variant_id: v.id, qty: 1 }], payment_method: 'cod', marketing_opt_in: true, customer: { name: 'Opt In', phone: '9876543212' }, address: { line1: '1 Rd', city: 'Kalpetta', state: 'Kerala', pincode: '673121' } } });
+  assert.equal(oc2.statusCode, 201);
+  const mkt = (await db.query<any>("select opted_in, source from customer_marketing where phone='9876543212'")).rows[0];
+  assert.equal(mkt.opted_in, true); assert.equal(mkt.source, 'checkout');
 });
 
 test('traffic events are counted with no personal data and reported with definitions (5.16)', async () => {

@@ -80,6 +80,7 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
       items, coupon_code: z.string().max(24).optional(), payment_method: z.enum(['cod', 'online']).default('cod'), // online runs through the payment adapter (test mode; real gateways are provider-blocked)
       customer: z.object({ name: z.string().min(1).max(100), phone: z.string().regex(/^[6-9]\d{9}$/), email: z.string().email().optional() }),
       address: z.object({ line1: z.string().min(3).max(200), line2: z.string().max(200).optional(), city: z.string().min(2).max(60), state: z.string().min(2).max(60), pincode: z.string().regex(/^[1-9]\d{5}$/) }),
+      marketing_opt_in: z.boolean().optional(), // separate, unchecked by default (spec 6.5)
     }).safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
     const s = await store((req.params as any).slug);
@@ -115,6 +116,9 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
           await tx.query('insert into order_items(order_id,store_id,variant_id,title,sku,size,colour,unit_price_paise,qty) values($1,$2,$3,$4,$5,$6,$7,$8,$9)',
             [id, s.id, l.id, l.title, l.sku, l.size, l.colour, l.price, l.qty]);
         await tx.query("insert into order_events(order_id,store_id,to_status) values($1,$2,'new')", [id, s.id]);
+        if (d.marketing_opt_in)
+          await tx.query(`insert into customer_marketing(store_id,phone,opted_in,source) values($1,$2,true,'checkout')
+            on conflict(store_id,phone) do update set opted_in=true, source='checkout', updated_at=now()`, [s.id, d.customer.phone]);
         return { replay: false, order: { id, number: seq, status: 'new', total_paise: t.total_paise } };
       });
       if (!res.replay) {

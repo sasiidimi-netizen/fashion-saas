@@ -363,7 +363,7 @@ draw()})()`;
     const body = `<div class="wrap" style="max-width:720px"><h1 style="font-size:26px;margin:20px 0 4px">Checkout</h1>
 <form id="f" novalidate><div class="box"><b>Contact</b>
 <label for="name">Full name</label><input id="name" autocomplete="name" required><div class="err" id="e-name"></div>
-<label for="phone">Mobile number</label><input id="phone" inputmode="numeric" autocomplete="tel-national" maxlength="10" required><div class="err" id="e-phone"></div>
+<label for="phone">Mobile number</label><input id="phone" inputmode="numeric" autocomplete="tel-national" maxlength="10" required><div class="mut" style="font-size:13px;margin-top:2px">Needed only for delivery updates about this order.</div><div class="err" id="e-phone"></div>
 <label for="email">Email (optional)</label><input id="email" type="email" autocomplete="email"><div class="err" id="e-email"></div></div>
 <div class="box" style="margin-top:14px"><b>Delivery address</b>
 <label for="l1">Address line 1</label><input id="l1" autocomplete="address-line1" required><div class="err" id="e-l1"></div>
@@ -373,6 +373,7 @@ draw()})()`;
 <div class="box" style="margin-top:14px"><b>Payment</b><div id="pm" style="margin-top:8px"></div></div>
 <div class="box" style="margin-top:14px"><b>Discount code</b><div style="display:flex;gap:8px;margin-top:8px"><input id="cc" placeholder="Enter code" autocomplete="off" maxlength="24" style="flex:1;text-transform:uppercase"><button type="button" class="btn sec" id="ca">Apply</button></div><div id="cm" role="status" style="margin-top:6px;font-size:14px"></div></div>
 <div class="box" style="margin-top:14px" id="sum">Loading summary…</div>
+<label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14px"><input style="width:22px;min-height:22px" type="checkbox" id="mkt"> Send me offers and new-collection updates on this number. Optional.</label>
 <div class="err" id="top" role="alert"></div>
 <button class="btn block" id="go" style="margin-top:14px">Place order</button></form></div>`;
     const script = `(function(){var KEY='cart:'+SLUG,cod=${s.cod_enabled ? 'true' : 'false'},method=cod?'cod':'online',Q=null;
@@ -398,7 +399,7 @@ var v={name:$('name').value.trim(),phone:$('phone').value.replace(/\\s/g,''),ema
 if(!v.name)n+=bad('name','Enter your name');if(!/^[6-9]\\d{9}$/.test(v.phone))n+=bad('phone','Enter a valid 10-digit mobile number');if(v.email&&!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(v.email))n+=bad('email','Enter a valid email');
 if(v.l1.length<3)n+=bad('l1','Enter your address');if(v.city.length<2)n+=bad('city','Enter your city');if(!/^[1-9]\\d{5}$/.test(v.pin))n+=bad('pin','Enter a valid 6-digit PIN code');if(v.state.length<2)n+=bad('state','Enter your state');if(n)return;
 $('go').disabled=true;$('go').textContent='Placing order…';
-var body={items:items(),payment_method:method,customer:{name:v.name,phone:v.phone},address:{line1:v.l1,city:v.city,state:v.state,pincode:v.pin}};if(CODE)body.coupon_code=CODE;if(v.email)body.customer.email=v.email;if(v.l2)body.address.line2=v.l2;
+var body={items:items(),payment_method:method,marketing_opt_in:$('mkt').checked,customer:{name:v.name,phone:v.phone},address:{line1:v.l1,city:v.city,state:v.state,pincode:v.pin}};if(CODE)body.coupon_code=CODE;if(v.email)body.customer.email=v.email;if(v.l2)body.address.line2=v.l2;
 try{var r=await fetch('/public/'+SLUG+'/orders',{method:'POST',headers:{'content-type':'application/json','idempotency-key':idem},body:JSON.stringify(body)});var j=await r.json().catch(function(){return {}});
 if(r.status===409){$('top').innerHTML='An item just sold out. <a href="${base}/cart" style="text-decoration:underline">Review your cart</a>';sessionStorage.removeItem('idem')}
 else if(r.status===422&&j.error==='coupon_invalid'){$('top').textContent=j.message;CODE='';sessionStorage.removeItem('coupon:'+SLUG);quote();sessionStorage.removeItem('idem')}
