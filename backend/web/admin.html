@@ -11,11 +11,13 @@ let r=await go();if(r.status==401&&rt){const f=await fetch('/v1/auth/refresh',{m
 function save(j){tok=j.access_token;rt=j.refresh_token;localStorage.atok=tok;localStorage.art=rt}
 function logout(){localStorage.clear();tok=rt=null;login()}
 out.onclick=e=>{e.preventDefault();logout()};
-const S=[['overview','Overview'],['stores','Stores'],['subs','Subscriptions'],['tx','Orders / transactions'],['support','Complaints & support'],['int','Integrations & webhooks'],['jobs','Background jobs'],['audit','Audit log'],['health','System health'],['settings','Platform settings']];
+const S=[['overview','Overview'],['stores','Stores'],['subs','Subscriptions'],['plans','Plans'],['tx','Orders / transactions'],['support','Complaints & support'],['int','Integrations & webhooks'],['jobs','Background jobs'],['audit','Audit log'],['health','System health'],['settings','Platform settings']];
 function login(msg){rail.innerHTML='';m.innerHTML=`<h2>Platform admin sign in</h2><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password"><div class="err" id="e">${msg||''}</div><button id="li">Sign in</button>`;
 li.onclick=async()=>{const r=await fetch('/v1/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:em.value,password:pw.value})});const j=await r.json().catch(()=>({}));if(r.ok){save(j);go('overview')}else e.textContent='Wrong email or password'}}
 function nav(on){rail.innerHTML=S.map(([k,l])=>`<a href="#" data-k="${k}" class="${k==on?'on':''}">${l}</a>`).join('');rail.querySelectorAll('a').forEach(a=>a.onclick=e=>{e.preventDefault();go(a.dataset.k)})}
 async function go(k){nav(k);m.innerHTML='<p class="mut">Loading…</p>';try{await VIEWS[k]()}catch(e){m.innerHTML='<p class="err">Could not load this section.</p>'}}
+window.savePlan=async(code)=>{const body={name:document.getElementById('pn-'+code).value.trim(),price_paise:Number(document.getElementById('pp-'+code).value||0),active:document.getElementById('pa-'+code).checked,sort:Number(document.getElementById('ps-'+code).value||0)};
+const r=await api('PATCH','/v1/admin/plans/'+encodeURIComponent(code),body);if(r.j.error)alert('Could not save: '+r.j.error);else go('plans')};
 const tbl=(heads,rows)=>`<table><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')||`<tr><td colspan="${heads.length}" class="mut">Nothing here yet.</td></tr>`}</table>`;
 const VIEWS={
 async overview(){const j=(await api('GET','/v1/admin/overview')).j;if(j.error)return login('Not a platform admin');
@@ -28,6 +30,13 @@ m.innerHTML=`<h2>Stores</h2>${tbl(['Store','Status','Plan','Members','Orders','C
 async subs(){const j=(await api('GET','/v1/admin/subscriptions')).j;
 m.innerHTML=`<h2>Subscriptions</h2>${tbl(['Store','Plan','Status','Renews','Grace until','Failed invoices'],j.subscriptions.map(s=>`<tr><td>${esc(s.store)}<div class="mut">/s/${esc(s.slug)}</div></td><td>${s.plan}</td><td><span class="pill">${s.status}</span></td><td>${dt(s.renews_at)}</td><td>${dt(s.grace_until)}</td><td>${s.failed_invoices}</td></tr>`))}
 <p><button onclick="runRen()">Run renewals now</button> <span class="mut" id="rr"></span></p>`},
+async plans(){const j=(await api('GET','/v1/admin/plans')).j;
+m.innerHTML=`<h2>Plans</h2><p class="mut">Plans and entitlements are data: changes apply without a redeploy and are audit-logged. Sellers keep their current plan until they switch.</p>
+${tbl(['Code','Name','Price','Entitlements','Active','Sort',''],j.plans.map(p=>`<tr><td>${esc(p.code)}</td><td><input id="pn-${p.code}" value="${esc(p.name)}" style="width:140px"></td><td><input id="pp-${p.code}" type="number" min="0" step="1" value="${p.price_paise}" style="width:100px"> paise</td><td class="mut" style="max-width:240px;word-break:break-all">${esc(JSON.stringify(p.entitlements))}</td><td><input id="pa-${p.code}" type="checkbox"${p.active?' checked':''}></td><td><input id="ps-${p.code}" type="number" value="${p.sort}" style="width:60px"></td><td><a href="#" onclick="savePlan('${p.code}');return false">Save</a></td></tr>`))}
+<h3>New plan</h3><div class="card"><input id="nc" placeholder="code (e.g. growth)" style="width:160px"> <input id="nn" placeholder="Name" style="width:160px"> <input id="np" type="number" min="0" placeholder="Price in paise" style="width:130px"> <input id="ne" placeholder='Entitlements JSON (e.g. {"products":100})' style="width:260px"> <button id="mk">Create plan</button><div class="err" id="pe"></div></div>`;
+mk.onclick=async()=>{let ent={};try{ent=ne.value?JSON.parse(ne.value):{}}catch(x){pe.textContent='Entitlements must be valid JSON';return}
+const r=await api('POST','/v1/admin/plans',{code:nc.value.trim(),name:nn.value.trim(),price_paise:Number(np.value||0),entitlements:ent});
+if(r.j.error)pe.textContent=r.j.error==='code_taken'?'That code is already used.':'Check the fields.';else go('plans')}},
 async tx(){const j=(await api('GET','/v1/admin/transactions')).j;
 m.innerHTML=`<h2>Orders / transactions</h2><p class="mut">${esc(j.note)}</p>${tbl(['Store','Order','Status','Payment','Total','Placed'],j.orders.map(o=>`<tr><td>${esc(o.slug)}</td><td>#${o.number}</td><td>${o.status}</td><td>${o.payment_method.toUpperCase()} · ${o.payment_status}</td><td>${rs(o.total_paise)}</td><td>${dt(o.created_at)}</td></tr>`))}`},
 async support(){const j=(await api('GET','/v1/admin/support')).j;
