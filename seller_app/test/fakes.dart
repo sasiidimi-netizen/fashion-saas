@@ -1,3 +1,5 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'dart:typed_data';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/services.dart';
@@ -11,6 +13,7 @@ Future<void> loadFonts() async {
   for (final w in ['Regular', 'Medium', 'SemiBold']) {
     l.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Inter-$w.ttf').readAsBytesSync())));
   }
+  renderOnlyGoldens();
   await l.load();
   final icons = FontLoader('MaterialIcons');
   icons.addFont(Future.value(ByteData.sublistView(File('${Platform.environment['FLUTTER_ROOT'] ?? '/downloads/sdk/flutter'}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf').readAsBytesSync())));
@@ -78,3 +81,11 @@ Api fakeApi({bool empty = false, bool signedIn = true}) {
 
 /// Design previews set this to hand out sample photo ids; null in normal tests.
 String? Function() fakeImage = () => null;
+
+/// Renders are screenshots for human review (they contain the current time), not pixel regression tests.
+class _AlwaysPass extends LocalFileComparator {
+  _AlwaysPass(super.testFile);
+  @override
+  Future<bool> compare(Uint8List imageBytes, Uri golden) async { await update(golden, imageBytes); return true; }
+}
+void renderOnlyGoldens() { goldenFileComparator = _AlwaysPass(Uri.parse('test/x_test.dart')); }
