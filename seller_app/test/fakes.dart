@@ -23,7 +23,7 @@ String now(int minAgo) => DateTime.now().subtract(Duration(minutes: minAgo)).toU
 Api fakeApi({bool empty = false, bool signedIn = true}) {
   final order = (int n, String name, String status, String pm, String ps, int total, int items, int ago) => {
         'id': 'o$n', 'number': n, 'customer_name': name, 'status': status, 'payment_method': pm, 'payment_status': ps,
-        'total_paise': total, 'created_at': now(ago), 'item_count': items, 'image_url': null,
+        'total_paise': total, 'created_at': now(ago), 'item_count': items, 'image_url': fakeImage(),
       };
   final orders = empty ? [] : [
     order(1042, 'Meera Nair', 'new', 'cod', 'pending', 249900, 2, 12),
@@ -33,10 +33,10 @@ Api fakeApi({bool empty = false, bool signedIn = true}) {
     order(1038, 'Anjali Das', 'cancelled', 'online', 'failed', 129900, 1, 3000),
   ];
   final products = empty ? [] : [
-    {'id': 'p1', 'title': 'Handloom Cotton Kurta', 'status': 'active', 'price_paise': 129900, 'image_url': null, 'variant_count': 4, 'available': 18, 'version': 1},
-    {'id': 'p2', 'title': 'Kasavu Border Saree', 'status': 'active', 'price_paise': 459900, 'image_url': null, 'variant_count': 2, 'available': 2, 'version': 1},
-    {'id': 'p3', 'title': 'Linen Co-ord Set', 'status': 'draft', 'price_paise': 249900, 'image_url': null, 'variant_count': 0, 'available': 0, 'version': 1},
-    {'id': 'p4', 'title': 'Printed Palazzo Pants', 'status': 'active', 'price_paise': 69900, 'image_url': null, 'variant_count': 3, 'available': 0, 'version': 1},
+    {'id': 'p1', 'title': 'Handloom Cotton Kurta', 'status': 'active', 'price_paise': 129900, 'image_url': fakeImage(), 'variant_count': 4, 'available': 18, 'version': 1},
+    {'id': 'p2', 'title': 'Kasavu Border Saree', 'status': 'active', 'price_paise': 459900, 'image_url': fakeImage(), 'variant_count': 2, 'available': 2, 'version': 1},
+    {'id': 'p3', 'title': 'Linen Co-ord Set', 'status': 'draft', 'price_paise': 249900, 'image_url': fakeImage(), 'variant_count': 0, 'available': 0, 'version': 1},
+    {'id': 'p4', 'title': 'Printed Palazzo Pants', 'status': 'active', 'price_paise': 69900, 'image_url': fakeImage(), 'variant_count': 3, 'available': 0, 'version': 1},
   ];
   Map<String, dynamic> dash() => {
         'range': 'today', 'store': {'name': 'Mundakkal Threads', 'slug': 'mundakkal', 'status': empty ? 'draft' : 'published'},
@@ -58,8 +58,8 @@ Api fakeApi({bool empty = false, bool signedIn = true}) {
       return j({...orders.first as Map, 'customer_phone': '98765 43210', 'address': {'line1': '14, Temple Road', 'line2': 'Near Town Hall', 'city': 'Kalpetta', 'state': 'Kerala', 'pincode': '673121'},
         'shipping_paise': 6000, 'fee_paise': 5000, 'subtotal_paise': 238900,
         'items': [
-          {'title': 'Handloom Cotton Kurta', 'sku': 'KUR-M-BLK', 'size': 'M', 'colour': 'Black', 'qty': 1, 'unit_price_paise': 129900, 'image_url': null},
-          {'title': 'Printed Palazzo Pants', 'sku': 'PAL-L-TEAL', 'size': 'L', 'colour': 'Teal', 'qty': 1, 'unit_price_paise': 109000, 'image_url': null}],
+          {'title': 'Handloom Cotton Kurta', 'sku': 'KUR-M-BLK', 'size': 'M', 'colour': 'Black', 'qty': 1, 'unit_price_paise': 129900, 'image_url': fakeImage()},
+          {'title': 'Printed Palazzo Pants', 'sku': 'PAL-L-TEAL', 'size': 'L', 'colour': 'Teal', 'qty': 1, 'unit_price_paise': 109000, 'image_url': fakeImage()}],
         'events': [{'from_status': null, 'to_status': 'new', 'at': now(12)}]});
     }
     if (p == '/v1/stores/s1/products') return j({'products': products});
@@ -75,3 +75,6 @@ Api fakeApi({bool empty = false, bool signedIn = true}) {
   }
   return api;
 }
+
+/// Design previews set this to hand out sample photo ids; null in normal tests.
+String? Function() fakeImage = () => null;

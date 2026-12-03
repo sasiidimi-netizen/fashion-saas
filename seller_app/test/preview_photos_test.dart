@@ -1,0 +1,30 @@
+// DESIGN PREVIEW ONLY: renders seller screens with sample (Pexels, free licence) photos from /downloads/mock/ph.
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:seller_app/ui.dart';
+import 'package:seller_app/theme.dart';
+import 'package:seller_app/screens/shell.dart';
+import 'fakes.dart';
+
+void main() {
+  setUpAll(loadFonts);
+  testWidgets('seller screens with sample photos', (t) async {
+    final ids = ['19556879', '28512776', '14975739', '35445207'];
+    var n = 0;
+    fakeImage = () => 'sample:${ids[n++ % ids.length]}';
+    photoProvider = (u) => FileImage(File('/downloads/mock/ph/p${u.split(':').last}.jpg'));
+    t.view.physicalSize = const Size(412 * 2.5, 892 * 2.5);
+    t.view.devicePixelRatio = 2.5;
+    addTearDown(t.view.reset);
+    final api = fakeApi();
+    await t.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: AppShell(api)));
+    Future<void> snap(String name) async {
+      for (var i = 0; i < 8; i++) { await t.runAsync(() => Future.delayed(const Duration(milliseconds: 120))); await t.pump(const Duration(milliseconds: 100)); }
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/preview_$name.png'));
+    }
+    await snap('home');
+    await t.tap(find.text('Orders').last); await snap('orders');
+    await t.tap(find.text('Products').last); await snap('products');
+  });
+}

@@ -183,6 +183,9 @@ class ListSkeleton extends StatelessWidget {
       );
 }
 
+/// Image source hook. Production uses the network; design-preview tests supply local files.
+ImageProvider Function(String url) photoProvider = (u) => NetworkImage(u);
+
 /// Product photo with a reserved square, a calm placeholder and an error fallback.
 class PhotoThumb extends StatelessWidget {
   const PhotoThumb(this.url, {super.key, this.size = 56, this.radius = 12, this.icon = Icons.checkroom_outlined});
@@ -195,7 +198,7 @@ class PhotoThumb extends StatelessWidget {
     final ph = Container(width: size, height: size, color: T.tint, child: Icon(icon, size: size * 0.4, color: T.primary.withValues(alpha: 0.6)));
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: SizedBox(width: size, height: size, child: url == null ? ph : Image.network(_small!, fit: BoxFit.cover, width: size, height: size,
+      child: SizedBox(width: size, height: size, child: url == null ? ph : Image(image: photoProvider(_small!), fit: BoxFit.cover, width: size, height: size,
           loadingBuilder: (c, w, p) => p == null ? w : ph, errorBuilder: (c, e, s) => ph)),
     );
   }
