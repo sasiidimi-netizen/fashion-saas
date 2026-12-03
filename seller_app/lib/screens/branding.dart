@@ -23,7 +23,7 @@ class _BrandingState extends State<BrandingScreen> {
   bool busy = false;
   final t = <String, TextEditingController>{};
   final sizes = <Map<String, TextEditingController>>[];
-  static const _text = ['tagline', 'announcement', 'contact_phone', 'contact_email', 'instagram', 'address', 'policy_shipping', 'policy_returns', 'policy_privacy', 'policy_terms'];
+  static const _text = ['about', 'tagline', 'announcement', 'contact_phone', 'contact_email', 'instagram', 'address', 'policy_shipping', 'policy_returns', 'policy_privacy', 'policy_terms'];
   static const _dims = ['size', 'chest_cm', 'waist_cm', 'hip_cm', 'length_cm'];
 
   @override
@@ -147,6 +147,8 @@ class _BrandingState extends State<BrandingScreen> {
           Row(children: [for (final d in _dims.skip(1)) Expanded(child: Padding(padding: const EdgeInsets.only(right: 6), child: TextField(controller: sizes[i][d], keyboardType: TextInputType.number, decoration: InputDecoration(labelText: d.split('_').first[0].toUpperCase() + d.split('_').first.substring(1)))))]),
         ]))),
         OutlinedButton.icon(onPressed: sizes.length >= 20 ? null : () => setState(() => sizes.add({for (final d in _dims) d: TextEditingController()})), icon: const Icon(Icons.add_rounded), label: const Text('Add size')),
+        const SectionTitle('About page'),
+        _field('about', 'About your store', lines: 3, helper: 'Shown on the public About page. Leave blank for a standard line.'),
         const SectionTitle('Policies'),
         const Text('Leave blank to show a standard policy.', style: T.caption),
         const SizedBox(height: T.s12),

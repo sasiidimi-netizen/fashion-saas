@@ -10,12 +10,13 @@ const text = (n: number) => z.string().max(n);
 export const brandingSchema = z.object({
   tagline: text(140), brand_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable(), contact_phone: z.string().regex(/^(|[6-9]\d{9})$/), contact_email: z.union([z.literal(''), z.string().email().max(120)]),
   instagram: z.string().regex(/^(|[A-Za-z0-9._]{1,30})$/), address: text(300), announcement: text(200),
+  about: text(5000), // 'About the seller' page (spec 6.9)
   policy_shipping: text(5000), policy_returns: text(5000), policy_privacy: text(5000), policy_terms: text(5000),
   size_guide: z.array(sizeRow).max(20),
 }).partial();
 
 export function registerBranding(app: FastifyInstance, db: Db, audit: Audit) {
-  const cols = 'tagline,brand_color,hero_url,logo_url,contact_phone,contact_email,instagram,address,announcement,policy_shipping,policy_returns,policy_privacy,policy_terms,size_guide';
+  const cols = 'about,tagline,brand_color,hero_url,logo_url,contact_phone,contact_email,instagram,address,announcement,policy_shipping,policy_returns,policy_privacy,policy_terms,size_guide';
   app.get('/v1/stores/:storeId/branding', async (req) => {
     const r = req as any;
     return (await db.query<any>(`select ${cols} from stores where id=$1`, [r.params.storeId])).rows[0];

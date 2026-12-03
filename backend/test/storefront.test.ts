@@ -53,6 +53,13 @@ test('storefront pages render server-side with real data, filters and no empty s
   assert.equal(oc2.statusCode, 201);
   const mkt = (await db.query<any>("select opted_in, source from customer_marketing where phone='9876543212'")).rows[0];
   assert.equal(mkt.opted_in, true); assert.equal(mkt.source, 'checkout');
+  // 6.9: About and Contact pages, linked from the footer; seller's About text wins
+  await app.inject({ method: 'PATCH', url: `/v1/stores/${st.id}/branding`, headers: h, payload: { about: 'We weave small-batch handloom pieces in Wayanad.', contact_phone: '9495123456' } });
+  const about = await get(app, '/s/mundakkal/policy/about');
+  assert.match(about.body, /We weave small-batch handloom pieces in Wayanad\./);
+  const contact = await get(app, '/s/mundakkal/policy/contact');
+  assert.match(contact.body, /Contact us/); assert.match(contact.body, /tel:\+91/);
+  assert.match(about.body, /policy\/about">About us/); assert.match(about.body, /policy\/contact">Contact/);
 });
 
 test('traffic events are counted with no personal data and reported with definitions (5.16)', async () => {

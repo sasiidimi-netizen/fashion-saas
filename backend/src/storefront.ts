@@ -76,7 +76,7 @@ footer .cols{display:flex;gap:28px;flex-wrap:wrap;justify-content:space-between}
 :focus-visible{outline:3px solid var(--sand);outline-offset:2px}
 `;
 
-type Store = { id: string; slug: string; name: string; shipping_flat_paise: string; cod_enabled: boolean; cod_fee_paise: string; tagline: string; brand_color: string | null; hero_url: string | null; logo_url: string | null; contact_phone: string; contact_email: string; instagram: string; address: string; policy_shipping: string; policy_returns: string; policy_privacy: string; policy_terms: string; announcement: string; size_guide: { size: string; chest_cm?: number; waist_cm?: number; hip_cm?: number; length_cm?: number; shoulder_cm?: number }[] };
+type Store = { id: string; slug: string; about: string; name: string; shipping_flat_paise: string; cod_enabled: boolean; cod_fee_paise: string; tagline: string; brand_color: string | null; hero_url: string | null; logo_url: string | null; contact_phone: string; contact_email: string; instagram: string; address: string; policy_shipping: string; policy_returns: string; policy_privacy: string; policy_terms: string; announcement: string; size_guide: { size: string; chest_cm?: number; waist_cm?: number; hip_cm?: number; length_cm?: number; shoulder_cm?: number }[] };
 const mix = (hex: string, t: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + 255 * t).toString(16).padStart(2, '0')).join('');
 const lum = (hex: string) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 
@@ -84,7 +84,7 @@ export function registerStorefront(app: FastifyInstance, db: Db, opts: { simulat
   const html = (reply: any, code: number, body: string) => reply.code(code).header('content-type', 'text/html; charset=utf-8').header('cache-control', 'no-cache').send(body);
 
   async function getStore(slug: string): Promise<Store | undefined> {
-    return (await db.query<Store>("select id,slug,name,shipping_flat_paise,cod_enabled,cod_fee_paise,tagline,brand_color,hero_url,logo_url,contact_phone,contact_email,instagram,address,policy_shipping,policy_returns,policy_privacy,policy_terms,announcement,size_guide from stores where slug=$1 and status='published'", [slug])).rows[0];
+    return (await db.query<Store>("select about,id,slug,name,shipping_flat_paise,cod_enabled,cod_fee_paise,tagline,brand_color,hero_url,logo_url,contact_phone,contact_email,instagram,address,policy_shipping,policy_returns,policy_privacy,policy_terms,announcement,size_guide from stores where slug=$1 and status='published'", [slug])).rows[0];
   }
 
   // 5.16: count storefront events with no personal data whatsoever.
@@ -114,7 +114,7 @@ ${s?.announcement ? `<div style="background:var(--pri);color:#fff;text-align:cen
 <main id="main">${o.body}</main>
 ${s ? `<footer><div class="wrap"><div class="cols"><div><b>${esc(s.name)}</b><div>Shipping ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'free'}${s.cod_enabled ? ' · Cash on delivery available' : ''}</div>${s.address ? `<div>${esc(s.address)}</div>` : ''}${s.contact_phone ? `<a href="tel:+91${esc(s.contact_phone)}">+91 ${esc(s.contact_phone)}</a>` : ''}${s.contact_email ? `<a href="mailto:${esc(s.contact_email)}">${esc(s.contact_email)}</a>` : ''}${s.instagram ? `<a href="https://instagram.com/${esc(s.instagram)}" rel="noopener">Instagram @${esc(s.instagram)}</a>` : ''}</div>
 <div><a href="${base}/shop">All products</a><a href="${base}/policy/shipping">Shipping</a><a href="${base}/policy/returns">Returns and exchanges</a></div>
-<div><a href="${base}/policy/privacy">Privacy</a><a href="${base}/policy/terms">Terms</a></div></div></div></footer>` : ''}
+<div><a href="${base}/policy/about">About us</a><a href="${base}/policy/contact">Contact</a><a href="${base}/policy/privacy">Privacy</a><a href="${base}/policy/terms">Terms</a></div></div></div></footer>` : ''}
 ${o.buybar ?? ''}
 <script>window.SLUG=${JSON.stringify(s?.slug ?? '')};window.RS=function(p){var n=p/100;return '₹'+n.toLocaleString('en-IN',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})};(function(){try{var c=JSON.parse(localStorage.getItem('cart:'+window.SLUG)||'{}');var n=0;for(var k in c)n+=c[k];document.getElementById('cc').textContent=n}catch(e){}})()</script>
 ${o.script ? `<script>${o.script}</script>` : ''}</body></html>`;
@@ -494,8 +494,10 @@ $('go').disabled=false;$('go').textContent='Send request'}})()`.replace('ORDER_I
       returns: ['Returns and exchanges', '<p>If an item arrives damaged or is not what you ordered, contact the seller with your order number as soon as you receive it. Return and exchange terms are agreed with the seller for each order.</p>'],
       privacy: ['Privacy', '<p>We collect your name, mobile number, optional email and delivery address only to process and deliver your order. We do not sell your data. Payment details are handled by the payment provider and are not stored here.</p>'],
       terms: ['Terms', '<p>By placing an order you confirm the details you gave are correct. Prices are in Indian rupees and include applicable taxes. Orders can be cancelled by the seller if an item is unavailable.</p>'],
+      about: ['About us', `<p>${esc(s.tagline || `${s.name} is an independent clothing store.`)}</p>${s.address ? `<p>${esc(s.address)}</p>` : ''}`],
+      contact: ['Contact us', `<p>Questions about an order? Reach us any time and mention your order number.</p>${s.contact_phone ? `<p>Phone: <a href="tel:+91${esc(s.contact_phone)}">+91 ${esc(s.contact_phone)}</a></p>` : ''}${s.contact_email ? `<p>Email: <a href="mailto:${esc(s.contact_email)}">${esc(s.contact_email)}</a></p>` : ''}${s.address ? `<p>${esc(s.address)}</p>` : ''}${s.instagram ? `<p><a href="https://instagram.com/${esc(s.instagram)}" rel="noopener">Instagram @${esc(s.instagram)}</a></p>` : ''}`],
     };
-    const custom = ({ shipping: s.policy_shipping, returns: s.policy_returns, privacy: s.policy_privacy, terms: s.policy_terms } as Record<string, string>)[n];
+    const custom = ({ shipping: s.policy_shipping, returns: s.policy_returns, privacy: s.policy_privacy, terms: s.policy_terms, about: s.about } as Record<string, string>)[n];
     if (pages[n] && custom) pages[n] = [pages[n][0], custom.split(/\n{2,}/).map((x) => `<p>${esc(x).replace(/\n/g, '<br>')}</p>`).join('')];
     const pg = pages[n];
     if (!pg) return notFound(reply, s);
