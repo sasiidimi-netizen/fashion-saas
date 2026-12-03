@@ -4,6 +4,9 @@ import argon2 from 'argon2';
 import { SignJWT, jwtVerify } from 'jose';
 import { randomUUID, createHash, randomBytes } from 'node:crypto';
 import type { Db } from './db.js';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { registerCatalog } from './catalog.js';
 import { registerOrders } from './orders.js';
 
@@ -25,7 +28,7 @@ export async function buildApp(db: Db, opts: { jwtSecret: string }) {
   // Auth: every /v1/stores/:storeId/* route resolves membership on the server.
   app.decorateRequest('userId', null);
   app.addHook('preHandler', async (req, reply) => {
-    if (req.url.startsWith('/v1/auth/') || req.url === '/health' || req.url.startsWith('/public/')) return;
+    if (req.url.startsWith('/v1/auth/') || req.url === '/health' || req.url.startsWith('/public/') || req.url.startsWith('/s/') || req.url.startsWith('/app') || req.url.startsWith('/static/')) return;
     const h = req.headers.authorization;
     if (!h?.startsWith('Bearer ')) return reply.code(401).send({ error: 'unauthorized' });
     try {
@@ -41,6 +44,11 @@ export async function buildApp(db: Db, opts: { jwtSecret: string }) {
     }
   });
 
+  const web = join(dirname(fileURLToPath(import.meta.url)), '..', 'web');
+  const page = (f: string, type: string) => async (_r: any, reply: any) => reply.header('content-type', type).header('cache-control', 'no-cache').send(readFileSync(join(web, f)));
+  app.get('/app', page('seller.html', 'text/html; charset=utf-8'));
+  app.get('/s/:slug', page('store.html', 'text/html; charset=utf-8'));
+  app.get('/static/common.css', page('common.css', 'text/css'));
   app.get('/health', async () => ({ ok: true }));
 
   app.post('/v1/auth/register', async (req, reply) => {

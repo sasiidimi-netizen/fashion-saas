@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Store</title><link rel="stylesheet" href="/static/common.css"></head><body>
+<header><h1 id="t">Store</h1><button class="sec" id="cb">Cart (0)</button></header><main id="m">Loading...</main>
+<script>
+const slug=location.pathname.split('/')[2];let cart={},prods=[];const m=document.getElementById('m');
+const rs=p=>'₹'+(p/100).toLocaleString('en-IN',{minimumFractionDigits:p%100?2:0});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(u,o){const r=await fetch(u,o);return {s:r.status,j:await r.json().catch(()=>({}))}}
+function count(){const n=Object.values(cart).reduce((a,b)=>a+b,0);document.getElementById('cb').textContent='Cart ('+n+')'}
+async function load(){const r=await api('/public/'+slug+'/products');if(r.s!=200){m.textContent='This store is not available.';return}
+document.getElementById('t').textContent=r.j.store.name;document.title=r.j.store.name;prods=r.j.products;list()}
+function list(){m.innerHTML=prods.length?prods.map(p=>`<div class="card"><b>${esc(p.title)}</b><div class="mut">${esc(p.description)}</div><div>${rs(p.price_paise)}${p.compare_at_paise?` <s class="mut">${rs(p.compare_at_paise)}</s>`:''}</div>
+${p.variants.map(v=>`<button class="sec" ${v.in_stock?'':'disabled'} onclick="add('${v.id}')">${esc([v.size,v.colour].filter(Boolean).join(' / ')||'Add')}${v.in_stock?'':' (sold out)'}</button>`).join(' ')}</div>`).join(''):'No products yet.'}
+function add(id){cart[id]=Math.min(20,(cart[id]||0)+1);count()}
+document.getElementById('cb').onclick=cartView;
+async function cartView(){const items=Object.entries(cart).map(([variant_id,qty])=>({variant_id,qty}));
+if(!items.length){m.innerHTML='<p>Cart is empty.</p><button class="sec" onclick="list()">Back</button>';return}
+const q=await api('/public/'+slug+'/quote',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items,payment_method:'cod'})});
+if(q.s!=200){m.innerHTML='<p class="err">Some items are unavailable.</p><button onclick="cart={};count();list()">Clear cart</button>';return}
+const oos=q.j.out_of_stock.length;
+m.innerHTML=`<h2>Your cart</h2>${q.j.lines.map(l=>`<div class="row"><span>${esc(l.title)} × ${l.qty}</span><span>${rs(l.unit_price_paise*l.qty)} <button class="sec" onclick="rm('${l.variant_id}')">−</button></span></div>`).join('')}
+<div class="row"><span>Shipping</span><span>${rs(q.j.shipping_paise)}</span></div><div class="row"><span>Cash on delivery fee</span><span>${rs(q.j.fee_paise)}</span></div><div class="row"><b>Total (pay on delivery)</b><b>${rs(q.j.total_paise)}</b></div>
+${oos?'<p class="err">Not enough stock for some items. Reduce quantity.</p>':''}
+<h2>Delivery details</h2><input id="n" placeholder="Full name"><input id="p" placeholder="10-digit mobile" inputmode="numeric"><input id="a1" placeholder="Address line 1"><input id="c" placeholder="City"><input id="s" placeholder="State"><input id="pin" placeholder="Pincode" inputmode="numeric">
+<div id="e" class="err"></div><button id="go" ${oos?'disabled':''}>Place order (Cash on delivery)</button> <button class="sec" onclick="list()">Back</button>`;
+const key='ord-'+crypto.randomUUID();
+document.getElementById('go').onclick=async()=>{const b=document.getElementById('go');b.disabled=true;
+const r=await api('/public/'+slug+'/orders',{method:'POST',headers:{'content-type':'application/json','idempotency-key':key},body:JSON.stringify({items,payment_method:'cod',customer:{name:n.value,phone:p.value},address:{line1:a1.value,city:c.value,state:s.value,pincode:pin.value}})});
+if(r.s==201||r.s==200){cart={};count();m.innerHTML=`<h2 class="ok">Order placed</h2><p>Order #${r.j.number}. Total ${rs(r.j.total_paise)} payable on delivery. The seller will contact you.</p>`}
+else{b.disabled=false;document.getElementById('e').textContent=r.j.error=='out_of_stock'?'An item just sold out.':r.s==400?'Check your name, 10-digit mobile, address and 6-digit pincode.':'Could not place order.'}}}
+async function rm(id){cart[id]--;if(cart[id]<=0)delete cart[id];count();cartView()}
+load();
+</script></body></html>

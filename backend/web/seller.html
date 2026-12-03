@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Seller</title><link rel="stylesheet" href="/static/common.css"></head><body>
+<header><h1 id="t">Seller</h1><button class="sec" id="out" hidden>Log out</button></header><main id="m"></main>
+<script>
+const m=document.getElementById('m');let tok=localStorage.tok,rt=localStorage.rt,store=null;
+const rs=p=>'₹'+(Number(p)/100).toLocaleString('en-IN');const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(method,u,body){const go=async()=>fetch(u,{method,headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:body?JSON.stringify(body):undefined});
+let r=await go();if(r.status==401&&rt){const f=await fetch('/v1/auth/refresh',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({refresh_token:rt})});
+if(f.ok){const j=await f.json();save(j);r=await go()}else{logout();return{s:401,j:{}}}}return{s:r.status,j:await r.json().catch(()=>({}))}}
+function save(j){tok=j.access_token;rt=j.refresh_token;localStorage.tok=tok;localStorage.rt=rt}
+function logout(){localStorage.clear();tok=rt=null;login()}
+document.getElementById('out').onclick=logout;
+function login(msg){document.getElementById('out').hidden=true;m.innerHTML=`<h2>Sign in or create account</h2><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password (10+ characters)"><div class="err" id="e">${msg||''}</div><button id="li">Sign in</button> <button class="sec" id="rg">Create account</button>`;
+const f=async p=>{const r=await fetch(p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:em.value,password:pw.value})});const j=await r.json();if(r.ok){save(j);home()}else e.textContent=r.status==409?'Email already registered':r.status==401?'Wrong email or password':'Use a valid email and 10+ character password'};
+li.onclick=()=>f('/v1/auth/login');rg.onclick=()=>f('/v1/auth/register')}
+async function home(){document.getElementById('out').hidden=false;const r=await api('GET','/v1/stores');if(r.s!=200)return login();
+if(!r.j.stores.length){m.innerHTML=`<h2>Create your store</h2><input id="sn" placeholder="Store name"><input id="sl" placeholder="web-address (letters, numbers, dashes)"><div class="err" id="e"></div><button id="cs">Create store</button>`;
+cs.onclick=async()=>{const x=await api('POST','/v1/stores',{name:sn.value,slug:sl.value.toLowerCase()});x.s==201?home():e.textContent=x.s==409?'That address is taken':'Use a name and a web-address of 3-40 lowercase letters, numbers or dashes'};return}
+store=r.j.stores[0];dash()}
+async function dash(){const s=(await api('GET','/v1/stores/'+store.id)).j;store=Object.assign(store,s);document.getElementById('t').textContent=store.name;
+m.innerHTML=`<div class="card"><div>Status: <b>${store.status}</b></div><div class="mut">Storefront: <a href="/s/${store.slug}">${location.origin}/s/${store.slug}</a></div>
+<button onclick="pub()">${store.status=='published'?'Unpublish':'Publish store'}</button></div>
+<div class="gap"><button onclick="orders()">Orders</button><button class="sec" onclick="products()">Products</button><button class="sec" onclick="settings()">Shipping & COD</button></div><div id="v"></div>`;orders()}
+async function pub(){await api('PATCH',`/v1/stores/${store.id}/settings`,{status:store.status=='published'?'draft':'published'});dash()}
+async function orders(){const r=await api('GET',`/v1/stores/${store.id}/orders`);const v=document.getElementById('v');
+v.innerHTML='<h2>Orders</h2>'+(r.j.orders.length?r.j.orders.map(o=>`<div class="row" onclick="order('${o.id}')"><span>#${o.number} ${esc(o.customer_name)}<div class="mut">${o.status} · ${o.payment_method.toUpperCase()} ${o.payment_status}</div></span><b>${rs(o.total_paise)}</b></div>`).join(''):'<p class="mut">No orders yet.</p>')}
+const NEXT={new:['confirmed','cancelled'],confirmed:['packed','cancelled'],packed:['shipped','cancelled'],shipped:['delivered'],delivered:[],cancelled:[]};
+async function order(id){const o=(await api('GET',`/v1/stores/${store.id}/orders/${id}`)).j;const a=o.address;
+document.getElementById('v').innerHTML=`<button class="sec" onclick="orders()">← Orders</button><h2>Order #${o.number} · ${o.status}</h2><div class="card">${esc(o.customer_name)}<br>${esc(o.customer_phone)}<br>${esc(a.line1)}, ${esc(a.city)}, ${esc(a.state)} ${esc(a.pincode)}</div>
+${o.items.map(i=>`<div class="row"><span>${esc(i.title)} ${esc(i.size)} ${esc(i.colour)} × ${i.qty}</span><span>${rs(i.unit_price_paise*i.qty)}</span></div>`).join('')}
+<div class="row"><span>Shipping + COD fee</span><span>${rs(Number(o.shipping_paise)+Number(o.fee_paise))}</span></div><div class="row"><b>Total</b><b>${rs(o.total_paise)}</b></div><div id="e" class="err"></div>
+<div class="gap">${NEXT[o.status].map(t=>`<button class="${t=='cancelled'?'sec':''}" onclick="tr('${o.id}','${t}')">${t=='cancelled'?'Cancel order':'Mark '+t}</button>`).join('')}</div>`}
+async function tr(id,to){if(to=='cancelled'&&!confirm('Cancel this order?'))return;const r=await api('POST',`/v1/stores/${store.id}/orders/${id}/transition`,{to});r.s==200?order(id):(document.getElementById('e').textContent='Not allowed: '+(r.j.error||r.s))}
+async function products(){const r=await api('GET',`/v1/stores/${store.id}/products`);const v=document.getElementById('v');
+v.innerHTML=`<h2>Products</h2><button onclick="newp()">Add product</button>`+r.j.products.map(p=>`<div class="row" onclick="prod('${p.id}')"><span>${esc(p.title)}<div class="mut">${p.status} · ${p.available} in stock</div></span><b>${rs(p.price_paise)}</b></div>`).join('')}
+function newp(){document.getElementById('v').innerHTML=`<h2>New product</h2><input id="pt" placeholder="Title"><textarea id="pd" placeholder="Description"></textarea><input id="pp" inputmode="decimal" placeholder="Price in ₹"><div class="err" id="e"></div><button id="sp">Save as active</button> <button class="sec" onclick="products()">Cancel</button>`;
+sp.onclick=async()=>{const paise=Math.round(parseFloat(pp.value)*100);const r=await api('POST',`/v1/stores/${store.id}/products`,{title:pt.value,description:pd.value,price_paise:paise,status:'active'});r.s==201?prod(r.j.id):e.textContent='Enter a title and a valid price'}}
+async function prod(id){const p=(await api('GET',`/v1/stores/${store.id}/products/${id}`)).j;
+document.getElementById('v').innerHTML=`<button class="sec" onclick="products()">← Products</button><h2>${esc(p.title)}</h2><div class="mut">${rs(p.price_paise)} · ${p.status}</div>
+<h2>Sizes / colours</h2>${p.variants.map(x=>`<div class="row"><span>${esc(x.sku)} ${esc(x.size)} ${esc(x.colour)}<div class="mut">${x.on_hand} on hand, ${x.reserved} reserved</div></span><span><button class="sec" onclick="stk('${x.id}','${p.id}',1)">+ Add</button> <button class="sec" onclick="stk('${x.id}','${p.id}',-1)">− Remove</button></span></div>`).join('')}
+<h2>Add variant</h2><input id="vs" placeholder="SKU"><input id="vz" placeholder="Size (M)"><input id="vc" placeholder="Colour"><input id="vq" inputmode="numeric" placeholder="Starting stock"><div class="err" id="e"></div><button id="av">Add variant</button>`;
+av.onclick=async()=>{const r=await api('POST',`/v1/stores/${store.id}/products/${p.id}/variants`,{sku:vs.value,size:vz.value,colour:vc.value,initial_stock:parseInt(vq.value||'0')});r.s==201?prod(p.id):e.textContent=r.s==409?'SKU or size/colour already exists':'Check the fields'}}
+async function stk(v,pid,sign){const n=parseInt(prompt(sign>0?'How many to add?':'How many to remove?','1'));if(!n||n<1)return;
+const r=await api('POST',`/v1/stores/${store.id}/variants/${v}/stock`,{delta:sign*n,reason:sign>0?'restock':'correction'});if(r.s==409)alert('Cannot remove more than free stock');prod(pid)}
+function settings(){document.getElementById('v').innerHTML=`<h2>Shipping & COD</h2><label>Flat shipping (₹)</label><input id="sh" inputmode="decimal" value="0"><label>COD fee (₹)</label><input id="cf" inputmode="decimal" value="0"><label><input type="checkbox" id="ce" checked style="width:auto"> Allow cash on delivery</label><div id="e" class="err"></div><button id="ss">Save</button>`;
+ss.onclick=async()=>{const r=await api('PATCH',`/v1/stores/${store.id}/settings`,{shipping_flat_paise:Math.round(parseFloat(sh.value||0)*100),cod_fee_paise:Math.round(parseFloat(cf.value||0)*100),cod_enabled:ce.checked});e.className=r.s==200?'ok':'err';e.textContent=r.s==200?'Saved':'Invalid values'}}
+tok?home():login();
+</script></body></html>
