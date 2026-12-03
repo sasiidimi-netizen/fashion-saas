@@ -49,6 +49,20 @@ class _CreateState extends State<CreateStoreScreen> {
     } catch (e) { setState(() { busy = false; err = friendly(e); }); }
   }
 
+  Future<void> _acceptInvite() async {
+    final code = TextEditingController();
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Join a store'),
+      content: TextField(controller: code, autocorrect: false, decoration: const InputDecoration(labelText: 'Invite code', hintText: 'Paste the code you received')),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Join'))]));
+    if (ok != true || !mounted) return;
+    setState(() { busy = true; err = null; });
+    try {
+      await widget.api.call('POST', '/v1/staff/accept', {'token': code.text.trim()});
+      widget.onDone();
+    } catch (e) { setState(() { busy = false; err = friendly(e); }); }
+  }
+
   @override
   Widget build(BuildContext context) {
     final titles = ['Name your store', 'Shipping and payment', 'Review'];
@@ -96,6 +110,13 @@ class _CreateState extends State<CreateStoreScreen> {
             const Divider(height: T.s24),
             const Text('Your store starts as a draft. Add a product, then publish it from the Store tab.', style: T.bodySmall),
           ])),
+          if (step == 0) ...[const SizedBox(height: T.s20), AppCard(child: InkWell(borderRadius: BorderRadius.circular(16), onTap: _acceptInvite, child: const Padding(padding: EdgeInsets.all(T.s4), child: Row(children: [
+            Icon(Icons.group_add_outlined, color: T.primary), SizedBox(width: T.s12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Joining an existing store?', style: T.bodyStrong),
+              Text('Enter the invite code you received from the owner.', style: T.caption)])),
+            Icon(Icons.chevron_right_rounded, color: T.muted)])))),
+          ],
           if (err != null) Padding(padding: const EdgeInsets.only(top: T.s16), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Icon(Icons.error_outline_rounded, size: 18, color: T.error), const SizedBox(width: 8), Expanded(child: Text(err!, style: T.bodySmall.copyWith(color: T.error)))])),
         ],

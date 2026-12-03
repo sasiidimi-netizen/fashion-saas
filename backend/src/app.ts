@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { registerCatalog } from './catalog.js';
 import { registerOrders } from './orders.js';
 import { registerReports } from './reports.js';
+import { registerStaff } from './staff.js';
 import { registerCustomers } from './customers.js';
 import { registerCoupons } from './coupons.js';
 import { registerReturns } from './returns.js';
@@ -76,6 +77,7 @@ export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?
     const r = await db.query<{ id: string; password_hash: string }>('select id,password_hash from users where email=$1', [b.data.email.toLowerCase()]);
     const u = r.rows[0];
     if (!u || !(await argon2.verify(u.password_hash, b.data.password))) return reply.code(401).send({ error: 'bad_credentials' });
+    await db.query('update users set last_login_at=now() where id=$1', [u.id]);
     return issue(u.id);
   });
 
@@ -135,6 +137,7 @@ export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?
   registerCoupons(app, db, audit);
   registerCustomers(app, db, audit);
   registerReports(app, db);
+  registerStaff(app, db, audit);
   registerStorefront(app, db, { simulator: opts.paymentSimulator ?? process.env.PAYMENTS_MODE !== 'live' });
   const media = opts.media !== undefined ? opts.media : (process.env.CLOUDINARY_URL ? cloudinaryFromUrl(process.env.CLOUDINARY_URL) : null);
   registerMedia(app, db, audit, media);

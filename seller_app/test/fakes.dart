@@ -87,6 +87,15 @@ Api fakeApi({bool empty = false, bool signedIn = true}) {
     if (p == '/v1/stores/s1/reports/products') return j({'best_selling': [{'title': 'Handloom Cotton Kurta', 'units': 18, 'revenue_paise': 2338200, 'available': 14}, {'title': 'Kasavu Border Saree', 'units': 6, 'revenue_paise': 2759400, 'available': 2}], 'slow_moving': [{'title': 'Printed Palazzo Pants', 'units': 0, 'available': 9}]});
     if (p == '/v1/stores/s1/reports/customers') return j({'definitions': {'new_customers': 'First ever order in the period.', 'repeat_customers': 'Ordered before.', 'repeat_purchase_rate': 'Two or more orders.'}, 'buyers': 30, 'new_customers': 22, 'repeat_customers': 8, 'repeat_purchase_rate': 0.27});
     if (p == '/v1/stores/s1/reports/operations') return j({'processing_hours': 9.5, 'delivery_hours': 71.0, 'low_stock': [], 'pending': {'unpaid_online_orders': 2, 'cod_to_collect_paise': 1250000, 'refunds_pending': 1}});
+    if (p == '/v1/stores/s1/staff') return j({'members': [
+      {'user_id': 'u1', 'role': 'owner', 'name': 'Sasi Dimi', 'email': 'sasi@example.com', 'phone': null, 'last_login_at': '2026-12-03T09:00:00Z', 'active_sessions': 1},
+      {'user_id': 'u2', 'role': 'manager', 'name': 'Anu Ravi', 'email': 'anu@example.com', 'phone': null, 'last_login_at': '2026-12-02T16:30:00Z', 'active_sessions': 2},
+      {'user_id': 'u3', 'role': 'staff', 'name': '', 'email': 'vipin@example.com', 'phone': '9876501234', 'last_login_at': null, 'active_sessions': 1}],
+      'invites': [{'id': 'i1', 'contact': 'divya@example.com', 'contact_type': 'email', 'role': 'staff', 'status': 'pending', 'invited_by': 'u1', 'created_at': '2026-12-01T10:00:00Z', 'expires_at': '2026-12-08T10:00:00Z', 'accepted_at': null}]});
+    if (p == '/v1/stores/s1/staff/roles') return j({'roles': {
+      'owner': {'label': 'Store owner', 'can': ['Everything a manager can do', 'Invite and remove staff and managers'], 'cannot': ['Be removed or demoted by anyone else (ultimate control)']},
+      'manager': {'label': 'Manager', 'can': ['Add and edit products, categories and prices', 'View orders and update order status', 'Manage returns and exchanges', 'Create and manage discounts', 'View full customer profiles and notes', 'View reports and analytics', 'Edit branding and storefront', 'Invite staff (not managers)'], 'cannot': ['Refunds', 'Store settings and publishing', 'Export or anonymise customer data', 'Billing', 'Remove or demote managers', 'View the privileged-action log']},
+      'staff': {'label': 'Staff', 'can': ['View orders, products and returns', 'Upload product photos', 'View the customer list (phone and email masked)'], 'cannot': ['Change order status or issue refunds', 'Add or edit products and prices', 'Create discounts', 'See full customer contact details, profiles or notes', 'View reports and analytics', 'Edit branding or settings', 'Invite or remove anyone']}}});
     if (p == '/v1/stores/s1/dashboard') return j(dash());
     if (p == '/v1/stores/s1/orders') return j({'orders': orders});
     if (p.startsWith('/v1/stores/s1/orders/')) {

@@ -8,6 +8,7 @@ import 'package:seller_app/screens/shell.dart';
 import 'package:seller_app/screens/coupons.dart';
 import 'package:seller_app/screens/customers.dart';
 import 'package:seller_app/screens/analytics.dart';
+import 'package:seller_app/screens/team.dart';
 import 'fakes.dart';
 
 void main() {
@@ -43,6 +44,9 @@ void main() {
     await t.tap(find.text('Asha K')); await snap('customer_detail');
     await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: AnalyticsScreen(api2)));
     await snap('analytics');
+    await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: TeamScreen(api2)));
+    await snap('team');
+    await t.tap(find.text('Invite')); await snap('team_invite');
 
   });
 }

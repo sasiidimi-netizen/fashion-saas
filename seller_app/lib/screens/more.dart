@@ -8,6 +8,7 @@ import 'returns.dart';
 import 'coupons.dart';
 import 'customers.dart';
 import 'analytics.dart';
+import 'team.dart';
 
 class MoreTab extends StatelessWidget {
   const MoreTab(this.ctx, {super.key});
@@ -38,11 +39,10 @@ class MoreTab extends StatelessWidget {
           AppCard(padding: EdgeInsets.zero, child: _item(Icons.people_outline_rounded, 'Customers', 'People who ordered, notes and messages', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CustomersScreen(ctx))))),
           const SizedBox(height: T.s12),
           AppCard(padding: EdgeInsets.zero, child: _item(Icons.bar_chart_rounded, 'Analytics', 'Sales, products, customers and to-dos', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AnalyticsScreen(ctx))))),
+          AppCard(padding: EdgeInsets.zero, child: _item(Icons.group_outlined, 'Team', 'Invite people, roles and access', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TeamScreen(ctx))))),
+          const SizedBox(height: T.s12),
           const SectionTitle('Coming in later versions'),
-          AppCard(padding: EdgeInsets.zero, child: Column(children: [
-                                                            _item(Icons.group_outlined, 'Team', 'Not available yet', enabled: false), const Divider(),
-            _item(Icons.workspace_premium_outlined, 'Subscription', 'Not available yet', enabled: false),
-          ])),
+          AppCard(padding: EdgeInsets.zero, child: _item(Icons.workspace_premium_outlined, 'Subscription', 'Not available yet', enabled: false)),
           const SectionTitle('Account'),
           AppCard(padding: EdgeInsets.zero, child: _item(Icons.logout_rounded, 'Log out', 'Sign out of this device', onTap: () async {
             final ok = await confirmSheet(context, title: 'Log out?', body: 'You will need to sign in again to manage your store.', confirm: 'Log out', cancel: 'Stay signed in');
