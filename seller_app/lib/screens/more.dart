@@ -83,14 +83,26 @@ class _SettingsState extends State<SettingsScreen> {
   late final ship = TextEditingController(text: _rs(widget.ctx.store['shipping_flat_paise']));
   late final fee = TextEditingController(text: _rs(widget.ctx.store['cod_fee_paise']));
   late bool cod = widget.ctx.store['cod_enabled'] != false;
+  final pins = TextEditingController();
   bool busy = false;
   String? err;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.ctx.api.call('GET', '${widget.ctx.base}/settings').then((j) {
+      final list = (j?['settings']?['serviceable_pincodes'] as List?) ?? const [];
+      if (mounted) setState(() => pins.text = list.join(', '));
+    });
+  }
 
   Future<void> save() async {
     final s = parseRupees(ship.text), f = parseRupees(fee.text);
     if (s == null || f == null) return setState(() => err = 'Enter valid amounts in rupees.');
     setState(() { busy = true; err = null; });
-    final r = await guard(context, () => widget.ctx.api.call('PATCH', '${widget.ctx.base}/settings', {'shipping_flat_paise': s, 'cod_fee_paise': f, 'cod_enabled': cod}));
+    final pinList = pins.text.split(RegExp(r'[,\s]+')).where((x) => x.isNotEmpty).toList();
+    if (pinList.any((x) => !RegExp(r'^[1-9]\d{2,5}$').hasMatch(x))) return setState(() => err = 'PIN codes must be 3 to 6 digits each (for example 673 or 673121).');
+    final r = await guard(context, () => widget.ctx.api.call('PATCH', '${widget.ctx.base}/settings', {'shipping_flat_paise': s, 'cod_fee_paise': f, 'cod_enabled': cod, 'serviceable_pincodes': pinList}));
     if (!mounted) return;
     setState(() => busy = false);
     if (r != null) { await widget.ctx.reload(); if (mounted) { toast(context, 'Saved'); Navigator.pop(context); } }
@@ -107,6 +119,8 @@ class _SettingsState extends State<SettingsScreen> {
           AppCard(padding: const EdgeInsets.fromLTRB(T.s16, T.s4, T.s8, T.s4), child: SwitchListTile(contentPadding: EdgeInsets.zero, value: cod, onChanged: (v) => setState(() => cod = v),
               title: const Text('Cash on delivery', style: T.bodyStrong), subtitle: const Text('Customers pay when the parcel arrives.', style: T.caption))),
           if (cod) ...[const SizedBox(height: T.s12), TextField(controller: fee, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Cash on delivery fee', prefixText: '₹ ', helperText: 'Optional. Added to COD orders.'))],
+          const SizedBox(height: T.s16),
+          TextField(controller: pins, decoration: const InputDecoration(labelText: 'Deliver only to these PIN codes (optional)', hintText: '673, 673121', helperText: 'Comma separated PIN codes or prefixes. Customers see a delivery check on each product, and orders outside the list are refused. Leave blank to deliver everywhere.')),
           const SizedBox(height: T.s20),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Icon(Icons.info_outline_rounded, size: 18, color: T.info), const SizedBox(width: 8),

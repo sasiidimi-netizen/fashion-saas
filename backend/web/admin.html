@@ -40,7 +40,14 @@ if(r.j.error)pe.textContent=r.j.error==='code_taken'?'That code is already used.
 async tx(){const j=(await api('GET','/v1/admin/transactions')).j;
 m.innerHTML=`<h2>Orders / transactions</h2><p class="mut">${esc(j.note)}</p>${tbl(['Store','Order','Status','Payment','Total','Placed'],j.orders.map(o=>`<tr><td>${esc(o.slug)}</td><td>#${o.number}</td><td>${o.status}</td><td>${o.payment_method.toUpperCase()} · ${o.payment_status}</td><td>${rs(o.total_paise)}</td><td>${dt(o.created_at)}</td></tr>`))}`},
 async support(){const j=(await api('GET','/v1/admin/support')).j;
-m.innerHTML=`<h2>Complaints & support</h2><p class="mut">Return and exchange requests across all stores, newest requests first.</p>${tbl(['Store','Order','Kind','Status','Reason','Filed'],j.complaints.map(r=>`<tr><td>${esc(r.slug)}</td><td>#${r.order_number}</td><td>${r.kind}</td><td><span class="pill">${r.status}</span></td><td>${esc(r.reason||'')}</td><td>${dt(r.created_at)}</td></tr>`))}`},
+m.innerHTML=`<h2>Complaints & support</h2><h3>Support tickets</h3><p class="mut">SLA targets: acknowledge within ${j.sla.ack_hours}h, resolve within ${j.sla.resolve_hours}h (change via Platform settings, keys sla_ack_hours and sla_resolve_hours). Overdue rows are marked.</p>
+${tbl(['Ticket','Store','Category','Priority','Assigned','Status','Filed','SLA',''],(j.tickets||[]).map(t=>`<tr><td>${esc(t.subject)}<div class="mut">${esc(t.id.slice(0,8))}</div></td><td>${esc(t.slug)}</td><td>${t.category}</td>
+<td><select id="tp-${t.id}">${['low','normal','high','urgent'].map(x=>`<option${x==t.priority?' selected':''}>${x}</option>`).join('')}</select></td>
+<td><input id="ta-${t.id}" value="${esc(t.assigned_to||'')}" placeholder="agent" style="width:90px"></td>
+<td><span class="pill">${t.status.replace('_',' ')}</span></td><td>${dt(t.created_at)}</td>
+<td>${t.ack_overdue?'<span style="color:#b3261e">ack overdue</span> ':''}${t.resolve_overdue?'<span style="color:#b3261e">resolve overdue</span>':''}</td>
+<td><a href="#" onclick="triage('${t.id}');return false">Save</a> · ${t.status!='resolved'&&t.status!='closed'?`<a href="#" onclick="triage('${t.id}','resolved');return false">Resolve</a>`:''}</td></tr>`))}
+<h3>Returns & exchanges</h3><p class="mut">Return and exchange requests across all stores, newest requests first.</p>${tbl(['Store','Order','Kind','Status','Reason','Filed'],j.complaints.map(r=>`<tr><td>${esc(r.slug)}</td><td>#${r.order_number}</td><td>${r.kind}</td><td><span class="pill">${r.status}</span></td><td>${esc(r.reason||'')}</td><td>${dt(r.created_at)}</td></tr>`))}`},
 async int(){const j=(await api('GET','/v1/admin/integrations')).j;
 m.innerHTML=`<h2>Integrations & webhooks</h2>${tbl(['Provider','Mode','Note'],j.providers.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.mode)}</td><td class="mut">${esc(p.note||'')}</td></tr>`))}
 <h3>Recent webhook events</h3>${tbl(['Event','Reference','At'],j.webhook_events.map(e=>`<tr><td>${esc(e.action)}</td><td class="mut">${esc(e.entity_id||'')}</td><td>${dt(e.at)}</td></tr>`))}`},
@@ -54,7 +61,8 @@ async settings(){const j=(await api('GET','/v1/admin/settings')).j;
 m.innerHTML=`<h2>Platform settings</h2>${tbl(['Key','Value','Updated'],j.settings.map(s=>`<tr><td>${esc(s.key)}</td><td>${esc(JSON.stringify(s.value))}</td><td>${dt(s.updated_at)}</td></tr>`))}
 <h3>Set a value</h3><input id="sk" placeholder="key (e.g. maintenance_mode)"><input id="sv" placeholder='JSON value (e.g. true or "text")'><div class="err" id="e"></div><button onclick="setS()">Save</button>`}
 };
-async function sus(id,st){if(!confirm((st=='suspended'?'Suspend':'Restore')+' this store?'))return;await api('POST','/v1/admin/stores/'+id+'/status',{status:st});VIEWS.stores()}
+async function triage(id,status){const body={priority:document.getElementById('tp-'+id).value,assigned_to:document.getElementById('ta-'+id).value.trim()||null};if(status)body.status=status;const r=await api('PATCH','/v1/admin/support/tickets/'+id,body);if(r.j.error)alert('Could not save: '+r.j.error);else VIEWS.support()}
+async function sus(id,st){const reason=prompt((st=='suspended'?'Suspend':'Restore')+' this store. Reason (required, saved to the audit log):');if(!reason||reason.trim().length<3)return;await api('POST','/v1/admin/stores/'+id+'/status',{status:st,reason:reason.trim()});VIEWS.stores()}
 async function runRen(){const j=(await api('POST','/v1/admin/billing/run-renewals')).j;rr.textContent='Processed: '+(j.processed||[]).length;VIEWS.subs()}
 async function setS(){try{const v=JSON.parse(sv.value);const r=await api('PUT','/v1/admin/settings/'+sk.value.trim(),{value:v});r.s==200?VIEWS.settings():e.textContent=r.j.error||'Failed'}catch(_){e.textContent='Value must be valid JSON'}}
 async function store(id){const j=(await api('GET','/v1/admin/stores/'+id)).j;const s=j.store;

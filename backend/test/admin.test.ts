@@ -60,8 +60,28 @@ test('admin: role guards, overview, stores, masked transactions, support queue, 
   assert.equal((await call('POST', `/v1/admin/stores/${s.id}/status`, { status: 'suspended', reason: 'Policy violation test' }, rh)).statusCode, 200);
   const stAudit = (await db.query<any>("select detail from audit_log where action='admin.store_status' order by id desc limit 1")).rows[0];
   assert.match(stAudit.detail.reason, /Policy violation test/);
-  assert.equal((await call('GET', '/s/admint', undefined, {})).statusCode, 404); // storefront hidden while suspended
+  const sus = await call('GET', '/s/admint', undefined, {}); // 5.9: suspended stores show an unavailable page, not products
+  assert.equal(sus.statusCode, 200); assert.match(sus.body, /This store is unavailable/); assert.ok(!/Add to cart|New arrivals/.test(sus.body));
   await call('POST', `/v1/admin/stores/${s.id}/status`, { status: 'published', reason: 'Resolved' }, rh);
+
+  // 7.4: complaint SLA - seller ticket appears with deadlines, triage is audit-logged
+  const tk = (await call('POST', `/v1/stores/${s.id}/help/tickets`, { subject: 'Payment not settled', category: 'payment', body: 'My payout is missing.' }, h)).json();
+  const sup = (await call('GET', '/v1/admin/support', undefined, rh)).json();
+  const row = sup.tickets.find((t: any) => t.id === tk.id);
+  assert.ok(row, 'ticket listed'); assert.equal(row.priority, 'normal'); assert.equal(sup.sla.ack_hours, 24); assert.equal(sup.sla.resolve_hours, 72);
+  assert.equal(row.ack_overdue, false); assert.equal(row.resolve_overdue, false);
+  await db.query('update support_tickets set created_at=now()-interval \'3 days\' where id=$1', [tk.id]);
+  const sup2 = (await call('GET', '/v1/admin/support', undefined, rh)).json();
+  const row2 = sup2.tickets.find((t: any) => t.id === tk.id);
+  assert.equal(row2.ack_overdue, true); assert.equal(row2.resolve_overdue, true);
+  const tri = await call('PATCH', `/v1/admin/support/tickets/${tk.id}`, { status: 'in_progress', priority: 'high', assigned_to: 'meera' }, rh);
+  assert.equal(tri.statusCode, 200);
+  const tkRow = (await db.query<any>('select priority, assigned_to, acknowledged_at, resolved_at from support_tickets where id=$1', [tk.id])).rows[0];
+  assert.equal(tkRow.priority, 'high'); assert.equal(tkRow.assigned_to, 'meera'); assert.ok(tkRow.acknowledged_at); assert.equal(tkRow.resolved_at, null);
+  await call('PATCH', `/v1/admin/support/tickets/${tk.id}`, { status: 'resolved' }, rh);
+  assert.ok((await db.query<any>('select resolved_at from support_tickets where id=$1', [tk.id])).rows[0].resolved_at);
+  assert.ok((await db.query<any>("select 1 from audit_log where action='admin.ticket_update' and entity_id=$1", [tk.id])).rows.length >= 2);
+  assert.equal((await call('PATCH', `/v1/admin/support/tickets/${tk.id}`, { priority: 'low' }, h)).statusCode, 403); // sellers cannot triage (platform-admin route)
 
   // subscriptions, integrations, jobs, audit
   assert.equal((await call('GET', '/v1/admin/subscriptions', undefined, rh)).json().subscriptions.length, 1);

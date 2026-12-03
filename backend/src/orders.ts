@@ -20,7 +20,7 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
   const items = z.array(z.object({ variant_id: z.string(), qty: z.number().int().min(1).max(20) })).min(1).max(30);
 
   async function store(slug: string) {
-    return (await db.query<any>("select id,name,shipping_flat_paise,cod_enabled,cod_fee_paise from stores where slug=$1 and status='published'", [slug])).rows[0];
+    return (await db.query<any>("select id,name,shipping_flat_paise,cod_enabled,cod_fee_paise,serviceable_pincodes from stores where slug=$1 and status='published'", [slug])).rows[0];
   }
   // Prices always come from the database, never from the client.
   async function price(tx: Queryable, storeId: string, lines: { variant_id: string; qty: number }[], lock: boolean) {
@@ -87,6 +87,10 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
     if (!s) return reply.code(404).send({ error: 'not_found' });
     const method = b.data.payment_method;
     if (method === 'cod' && !s.cod_enabled) return reply.code(422).send({ error: 'cod_disabled' });
+    // 6.3/6.5: when the seller limits delivery to certain PINs/prefixes, enforce it at order time.
+    const pins: string[] = s.serviceable_pincodes ?? [];
+    if (pins.length && !pins.some((x) => b.data.address.pincode.startsWith(x)))
+      return reply.code(422).send({ error: 'delivery_unavailable', message: 'This store does not deliver to your PIN code yet.' });
     if (method === 'online' && !provider) return reply.code(422).send({ error: 'online_unavailable' });
     if (provider) await expireUnpaidOrders(db);
     const d = b.data;
@@ -223,7 +227,7 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
   app.patch('/v1/stores/:storeId/settings', async (req, reply) => {
     const r = req as any;
     if (r.role !== 'owner') return reply.code(403).send({ error: 'forbidden' });
-    const b = z.object({ status: z.enum(['draft', 'published']).optional(), shipping_flat_paise: z.number().int().min(0).optional(), cod_enabled: z.boolean().optional(), cod_fee_paise: z.number().int().min(0).optional(),
+    const b = z.object({ status: z.enum(['draft', 'published', 'paused']).optional(), shipping_flat_paise: z.number().int().min(0).optional(), cod_enabled: z.boolean().optional(), cod_fee_paise: z.number().int().min(0).optional(),
       business_category: z.string().max(60).optional(), operating_model: z.string().max(60).optional(),
       pickup_address: z.object({ line1: z.string().min(3).max(200), line2: z.string().max(200).optional(), city: z.string().min(2).max(60), state: z.string().min(2).max(60), pincode: z.string().regex(/^[1-9]\d{5}$/), phone: z.string().regex(/^[6-9]\d{9}$/) }).optional(),
       pickup_confirmed: z.boolean().optional(), wizard_progress: z.number().int().min(0).max(8).optional(),
@@ -231,7 +235,8 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
       name: z.string().min(2).max(80).optional(),
       gstin: z.string().regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/).nullable().optional(),
       invoice_prefix: z.string().min(1).max(10).regex(/^[A-Z0-9-]+$/i).optional(),
-      tax_pct: z.number().min(0).max(100).optional() }).safeParse(req.body);
+      tax_pct: z.number().min(0).max(100).optional(),
+      serviceable_pincodes: z.array(z.string().regex(/^[1-9]\d{2,5}$/)).max(500).optional() }).safeParse(req.body); // full PINs or 3-5 digit prefixes; empty = deliver everywhere
     if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
     const d = b.data as Record<string, unknown>, keys = Object.keys(d);
     if (keys.length) await db.query(`update stores set ${keys.map((k, i) => `${k}=$${i + 1}`).join(',')} where id=$${keys.length + 1}`,

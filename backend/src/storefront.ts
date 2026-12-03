@@ -76,7 +76,7 @@ footer .cols{display:flex;gap:28px;flex-wrap:wrap;justify-content:space-between}
 :focus-visible{outline:3px solid var(--sand);outline-offset:2px}
 `;
 
-type Store = { id: string; slug: string; about: string; name: string; shipping_flat_paise: string; cod_enabled: boolean; cod_fee_paise: string; tagline: string; brand_color: string | null; hero_url: string | null; logo_url: string | null; contact_phone: string; contact_email: string; instagram: string; address: string; policy_shipping: string; policy_returns: string; policy_privacy: string; policy_terms: string; announcement: string; size_guide: { size: string; chest_cm?: number; waist_cm?: number; hip_cm?: number; length_cm?: number; shoulder_cm?: number }[] };
+type Store = { id: string; slug: string; about: string; status: string; home_layout: string[]; serviceable_pincodes: string[]; name: string; shipping_flat_paise: string; cod_enabled: boolean; cod_fee_paise: string; tagline: string; brand_color: string | null; hero_url: string | null; logo_url: string | null; contact_phone: string; contact_email: string; instagram: string; address: string; policy_shipping: string; policy_returns: string; policy_privacy: string; policy_terms: string; announcement: string; size_guide: { size: string; chest_cm?: number; waist_cm?: number; hip_cm?: number; length_cm?: number; shoulder_cm?: number }[] };
 const mix = (hex: string, t: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + 255 * t).toString(16).padStart(2, '0')).join('');
 const lum = (hex: string) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 
@@ -85,13 +85,22 @@ export function registerStorefront(app: FastifyInstance, db: Db, opts: { simulat
 
   async function getStore(slug: string): Promise<Store | undefined> {
     await loadMaintenance();
-    return (await db.query<Store>("select about,id,slug,name,shipping_flat_paise,cod_enabled,cod_fee_paise,tagline,brand_color,hero_url,logo_url,contact_phone,contact_email,instagram,address,policy_shipping,policy_returns,policy_privacy,policy_terms,announcement,size_guide from stores where slug=$1 and status='published'", [slug])).rows[0];
+    return (await db.query<Store>("select about,id,slug,name,status,home_layout,serviceable_pincodes,shipping_flat_paise,cod_enabled,cod_fee_paise,tagline,brand_color,hero_url,logo_url,contact_phone,contact_email,instagram,address,policy_shipping,policy_returns,policy_privacy,policy_terms,announcement,size_guide from stores where slug=$1 and status<>'draft'", [slug])).rows[0];
   }
 
   // 7.6: platform-wide incident/maintenance banner, set by the platform admin without a redeploy.
   let maintenanceMsg = '';
   const loadMaintenance = async () => {
     maintenanceMsg = String(((await db.query<any>("select value from platform_settings where key='maintenance_message'")).rows[0]?.value ?? '')).slice(0, 300);
+  };
+
+    // 5.9: a paused (seller break) or suspended (platform) store shows a friendly page, not a 404.
+  const pausedStore = (reply: any, s: Store) => {
+    const suspended = s.status === 'suspended';
+    return html(reply, 200, layout(s, { title: `${s.name} | ${suspended ? 'Unavailable' : 'Taking a break'}`, noindex: true, body: `<div class="wrap empty">
+<h2>${suspended ? 'This store is unavailable' : 'We are taking a short break'}</h2>
+<p class="mut">${suspended ? 'This store is not taking orders at the moment.' : `${esc(s.name)} is paused and not taking orders right now. Please check back soon.`}</p>
+${s.instagram ? `<a class="btn sec" href="https://instagram.com/${esc(s.instagram)}" rel="noopener">Follow @${esc(s.instagram)} for updates</a>` : ''}</div>` }));
   };
 
   // 5.16: count storefront events with no personal data whatsoever.
@@ -113,6 +122,7 @@ export function registerStorefront(app: FastifyInstance, db: Db, opts: { simulat
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(o.title)}</title>${o.desc ? `<meta name="description" content="${esc(o.desc)}">` : ''}${o.noindex ? '<meta name="robots" content="noindex">' : ''}
 ${o.canonical ? `<link rel="canonical" href="${esc(o.canonical)}">` : ''}<meta property="og:title" content="${esc(o.title)}"><meta property="og:type" content="website">${o.desc ? `<meta property="og:description" content="${esc(o.desc)}">` : ''}${o.image ? `<meta property="og:image" content="${esc(o.image)}">` : ''}
+<link rel="icon" href="${s?.logo_url ? esc(img(s.logo_url, 64)) : '/static/favicon.svg'}" type="${s?.logo_url ? 'image/png' : 'image/svg+xml'}">
 <meta name="theme-color" content="${esc(theme(s))}"><link rel="stylesheet" href="/static/store.css">${s && theme(s) !== '#245B4A' ? `<style>:root{--pri:${theme(s)};--tint:${mix(theme(s), 0.9)}}</style>` : ''}${o.ld ? `<script type="application/ld+json">${JSON.stringify(o.ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap"><a class="brand" href="${base}">${s?.logo_url ? `<img src="${esc(img(s.logo_url, 96))}" alt="" width="32" height="32" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-right:8px">` : ''}${esc(name)}</a>
@@ -171,14 +181,23 @@ ${o.script ? `<script>${o.script}</script>` : ''}</body></html>`;
   app.get('/s/:slug', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
+    if (s.status !== 'published') return pausedStore(reply, s);
     await track(s.id, 'store_view');
     const base = `/s/${encodeURIComponent(s.slug)}`;
     const ps = await products(s);
     const cats = (await db.query<any>('select c.id,c.name,c.slug,(select count(*) from products p where p.category_id=c.id and p.status=\'active\') n from categories c where c.store_id=$1 order by c.name', [s.id])).rows.filter((c) => Number(c.n) > 0);
-    const body = `${s.hero_url ? `<section class="hero img"><img src="${esc(img(s.hero_url, 1400))}" alt="" fetchpriority="high"><div class="wrap"><h1>${esc(s.name)}</h1>${s.tagline ? `<p>${esc(s.tagline)}</p>` : ''}<a class="btn sand" href="${base}/shop">Shop now</a></div></section>` : `<section class="hero"><div class="wrap"><h1>${esc(s.name)}</h1><p>${esc(s.tagline || 'Handpicked clothing, delivered to your door.')}</p><a class="btn" href="${base}/shop">Shop now</a></div></section>`}
-<div class="wrap">${cats.length ? `<div class="chips" aria-label="Categories">${cats.map((c) => `<a class="chip" href="${base}/shop?cat=${encodeURIComponent(c.slug)}">${esc(c.name)}</a>`).join('')}</div>` : ''}
-${ps.length ? `<h2 class="sec">New arrivals</h2><div class="grid">${ps.slice(0, 8).map((p) => card(s, p)).join('')}</div>${ps.length > 8 ? `<p style="text-align:center;margin-top:22px"><a class="btn sec" href="${base}/shop">View all ${ps.length} products</a></p>` : ''}`
-      : '<div class="empty"><h2>New styles are on the way</h2><p class="mut">This store has not listed products yet. Please check back soon.</p></div>'}</div>`;
+    // 5.9/6.1: the seller orders the homepage sections; unknown keys are ignored,
+    // and any section missing from the list is appended in the default order.
+    const sections: Record<string, string> = {
+      hero: s.hero_url ? `<section class="hero img"><img src="${esc(img(s.hero_url, 1400))}" alt="" fetchpriority="high"><div class="wrap"><h1>${esc(s.name)}</h1>${s.tagline ? `<p>${esc(s.tagline)}</p>` : ''}<a class="btn sand" href="${base}/shop">Shop now</a></div></section>` : `<section class="hero"><div class="wrap"><h1>${esc(s.name)}</h1><p>${esc(s.tagline || 'Handpicked clothing, delivered to your door.')}</p><a class="btn" href="${base}/shop">Shop now</a></div></section>`,
+      categories: cats.length ? `<div class="wrap"><div class="chips" aria-label="Categories">${cats.map((c) => `<a class="chip" href="${base}/shop?cat=${encodeURIComponent(c.slug)}">${esc(c.name)}</a>`).join('')}</div></div>` : '',
+      new_arrivals: ps.length ? `<div class="wrap"><h2 class="sec">New arrivals</h2><div class="grid">${ps.slice(0, 8).map((p) => card(s, p)).join('')}</div>${ps.length > 8 ? `<p style="text-align:center;margin-top:22px"><a class="btn sec" href="${base}/shop">View all ${ps.length} products</a></p>` : ''}</div>`
+        : '<div class="wrap"><div class="empty"><h2>New styles are on the way</h2><p class="mut">This store has not listed products yet. Please check back soon.</p></div></div>',
+      about: s.about ? `<div class="wrap"><h2 class="sec">About ${esc(s.name)}</h2><p class="mut" style="max-width:640px">${esc(s.about.split(/\n{2,}/)[0] ?? '')}</p><p><a class="btn sec" href="${base}/policy/about">Read more</a></p></div>` : '',
+    };
+    const DEFAULT_ORDER = ['hero', 'categories', 'new_arrivals', 'about'];
+    const order = [...new Set([...(Array.isArray(s.home_layout) ? s.home_layout : []), ...DEFAULT_ORDER])].filter((k) => k in sections);
+    const body = order.map((k) => sections[k]!).join('\n');
     return html(reply, 200, layout(s, { title: s.name, desc: `Shop ${s.name} online.`, canonical: base, body, image: ogImg(req, s.hero_url) }));
   });
 
@@ -186,6 +205,7 @@ ${ps.length ? `<h2 class="sec">New arrivals</h2><div class="grid">${ps.slice(0, 
   app.get('/s/:slug/shop', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
+    if (s.status !== 'published') return pausedStore(reply, s);
     await track(s.id, 'store_view');
     const q = req.query as Record<string, string>;
     const base = `/s/${encodeURIComponent(s.slug)}`;
@@ -250,6 +270,7 @@ ${list.length ? `<div class="grid">${list.map((p) => card(s, p)).join('')}</div>
   app.get('/s/:slug/collections', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
+    if (s.status !== 'published') return pausedStore(reply, s);
     const base = `/s/${encodeURIComponent(s.slug)}`;
     const cols = await liveCollections(s.id);
     const body = `<div class="wrap"><div class="crumb"><a href="${base}">Home</a> / Collections</div>
@@ -262,6 +283,7 @@ ${cols.length ? `<div class="chips" style="margin-top:16px">${cols.map((c) => `<
   app.get('/s/:slug/collections/:cslug', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
+    if (s.status !== 'published') return pausedStore(reply, s);
     await track(s.id, 'store_view');
     const base = `/s/${encodeURIComponent(s.slug)}`;
     const cols = await liveCollections(s.id);
@@ -283,6 +305,7 @@ ${ps.length ? `<div class="grid" style="margin-top:16px">${ps.map((p: any) => ca
   app.get('/s/:slug/p/:id', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
+    if (s.status !== 'published') return pausedStore(reply, s);
     const base = `/s/${encodeURIComponent(s.slug)}`;
     const p = (await products(s)).find((x) => x.id === (req.params as any).id);
     if (!p) return notFound(reply, s);
@@ -310,20 +333,23 @@ ${optBtns('Colour', 'colour', colours)}${optBtns('Size', 'size', sizes)}
 <div id="msg" class="err" role="status" aria-live="polite"></div><div id="stk" class="mut" style="font-size:14px;margin-top:6px"></div>
 ${s.size_guide.length ? sizeGuide(s) : ''}<div style="margin-top:16px"><div style="font-weight:600;margin-bottom:8px">Quantity</div><div class="qty"><button type="button" id="qm" aria-label="Decrease">−</button><span id="qv">1</span><button type="button" id="qp" aria-label="Increase">+</button></div></div>
 <div class="pol">${p.description ? `<details open><summary>Description</summary><p>${esc(p.description).replace(/\n/g, '<br>')}</p></details>` : ''}
+${s.serviceable_pincodes?.length ? `<div style="margin:14px 0"><label for="pincheck" style="font-weight:600;font-size:14px">Check delivery to your PIN code</label><div style="display:flex;gap:8px;margin-top:6px"><input id="pincheck" inputmode="numeric" maxlength="6" placeholder="PIN code" style="max-width:140px"><button type="button" class="btn sec" id="pinbtn">Check</button></div><div id="pinmsg" role="status" style="margin-top:6px;font-size:14px"></div></div>` : ''}
 <details><summary>Shipping and payment</summary><p>Shipping ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'is free'}.${s.cod_enabled ? ` Cash on delivery available${Number(s.cod_fee_paise) ? ` (${rs(s.cod_fee_paise)} fee)` : ''}.` : ''} <a href="${base}/policy/shipping" style="text-decoration:underline">Full policy</a></p></details>
 <details><summary>Returns and exchanges</summary><p><a href="${base}/policy/returns" style="text-decoration:underline">Read the returns and exchange policy</a></p></details></div>
 </div></div>
 ${related.length ? `<h2 style="font-size:20px;margin:34px 0 12px">You may also like</h2><div class="grid">${related.map((r: any) => `<a class="card" href="${base}/p/${encodeURIComponent(r.id)}"><div class="ph${r.image_url ? '' : ' none'}">${r.image_url ? `<img src="${esc(img(r.image_url, 480))}" alt="${esc(r.title)}" loading="lazy" width="480" height="600">` : esc(r.title.slice(0, 1).toUpperCase())}</div><div class="cb"><div class="t">${esc(r.title)}</div><div><span class="price">${rs(r.price_paise)}</span></div></div></a>`).join('')}</div>` : ''}
 </div>`;
     const buybar = `<div class="buy"><button class="btn sec" id="add"${out ? ' disabled' : ''}>Add to cart</button><button class="btn" id="now"${out ? ' disabled' : ''}>${out ? 'Sold out' : 'Buy now'}</button></div>`;
-    const script = `(function(){var V=${JSON.stringify(data).replace(/</g, '\\u003c')},sel={colour:'',size:''},q=1,KEY='cart:'+SLUG;
+    const script = `(function(){var V=${JSON.stringify(data).replace(/</g, '\\u003c')},PINS=${JSON.stringify(s.serviceable_pincodes ?? [])},sel={colour:'',size:''},q=1,KEY='cart:'+SLUG;
 var $=function(i){return document.getElementById(i)},bt=[].slice.call(document.querySelectorAll('.opt'));
+var esc=function(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 function ok(c,sz){return V.some(function(v){return (!c||v.colour===c)&&(!sz||v.size===sz)&&v.avail>0})}
 function cur(){var hasC=${colours.length ? 'true' : 'false'},hasS=${sizes.length ? 'true' : 'false'};if((hasC&&!sel.colour)||(hasS&&!sel.size))return null;return V.filter(function(v){return v.colour===sel.colour&&v.size===sel.size})[0]||V.filter(function(v){return (!hasC||v.colour===sel.colour)&&(!hasS||v.size===sel.size)})[0]||null}
 function paint(){bt.forEach(function(b){var k=b.dataset.colour!==undefined?'colour':'size',val=b.dataset[k];b.setAttribute('aria-pressed',sel[k]===val?'true':'false');var c=k==='colour'?val:sel.colour,z=k==='size'?val:sel.size;b.disabled=!ok(c,z)});
 ['colour','size'].forEach(function(k){var e=$('sel-'+k);if(e)e.textContent=sel[k]});var v=cur();if(v){$('pr').textContent=RS(v.price);$('stk').textContent=v.avail>0&&v.avail<=3?'Only '+v.avail+' left':''}
 $('qv').textContent=q}
 bt.forEach(function(b){b.onclick=function(){if(b.disabled)return;var k=b.dataset.colour!==undefined?'colour':'size';sel[k]=sel[k]===b.dataset[k]?'':b.dataset[k];$('msg').textContent='';var v=cur();if(v&&q>v.avail)q=Math.max(1,v.avail);paint()}});
+var pb=$('pinbtn');if(pb){pb.onclick=function(){var v=$('pincheck').value.trim(),ok=PINS.some(function(x){return v.indexOf(x)===0});$('pinmsg').innerHTML=/^[1-9][0-9]{5}$/.test(v)?(ok?'<span style="color:#1E7B4F">Delivery available to '+esc(v)+'.</span>':'<span class="err">Sorry, we do not deliver to '+esc(v)+' yet.</span>'):'<span class="err">Enter a valid 6-digit PIN code.</span>'}}
 $('qm').onclick=function(){q=Math.max(1,q-1);paint()};$('qp').onclick=function(){var v=cur();var m=v?Math.min(10,v.avail):10;q=Math.min(m,q+1);paint()};
 function add(go){var v=cur();if(!v){$('msg').textContent='Please choose '+(${colours.length ? `!sel.colour?'a colour':''` : "''"}${colours.length && sizes.length ? "+(!sel.colour&&!sel.size?' and ':'')" : ''}${sizes.length ? `+(!sel.size?'a size':'')` : ''})+'.';return}
 if(v.avail<1){$('msg').textContent='This option is sold out.';return}var c={};try{c=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}c[v.id]=Math.min(Math.min(20,v.avail),(c[v.id]||0)+q);localStorage.setItem(KEY,JSON.stringify(c));
@@ -339,6 +365,7 @@ if(V.length===1){sel.colour=V[0].colour;sel.size=V[0].size}paint()})()`;
   app.get('/s/:slug/cart', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
+    if (s.status !== 'published') return pausedStore(reply, s);
     await track(s.id, 'cart_start');
     const base = `/s/${encodeURIComponent(s.slug)}`;
     const body = `<div class="wrap" style="max-width:720px"><h1 style="font-size:26px;margin:20px 0 4px">Your cart</h1><div id="cart" aria-live="polite"><div class="mut" style="padding:30px 0">Loading cart…</div></div></div>`;
@@ -366,6 +393,7 @@ draw()})()`;
   app.get('/s/:slug/checkout', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
+    if (s.status !== 'published') return pausedStore(reply, s);
     await track(s.id, 'checkout_start');
     const base = `/s/${encodeURIComponent(s.slug)}`;
     const body = `<div class="wrap" style="max-width:720px"><h1 style="font-size:26px;margin:20px 0 4px">Checkout</h1>
@@ -421,7 +449,7 @@ $('go').disabled=false;$('go').textContent='Place order'}})()`;
   app.get('/s/:slug/order/:id', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
-    const o = (await db.query<any>(`select o.id,o.number,o.status,o.payment_method,o.total_paise,o.discount_paise,o.coupon_code,o.customer_name,o.address,
+        const o = (await db.query<any>(`select o.id,o.number,o.status,o.payment_method,o.total_paise,o.discount_paise,o.coupon_code,o.customer_name,o.address,
       (select status from payments p where p.order_id=o.id order by p.created_at desc limit 1) as pay_status
       from orders o where o.id=$1 and o.store_id=$2`, [(req.params as any).id, s.id])).rows[0];
     if (!o) return notFound(reply, s);
@@ -449,7 +477,7 @@ ${upcoming.map((x) => `<div class="row"><span class="mut">○ ${labels[x]}</span
   app.get('/s/:slug/order/:id/return', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
-    const base = `/s/${encodeURIComponent(s.slug)}`;
+        const base = `/s/${encodeURIComponent(s.slug)}`;
     const body = `<div class="wrap" style="max-width:680px"><h1 style="font-size:26px;margin:20px 0 4px">Return or exchange</h1>
 <p class="mut" id="intro">Enter the mobile number used for this order to continue.</p>
 <form id="v" class="box"><label for="ph">Mobile number</label><input id="ph" inputmode="numeric" maxlength="10" autocomplete="tel-national"><div class="err" id="e-ph" role="alert"></div><button class="btn block" style="margin-top:12px">Continue</button></form>
@@ -492,6 +520,7 @@ $('go').disabled=false;$('go').textContent='Send request'}})()`.replace('ORDER_I
   app.get('/s/:slug/return/:rid', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
+    if (s.status !== 'published') return pausedStore(reply, s);
     const r = (await db.query<any>('select id,number,kind,status,refund_paise,created_at,order_id from returns where id=$1 and store_id=$2', [(req.params as any).rid, s.id])).rows[0];
     if (!r) return notFound(reply, s);
     const ev = (await db.query<any>('select to_status,actor_type,note,at from return_events where return_id=$1 order by id', [r.id])).rows;
@@ -507,6 +536,7 @@ $('go').disabled=false;$('go').textContent='Send request'}})()`.replace('ORDER_I
   app.get('/s/:slug/policy/:name', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
+    if (s.status !== 'published') return pausedStore(reply, s);
     const n = (req.params as any).name;
     const pages: Record<string, [string, string]> = {
       shipping: ['Shipping', `<p>Shipping charge: ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'free'} per order.</p>${s.cod_enabled ? `<p>Cash on delivery is available${Number(s.cod_fee_paise) ? ` with a ${rs(s.cod_fee_paise)} fee` : ''}.</p>` : '<p>Cash on delivery is not available. Please pay online.</p>'}<p>Orders are packed after confirmation by the seller. Contact the seller with your order number for delivery updates.</p>`],
@@ -526,12 +556,16 @@ $('go').disabled=false;$('go').textContent='Send request'}})()`.replace('ORDER_I
   app.get('/s/:slug/sitemap.xml', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
+    if (s.status !== 'published') return pausedStore(reply, s);
     const host = `https://${(req.headers.host as string) ?? 'localhost'}`, b = `${host}/s/${encodeURIComponent(s.slug)}`;
     const ps = await products(s);
     const urls = [b, `${b}/shop`, ...ps.map((p) => `${b}/p/${encodeURIComponent(p.id)}`)];
     return reply.header('content-type', 'application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${esc(u)}</loc></url>`).join('')}</urlset>`);
   });
-  app.get('/favicon.ico', async (_r, reply) => reply.code(204).send());
+  const FAVICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#245B4A"/><path d="M20 24h24l-2 22a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4l-2-22z" fill="#F4EFE6"/><path d="M24 24a8 8 0 0 1 16 0" fill="none" stroke="#F4EFE6" stroke-width="4"/></svg>';
+  const fav = (reply: any) => reply.header('content-type', 'image/svg+xml').header('cache-control', 'public, max-age=86400').send(FAVICON);
+  app.get('/favicon.ico', async (_r, reply) => fav(reply));
+  app.get('/static/favicon.svg', async (_r, reply) => fav(reply));
   app.get('/robots.txt', async (_r, reply) => reply.header('content-type', 'text/plain').send('User-agent: *\nDisallow: /v1/\nDisallow: /public/\nDisallow: /webhooks/\n'));
   app.get('/static/store.css', async (_r, reply) => reply.header('content-type', 'text/css').header('cache-control', 'public, max-age=300').send(CSS));
 

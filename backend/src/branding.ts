@@ -11,12 +11,13 @@ export const brandingSchema = z.object({
   tagline: text(140), brand_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable(), contact_phone: z.string().regex(/^(|[6-9]\d{9})$/), contact_email: z.union([z.literal(''), z.string().email().max(120)]),
   instagram: z.string().regex(/^(|[A-Za-z0-9._]{1,30})$/), address: text(300), announcement: text(200),
   about: text(5000), // 'About the seller' page (spec 6.9)
+  home_layout: z.array(z.enum(['hero', 'categories', 'new_arrivals', 'about'])).min(1).max(4), // homepage section order (5.9)
   policy_shipping: text(5000), policy_returns: text(5000), policy_privacy: text(5000), policy_terms: text(5000),
   size_guide: z.array(sizeRow).max(20),
 }).partial();
 
 export function registerBranding(app: FastifyInstance, db: Db, audit: Audit) {
-  const cols = 'about,tagline,brand_color,hero_url,logo_url,contact_phone,contact_email,instagram,address,announcement,policy_shipping,policy_returns,policy_privacy,policy_terms,size_guide';
+  const cols = 'about,home_layout,tagline,brand_color,hero_url,logo_url,contact_phone,contact_email,instagram,address,announcement,policy_shipping,policy_returns,policy_privacy,policy_terms,size_guide';
   app.get('/v1/stores/:storeId/branding', async (req) => {
     const r = req as any;
     return (await db.query<any>(`select ${cols} from stores where id=$1`, [r.params.storeId])).rows[0];
@@ -30,7 +31,7 @@ export function registerBranding(app: FastifyInstance, db: Db, audit: Audit) {
     const keys = Object.keys(d);
     if (!keys.length) return { ok: true };
     const sets = keys.map((k, i) => `${k}=$${i + 1}`).join(',');
-    const vals = keys.map((k) => (k === 'size_guide' ? JSON.stringify(d[k]) : d[k]));
+    const vals = keys.map((k) => (k === 'size_guide' || k === 'home_layout' ? JSON.stringify(d[k]) : d[k]));
     await db.query(`update stores set ${sets} where id=$${keys.length + 1}`, [...vals, r.params.storeId]); // keys come from the zod schema above, never from the client
     await audit(r.params.storeId, r.userId, 'store.branding', 'store', r.params.storeId, { fields: keys });
     return { ok: true };

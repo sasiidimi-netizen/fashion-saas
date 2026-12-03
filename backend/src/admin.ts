@@ -102,7 +102,41 @@ export function registerAdmin(app: FastifyInstance, db: Db, audit: Audit, opts: 
       `select r.id, s.slug, r.kind, r.status, r.reason, r.created_at, o.number as order_number
        from returns r join stores s on s.id=r.store_id join orders o on o.id=r.order_id
        order by case r.status when 'requested' then 0 else 1 end, r.created_at desc limit 200`)).rows;
-    return { complaints: rows };
+    // 7.4: support tickets with acknowledgement/resolution deadlines. SLA targets live in
+    // platform_settings (sla_ack_hours, sla_resolve_hours) so compliance can tune them without a redeploy.
+    const cfg = (await db.query<any>("select key, value from platform_settings where key in ('sla_ack_hours','sla_resolve_hours')")).rows;
+    const num = (k: string, dflt: number) => { const r = cfg.find((x: any) => x.key === k); const v = r ? Number(typeof r.value === 'string' ? r.value : JSON.stringify(r.value)) : NaN; return Number.isFinite(v) && v > 0 ? v : dflt; };
+    const ackH = num('sla_ack_hours', 24), resH = num('sla_resolve_hours', 72);
+    const tickets = (await db.query<any>(
+      `select t.id, st.slug, t.subject, t.category, t.priority, t.assigned_to, t.status, t.created_at, t.updated_at, t.acknowledged_at, t.resolved_at,
+              (t.acknowledged_at is null and t.created_at + ($1 || ' hours')::interval < now()) as ack_overdue,
+              (t.resolved_at is null and t.status not in ('resolved','closed') and t.created_at + ($2 || ' hours')::interval < now()) as resolve_overdue
+       from support_tickets t join stores st on st.id=t.store_id
+       order by case t.status when 'open' then 0 when 'in_progress' then 1 else 2 end, t.created_at desc limit 200`, [String(ackH), String(resH)])).rows;
+    return { complaints: rows, tickets, sla: { ack_hours: ackH, resolve_hours: resH } };
+  });
+
+  // 7.4: triage a ticket - priority, assignee and status, all audit-logged. Internal access is audited too.
+  app.patch('/v1/admin/support/tickets/:id', async (req, reply) => {
+    if (!(await owner(req, reply))) return;
+    const b = z.object({ status: z.enum(['open', 'in_progress', 'resolved', 'closed']).optional(),
+      priority: z.enum(['low', 'normal', 'high', 'urgent']).optional(), assigned_to: z.string().max(60).nullable().optional() }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
+    const d = b.data, id = (req.params as any).id;
+    const sets: string[] = ["updated_at=now()"], vals: unknown[] = [];
+    if (d.priority) { sets.push(`priority=$${vals.push(d.priority)}`); }
+    if (d.assigned_to !== undefined) { sets.push(`assigned_to=$${vals.push(d.assigned_to)}`); }
+    if (d.status) {
+      sets.push(`status=$${vals.push(d.status)}`);
+      if (d.status === 'in_progress') sets.push('acknowledged_at=coalesce(acknowledged_at, now())');
+      if (d.status === 'resolved' || d.status === 'closed') sets.push('resolved_at=coalesce(resolved_at, now())');
+      if (d.status === 'open') sets.push('resolved_at=null');
+    }
+    if (!vals.length) return reply.code(400).send({ error: 'empty' });
+    const u = await db.query(`update support_tickets set ${sets.join(',')} where id=$${vals.push(id)} returning store_id`, vals);
+    if (!u.rows.length) return reply.code(404).send({ error: 'not_found' });
+    await audit(u.rows[0].store_id, (req as any).userId, 'admin.ticket_update', 'support_ticket', id, d as object);
+    return { ok: true };
   });
 
   // Integrations and webhooks: provider configuration state without any secrets, plus webhook events.

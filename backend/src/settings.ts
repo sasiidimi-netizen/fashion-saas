@@ -55,7 +55,7 @@ export function registerSettings(app: FastifyInstance, db: Db, audit: Audit, int
     const sid = (req.params as any).storeId;
     const s = (await db.query<any>(
       `select name, slug, business_category, operating_model, contact_phone, pickup_address, pickup_confirmed,
-              shipping_flat_paise, cod_fee_paise, cod_enabled, gstin, invoice_prefix, tax_pct, status
+              shipping_flat_paise, cod_fee_paise, cod_enabled, gstin, invoice_prefix, tax_pct, status, serviceable_pincodes
        from stores where id=$1`, [sid])).rows[0];
     return { settings: s };
   });

@@ -20,6 +20,9 @@ class BrandingScreen extends StatefulWidget {
 class _BrandingState extends State<BrandingScreen> {
   Map<String, dynamic>? b;
   String? loadErr, color, uploading;
+  // 5.9: homepage section order
+  List<String> layout = ['hero', 'categories', 'new_arrivals', 'about'];
+  static const _layoutLabels = {'hero': 'Cover photo and headline', 'categories': 'Category shortcuts', 'new_arrivals': 'New arrivals', 'about': 'About the store'};
   bool busy = false;
   final t = <String, TextEditingController>{};
   final sizes = <Map<String, TextEditingController>>[];
@@ -34,6 +37,8 @@ class _BrandingState extends State<BrandingScreen> {
       final j = Map<String, dynamic>.from(await widget.ctx.api.call('GET', '${widget.ctx.base}/branding') as Map);
       for (final k in _text) { t[k] = TextEditingController(text: '${j[k] ?? ''}'); }
       color = j['brand_color'] as String?;
+      final hl = (j['home_layout'] as List?)?.map((x) => '$x').where((x) => _layoutLabels.containsKey(x)).toList();
+      if (hl != null && hl.isNotEmpty) layout = [...hl, ...layout.where((x) => !hl.contains(x))];
       for (final r in (j['size_guide'] as List? ?? [])) { sizes.add({for (final d in _dims) d: TextEditingController(text: r[d] == null ? '' : '${r[d]}')}); }
       if (mounted) setState(() => b = j);
     } catch (e) { if (mounted) setState(() => loadErr = friendly(e)); }
@@ -75,7 +80,7 @@ class _BrandingState extends State<BrandingScreen> {
       guide.add(row);
     }
     setState(() => busy = true);
-    final body = {for (final k in _text) k: t[k]!.text.trim(), 'brand_color': color, 'size_guide': guide};
+    final body = {for (final k in _text) k: t[k]!.text.trim(), 'brand_color': color, 'size_guide': guide, 'home_layout': layout};
     final r = await guard(context, () => widget.ctx.api.call('PATCH', '${widget.ctx.base}/branding', body));
     if (!mounted) return;
     setState(() => busy = false);
@@ -147,6 +152,18 @@ class _BrandingState extends State<BrandingScreen> {
           Row(children: [for (final d in _dims.skip(1)) Expanded(child: Padding(padding: const EdgeInsets.only(right: 6), child: TextField(controller: sizes[i][d], keyboardType: TextInputType.number, decoration: InputDecoration(labelText: d.split('_').first[0].toUpperCase() + d.split('_').first.substring(1)))))]),
         ]))),
         OutlinedButton.icon(onPressed: sizes.length >= 20 ? null : () => setState(() => sizes.add({for (final d in _dims) d: TextEditingController()})), icon: const Icon(Icons.add_rounded), label: const Text('Add size')),
+        const SectionTitle('Homepage sections'),
+        const Text('Choose the order shoppers see on your home page.', style: T.caption),
+        const SizedBox(height: T.s8),
+        AppCard(padding: EdgeInsets.zero, child: Column(children: [
+          for (var i = 0; i < layout.length; i++) Container(
+            decoration: BoxDecoration(border: i < layout.length - 1 ? const Border(bottom: BorderSide(color: T.border)) : null),
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: T.s12, vertical: 4), child: Row(children: [
+              Expanded(child: Text(_layoutLabels[layout[i]]!, style: T.bodySmall)),
+              IconButton(tooltip: 'Move up', visualDensity: VisualDensity.compact, onPressed: i == 0 ? null : () => setState(() { final x = layout.removeAt(i); layout.insert(i - 1, x); }), icon: const Icon(Icons.arrow_upward_rounded, size: 18)),
+              IconButton(tooltip: 'Move down', visualDensity: VisualDensity.compact, onPressed: i == layout.length - 1 ? null : () => setState(() { final x = layout.removeAt(i); layout.insert(i + 1, x); }), icon: const Icon(Icons.arrow_downward_rounded, size: 18)),
+            ]))),
+        ])),
         const SectionTitle('About page'),
         _field('about', 'About your store', lines: 3, helper: 'Shown on the public About page. Leave blank for a standard line.'),
         const SectionTitle('Policies'),

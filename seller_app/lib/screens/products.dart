@@ -123,6 +123,10 @@ class _ProductsState extends State<ProductsTab> {
               actions: [IconButton(tooltip: 'Select all shown', icon: const Icon(Icons.select_all_rounded), onPressed: () => setState(() { sel.addAll(list.map((p) => '${p['id']}')); })),
                 IconButton(tooltip: 'Bulk actions', icon: const Icon(Icons.more_vert_rounded), onPressed: bulkSheet)])
           : AppBar(title: const Text('Products', style: T.title), toolbarHeight: 60, actions: [
+              IconButton(tooltip: 'Import CSV', icon: const Icon(Icons.upload_file_rounded), onPressed: () async {
+                final done = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => ImportCsvScreen(c)));
+                if (done == true) { setState(() => loading = true); load(); }
+              }),
               PopupMenuButton<String>(tooltip: 'Sort', icon: const Icon(Icons.sort_rounded), initialValue: sort, onSelected: (v) { setState(() { sort = v; loading = true; }); load(); },
                   itemBuilder: (_) => [for (final x in sorts) PopupMenuItem(value: x[0], child: Row(children: [Icon(sort == x[0] ? Icons.radio_button_checked : Icons.radio_button_off, size: 18, color: sort == x[0] ? T.primary : T.muted), const SizedBox(width: 10), Text(x[1])]))]),
             ]),
@@ -818,4 +822,69 @@ class _RelatedState extends State<RelatedScreen> {
       }(),
     ]),
   );
+}
+
+/// 5.5 / acceptance 12: paste a product CSV, preview the validation, then import all-or-nothing.
+class ImportCsvScreen extends StatefulWidget {
+  const ImportCsvScreen(this.ctx, {super.key});
+  final Ctx ctx;
+  @override
+  State<ImportCsvScreen> createState() => _ImportCsvState();
+}
+
+class _ImportCsvState extends State<ImportCsvScreen> {
+  final csv = TextEditingController();
+  Map<String, dynamic>? preview;
+  bool busy = false;
+  String? err;
+
+  Future<void> run(String mode) async {
+    if (csv.text.trim().isEmpty) return setState(() => err = 'Paste your CSV first.');
+    setState(() { busy = true; err = null; });
+    try {
+      final j = Map<String, dynamic>.from(await widget.ctx.api.call('POST', '${widget.ctx.base}/products/import', {'csv': csv.text, 'mode': mode}) as Map);
+      if (!mounted) return;
+      if (mode == 'preview') setState(() { preview = j; busy = false; });
+      else { toast(context, 'Imported ${j['products']} products (${j['variants']} variants)'); Navigator.pop(context, true); }
+    } catch (e) {
+      if (mounted) setState(() { busy = false; err = friendly(e); });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final errors = (preview?['errors'] as List?) ?? const [];
+    final ok = preview != null && preview!['ok'] == true;
+    return FormPage(title: 'Import products (CSV)', action: const SizedBox.shrink(), children: [
+        const SizedBox(height: T.s8),
+        const AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('One row per size/colour. Rows with the same title become variants of one product.', style: T.bodySmall),
+          SizedBox(height: T.s8),
+          Text('Columns: title, price, compare_at, category, description, size, colour, stock, sku, status', style: T.caption),
+          SizedBox(height: T.s4),
+          Text('Prices are in rupees. The category must already exist. Only the title, price and header row are required.', style: T.caption),
+        ])),
+        const SizedBox(height: T.s16),
+        TextField(controller: csv, maxLines: 8, decoration: const InputDecoration(hintText: 'title,price,compare_at,category,description,size,colour,stock,sku,status\n"Handloom Kurta",1299,1699,Kurtas,"Soft cotton",M,Black,5,HK-M-BLK,active', alignLabelWithHint: true)),
+        const SizedBox(height: T.s16),
+        FilledButton.tonal(onPressed: busy ? null : () => run('preview'), child: Text(busy && preview == null ? 'Checking...' : 'Check file')),
+        if (err != null) Padding(padding: const EdgeInsets.only(top: T.s16), child: Text(err!, style: T.bodySmall.copyWith(color: T.error))),
+        if (preview != null) ...[
+          const SizedBox(height: T.s16),
+          AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(ok ? 'Looks good: ${preview!['products']} products from ${preview!['rows']} rows.' : '${errors.length} problem${errors.length == 1 ? '' : 's'} found - nothing was imported.', style: T.bodyStrong),
+            for (final e in errors.take(12)) Padding(padding: const EdgeInsets.only(top: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.error_outline_rounded, size: 16, color: T.error), const SizedBox(width: 6),
+              Expanded(child: Text('Row ${e['row']} (${e['field']}): ${e['message']}', style: T.bodySmall))])),
+            if (errors.length > 12) Padding(padding: const EdgeInsets.only(top: 6), child: Text('...and ${errors.length - 12} more', style: T.caption)),
+          ])),
+          if (ok) ...[
+            const SizedBox(height: T.s16),
+            FilledButton(onPressed: busy ? null : () => run('apply'), child: Text(busy ? 'Importing...' : 'Import now')),
+            const SizedBox(height: T.s8),
+            const Text('The import is all-or-nothing: if anything fails, nothing is added.', style: T.caption),
+          ],
+        ],
+      ]);
+  }
 }

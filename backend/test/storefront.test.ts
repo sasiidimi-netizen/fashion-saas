@@ -66,6 +66,32 @@ test('storefront pages render server-side with real data, filters and no empty s
   assert.match((await get(app, '/s/mundakkal/shop')).body, /We are fixing a payment issue/);
   await db.query("delete from platform_settings where key='maintenance_message'");
   assert.ok(!/We are fixing a payment issue/.test((await get(app, '/s/mundakkal')).body));
+  // 5.9: homepage section reorder via branding home_layout
+  const ro = await app.inject({ method: 'PATCH', url: `/v1/stores/${st.id}/branding`, headers: h, payload: { home_layout: ['about', 'new_arrivals', 'hero', 'categories'] } });
+  assert.equal(ro.statusCode, 200);
+  const home4 = (await get(app, '/s/mundakkal')).body;
+  assert.ok(home4.indexOf('About Mundakkal Threads') < home4.indexOf('New arrivals'), 'about section moved above new arrivals');
+  assert.ok(home4.indexOf('New arrivals') < home4.indexOf('<section class="hero'), 'hero moved below new arrivals');
+  await app.inject({ method: 'PATCH', url: `/v1/stores/${st.id}/branding`, headers: h, payload: { home_layout: ['hero', 'categories', 'new_arrivals', 'about'] } });
+  // favicon: default SVG served, page links an icon
+  const fav = await get(app, '/favicon.ico'); assert.equal(fav.statusCode, 200); assert.match(fav.headers['content-type'], /svg/);
+  assert.match(home4, /rel="icon"/);
+  // 6.3: PIN serviceability against the seller's own list, enforced again at checkout
+  await app.inject({ method: 'PATCH', url: `/v1/stores/${st.id}/settings`, headers: h, payload: { serviceable_pincodes: ['673'] } });
+  const pdp2 = (await get(app, `/s/mundakkal/p/${kurta.id}`)).body;
+  assert.match(pdp2, /Check delivery to your PIN code/); assert.match(pdp2, /PINS=\["673"\]/);
+  const denied = await app.inject({ method: 'POST', url: '/public/mundakkal/orders', headers: { 'idempotency-key': 'sf-pin-0001' }, payload: { items: [{ variant_id: v.id, qty: 1 }], payment_method: 'cod', customer: { name: 'Far Away', phone: '9876543213' }, address: { line1: '1 Rd', city: 'Kochi', state: 'Kerala', pincode: '682001' } } });
+  assert.equal(denied.statusCode, 422); assert.equal(denied.json().error, 'delivery_unavailable');
+  const allowed = await app.inject({ method: 'POST', url: '/public/mundakkal/orders', headers: { 'idempotency-key': 'sf-pin-0002' }, payload: { items: [{ variant_id: v.id, qty: 1 }], payment_method: 'cod', customer: { name: 'Near By', phone: '9876543214' }, address: { line1: '1 Rd', city: 'Kalpetta', state: 'Kerala', pincode: '673121' } } });
+  assert.equal(allowed.statusCode, 201);
+  // 5.9: paused store shows a break page; existing order tracking still works
+  await app.inject({ method: 'PATCH', url: `/v1/stores/${st.id}/settings`, headers: h, payload: { status: 'paused' } });
+  assert.match((await get(app, '/s/mundakkal')).body, /taking a short break/);
+  assert.match((await get(app, '/s/mundakkal/shop')).body, /taking a short break/);
+  assert.equal((await get(app, `/s/mundakkal/order/${allowed.json().id}`)).statusCode, 200); // guests keep tracking orders
+  const pausedOrder = await app.inject({ method: 'POST', url: '/public/mundakkal/orders', headers: { 'idempotency-key': 'sf-pin-0003' }, payload: { items: [{ variant_id: v.id, qty: 1 }], payment_method: 'cod', customer: { name: 'Late', phone: '9876543215' }, address: { line1: '1 Rd', city: 'Kalpetta', state: 'Kerala', pincode: '673121' } } });
+  assert.equal(pausedOrder.statusCode, 404); // no new orders while paused
+  await app.inject({ method: 'PATCH', url: `/v1/stores/${st.id}/settings`, headers: h, payload: { status: 'published' } });
 });
 
 test('traffic events are counted with no personal data and reported with definitions (5.16)', async () => {
