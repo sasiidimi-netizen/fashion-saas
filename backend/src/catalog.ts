@@ -274,4 +274,98 @@ export function registerCatalog(app: FastifyInstance, db: Db, audit: Audit) {
     if (variants.length && !sizes.length) warnings.push('Every variant is out of stock.');
     return { product: p, images, variants, warnings };
   });
+
+  // ---- CSV product import with validation preview and all-or-nothing apply (acceptance 12) ----
+  // Columns: title, price (rupees), compare_at, category, description, size, colour, stock, sku, status.
+  // One row per variant; rows with the same title become variants of one product. Categories must exist.
+  const parseCsv = (text: string): string[][] => {
+    const rows: string[][] = []; let row: string[] = [], cell = '', inQ = false;
+    const src = text.replace(/\r\n?/g, '\n');
+    for (let i = 0; i < src.length; i++) {
+      const c = src[i];
+      if (inQ) {
+        if (c === '"') { if (src[i + 1] === '"') { cell += '"'; i++; } else inQ = false; }
+        else cell += c;
+      } else if (c === '"') inQ = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter((r) => r.some((c) => c.trim() !== ''));
+  };
+  const moneyFrom = (raw: string): number | null => {
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < 0 || n > 10_000_000) return null;
+    return Math.round(n * 100);
+  };
+  app.post(`${P}/products/import`, async (req, reply) => {
+    if (!canWrite(req, reply)) return;
+    const b = z.object({ csv: z.string().min(1).max(200_000), mode: z.enum(['preview', 'apply']).default('preview') }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
+    const rows = parseCsv(b.data.csv);
+    if (!rows.length) return reply.code(400).send({ error: 'empty_csv' });
+    const head = rows[0]!.map((h) => h.trim().toLowerCase());
+    if (head[0] !== 'title' || head[1] !== 'price')
+      return reply.code(400).send({ error: 'bad_header', expected: 'title,price,compare_at,category,description,size,colour,stock,sku,status' });
+    if (rows.length > 501) return reply.code(413).send({ error: 'too_many_rows', max: 500 });
+    const cats = (await db.query<any>('select id,name,slug from categories where store_id=$1', [sid(req)])).rows;
+    const catBy = new Map(cats.flatMap((c: any) => [[c.name.toLowerCase(), c.id], [c.slug.toLowerCase(), c.id]]));
+    const existingTitles = new Set((await db.query<any>('select lower(title) as t from products where store_id=$1', [sid(req)])).rows.map((r: any) => r.t));
+    const existingSkus = new Set((await db.query<any>('select sku from variants where store_id=$1', [sid(req)])).rows.map((r: any) => r.sku));
+    const errors: { row: number; field: string; message: string }[] = [];
+    const seenSku = new Set<string>(), seenVariant = new Set<string>();
+    type Row = { title: string; price: number; compare: number | null; cat: string | null; desc: string; size: string; colour: string; stock: number; sku: string; status: string };
+    const clean: Row[] = [];
+    rows.slice(1).forEach((r, i) => {
+      const rn = i + 2; // 1-based with header
+      const g = (k: number) => (r[k] ?? '').trim();
+      const title = g(0), price = moneyFrom(g(1)), compare = g(2) ? moneyFrom(g(2)) : null;
+      const cat = g(3), desc = g(4).slice(0, 5000), size = g(5).slice(0, 12), colour = g(6).slice(0, 40);
+      const stock = g(7) === '' ? 0 : Number(g(7));
+      const sku = g(8).slice(0, 60) || `IMP-${Date.now().toString(36).toUpperCase()}-${rn}`;
+      const status = ['draft', 'active', 'archived'].includes(g(9).toLowerCase()) ? g(9).toLowerCase() : 'draft';
+      if (!title || title.length > 150) errors.push({ row: rn, field: 'title', message: 'Title is required (max 150 characters)' });
+      if (price == null || price <= 0) errors.push({ row: rn, field: 'price', message: 'Price must be a number greater than 0 (rupees)' });
+      if (g(2) && compare == null) errors.push({ row: rn, field: 'compare_at', message: 'Compare-at price must be a number' });
+      if (compare != null && price != null && compare < price) errors.push({ row: rn, field: 'compare_at', message: 'Compare-at must be at least the selling price' });
+      if (cat && !catBy.has(cat.toLowerCase())) errors.push({ row: rn, field: 'category', message: `No category named "${cat}"` });
+      if (!Number.isInteger(stock) || stock < 0 || stock > 100000) errors.push({ row: rn, field: 'stock', message: 'Stock must be a whole number 0-100000' });
+      if (existingSkus.has(sku) || seenSku.has(sku)) errors.push({ row: rn, field: 'sku', message: `SKU ${sku} is already used` });
+      const vk = `${title.toLowerCase()}|${size.toLowerCase()}|${colour.toLowerCase()}`;
+      if (seenVariant.has(vk)) errors.push({ row: rn, field: 'size', message: 'Duplicate size/colour for this product' });
+      if (existingTitles.has(title.toLowerCase()) && !clean.some((c) => c.title.toLowerCase() === title.toLowerCase()))
+        errors.push({ row: rn, field: 'title', message: 'A product with this title already exists' });
+      seenSku.add(sku); seenVariant.add(vk);
+      if (title && price != null) clean.push({ title, price: price!, compare, cat: cat ? (catBy.get(cat.toLowerCase()) ?? null) : null, desc, size, colour, stock: Number.isInteger(stock) ? stock : 0, sku, status });
+    });
+    const productCount = new Set(clean.map((c) => c.title.toLowerCase())).size;
+    if (b.data.mode === 'preview' || errors.length)
+      return reply.send({ ok: errors.length === 0, rows: rows.length - 1, products: productCount, errors, applied: false });
+    let result: any;
+    try {
+      result = await db.transaction(async (tx) => {
+      const byTitle = new Map<string, Row[]>();
+      for (const c of clean) { const k = c.title.toLowerCase(); if (!byTitle.has(k)) byTitle.set(k, []); byTitle.get(k)!.push(c); }
+      let pv = 0;
+      for (const [, group] of byTitle) {
+        const first = group[0]!;
+        const pid = randomUUID();
+        await tx.query(`insert into products(id,store_id,title,description,price_paise,compare_at_paise,category_id,status)
+          values($1,$2,$3,$4,$5,$6,$7,$8)`, [pid, sid(req), first.title, first.desc, first.price, first.compare, first.cat, first.status]);
+        await tx.query('insert into product_price_history(store_id,product_id,price_paise,compare_at_paise,changed_by) values($1,$2,$3,$4,$5)', [sid(req), pid, first.price, first.compare, uid(req)]);
+        for (const c of group) {
+          const vid = randomUUID();
+          await tx.query('insert into variants(id,store_id,product_id,sku,size,colour,on_hand) values($1,$2,$3,$4,$5,$6,$7)', [vid, sid(req), pid, c.sku, c.size, c.colour, c.stock]);
+          if (c.stock > 0)
+            await tx.query("insert into stock_ledger(store_id,variant_id,delta,reason,balance_after,actor_id,note) values($1,$2,$3,'import',$4,$5,$6)", [sid(req), vid, c.stock, c.stock, uid(req), 'CSV import']);
+          pv++;
+        }
+      }
+      return { rows: clean.length, variants: pv };
+      });
+    } catch (e) { throw e; }
+    await audit(sid(req), uid(req), 'product.import', 'store', sid(req), { rows: clean.length, products: productCount });
+    return reply.code(201).send({ ok: true, rows: result.rows, products: productCount, variants: result.variants, errors: [], applied: true });
+  });
 }

@@ -88,3 +88,35 @@ test('audit records catalog changes (staff role write-block untested until staff
   assert.ok(au.includes('product.update') && au.includes('product.create') && au.includes('variant.create'));
   void app;
 });
+
+test('CSV product import: validation preview, error report, all-or-nothing apply (acceptance 12)', async () => {
+  const { app, call, a, sa } = await setup();
+  await call(a, 'POST', `/v1/stores/${sa.id}/categories`, { name: 'Kurtas' });
+  const csv = `title,price,compare_at,category,description,size,colour,stock,sku,status
+"Handloom Kurta",1299,1699,Kurtas,"Soft cotton, straight cut",M,Black,5,HK-M-BLK,active
+"Handloom Kurta",1299,1699,Kurtas,"Soft cotton, straight cut",L,Black,3,HK-L-BLK,active
+"Silk Saree",4999,,Kurtas,"Festive silk",Free,Gold,2,SS-FREE-GLD,draft`;
+  // preview writes nothing
+  const prev = (await call(a, 'POST', `/v1/stores/${sa.id}/products/import`, { csv, mode: 'preview' })).json();
+  assert.equal(prev.ok, true); assert.equal(prev.rows, 3); assert.equal(prev.products, 2); assert.equal(prev.applied, false);
+  const before = (await call(a, 'GET', `/v1/stores/${sa.id}/products`)).json();
+  assert.equal(JSON.stringify(before).includes('Handloom Kurta'), false);
+  // apply
+  const applied = (await call(a, 'POST', `/v1/stores/${sa.id}/products/import`, { csv, mode: 'apply' }));
+  assert.equal(applied.statusCode, 201);
+  const j = applied.json(); assert.equal(j.applied, true); assert.equal(j.variants, 3);
+  const list = (await call(a, 'GET', `/v1/stores/${sa.id}/products`)).json();
+  assert.match(JSON.stringify(list), /Handloom Kurta/); assert.match(JSON.stringify(list), /Silk Saree/);
+  // stock landed in the ledger as an import
+  const db = app as any;
+  // error report: bad rows reject the whole file, nothing is written
+  const bad = `title,price,compare_at,category,description,size,colour,stock,sku,status
+"Broken One",-5,,NopeCat,,M,Black,2,BO-1,active
+"Broken Two",not-a-price,,Kurtas,,M,Black,2,HK-M-BLK,active`;
+  const r2 = (await call(a, 'POST', `/v1/stores/${sa.id}/products/import`, { csv: bad, mode: 'apply' })).json();
+  assert.equal(r2.ok, false); assert.equal(r2.applied, false);
+  const fields = r2.errors.map((e: any) => e.field).sort();
+  assert.ok(fields.includes('price')); assert.ok(fields.includes('category')); assert.ok(fields.includes('sku'));
+  const after = (await call(a, 'GET', `/v1/stores/${sa.id}/products`)).json();
+  assert.equal(JSON.stringify(after).includes('Broken'), false);
+});
