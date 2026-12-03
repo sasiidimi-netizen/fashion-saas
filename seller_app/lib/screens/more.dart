@@ -40,7 +40,7 @@ class MoreTab extends StatelessWidget {
           const SizedBox(height: T.s12),
           AppCard(padding: EdgeInsets.zero, child: _item(Icons.inventory_2_outlined, 'Inventory', 'Stock levels, adjustments and history', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => InventoryScreen(ctx))))),
           const SizedBox(height: T.s12),
-          AppCard(padding: EdgeInsets.zero, child: _item(Icons.category_outlined, 'Categories and collections', 'Organise products, curated sets', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CategoriesScreen(ctx))))),
+          AppCard(padding: EdgeInsets.zero, child: _item(Icons.category_outlined, 'Categories', 'Organise products, one level of nesting', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CategoriesScreen(ctx))))),
           const SizedBox(height: T.s12),
           AppCard(padding: EdgeInsets.zero, child: _item(Icons.collections_bookmark_outlined, 'Collections', 'Curated sets with schedules', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CollectionsScreen(ctx))))),
           const SizedBox(height: T.s12),
