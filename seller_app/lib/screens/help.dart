@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../theme.dart';
 import '../ui.dart';
+import 'package:image_picker/image_picker.dart';
 import 'shell.dart';
 
 String _d(dynamic iso) => '$iso'.length >= 10 ? '$iso'.substring(0, 10) : '$iso';
@@ -86,6 +87,8 @@ class TicketScreen extends StatefulWidget {
 class _TicketState extends State<TicketScreen> {
   Map? t; List<Map>? msgs; String? err;
   final reply = TextEditingController();
+  final List<Map<String, String>> replyAtts = [];
+  bool uploading = false;
   @override
   void initState() { super.initState(); load(); }
   Future<void> load() async {
@@ -132,6 +135,23 @@ class _TicketState extends State<TicketScreen> {
           ]));
 }
 
+
+/// Shared photo-attachment uploader for help tickets (spec 5.19).
+Future<Map<String, String>?> pickTicketAttachment(Ctx ctx) async {
+  final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
+  if (f == null) return null;
+  final bytes = await f.readAsBytes();
+  final r = await ctx.api.upload('${ctx.base}/help-attachment', bytes, 'image/jpeg');
+  if (r == null || r['url'] == null) return null;
+  return {'url': '${r['url']}', 'name': f.name};
+}
+
+/// Renders pending attachment chips with a remove action.
+Widget attachmentChips(List<Map<String, String>> atts, void Function(int) remove) => Wrap(spacing: 8, runSpacing: 4, children: [
+      for (var i = 0; i < atts.length; i++)
+        Chip(avatar: const Icon(Icons.attach_file_rounded, size: 14), label: Text(atts[i]['name'] ?? 'photo', style: T.caption), onDeleted: () => remove(i), visualDensity: VisualDensity.compact),
+    ]);
+
 class NewTicketScreen extends StatefulWidget {
   const NewTicketScreen(this.ctx, {super.key});
   final Ctx ctx;
@@ -141,13 +161,14 @@ class NewTicketScreen extends StatefulWidget {
 
 class _NewTicketState extends State<NewTicketScreen> {
   final subject = TextEditingController(), body = TextEditingController();
-  String category = 'general'; String? err; bool busy = false;
+  String category = 'general'; String? err; bool busy = false, uploading = false;
+  final List<Map<String, String>> atts = [];
   @override
   Widget build(BuildContext context) => FormPage(title: 'New ticket',
     action: FilledButton(onPressed: busy ? null : () async {
       if (subject.text.trim().length < 4 || body.text.trim().length < 4) { setState(() => err = 'Add a subject and a short description.'); return; }
       setState(() { busy = true; err = null; });
-      final r = await guard(context, () => widget.ctx.api.call('POST', '${widget.ctx.base}/help/tickets', {'subject': subject.text.trim(), 'category': category, 'body': body.text.trim(), 'attachments': []}));
+      final r = await guard(context, () => widget.ctx.api.call('POST', '${widget.ctx.base}/help/tickets', {'subject': subject.text.trim(), 'category': category, 'body': body.text.trim(), 'attachments': atts}));
       if (!mounted) return; setState(() => busy = false);
       if (r != null) { toast(context, 'Ticket created'); Navigator.pop(context, true); }
     }, child: const Text('Create')),
@@ -158,6 +179,15 @@ class _NewTicketState extends State<NewTicketScreen> {
       DropdownButtonFormField<String>(value: category, decoration: const InputDecoration(labelText: 'Category'),
         items: const [('general', 'General'), ('payment', 'Payment'), ('shipping', 'Shipping'), ('other', 'Other')].map((e) => DropdownMenuItem(value: e.$1, child: Text(e.$2))).toList(),
         onChanged: (v) => setState(() => category = v ?? 'general')),
+        const SizedBox(height: T.s16),
+        Row(children: [
+          OutlinedButton.icon(onPressed: uploading || atts.length >= 5 ? null : () async {
+            setState(() => uploading = true);
+            final a = await pickTicketAttachment(widget.ctx);
+            if (mounted) setState(() { uploading = false; if (a != null) atts.add(a); });
+          }, icon: const Icon(Icons.attach_file_rounded, size: 16), label: Text(uploading ? 'Uploading...' : 'Attach photo')),
+        ]),
+        if (atts.isNotEmpty) Padding(padding: const EdgeInsets.only(top: T.s8), child: attachmentChips(atts, (i) => setState(() => atts.removeAt(i)))),
       const SizedBox(height: T.s16),
       TextField(controller: body, maxLines: 5, decoration: const InputDecoration(labelText: 'Describe the problem', alignLabelWithHint: true)),
       if (err != null) Padding(padding: const EdgeInsets.only(top: T.s16), child: Text(err!, style: T.bodySmall.copyWith(color: T.error))),
