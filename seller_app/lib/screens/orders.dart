@@ -31,7 +31,7 @@ class OrderRow extends StatelessWidget {
           const SizedBox(height: 2),
           Text('${shortDate('${o['created_at']}')}${n > 0 ? '  ·  $n ${n == 1 ? 'item' : 'items'}' : ''}', style: T.caption),
           const SizedBox(height: T.s8),
-          Wrap(spacing: 6, runSpacing: 4, children: [paymentPill('${o['payment_method']}', '${o['payment_status']}'), fulfilmentPill('${o['status']}')]),
+          Wrap(spacing: 6, runSpacing: 4, children: [paymentPill('${o['payment_method']}', '${o['payment_status']}'), fulfilmentPill('${o['status']}'), if (o['has_open_return'] == true) const Pill('Return open', tone: Tone.warning, icon: Icons.assignment_return_outlined)]),
         ])),
         const SizedBox(width: T.s8),
         Text(rupees(int.parse('${o['total_paise']}')), style: T.bodyStrong),
@@ -54,21 +54,75 @@ class _OrdersState extends State<OrdersTab> {
   bool searching = false, loading = true;
   List orders = [];
   String? err;
+  // 5.3 advanced filters
+  DateTime? fromDate, toDate;
+  String? payMethod, payStatus;
+  final minTotal = TextEditingController();
   Ctx get c => widget.ctx;
 
-  static const chips = [['all', 'All'], ['new', 'New'], ['confirmed', 'To process'], ['packed', 'Packed'], ['shipped', 'Shipped'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled']];
+  static const chips = [['all', 'All'], ['new', 'New'], ['confirmed', 'To process'], ['packed', 'Packed'], ['shipped', 'Shipped'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled'], ['returns', 'Returns']];
+
+  int get activeFilters => (fromDate != null ? 1 : 0) + (toDate != null ? 1 : 0) + (payMethod != null ? 1 : 0) + (payStatus != null ? 1 : 0) + (minTotal.text.trim().isNotEmpty ? 1 : 0);
 
   @override
   void initState() { super.initState(); load(); }
 
+  String iso(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
   Future<void> load() async {
-    final qs = <String>[if (filter != 'all') 'status=$filter', if (search.text.trim().isNotEmpty) 'q=${Uri.encodeQueryComponent(search.text.trim())}'];
+    final qs = <String>[
+      if (filter == 'returns') 'returns=1' else if (filter != 'all') 'status=$filter',
+      if (search.text.trim().isNotEmpty) 'q=${Uri.encodeQueryComponent(search.text.trim())}',
+      if (fromDate != null) 'from=${iso(fromDate!)}',
+      if (toDate != null) 'to=${iso(toDate!)}',
+      if (payMethod != null) 'payment_method=$payMethod',
+      if (payStatus != null) 'payment_status=$payStatus',
+      if (minTotal.text.trim().isNotEmpty && parseRupees(minTotal.text) != null) 'min_total_paise=${parseRupees(minTotal.text)}',
+    ];
     try {
       final r = await c.api.call('GET', '${c.base}/orders${qs.isEmpty ? '' : '?${qs.join('&')}'}');
       if (mounted) setState(() { orders = r['orders'] as List; err = null; loading = false; });
     } catch (e) {
       if (mounted) setState(() { err = friendly(e); loading = false; });
     }
+  }
+
+  // 5.3: advanced filters bottom sheet with applied-count and clear-all.
+  Future<void> filterSheet() async {
+    await showModalBottomSheet(context: context, isScrollControlled: true, showDragHandle: true, builder: (x) => StatefulBuilder(builder: (x, ss) {
+      Future<void> pickDate(bool isFrom) async {
+        final d = await showDatePicker(context: x, initialDate: (isFrom ? fromDate : toDate) ?? DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime.now());
+        if (d != null) ss(() => isFrom ? fromDate = d : toDate = d);
+      }
+      Widget dt(String label, DateTime? v, bool isFrom) => Expanded(child: OutlinedButton.icon(
+        onPressed: () => pickDate(isFrom),
+        icon: const Icon(Icons.event_rounded, size: 18),
+        label: Text(v == null ? label : '${v.day}/${v.month}/${v.year}', overflow: TextOverflow.ellipsis)));
+      Widget opts(String label, List<List<String?>> vals, String? cur, void Function(String?) set) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: T.bodyStrong), const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 4, children: [for (final v in vals) ChoiceChip(label: Text(v[1]!), selected: cur == v[0], onSelected: (_) => ss(() => set(v[0])))]),
+      ]);
+      return SafeArea(child: Padding(
+        padding: EdgeInsets.fromLTRB(T.inset, 0, T.inset, MediaQuery.of(x).viewInsets.bottom + T.s20),
+        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Expanded(child: Text('Filter orders', style: T.section)),
+            if (activeFilters > 0) TextButton(onPressed: () { setState(() { fromDate = null; toDate = null; payMethod = null; payStatus = null; minTotal.clear(); loading = true; }); load(); Navigator.pop(x); }, child: const Text('Clear all')),
+          ]),
+          const SizedBox(height: T.s8),
+          Row(children: [dt('From', fromDate, true), const SizedBox(width: T.s12), dt('To', toDate, false)]),
+          const SizedBox(height: T.s16),
+          opts('Payment', [[null, 'Any'], ['cod', 'COD'], ['online', 'Prepaid']], payMethod, (v) => payMethod = v),
+          const SizedBox(height: T.s12),
+          opts('Payment status', [[null, 'Any'], ['pending', 'Pending'], ['paid', 'Paid'], ['failed', 'Failed'], ['refunded', 'Refunded']], payStatus, (v) => payStatus = v),
+          const SizedBox(height: T.s12),
+          TextField(controller: minTotal, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'High value: minimum order total', prefixText: '₹ '), onChanged: (_) => ss(() {})),
+          const SizedBox(height: T.s20),
+          FilledButton(onPressed: () { setState(() => loading = true); load(); Navigator.pop(x); }, child: const Text('Apply filters')),
+        ]))));
+    }));
+    if (mounted) setState(() {});
   }
 
   @override
@@ -78,8 +132,12 @@ class _OrdersState extends State<OrdersTab> {
               ? TextField(controller: search, autofocus: true, textInputAction: TextInputAction.search, onSubmitted: (_) { setState(() => loading = true); load(); },
                   decoration: const InputDecoration(hintText: 'Order number, name or phone', border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, filled: false, contentPadding: EdgeInsets.zero))
               : const Text('Orders', style: T.title),
-          actions: [IconButton(tooltip: searching ? 'Close search' : 'Search orders', icon: Icon(searching ? Icons.close_rounded : Icons.search_rounded),
-              onPressed: () { setState(() { searching = !searching; if (!searching && search.text.isNotEmpty) { search.clear(); loading = true; load(); } }); })],
+          actions: [
+            IconButton(tooltip: searching ? 'Close search' : 'Search orders', icon: Icon(searching ? Icons.close_rounded : Icons.search_rounded),
+              onPressed: () { setState(() { searching = !searching; if (!searching && search.text.isNotEmpty) { search.clear(); loading = true; load(); } }); }),
+            IconButton(tooltip: 'Filter orders', onPressed: filterSheet,
+              icon: Badge(isLabelVisible: activeFilters > 0, label: Text('$activeFilters'), child: const Icon(Icons.tune_rounded))),
+          ],
           bottom: PreferredSize(preferredSize: const Size.fromHeight(56), child: SizedBox(height: 56, child: ListView(
             scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: T.inset, vertical: T.s8),
             children: [for (final x in chips) Padding(padding: const EdgeInsets.only(right: T.s8), child: ChoiceChip(
