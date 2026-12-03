@@ -26,5 +26,7 @@ void main() {
     await snap('home');
     await t.tap(find.text('Orders').last); await snap('orders');
     await t.tap(find.text('Products').last); await snap('products');
+    await t.tap(find.text('More').last); await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.text('Storefront')); await snap('branding');
   });
 }

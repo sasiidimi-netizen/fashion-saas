@@ -3,6 +3,7 @@ import '../api.dart';
 import '../theme.dart';
 import '../ui.dart';
 import 'shell.dart';
+import 'branding.dart';
 
 class MoreTab extends StatelessWidget {
   const MoreTab(this.ctx, {super.key});
@@ -22,7 +23,8 @@ class MoreTab extends StatelessWidget {
         appBar: AppBar(title: const Text('More', style: T.title), toolbarHeight: 60),
         body: ListView(padding: const EdgeInsets.fromLTRB(T.inset, T.s8, T.inset, T.s24), children: [
           AppCard(padding: EdgeInsets.zero, child: Column(children: [
-            _item(Icons.local_shipping_outlined, 'Shipping and payments', 'Shipping charge and cash on delivery', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsScreen(ctx)))),
+            _item(Icons.local_shipping_outlined, 'Shipping and payments', 'Shipping charge and cash on delivery', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsScreen(ctx)))), const Divider(),
+            _item(Icons.palette_outlined, 'Storefront', 'Logo, cover photo, colour, contact, policies, size guide', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BrandingScreen(ctx)))),
           ])),
           const SectionTitle('Coming in later versions'),
           AppCard(padding: EdgeInsets.zero, child: Column(children: [
@@ -39,7 +41,7 @@ class MoreTab extends StatelessWidget {
             if (ok) ctx.logout();
           })),
           const SizedBox(height: T.s24),
-          const Center(child: Text('Seller app 0.2.0', style: T.caption)),
+          const Center(child: Text('Seller app 0.3.0', style: T.caption)),
         ]),
       );
 }

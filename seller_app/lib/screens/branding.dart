@@ -1,0 +1,159 @@
+import 'dart:typed_data';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import '../api.dart';
+import '../theme.dart';
+import '../ui.dart';
+import 'shell.dart';
+
+const _swatches = ['#245B4A', '#1F4E79', '#7A1F3D', '#5B3A8C', '#8A4B1F', '#2F6F73', '#B03A2E', '#17211D'];
+Color _hex(String h) => Color(int.parse('FF${h.substring(1)}', radix: 16));
+
+/// Storefront look and details: logo, hero photo, colour, contact, policies and the size guide (spec section 6).
+class BrandingScreen extends StatefulWidget {
+  const BrandingScreen(this.ctx, {super.key});
+  final Ctx ctx;
+  @override
+  State<BrandingScreen> createState() => _BrandingState();
+}
+
+class _BrandingState extends State<BrandingScreen> {
+  Map<String, dynamic>? b;
+  String? loadErr, color, uploading;
+  bool busy = false;
+  final t = <String, TextEditingController>{};
+  final sizes = <Map<String, TextEditingController>>[];
+  static const _text = ['tagline', 'contact_phone', 'contact_email', 'instagram', 'address', 'policy_shipping', 'policy_returns', 'policy_privacy', 'policy_terms'];
+  static const _dims = ['size', 'chest_cm', 'waist_cm', 'hip_cm', 'length_cm'];
+
+  @override
+  void initState() { super.initState(); load(); }
+
+  Future<void> load() async {
+    try {
+      final j = Map<String, dynamic>.from(await widget.ctx.api.call('GET', '${widget.ctx.base}/branding') as Map);
+      for (final k in _text) { t[k] = TextEditingController(text: '${j[k] ?? ''}'); }
+      color = j['brand_color'] as String?;
+      for (final r in (j['size_guide'] as List? ?? [])) { sizes.add({for (final d in _dims) d: TextEditingController(text: r[d] == null ? '' : '${r[d]}')}); }
+      if (mounted) setState(() => b = j);
+    } catch (e) { if (mounted) setState(() => loadErr = friendly(e)); }
+  }
+
+  Future<void> pick(String kind) async {
+    try {
+      final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: kind == 'hero' ? 2000 : 600, imageQuality: 85);
+      if (f == null) return;
+      final Uint8List bytes = await f.readAsBytes();
+      setState(() => uploading = kind);
+      final r = await widget.ctx.api.upload('${widget.ctx.base}/brand-image?kind=$kind', bytes, 'image/jpeg');
+      setState(() => b = {...?b, '${kind}_url': (r as Map)['url']});
+      if (mounted) toast(context, kind == 'hero' ? 'Cover photo updated' : 'Logo updated');
+    } catch (e) { if (mounted) toast(context, friendly(e)); }
+    if (mounted) setState(() => uploading = null);
+  }
+
+  Future<void> removeImage(String kind) async {
+    final ok = await confirmSheet(context, title: 'Remove ${kind == 'hero' ? 'cover photo' : 'logo'}?', body: 'Your store will show without it.', confirm: 'Remove', destructive: true);
+    if (!ok) return;
+    final r = await guard(context, () => widget.ctx.api.call('DELETE', '${widget.ctx.base}/brand-image?kind=$kind'));
+    if (r != null && mounted) setState(() => b = {...?b, '${kind}_url': null});
+  }
+
+  Future<void> save() async {
+    final guide = <Map<String, dynamic>>[];
+    for (final r in sizes) {
+      final size = r['size']!.text.trim();
+      if (size.isEmpty) continue;
+      final row = <String, dynamic>{'size': size};
+      for (final d in _dims.skip(1)) {
+        final v = r[d]!.text.trim();
+        if (v.isEmpty) continue;
+        final n = num.tryParse(v);
+        if (n == null || n < 10 || n > 300) return toast(context, 'Check the $d value for size $size (10 to 300).');
+        row[d] = n;
+      }
+      guide.add(row);
+    }
+    setState(() => busy = true);
+    final body = {for (final k in _text) k: t[k]!.text.trim(), 'brand_color': color, 'size_guide': guide};
+    final r = await guard(context, () => widget.ctx.api.call('PATCH', '${widget.ctx.base}/branding', body));
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (r != null) { toast(context, 'Storefront updated'); Navigator.pop(context); }
+  }
+
+  Widget _photo(String kind, String title, String hint, {double w = 96, double h = 96}) {
+    final url = b?['${kind}_url'] as String?;
+    return AppCard(child: Row(children: [
+      ClipRRect(borderRadius: BorderRadius.circular(12), child: SizedBox(width: w, height: h, child: url == null
+          ? Container(color: T.tint, child: Icon(kind == 'logo' ? Icons.storefront_outlined : Icons.image_outlined, color: T.primary))
+          : Image(image: photoProvider(url), fit: BoxFit.cover, errorBuilder: (c, e, s) => Container(color: T.tint)))),
+      const SizedBox(width: T.s12),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: T.bodyStrong), Text(hint, style: T.caption), const SizedBox(height: T.s8),
+        Wrap(spacing: T.s8, children: [
+          OutlinedButton(onPressed: uploading != null ? null : () => pick(kind), child: Text(uploading == kind ? 'Uploading...' : url == null ? 'Add photo' : 'Change')),
+          if (url != null) TextButton(onPressed: () => removeImage(kind), child: const Text('Remove')),
+        ]),
+      ])),
+    ]));
+  }
+
+  Widget _field(String k, String label, {int lines = 1, TextInputType? type, String? helper, int? max}) => Padding(
+        padding: const EdgeInsets.only(bottom: T.s12),
+        child: TextField(controller: t[k], minLines: lines, maxLines: lines == 1 ? 1 : lines + 4, keyboardType: type, maxLength: max, decoration: InputDecoration(labelText: label, helperText: helper, counterText: '')));
+
+  @override
+  Widget build(BuildContext context) {
+    if (b == null) {
+      return Scaffold(appBar: AppBar(title: const Text('Storefront')), body: loadErr != null ? ErrorState(loadErr!, onRetry: () { setState(() => loadErr = null); load(); }) : const ListSkeleton());
+    }
+    return FormPage(
+      title: 'Storefront',
+      action: FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : const Text('Save')),
+      children: [
+        const SectionTitle('Photos'),
+        _photo('logo', 'Logo', 'Square, shown in the store header.'),
+        const SizedBox(height: T.s8),
+        _photo('hero', 'Cover photo', 'Wide photo at the top of your home page.', w: 128, h: 80),
+        const SectionTitle('Look'),
+        _field('tagline', 'Tagline', max: 140, helper: 'One line under your store name.'),
+        const Text('Brand colour', style: T.bodyStrong),
+        const SizedBox(height: T.s8),
+        Wrap(spacing: T.s12, runSpacing: T.s12, children: [
+          for (final h in _swatches) Semantics(label: 'Colour $h', selected: color == h, button: true, child: InkWell(
+              borderRadius: BorderRadius.circular(24), onTap: () => setState(() => color = h),
+              child: Container(width: 44, height: 44, decoration: BoxDecoration(color: _hex(h), shape: BoxShape.circle, border: Border.all(color: color == h ? T.accent : T.border, width: color == h ? 3 : 1)),
+                  child: color == h ? const Icon(Icons.check_rounded, color: Colors.white) : null))),
+        ]),
+        const SizedBox(height: T.s8),
+        const Text('Customers see this colour on buttons and prices.', style: T.caption),
+        const SectionTitle('Contact'),
+        _field('contact_phone', 'Phone (10 digits)', type: TextInputType.phone, max: 10),
+        _field('contact_email', 'Email', type: TextInputType.emailAddress),
+        _field('instagram', 'Instagram username', helper: 'Without the @.'),
+        _field('address', 'Address', lines: 2, max: 300),
+        const SectionTitle('Size guide'),
+        const Text('Body measurements in centimetres. Customers see this on product pages.', style: T.caption),
+        const SizedBox(height: T.s8),
+        for (var i = 0; i < sizes.length; i++) Padding(padding: const EdgeInsets.only(bottom: T.s8), child: AppCard(child: Column(children: [
+          Row(children: [
+            SizedBox(width: 90, child: TextField(controller: sizes[i]['size'], decoration: const InputDecoration(labelText: 'Size'))),
+            const Spacer(),
+            IconButton(tooltip: 'Remove row', onPressed: () => setState(() => sizes.removeAt(i)), icon: const Icon(Icons.delete_outline_rounded)),
+          ]),
+          const SizedBox(height: T.s8),
+          Row(children: [for (final d in _dims.skip(1)) Expanded(child: Padding(padding: const EdgeInsets.only(right: 6), child: TextField(controller: sizes[i][d], keyboardType: TextInputType.number, decoration: InputDecoration(labelText: d.split('_').first[0].toUpperCase() + d.split('_').first.substring(1)))))]),
+        ]))),
+        OutlinedButton.icon(onPressed: sizes.length >= 20 ? null : () => setState(() => sizes.add({for (final d in _dims) d: TextEditingController()})), icon: const Icon(Icons.add_rounded), label: const Text('Add size')),
+        const SectionTitle('Policies'),
+        const Text('Leave blank to show a standard policy.', style: T.caption),
+        const SizedBox(height: T.s12),
+        _field('policy_shipping', 'Shipping policy', lines: 3),
+        _field('policy_returns', 'Returns and exchanges', lines: 3),
+        _field('policy_privacy', 'Privacy', lines: 3),
+        _field('policy_terms', 'Terms', lines: 3),
+      ],
+    );
+  }
+}
