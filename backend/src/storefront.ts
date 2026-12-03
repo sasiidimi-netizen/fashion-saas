@@ -109,7 +109,7 @@ ${o.canonical ? `<link rel="canonical" href="${esc(o.canonical)}">` : ''}<meta p
 <meta name="theme-color" content="${esc(theme(s))}"><link rel="stylesheet" href="/static/store.css">${s && theme(s) !== '#245B4A' ? `<style>:root{--pri:${theme(s)};--tint:${mix(theme(s), 0.9)}}</style>` : ''}${o.ld ? `<script type="application/ld+json">${JSON.stringify(o.ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap"><a class="brand" href="${base}">${s?.logo_url ? `<img src="${esc(img(s.logo_url, 96))}" alt="" width="32" height="32" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-right:8px">` : ''}${esc(name)}</a>
-<nav class="nav" aria-label="Main"><a href="${base}/shop">Shop</a><a class="cartbtn" href="${base}/cart" aria-label="Cart">Cart <span class="badge" id="cc">0</span></a></nav></div></header>
+<nav class="nav" aria-label="Main">${s ? `<form method="get" action="${base}/shop" role="search" style="display:flex;align-items:center"><input type="search" name="q" placeholder="Search" aria-label="Search products" style="width:110px;min-height:36px;padding:6px 10px;border:1px solid var(--border);border-radius:999px;font-size:14px"></form>` : ''}<a href="${base}/shop">Shop</a><a class="cartbtn" href="${base}/cart" aria-label="Cart">Cart <span class="badge" id="cc">0</span></a></nav></div></header>
 ${s?.announcement ? `<div style="background:var(--pri);color:#fff;text-align:center;font-size:13px;padding:8px 16px">${esc(s.announcement)}</div>` : ''}
 <main id="main">${o.body}</main>
 ${s ? `<footer><div class="wrap"><div class="cols"><div><b>${esc(s.name)}</b><div>Shipping ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'free'}${s.cod_enabled ? ' · Cash on delivery available' : ''}</div>${s.address ? `<div>${esc(s.address)}</div>` : ''}${s.contact_phone ? `<a href="tel:+91${esc(s.contact_phone)}">+91 ${esc(s.contact_phone)}</a>` : ''}${s.contact_email ? `<a href="mailto:${esc(s.contact_email)}">${esc(s.contact_email)}</a>` : ''}${s.instagram ? `<a href="https://instagram.com/${esc(s.instagram)}" rel="noopener">Instagram @${esc(s.instagram)}</a>` : ''}</div>
@@ -187,14 +187,23 @@ ${ps.length ? `<h2 class="sec">New arrivals</h2><div class="grid">${ps.slice(0, 
     const sizes = [...new Set(all.flatMap((p) => p.variants.map((v) => v.size).filter(Boolean)))].sort(sizeSort);
     const colours = [...new Set(all.flatMap((p) => p.variants.map((v) => v.colour).filter(Boolean)))].sort();
     const min = q.min ? Math.round(Number(q.min) * 100) : null, max = q.max ? Math.round(Number(q.max) * 100) : null;
-    let list = all.filter((p) => (!cat || p.category_id === cat.id)
+    const term = (q.q ?? '').trim().toLowerCase().slice(0, 80);
+    let list = all.filter((p) => (!term || `${p.title} ${p.description ?? ''}`.toLowerCase().includes(term))
+      && (!cat || p.category_id === cat.id)
       && (!q.size || p.variants.some((v) => v.size === q.size && Number(v.avail) > 0))
       && (!q.colour || p.variants.some((v) => v.colour === q.colour && Number(v.avail) > 0))
       && (min == null || Number.isNaN(min) || minPrice(p) >= min) && (max == null || Number.isNaN(max) || minPrice(p) <= max)
       && (q.avail !== '1' || inStock(p)));
-    const sort = ['new', 'plh', 'phl'].includes(q.sort) ? q.sort : 'new';
+    const sort = ['new', 'plh', 'phl', 'best'].includes(q.sort) ? q.sort : 'new';
     if (sort === 'plh') list = [...list].sort((a, b) => minPrice(a) - minPrice(b));
     if (sort === 'phl') list = [...list].sort((a, b) => minPrice(b) - minPrice(a));
+    if (sort === 'best') {
+      const sold = new Map<string, number>((await db.query<any>(
+        `select v.product_id, sum(oi.qty)::int as n from order_items oi
+         join variants v on v.id=oi.variant_id join orders o on o.id=oi.order_id
+         where oi.store_id=$1 and o.status<>'cancelled' group by v.product_id`, [s.id])).rows.map((r) => [r.product_id, Number(r.n)]));
+      list = [...list].sort((a, b) => (sold.get(b.id) ?? 0) - (sold.get(a.id) ?? 0));
+    }
     const active: { k: string; label: string }[] = [];
     if (cat) active.push({ k: 'cat', label: cat.name });
     if (q.size) active.push({ k: 'size', label: `Size ${q.size}` });
@@ -202,14 +211,15 @@ ${ps.length ? `<h2 class="sec">New arrivals</h2><div class="grid">${ps.slice(0, 
     if (min != null && !Number.isNaN(min)) active.push({ k: 'min', label: `From ${rs(min)}` });
     if (max != null && !Number.isNaN(max)) active.push({ k: 'max', label: `Up to ${rs(max)}` });
     if (q.avail === '1') active.push({ k: 'avail', label: 'In stock' });
+    if (term) active.push({ k: 'q', label: `Search: ${(q.q ?? '').trim().slice(0, 40)}` });
     const without = (k: string) => { const u = new URLSearchParams(); for (const [kk, vv] of Object.entries(q)) if (kk !== k && vv) u.set(kk, String(vv)); const t = u.toString(); return `${base}/shop${t ? '?' + t : ''}`; };
     const opt = (v: string, cur: string | undefined, label = v) => `<option value="${esc(v)}"${cur === v ? ' selected' : ''}>${esc(label)}</option>`;
     const body = `<div class="wrap"><div class="crumb"><a href="${base}">Home</a> / Shop${cat ? ` / ${esc(cat.name)}` : ''}</div>
-<h1 style="margin:10px 0 0;font-size:28px;letter-spacing:-.01em">${esc(cat ? cat.name : 'All products')}</h1><div class="mut">${list.length} ${list.length === 1 ? 'product' : 'products'}</div>
+<h1 style="margin:10px 0 0;font-size:28px;letter-spacing:-.01em">${term ? `Results for "${esc((q.q ?? '').trim().slice(0, 40))}"` : esc(cat ? cat.name : 'All products')}</h1><div class="mut">${list.length} ${list.length === 1 ? 'product' : 'products'}</div>
 ${cats.length ? `<div class="chips"><a class="chip${cat ? '' : ' on'}" href="${without('cat')}">All</a>${cats.map((c) => `<a class="chip${cat?.id === c.id ? ' on' : ''}" href="${base}/shop?cat=${encodeURIComponent(c.slug)}">${esc(c.name)}</a>`).join('')}</div>` : ''}
 <details class="flt"${active.some((a) => a.k !== 'cat') ? ' open' : ''}><summary>Filter and sort</summary><form method="get" action="${base}/shop">
-${cat ? `<input type="hidden" name="cat" value="${esc(cat.slug)}">` : ''}
-<label for="sort">Sort by</label><select id="sort" name="sort">${opt('new', sort, 'Newest')}${opt('plh', sort, 'Price: low to high')}${opt('phl', sort, 'Price: high to low')}</select>
+${cat ? `<input type="hidden" name="cat" value="${esc(cat.slug)}">` : ''}${term ? `<input type="hidden" name="q" value="${esc((q.q ?? '').trim().slice(0, 80))}">` : ''}
+<label for="sort">Sort by</label><select id="sort" name="sort">${opt('new', sort, 'Newest')}${opt('best', sort, 'Best selling')}${opt('plh', sort, 'Price: low to high')}${opt('phl', sort, 'Price: high to low')}</select>
 ${sizes.length ? `<label for="size">Size</label><select id="size" name="size"><option value="">Any size</option>${sizes.map((x) => opt(x, q.size)).join('')}</select>` : ''}
 ${colours.length ? `<label for="colour">Colour</label><select id="colour" name="colour"><option value="">Any colour</option>${colours.map((x) => opt(x, q.colour)).join('')}</select>` : ''}
 <div class="two"><div><label for="min">Min price (₹)</label><input id="min" name="min" inputmode="numeric" value="${esc(q.min ?? '')}"></div><div><label for="max">Max price (₹)</label><input id="max" name="max" inputmode="numeric" value="${esc(q.max ?? '')}"></div></div>
@@ -217,7 +227,7 @@ ${colours.length ? `<label for="colour">Colour</label><select id="colour" name="
 <button class="btn block" style="margin-top:12px">Apply</button></form></details>
 ${active.length ? `<div class="chips">${active.map((a) => `<a class="chip on" href="${without(a.k)}" aria-label="Remove filter ${esc(a.label)}">${esc(a.label)} ✕</a>`).join('')}<a class="chip" href="${base}/shop">Clear all</a></div>` : ''}
 ${list.length ? `<div class="grid">${list.map((p) => card(s, p)).join('')}</div>` : `<div class="empty"><h2>No products match</h2><p class="mut">Try removing a filter.</p>${active.length ? `<a class="btn sec" href="${base}/shop">Clear all filters</a>` : ''}</div>`}</div>`;
-    return html(reply, 200, layout(s, { title: `${cat ? cat.name : 'Shop'} | ${s.name}`, desc: `Browse ${cat ? cat.name : 'all products'} at ${s.name}.`, canonical: `${base}/shop${cat ? '?cat=' + encodeURIComponent(cat.slug) : ''}`, body, noindex: active.some((a) => a.k !== 'cat') }));
+    return html(reply, 200, layout(s, { title: `${cat ? cat.name : 'Shop'} | ${s.name}`, desc: `Browse ${cat ? cat.name : 'all products'} at ${s.name}.`, canonical: `${base}/shop${cat ? '?cat=' + encodeURIComponent(cat.slug) : ''}`, body, noindex: active.some((a) => a.k !== 'cat') || !!term }));
   });
 
   // Public collections: only published, inside their schedule window, and holding at least

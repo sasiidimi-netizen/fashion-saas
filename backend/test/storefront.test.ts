@@ -30,6 +30,19 @@ test('storefront pages render server-side with real data, filters and no empty s
   assert.equal((await get(app, '/s/mundakkal/policy/shipping')).statusCode, 200);
   assert.match((await get(app, '/s/mundakkal/sitemap.xml')).body, /<url>/);
   const xss = await get(app, '/s/mundakkal/shop?size=%22%3E%3Cscript%3Ealert(1)%3C/script%3E'); assert.ok(!/<script>alert\(1\)/.test(xss.body));
+  // 6.1/6.2: header search + best-selling sort
+  const srch = await get(app, '/s/mundakkal/shop?q=handloom');
+  assert.match(srch.body, /Results for "handloom"/); assert.match(srch.body, /1 product\b/);
+  assert.match(srch.body, /Handloom Cotton Kurta/); assert.ok(!/Printed Palazzo Pants<\//.test(srch.body));
+  const byDesc = await get(app, '/s/mundakkal/shop?q=leggings'); assert.match(byDesc.body, /Handloom Cotton Kurta/); // description match
+  assert.match(srch.body, /name="robots" content="noindex"/); assert.match(srch.body, /aria-label="Remove filter Search: handloom/);
+  const none = await get(app, '/s/mundakkal/shop?q=zzzznothing'); assert.match(none.body, /No products match/);
+  const v = (await db.query<any>("select id from variants where product_id=$1 and size='M' and colour='Black'", [kurta.id])).rows[0];
+  const oc = await app.inject({ method: 'POST', url: '/public/mundakkal/orders', headers: { 'idempotency-key': 'sf-best-0001' }, payload: { items: [{ variant_id: v.id, qty: 2 }], payment_method: 'cod', customer: { name: 'Best Seller', phone: '9876543211' }, address: { line1: '1 Rd', city: 'Kalpetta', state: 'Kerala', pincode: '673121' } } });
+  assert.equal(oc.statusCode, 201, JSON.stringify(oc.json()));
+  const best = await get(app, '/s/mundakkal/shop?sort=best'); assert.match(best.body, /Best selling/);
+  assert.ok(best.body.indexOf('Handloom Cotton Kurta') < best.body.indexOf('Printed Palazzo'), 'best selling orders by units sold');
+  assert.match(home.body, /type="search" name="q"/); // header search box on every page
 });
 
 test('traffic events are counted with no personal data and reported with definitions (5.16)', async () => {
