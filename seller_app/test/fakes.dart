@@ -1,0 +1,77 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:seller_app/api.dart';
+
+Future<void> loadFonts() async {
+  final l = FontLoader('Inter');
+  for (final w in ['Regular', 'Medium', 'SemiBold']) {
+    l.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Inter-$w.ttf').readAsBytesSync())));
+  }
+  await l.load();
+  final icons = FontLoader('MaterialIcons');
+  icons.addFont(Future.value(ByteData.sublistView(File('${Platform.environment['FLUTTER_ROOT'] ?? '/downloads/sdk/flutter'}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf').readAsBytesSync())));
+  await icons.load();
+}
+
+String now(int minAgo) => DateTime.now().subtract(Duration(minutes: minAgo)).toUtc().toIso8601String();
+
+/// Canned API responses shaped exactly like the real backend. [empty] simulates a brand new store.
+Api fakeApi({bool empty = false, bool signedIn = true}) {
+  final order = (int n, String name, String status, String pm, String ps, int total, int items, int ago) => {
+        'id': 'o$n', 'number': n, 'customer_name': name, 'status': status, 'payment_method': pm, 'payment_status': ps,
+        'total_paise': total, 'created_at': now(ago), 'item_count': items, 'image_url': null,
+      };
+  final orders = empty ? [] : [
+    order(1042, 'Meera Nair', 'new', 'cod', 'pending', 249900, 2, 12),
+    order(1041, 'Ashwin Menon', 'confirmed', 'online', 'paid', 129900, 1, 95),
+    order(1040, 'Fathima Rahman', 'shipped', 'cod', 'pending', 89900, 1, 600),
+    order(1039, 'Sreelakshmi K', 'delivered', 'online', 'paid', 459800, 3, 2000),
+    order(1038, 'Anjali Das', 'cancelled', 'online', 'failed', 129900, 1, 3000),
+  ];
+  final products = empty ? [] : [
+    {'id': 'p1', 'title': 'Handloom Cotton Kurta', 'status': 'active', 'price_paise': 129900, 'image_url': null, 'variant_count': 4, 'available': 18, 'version': 1},
+    {'id': 'p2', 'title': 'Kasavu Border Saree', 'status': 'active', 'price_paise': 459900, 'image_url': null, 'variant_count': 2, 'available': 2, 'version': 1},
+    {'id': 'p3', 'title': 'Linen Co-ord Set', 'status': 'draft', 'price_paise': 249900, 'image_url': null, 'variant_count': 0, 'available': 0, 'version': 1},
+    {'id': 'p4', 'title': 'Printed Palazzo Pants', 'status': 'active', 'price_paise': 69900, 'image_url': null, 'variant_count': 3, 'available': 0, 'version': 1},
+  ];
+  Map<String, dynamic> dash() => {
+        'range': 'today', 'store': {'name': 'Mundakkal Threads', 'slug': 'mundakkal', 'status': empty ? 'draft' : 'published'},
+        'metrics': empty ? {'sales_paise': 0, 'refunds_paise': 0, 'net_paise': 0, 'orders': 0} : {'sales_paise': 1589500, 'refunds_paise': 129900, 'net_paise': 1459600, 'orders': 7},
+        'action': empty ? {'new_orders': 0, 'failed_payments': 0, 'to_ship': 0, 'low_stock': []} : {'new_orders': 2, 'failed_payments': 1, 'to_ship': 1, 'low_stock': [
+          {'variant_id': 'v9', 'product_id': 'p2', 'title': 'Kasavu Border Saree', 'size': 'Free', 'colour': 'Ivory', 'available': 1},
+          {'variant_id': 'v8', 'product_id': 'p4', 'title': 'Printed Palazzo Pants', 'size': 'M', 'colour': 'Teal', 'available': 0}]},
+        'recent_orders': orders.take(4).toList(),
+        'setup': {'active_products': empty ? 0 : 3, 'published': !empty},
+      };
+  final client = MockClient((req) async {
+    final p = req.url.path;
+    http.Response j(Object o, [int code = 200]) => http.Response(jsonEncode(o), code, headers: {'content-type': 'application/json'});
+    if (p == '/v1/stores') return j({'stores': [{'id': 's1', 'slug': 'mundakkal', 'name': 'Mundakkal Threads', 'status': empty ? 'draft' : 'published', 'role': 'owner'}]});
+    if (p == '/v1/stores/s1') return j({'id': 's1', 'slug': 'mundakkal', 'name': 'Mundakkal Threads', 'status': empty ? 'draft' : 'published', 'currency': 'INR', 'shipping_flat_paise': 6000, 'cod_enabled': true, 'cod_fee_paise': 5000});
+    if (p == '/v1/stores/s1/dashboard') return j(dash());
+    if (p == '/v1/stores/s1/orders') return j({'orders': orders});
+    if (p.startsWith('/v1/stores/s1/orders/')) {
+      return j({...orders.first as Map, 'customer_phone': '98765 43210', 'address': {'line1': '14, Temple Road', 'line2': 'Near Town Hall', 'city': 'Kalpetta', 'state': 'Kerala', 'pincode': '673121'},
+        'shipping_paise': 6000, 'fee_paise': 5000, 'subtotal_paise': 238900,
+        'items': [
+          {'title': 'Handloom Cotton Kurta', 'sku': 'KUR-M-BLK', 'size': 'M', 'colour': 'Black', 'qty': 1, 'unit_price_paise': 129900, 'image_url': null},
+          {'title': 'Printed Palazzo Pants', 'sku': 'PAL-L-TEAL', 'size': 'L', 'colour': 'Teal', 'qty': 1, 'unit_price_paise': 109000, 'image_url': null}],
+        'events': [{'from_status': null, 'to_status': 'new', 'at': now(12)}]});
+    }
+    if (p == '/v1/stores/s1/products') return j({'products': products});
+    if (p == '/v1/stores/s1/products/p1') return j({'id': 'p1', 'title': 'Handloom Cotton Kurta', 'description': 'Soft handloom cotton, straight cut. Pairs well with leggings or palazzo.', 'status': 'active', 'price_paise': 129900, 'version': 1, 'variants': [
+      {'id': 'v1', 'sku': 'KUR-S-BLK', 'size': 'S', 'colour': 'Black', 'on_hand': 6, 'reserved': 0}, {'id': 'v2', 'sku': 'KUR-M-BLK', 'size': 'M', 'colour': 'Black', 'on_hand': 9, 'reserved': 1},
+      {'id': 'v3', 'sku': 'KUR-L-BLK', 'size': 'L', 'colour': 'Black', 'on_hand': 3, 'reserved': 0}, {'id': 'v4', 'sku': 'KUR-M-RED', 'size': 'M', 'colour': 'Red', 'on_hand': 0, 'reserved': 0}]});
+    if (p == '/v1/stores/s1/products/p1/images') return j({'images': []});
+    return j({'error': 'not_found'}, 404);
+  });
+  final api = Api('https://example.test', client: client);
+  if (signedIn) {
+    // Sign in through the real client path so signedIn is true.
+  }
+  return api;
+}

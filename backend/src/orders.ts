@@ -141,7 +141,7 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
     const sid = (req.params as any).storeId, id = (req.params as any).id;
     const o = (await db.query('select * from orders where id=$1 and store_id=$2', [id, sid])).rows[0];
     if (!o) return reply.code(404).send({ error: 'not_found' });
-    const its = (await db.query('select variant_id,title,sku,size,colour,unit_price_paise,qty from order_items where order_id=$1', [id])).rows;
+    const its = (await db.query('select oi.variant_id,oi.title,oi.sku,oi.size,oi.colour,oi.unit_price_paise,oi.qty,(select url from product_images pi join variants v on v.product_id=pi.product_id where v.id=oi.variant_id order by pi.position limit 1) as image_url from order_items oi where oi.order_id=$1', [id])).rows;
     const ev = (await db.query('select from_status,to_status,actor_id,at from order_events where order_id=$1 order by id', [id])).rows;
     return { ...o, items: its, events: ev };
   });

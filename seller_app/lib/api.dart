@@ -119,6 +119,26 @@ class Api {
     return j;
   }
 
+  /// Uploads raw image bytes (the server checks the real file type and size).
+  Future<dynamic> upload(String path, Uint8List bytes, String contentType) async {
+    Future<http.Response> go() async {
+      final req = http.Request('POST', Uri.parse('$baseUrl$path'));
+      req.headers['content-type'] = contentType;
+      if (_access != null) req.headers['authorization'] = 'Bearer $_access';
+      req.bodyBytes = bytes;
+      return http.Response.fromStream(await _c.send(req).timeout(const Duration(seconds: 90)));
+    }
+    var res = await go();
+    if (res.statusCode == 401 && _refresh != null) {
+      await call('GET', '/v1/stores'); // triggers the refresh path
+      res = await go();
+    }
+    dynamic j;
+    try { j = res.body.isEmpty ? {} : jsonDecode(res.body); } catch (_) { j = {}; }
+    if (res.statusCode >= 400) throw ApiError(res.statusCode, (j is Map ? j['error'] : null) ?? 'http_${res.statusCode}');
+    return j;
+  }
+
   Future<void> login(String email, String pw) async => _save(await call('POST', '/v1/auth/login', {'email': email, 'password': pw}));
   Future<void> register(String email, String pw) async => _save(await call('POST', '/v1/auth/register', {'email': email, 'password': pw}));
 }
@@ -135,6 +155,14 @@ String friendly(Object e) {
       case 'duplicate_sku_or_option': return 'SKU or size/colour already exists.';
       case 'invalid': return 'Please check the values you entered.';
       case 'forbidden': return 'Your role cannot do this.';
+      case 'unsupported_type': return 'Use a JPEG, PNG or WebP photo.';
+      case 'too_large': return 'That photo is too large (8 MB max).';
+      case 'too_many_images': return 'A product can have up to 10 photos.';
+      case 'media_unavailable': return 'Photo upload is not set up on the server yet.';
+      case 'media_provider_error': return 'The photo service did not respond. Try again.';
+      case 'not_paid': return 'This order has no paid online payment to refund.';
+      case 'exceeds_paid': return 'That is more than is left to refund.';
+      case 'already_refunded': return 'This order is already fully refunded.';
     }
     return 'Request failed (${e.code}).';
   }

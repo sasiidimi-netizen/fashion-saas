@@ -104,8 +104,15 @@ export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?
     return { stores: r.rows };
   });
 
+  app.get('/v1/slug-check', async (req, reply) => {
+    const q = z.object({ slug: z.string().regex(/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/) }).safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: 'invalid' });
+    const r = await db.query('select 1 from stores where slug=$1', [q.data.slug]);
+    return { available: r.rows.length === 0 };
+  });
+
   app.get('/v1/stores/:storeId', async (req) => {
-    const r = await db.query('select id,slug,name,status,currency from stores where id=$1', [(req.params as any).storeId]);
+    const r = await db.query('select id,slug,name,status,currency,shipping_flat_paise,cod_enabled,cod_fee_paise from stores where id=$1', [(req.params as any).storeId]);
     return r.rows[0];
   });
 

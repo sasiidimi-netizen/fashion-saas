@@ -1,0 +1,91 @@
+import 'package:flutter/material.dart';
+import '../api.dart';
+import '../theme.dart';
+import '../ui.dart';
+import 'shell.dart';
+
+class MoreTab extends StatelessWidget {
+  const MoreTab(this.ctx, {super.key});
+  final Ctx ctx;
+
+  Widget _item(IconData icon, String title, String sub, {VoidCallback? onTap, bool enabled = true}) => InkWell(onTap: enabled ? onTap : null, child: Opacity(opacity: enabled ? 1 : 0.55, child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: T.s16, vertical: T.s12),
+        child: Row(children: [
+          Container(width: 40, height: 40, decoration: BoxDecoration(color: T.tint, borderRadius: BorderRadius.circular(12)), child: Icon(icon, size: 20, color: T.primary)),
+          const SizedBox(width: T.s12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: T.bodyStrong), Text(sub, style: T.caption)])),
+          if (enabled) const Icon(Icons.chevron_right_rounded, color: T.muted),
+        ]))));
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('More', style: T.title), toolbarHeight: 60),
+        body: ListView(padding: const EdgeInsets.fromLTRB(T.inset, T.s8, T.inset, T.s24), children: [
+          AppCard(padding: EdgeInsets.zero, child: Column(children: [
+            _item(Icons.local_shipping_outlined, 'Shipping and payments', 'Shipping charge and cash on delivery', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsScreen(ctx)))),
+          ])),
+          const SectionTitle('Coming in later versions'),
+          AppCard(padding: EdgeInsets.zero, child: Column(children: [
+            _item(Icons.people_outline_rounded, 'Customers', 'Not available yet', enabled: false), const Divider(),
+            _item(Icons.assignment_return_outlined, 'Returns and exchanges', 'Not available yet', enabled: false), const Divider(),
+            _item(Icons.local_offer_outlined, 'Discounts', 'Not available yet', enabled: false), const Divider(),
+            _item(Icons.bar_chart_rounded, 'Analytics', 'Not available yet', enabled: false), const Divider(),
+            _item(Icons.group_outlined, 'Team', 'Not available yet', enabled: false), const Divider(),
+            _item(Icons.workspace_premium_outlined, 'Subscription', 'Not available yet', enabled: false),
+          ])),
+          const SectionTitle('Account'),
+          AppCard(padding: EdgeInsets.zero, child: _item(Icons.logout_rounded, 'Log out', 'Sign out of this device', onTap: () async {
+            final ok = await confirmSheet(context, title: 'Log out?', body: 'You will need to sign in again to manage your store.', confirm: 'Log out', cancel: 'Stay signed in');
+            if (ok) ctx.logout();
+          })),
+          const SizedBox(height: T.s24),
+          const Center(child: Text('Seller app 0.2.0', style: T.caption)),
+        ]),
+      );
+}
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen(this.ctx, {super.key});
+  final Ctx ctx;
+  @override
+  State<SettingsScreen> createState() => _SettingsState();
+}
+
+String _rs(dynamic paise) { final p = int.tryParse('$paise') ?? 0; return p % 100 == 0 ? '${p ~/ 100}' : (p / 100).toStringAsFixed(2); }
+
+class _SettingsState extends State<SettingsScreen> {
+  late final ship = TextEditingController(text: _rs(widget.ctx.store['shipping_flat_paise']));
+  late final fee = TextEditingController(text: _rs(widget.ctx.store['cod_fee_paise']));
+  late bool cod = widget.ctx.store['cod_enabled'] != false;
+  bool busy = false;
+  String? err;
+
+  Future<void> save() async {
+    final s = parseRupees(ship.text), f = parseRupees(fee.text);
+    if (s == null || f == null) return setState(() => err = 'Enter valid amounts in rupees.');
+    setState(() { busy = true; err = null; });
+    final r = await guard(context, () => widget.ctx.api.call('PATCH', '${widget.ctx.base}/settings', {'shipping_flat_paise': s, 'cod_fee_paise': f, 'cod_enabled': cod}));
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (r != null) { await widget.ctx.reload(); if (mounted) { toast(context, 'Saved'); Navigator.pop(context); } }
+  }
+
+  @override
+  Widget build(BuildContext context) => FormPage(
+        title: 'Shipping and payments',
+        action: FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : const Text('Save')),
+        children: [
+          const SizedBox(height: T.s8),
+          TextField(controller: ship, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Flat shipping charge', prefixText: '₹ ', helperText: 'Use 0 for free shipping.')),
+          const SizedBox(height: T.s16),
+          AppCard(padding: const EdgeInsets.fromLTRB(T.s16, T.s4, T.s8, T.s4), child: SwitchListTile(contentPadding: EdgeInsets.zero, value: cod, onChanged: (v) => setState(() => cod = v),
+              title: const Text('Cash on delivery', style: T.bodyStrong), subtitle: const Text('Customers pay when the parcel arrives.', style: T.caption))),
+          if (cod) ...[const SizedBox(height: T.s12), TextField(controller: fee, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Cash on delivery fee', prefixText: '₹ ', helperText: 'Optional. Added to COD orders.'))],
+          const SizedBox(height: T.s20),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.info_outline_rounded, size: 18, color: T.info), const SizedBox(width: 8),
+            const Expanded(child: Text('Online payments and courier booking need provider accounts and are not connected yet.', style: T.caption))]),
+          if (err != null) Padding(padding: const EdgeInsets.only(top: T.s16), child: Text(err!, style: T.bodySmall.copyWith(color: T.error))),
+        ],
+      );
+}
