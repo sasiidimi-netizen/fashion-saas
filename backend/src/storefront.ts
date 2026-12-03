@@ -413,15 +413,26 @@ $('go').disabled=false;$('go').textContent='Place order'}})()`;
   app.get('/s/:slug/order/:id', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
-    const o = (await db.query<any>(`select o.id,o.number,o.status,o.payment_method,o.total_paise,o.discount_paise,o.coupon_code,o.customer_name,
+    const o = (await db.query<any>(`select o.id,o.number,o.status,o.payment_method,o.total_paise,o.discount_paise,o.coupon_code,o.customer_name,o.address,
       (select status from payments p where p.order_id=o.id order by p.created_at desc limit 1) as pay_status
       from orders o where o.id=$1 and o.store_id=$2`, [(req.params as any).id, s.id])).rows[0];
     if (!o) return notFound(reply, s);
+    // 6.6 timeline from real order events (carrier scans are provider-blocked until a courier is connected).
+    const events = (await db.query<any>('select to_status, at from order_events where order_id=$1 order by id', [o.id])).rows;
+    const labels: Record<string, string> = { new: 'Order placed', confirmed: 'Confirmed', packed: 'Packed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' };
+    const seen = new Set(events.map((e: any) => e.to_status));
+    const upcoming = ['confirmed', 'packed', 'shipped', 'delivered'].filter((x) => !seen.has(x) && o.status !== 'cancelled');
+    const fmt = (d: any) => new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
+    const timeline = `<div class="box" style="margin-top:14px"><b>Order progress</b><div style="margin-top:8px;display:grid;gap:6px">
+${events.map((e: any) => `<div class="row"><span>✓ ${labels[e.to_status] ?? esc(e.to_status)}</span><span class="mut">${fmt(e.at)}</span></div>`).join('')}
+${upcoming.map((x) => `<div class="row"><span class="mut">○ ${labels[x]}</span><span></span></div>`).join('')}</div></div>`;
+    const addr = o.address as any;
+    const addrBlock = addr ? `<div class="box" style="margin-top:14px"><b>Deliver to</b><p style="margin:6px 0 0">${esc(addr.line1 ?? '')}${addr.line2 ? `, ${esc(addr.line2)}` : ''}<br>${esc(addr.city ?? '')}, ${esc(addr.state ?? '')} ${esc(addr.pincode ?? '')}</p></div>` : '';
     const items = (await db.query<any>('select title,qty,unit_price_paise from order_items where order_id=$1', [o.id])).rows;
     const failed = o.status === 'cancelled' || o.pay_status === 'failed';
     const body = `<div class="wrap" style="max-width:640px"><div class="empty" style="padding-bottom:12px"><div style="font-size:40px">${failed ? '⚠️' : '✓'}</div><h1 style="margin:6px 0">${failed ? 'Order not completed' : 'Thank you, ' + esc(String(o.customer_name).split(' ')[0])}</h1>
 <p class="mut">${failed ? 'Payment did not go through, so this order was cancelled and nothing was charged.' : `Order #${esc(o.number)} is placed. ${o.payment_method === 'cod' ? 'Pay in cash when it arrives.' : o.pay_status === 'paid' ? 'Payment received.' : 'We are waiting for your payment confirmation.'}`}</p></div>
-<div class="box">${items.map((i: any) => `<div class="row"><span>${esc(i.title)} × ${esc(i.qty)}</span><span>${rs(Number(i.unit_price_paise) * Number(i.qty))}</span></div>`).join('')}${Number(o.discount_paise) > 0 ? `<div class="row"><span>Discount (${esc(o.coupon_code)})</span><span>-${rs(o.discount_paise)}</span></div>` : ''}<div class="row tot"><span>Total</span><span>${rs(o.total_paise)}</span></div></div>
+<div class="box">${items.map((i: any) => `<div class="row"><span>${esc(i.title)} × ${esc(i.qty)}</span><span>${rs(Number(i.unit_price_paise) * Number(i.qty))}</span></div>`).join('')}${Number(o.discount_paise) > 0 ? `<div class="row"><span>Discount (${esc(o.coupon_code)})</span><span>-${rs(o.discount_paise)}</span></div>` : ''}<div class="row tot"><span>Total</span><span>${rs(o.total_paise)}</span></div></div>${timeline}${addrBlock}
 <p style="text-align:center;margin-top:20px"><a class="btn sec" href="/s/${encodeURIComponent(s.slug)}/shop">Continue shopping</a> <a class="btn sec" href="/s/${encodeURIComponent(s.slug)}/order/${encodeURIComponent(o.id)}/return">Return or exchange</a></p></div>`;
     return html(reply, 200, layout(s, { title: `Order #${o.number} | ${s.name}`, body, noindex: true }));
   });

@@ -88,6 +88,9 @@ test('online order flow through the test payment page ends on a confirmation pag
   const pay = await get(app, o.payment.checkout_url); assert.equal(pay.statusCode, 200); assert.match(pay.body, /Test payment page/);
   await app.inject({ method: 'POST', url: `/public/testpay/simulate/${o.payment.provider_ref}`, payload: { outcome: 'succeeded' } });
   const c = await get(app, `/s/mundakkal/order/${o.id}`); assert.match(c.body, /Thank you, Asha/); assert.match(c.body, /Payment received/);
+  assert.match(c.body, /Order progress/); assert.match(c.body, /✓ Order placed/); // 6.6 timeline
+  assert.match(c.body, /12 Main Rd/); assert.match(c.body, /Kalpetta, Kerala 673121/); // 6.6 delivery address
+  assert.match(c.body, /○ Confirmed/); // upcoming steps shown as pending
 });
 test('publish window, featured ordering, sale-window gating, related section and PDP meta render per spec 5.5/5.6/6', async () => {
   const { app, db, st, kurta } = await seed();
