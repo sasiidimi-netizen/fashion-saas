@@ -65,14 +65,15 @@ Pill paymentPill(String method, String status) {
 }
 
 class AppCard extends StatelessWidget {
-  const AppCard({super.key, required this.child, this.padding = const EdgeInsets.all(T.s16), this.onTap});
+  const AppCard({super.key, required this.child, this.padding = const EdgeInsets.all(T.s16), this.onTap, this.onLongPress});
   final Widget child;
   final EdgeInsets padding;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   @override
   Widget build(BuildContext context) => Card(
         clipBehavior: Clip.antiAlias,
-        child: InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
+        child: InkWell(onTap: onTap, onLongPress: onLongPress, child: Padding(padding: padding, child: child)),
       );
 }
 

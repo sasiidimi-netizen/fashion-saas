@@ -70,6 +70,16 @@ test('dashboard: counts only captured sales, ignores cancelled and unpaid, shows
   d = (await app.inject({ method: 'GET', url: `${b}/dashboard?range=7d`, headers: h })).json();
   assert.equal(d.metrics.sales_paise, Number(o1.total_paise)); assert.equal(d.recent_orders.length, 1);
   assert.equal((await app.inject({ method: 'GET', url: `${b}/dashboard?range=bad`, headers: h })).statusCode, 400);
+  // top products module: the delivered COD order's product shows with units and revenue
+  assert.equal(d.top_products.length, 1); assert.equal(d.top_products[0].units, 1);
+  assert.equal(Number(d.top_products[0].revenue_paise), Number(o1.total_paise));
+  // custom range: today included, last month excluded
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const c = (await app.inject({ method: 'GET', url: `${b}/dashboard?range=custom&from=${today}&to=${today}`, headers: h })).json();
+  assert.equal(c.metrics.orders, 1); assert.equal(c.metrics.sales_paise, Number(o1.total_paise));
+  const old_ = (await app.inject({ method: 'GET', url: `${b}/dashboard?range=custom&from=2020-01-01&to=2020-01-31`, headers: h })).json();
+  assert.equal(old_.metrics.orders, 0); assert.equal(old_.top_products.length, 0);
+  assert.equal((await app.inject({ method: 'GET', url: `${b}/dashboard?range=custom&from=2026-01-10&to=2026-01-01`, headers: h })).statusCode, 400);
 });
 
 test('order list: item count, search by customer and number', async () => {

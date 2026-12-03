@@ -169,24 +169,40 @@ export function registerMedia(app: FastifyInstance, db: Db, audit: Audit, media:
   // ---- dashboard
   app.get('/v1/stores/:storeId/dashboard', async (req, reply) => {
     const r = req as any; const sid = r.params.storeId;
-    const q = z.object({ range: z.enum(['today', '7d', '30d']).default('today') }).safeParse(r.query);
+    const q = z.object({ range: z.enum(['today', '7d', '30d', 'custom']).default('today'),
+      from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).safeParse(r.query);
     if (!q.success) return reply.code(400).send({ error: 'invalid' });
-    const days = q.data.range === 'today' ? 0 : q.data.range === '7d' ? 6 : 29;
+    // 5.2: custom date range. Inclusive calendar days in India time.
+    let since: string, until = 'now()';
+    if (q.data.range === 'custom') {
+      if (!q.data.from || !q.data.to || q.data.from > q.data.to) return reply.code(400).send({ error: 'invalid_range' });
+      since = `(timestamp '${q.data.from} 00:00:00' at time zone 'Asia/Kolkata')`;
+      until = `(timestamp '${q.data.to} 23:59:59.999' at time zone 'Asia/Kolkata')`;
+    } else {
+      const days = q.data.range === 'today' ? 0 : q.data.range === '7d' ? 6 : 29;
+      since = `((date_trunc('day', now() at time zone 'Asia/Kolkata') - make_interval(days => ${days})) at time zone 'Asia/Kolkata')`;
+    }
     // Day boundaries in India time. Sales count captured money only: paid online orders, or COD orders once delivered. Never unpaid or cancelled.
-    const since = `((date_trunc('day', now() at time zone 'Asia/Kolkata') - make_interval(days => ${days})) at time zone 'Asia/Kolkata')`;
     const counted = `o.status <> 'cancelled' and (o.payment_status in ('paid','refunded') or (o.payment_method='cod' and o.status='delivered'))`;
     const agg = (await db.query<any>(
       `select count(*) filter (where o.status<>'cancelled')::int as orders,
               coalesce(sum(o.total_paise) filter (where ${counted}),0)::bigint as sales
-         from orders o where o.store_id=$1 and o.created_at >= ${since}`, [sid])).rows[0];
-    const ref = (await db.query<any>(`select coalesce(sum(rf.amount_paise),0)::bigint as refunds from refunds rf where rf.store_id=$1 and rf.created_at >= ${since}`, [sid])).rows[0];
+         from orders o where o.store_id=$1 and o.created_at >= ${since} and o.created_at <= ${until}`, [sid])).rows[0];
+    const ref = (await db.query<any>(`select coalesce(sum(rf.amount_paise),0)::bigint as refunds from refunds rf where rf.store_id=$1 and rf.created_at >= ${since} and rf.created_at <= ${until}`, [sid])).rows[0];
+    // 5.2: top products in the period, by units sold (paid/delivered orders only).
+    const top = (await db.query<any>(
+      `select p.id, p.title, sum(oi.qty)::int as units, sum(oi.qty*oi.unit_price_paise)::bigint as revenue_paise,
+              (select url from product_images i where i.product_id=p.id order by position,created_at limit 1) as image_url
+         from order_items oi join orders o on o.id=oi.order_id join variants v on v.id=oi.variant_id join products p on p.id=v.product_id
+        where o.store_id=$1 and ${counted} and o.created_at >= ${since} and o.created_at <= ${until}
+        group by p.id, p.title order by units desc, revenue_paise desc limit 4`, [sid])).rows;
     const act = (await db.query<any>(
       `select (select count(*) from orders where store_id=$1 and status='new')::int as new_orders,
               (select count(*) from orders where store_id=$1 and payment_status='failed' and created_at >= now() - interval '7 days')::int as failed_payments,
               (select count(*) from orders where store_id=$1 and status in ('confirmed','packed'))::int as to_ship`, [sid])).rows[0];
     const low = (await db.query<any>(
-      `select v.id as variant_id, p.id as product_id, p.title, v.size, v.colour, (v.on_hand-v.reserved)::int as available
-         from variants v join products p on p.id=v.product_id where v.store_id=$1 and p.status='active' and (v.on_hand-v.reserved) <= 3
+      `select v.id as variant_id, p.id as product_id, p.title, v.size, v.colour, (v.on_hand-v.reserved)::int as available, v.low_stock_threshold
+         from variants v join products p on p.id=v.product_id where v.store_id=$1 and p.status='active' and (v.on_hand-v.reserved) <= v.low_stock_threshold
          order by (v.on_hand-v.reserved), p.title limit 8`, [sid])).rows;
     const recent = (await db.query<any>('select id,number,status,payment_method,payment_status,customer_name,total_paise,created_at from orders where store_id=$1 order by number desc limit 4', [sid])).rows;
     const st = (await db.query<any>('select name,slug,status from stores where id=$1', [sid])).rows[0];
@@ -196,6 +212,7 @@ export function registerMedia(app: FastifyInstance, db: Db, audit: Audit, media:
       range: q.data.range, store: st,
       metrics: { sales_paise: sales, refunds_paise: refunds, net_paise: sales - refunds, orders: agg.orders },
       action: { ...act, low_stock: low },
+      top_products: top,
       recent_orders: recent,
       setup: { active_products: products, published: st.status === 'published' },
     };
