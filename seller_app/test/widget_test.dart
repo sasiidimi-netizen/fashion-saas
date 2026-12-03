@@ -1,30 +1,18 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-
-import 'package:seller_app/main.dart';
+import 'package:seller_app/api.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
-
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  test('rupees formats Indian grouping', () {
+    expect(rupees(79900), '₹799');
+    expect(rupees(12345600), '₹1,23,456');
+    expect(rupees(129950), '₹1,299.50');
+    expect(rupees(5), '₹0.05');
+  });
+  test('parseRupees', () {
+    expect(parseRupees('1299'), 129900);
+    expect(parseRupees('1,299.5'), 129950);
+    expect(parseRupees('12.345'), null);
+    expect(parseRupees('-5'), null);
+    expect(parseRupees(''), null);
   });
 }

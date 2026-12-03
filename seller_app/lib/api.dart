@@ -1,0 +1,120 @@
+import 'dart:convert';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+
+class ApiError implements Exception {
+  final int status;
+  final String code;
+  ApiError(this.status, this.code);
+  @override
+  String toString() => code;
+}
+
+String rupees(num paise) {
+  final p = paise.toInt();
+  final whole = p ~/ 100, frac = p % 100;
+  final s = whole.toString();
+  var out = s;
+  if (s.length > 3) {
+    final last3 = s.substring(s.length - 3);
+    var rest = s.substring(0, s.length - 3);
+    final parts = <String>[];
+    while (rest.length > 2) {
+      parts.insert(0, rest.substring(rest.length - 2));
+      rest = rest.substring(0, rest.length - 2);
+    }
+    if (rest.isNotEmpty) parts.insert(0, rest);
+    out = '${parts.join(',')},$last3';
+  }
+  return '₹$out${frac == 0 ? '' : '.${frac.toString().padLeft(2, '0')}'}';
+}
+
+/// Parses user-typed rupees ("1299", "1,299.50") to integer paise. Null if invalid.
+int? parseRupees(String input) {
+  final t = input.replaceAll(',', '').trim();
+  if (!RegExp(r'^\d{1,9}(\.\d{1,2})?$').hasMatch(t)) return null;
+  final parts = t.split('.');
+  final frac = parts.length == 2 ? int.parse(parts[1].padRight(2, '0')) : 0;
+  return int.parse(parts[0]) * 100 + frac;
+}
+
+class Api {
+  Api(this.baseUrl, {http.Client? client, FlutterSecureStorage? storage})
+      : _c = client ?? http.Client(),
+        _s = storage ?? const FlutterSecureStorage();
+  String baseUrl;
+  final http.Client _c;
+  final FlutterSecureStorage _s;
+  String? _access, _refresh;
+
+  bool get signedIn => _refresh != null;
+
+  Future<void> restore() async {
+    _access = await _s.read(key: 'access');
+    _refresh = await _s.read(key: 'refresh');
+  }
+
+  Future<void> _save(Map j) async {
+    _access = j['access_token'];
+    _refresh = j['refresh_token'];
+    await _s.write(key: 'access', value: _access);
+    await _s.write(key: 'refresh', value: _refresh);
+  }
+
+  Future<void> logout() async {
+    _access = _refresh = null;
+    await _s.delete(key: 'access');
+    await _s.delete(key: 'refresh');
+  }
+
+  Future<http.Response> _send(String method, String path, Object? body, {bool retry = true}) async {
+    final req = http.Request(method, Uri.parse('$baseUrl$path'));
+    req.headers['content-type'] = 'application/json';
+    if (_access != null) req.headers['authorization'] = 'Bearer $_access';
+    if (body != null) req.body = jsonEncode(body);
+    final res = await http.Response.fromStream(await _c.send(req).timeout(const Duration(seconds: 20)));
+    if (res.statusCode == 401 && retry && _refresh != null && !path.startsWith('/v1/auth/')) {
+      final r = await _c.post(Uri.parse('$baseUrl/v1/auth/refresh'),
+          headers: {'content-type': 'application/json'}, body: jsonEncode({'refresh_token': _refresh}));
+      if (r.statusCode == 200) {
+        await _save(jsonDecode(r.body));
+        return _send(method, path, body, retry: false);
+      }
+      await logout();
+    }
+    return res;
+  }
+
+  Future<dynamic> call(String method, String path, [Object? body]) async {
+    final res = await _send(method, path, body);
+    dynamic j;
+    try {
+      j = res.body.isEmpty ? {} : jsonDecode(res.body);
+    } catch (_) {
+      j = {};
+    }
+    if (res.statusCode >= 400) throw ApiError(res.statusCode, (j is Map ? j['error'] : null) ?? 'http_${res.statusCode}');
+    return j;
+  }
+
+  Future<void> login(String email, String pw) async => _save(await call('POST', '/v1/auth/login', {'email': email, 'password': pw}));
+  Future<void> register(String email, String pw) async => _save(await call('POST', '/v1/auth/register', {'email': email, 'password': pw}));
+}
+
+String friendly(Object e) {
+  if (e is ApiError) {
+    switch (e.code) {
+      case 'bad_credentials': return 'Wrong email or password.';
+      case 'email_taken': return 'That email is already registered.';
+      case 'slug_taken': return 'That store address is taken.';
+      case 'stale_version': return 'Someone else changed this. Reload and try again.';
+      case 'insufficient_stock': return 'Not enough free stock for that change.';
+      case 'illegal_transition': return 'That order step is not allowed now.';
+      case 'duplicate_sku_or_option': return 'SKU or size/colour already exists.';
+      case 'invalid': return 'Please check the values you entered.';
+      case 'forbidden': return 'Your role cannot do this.';
+    }
+    return 'Request failed (${e.code}).';
+  }
+  return 'Cannot reach the server. Check your internet and server address.';
+}
