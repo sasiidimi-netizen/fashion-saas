@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
@@ -46,33 +48,53 @@ class Api {
   final http.Client _c;
   final FlutterSecureStorage _s;
   String? _access, _refresh;
+  final Map<String, String> _mem = {};
+  final ValueNotifier<String?> status = ValueNotifier<String?>(null);
+
+  Future<String?> _rd(String k) async {
+    try { return await _s.read(key: k) ?? _mem[k]; } catch (_) { return _mem[k]; }
+  }
+  Future<void> _wr(String k, String? v) async {
+    if (v == null) { _mem.remove(k); } else { _mem[k] = v; }
+    try { v == null ? await _s.delete(key: k) : await _s.write(key: k, value: v); } catch (_) {}
+  }
 
   bool get signedIn => _refresh != null;
 
   Future<void> restore() async {
-    _access = await _s.read(key: 'access');
-    _refresh = await _s.read(key: 'refresh');
+    _access = await _rd('access');
+    _refresh = await _rd('refresh');
   }
 
   Future<void> _save(Map j) async {
     _access = j['access_token'];
     _refresh = j['refresh_token'];
-    await _s.write(key: 'access', value: _access);
-    await _s.write(key: 'refresh', value: _refresh);
+    await _wr('access', _access);
+    await _wr('refresh', _refresh);
   }
 
   Future<void> logout() async {
     _access = _refresh = null;
-    await _s.delete(key: 'access');
-    await _s.delete(key: 'refresh');
+    await _wr('access', null);
+    await _wr('refresh', null);
   }
 
   Future<http.Response> _send(String method, String path, Object? body, {bool retry = true}) async {
-    final req = http.Request(method, Uri.parse('$baseUrl$path'));
-    req.headers['content-type'] = 'application/json';
-    if (_access != null) req.headers['authorization'] = 'Bearer $_access';
-    if (body != null) req.body = jsonEncode(body);
-    final res = await http.Response.fromStream(await _c.send(req).timeout(const Duration(seconds: 20)));
+    http.Response? got;
+    for (var attempt = 0; attempt < 2 && got == null; attempt++) {
+      try {
+        final req = http.Request(method, Uri.parse('$baseUrl$path'));
+        req.headers['content-type'] = 'application/json';
+        if (_access != null) req.headers['authorization'] = 'Bearer $_access';
+        if (body != null) req.body = jsonEncode(body);
+        got = await http.Response.fromStream(await _c.send(req).timeout(const Duration(seconds: 70)));
+      } on TimeoutException {
+        if (attempt == 1) rethrow;
+        status.value = 'Server is waking up, retrying...';
+      }
+    }
+    status.value = null;
+    final res = got!;
     if (res.statusCode == 401 && retry && _refresh != null && !path.startsWith('/v1/auth/')) {
       final r = await _c.post(Uri.parse('$baseUrl/v1/auth/refresh'),
           headers: {'content-type': 'application/json'}, body: jsonEncode({'refresh_token': _refresh}));
@@ -116,5 +138,6 @@ String friendly(Object e) {
     }
     return 'Request failed (${e.code}).';
   }
-  return 'Cannot reach the server. Check your internet and server address.';
+  final m = '$e'.replaceAll(RegExp(r'\s+'), ' ');
+  return 'Cannot reach the server (${e.runtimeType}: ${m.length > 140 ? m.substring(0, 140) : m}). Check your internet and server address.';
 }

@@ -33,7 +33,7 @@ class _LoginState extends State<LoginScreen> {
     if (pw.text.length < 10) return setState(() => err = 'Password needs at least 10 characters.');
     setState(() { busy = true; err = null; });
     widget.api.baseUrl = server.text.trim().replaceAll(RegExp(r'/+$'), '');
-    await const FlutterSecureStorage().write(key: 'base', value: widget.api.baseUrl);
+    try { await const FlutterSecureStorage().write(key: 'base', value: widget.api.baseUrl); } catch (_) {}
     try {
       register ? await widget.api.register(email, pw.text) : await widget.api.login(email, pw.text);
       if (!mounted) return;
@@ -54,6 +54,7 @@ class _LoginState extends State<LoginScreen> {
           TextField(controller: pw, obscureText: true, decoration: const InputDecoration(labelText: 'Password (10+ characters)')),
           const SizedBox(height: 12),
           ExpansionTile(title: const Text('Server address'), children: [TextField(controller: server, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'API address'))]),
+          ValueListenableBuilder<String?>(valueListenable: widget.api.status, builder: (_, v, __) => v == null ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(v))),
           if (err != null) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(err!, style: const TextStyle(color: Colors.red))),
           const SizedBox(height: 8),
           FilledButton(onPressed: busy ? null : () => go(false), child: busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Sign in')),
