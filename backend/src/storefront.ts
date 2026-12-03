@@ -110,17 +110,29 @@ ${o.script ? `<script>${o.script}</script>` : ''}</body></html>`;
   const notFound = (reply: any, s: Store | null = null) =>
     html(reply, 404, layout(s, { title: 'Not found', noindex: true, body: `<div class="wrap empty"><h2>This page is not available</h2><p class="mut">The store or product you opened may have moved or is not open yet.</p>${s ? `<a class="btn" href="/s/${encodeURIComponent(s.slug)}/shop">Browse products</a>` : ''}</div>` }));
 
-  type P = { id: string; title: string; description: string; price_paise: string; compare_at_paise: string | null; category_id: string | null; created_at: string; images: string[]; variants: { id: string; size: string; colour: string; price_paise: string; avail: number }[] };
+  type P = { id: string; title: string; description: string; short_description: string; brand: string; price_paise: string; compare_at_paise: string | null;
+    compare_at_start: string | null; compare_at_end: string | null; seo_title: string; seo_description: string; category_id: string | null; created_at: string;
+    images: string[]; variants: { id: string; size: string; colour: string; price_paise: string; avail: number }[] };
+  // 5.5F: a product is visible only inside its publication window; featured products list first.
+  const PUB = `p.status='active' and (p.publish_at is null or p.publish_at<=now()) and (p.unpublish_at is null or p.unpublish_at>now())`;
   async function products(s: Store): Promise<P[]> {
     return (await db.query<P>(
-      `select p.id,p.title,p.description,p.price_paise,p.compare_at_paise,p.category_id,p.created_at,
+      `select p.id,p.title,p.description,p.short_description,p.brand,p.price_paise,p.compare_at_paise,p.compare_at_start,p.compare_at_end,p.seo_title,p.seo_description,p.category_id,p.created_at,
         (select coalesce(json_agg(i.url order by i.position,i.created_at),'[]'::json) from product_images i where i.product_id=p.id) as images,
         (select coalesce(json_agg(json_build_object('id',v.id,'size',v.size,'colour',v.colour,'price_paise',coalesce(v.price_paise,p.price_paise),'avail',greatest(v.on_hand-v.reserved,0)) order by v.size,v.colour),'[]'::json) from variants v where v.product_id=p.id) as variants
-       from products p where p.store_id=$1 and p.status='active' order by p.created_at desc limit 300`, [s.id])).rows;
+       from products p where p.store_id=$1 and ${PUB} order by p.featured desc, p.created_at desc limit 300`, [s.id])).rows;
   }
   const inStock = (p: P) => p.variants.some((v) => Number(v.avail) > 0);
   const minPrice = (p: P) => Math.min(Number(p.price_paise), ...p.variants.map((v) => Number(v.price_paise)));
-  const pct = (p: P) => (p.compare_at_paise && Number(p.compare_at_paise) > Number(p.price_paise) ? Math.round((1 - Number(p.price_paise) / Number(p.compare_at_paise)) * 100) : 0);
+  // 5.5C: the compare-at strike shows only inside the seller's sale window.
+  const onSale = (p: P) => {
+    if (!p.compare_at_paise || Number(p.compare_at_paise) <= Number(p.price_paise)) return false;
+    const now = Date.now();
+    if (p.compare_at_start && Date.parse(p.compare_at_start) > now) return false;
+    if (p.compare_at_end && Date.parse(p.compare_at_end) <= now) return false;
+    return true;
+  };
+  const pct = (p: P) => (onSale(p) ? Math.round((1 - Number(p.price_paise) / Number(p.compare_at_paise!)) * 100) : 0);
 
   function sizeGuide(s: Store) {
     const cols = (['chest_cm', 'waist_cm', 'hip_cm', 'shoulder_cm', 'length_cm'] as const).filter((c) => s.size_guide.some((r) => r[c] != null));
@@ -199,7 +211,7 @@ ${list.length ? `<div class="grid">${list.map((p) => card(s, p)).join('')}</div>
     `select c.id, c.title, c.slug from collections c
      where c.store_id=$1 and c.published
        and (c.starts_at is null or c.starts_at<=now()) and (c.ends_at is null or c.ends_at>now())
-       and exists (select 1 from collection_products cp join products p on p.id=cp.product_id where cp.collection_id=c.id and p.status='active')
+       and exists (select 1 from collection_products cp join products p on p.id=cp.product_id where cp.collection_id=c.id and p.status='active' and (p.publish_at is null or p.publish_at<=now()) and (p.unpublish_at is null or p.unpublish_at>now()))
      order by c.position, c.created_at`, [storeId])).rows;
 
   app.get('/s/:slug/collections', async (req, reply) => {
@@ -244,6 +256,11 @@ ${ps.length ? `<div class="grid" style="margin-top:16px">${ps.map((p: any) => ca
     const sizes = [...new Set(p.variants.map((v) => v.size).filter(Boolean))].sort(sizeSort);
     const d = pct(p), out = !inStock(p);
     const cat = p.category_id ? (await db.query<any>('select name,slug from categories where id=$1', [p.category_id])).rows[0] : null;
+    const related = (await db.query<any>(`select rp.related_id as id, p.title, p.price_paise,
+      (select url from product_images i where i.product_id=p.id order by position,created_at limit 1) as image_url
+      from related_products rp join products p on p.id=rp.related_id
+      where rp.product_id=$1 and p.status='active' and (p.publish_at is null or p.publish_at<=now()) and (p.unpublish_at is null or p.unpublish_at>now())
+      order by rp.position limit 8`, [p.id])).rows;
     const data = p.variants.map((v) => ({ id: v.id, size: v.size, colour: v.colour, price: Number(v.price_paise), avail: Number(v.avail) }));
     const gallery = p.images.length
       ? `<div class="gal" id="gal" tabindex="0" aria-label="Product photos">${p.images.map((u, i) => `<div class="s" id="g${i}"><img src="${esc(img(u, 900))}" alt="${esc(p.title)} photo ${i + 1}"${i ? ' loading="lazy"' : ''} width="900" height="1125"></div>`).join('')}</div>
@@ -252,7 +269,7 @@ ${p.images.length > 1 ? `<div class="thumbs">${p.images.map((u, i) => `<a href="
     const optBtns = (label: string, key: string, vals: string[]) => vals.length ? `<div style="margin-top:18px"><div style="font-weight:600;margin-bottom:8px">${label}: <span class="mut" id="sel-${key}"></span></div><div class="opts" role="group" aria-label="${label}">${vals.map((x) => `<button type="button" class="opt" data-${key}="${esc(x)}" aria-pressed="false">${esc(x)}</button>`).join('')}</div></div>` : '';
     const body = `<div class="wrap"><div class="crumb"><a href="${base}">Home</a> / <a href="${base}/shop">Shop</a>${cat ? ` / <a href="${base}/shop?cat=${encodeURIComponent(cat.slug)}">${esc(cat.name)}</a>` : ''}</div>
 <div class="pdp"><div>${gallery}</div><div>
-<h1 style="margin:0 0 6px;font-size:26px;letter-spacing:-.01em;line-height:1.2">${esc(p.title)}</h1>
+${p.brand ? `<div class="mut" style="font-size:13px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">${esc(p.brand)}</div>` : ''}<h1 style="margin:0 0 6px;font-size:26px;letter-spacing:-.01em;line-height:1.2">${esc(p.title)}</h1>${p.short_description ? `<div class="mut" style="font-size:14px;margin-bottom:6px">${esc(p.short_description)}</div>` : ''}
 <div style="font-size:22px"><span class="price" id="pr">${rs(minPrice(p))}</span>${d ? `<span class="was">${rs(p.compare_at_paise!)}</span><span class="off">${d}% off</span>` : ''}</div><div class="mut" style="font-size:13px">Inclusive of all taxes</div>
 ${optBtns('Colour', 'colour', colours)}${optBtns('Size', 'size', sizes)}
 <div id="msg" class="err" role="status" aria-live="polite"></div><div id="stk" class="mut" style="font-size:14px;margin-top:6px"></div>
@@ -260,7 +277,9 @@ ${s.size_guide.length ? sizeGuide(s) : ''}<div style="margin-top:16px"><div styl
 <div class="pol">${p.description ? `<details open><summary>Description</summary><p>${esc(p.description).replace(/\n/g, '<br>')}</p></details>` : ''}
 <details><summary>Shipping and payment</summary><p>Shipping ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'is free'}.${s.cod_enabled ? ` Cash on delivery available${Number(s.cod_fee_paise) ? ` (${rs(s.cod_fee_paise)} fee)` : ''}.` : ''} <a href="${base}/policy/shipping" style="text-decoration:underline">Full policy</a></p></details>
 <details><summary>Returns and exchanges</summary><p><a href="${base}/policy/returns" style="text-decoration:underline">Read the returns and exchange policy</a></p></details></div>
-</div></div></div>`;
+</div></div>
+${related.length ? `<h2 style="font-size:20px;margin:34px 0 12px">You may also like</h2><div class="grid">${related.map((r: any) => `<a class="card" href="${base}/p/${encodeURIComponent(r.id)}"><div class="ph${r.image_url ? '' : ' none'}">${r.image_url ? `<img src="${esc(img(r.image_url, 480))}" alt="${esc(r.title)}" loading="lazy" width="480" height="600">` : esc(r.title.slice(0, 1).toUpperCase())}</div><div class="cb"><div class="t">${esc(r.title)}</div><div><span class="price">${rs(r.price_paise)}</span></div></div></a>`).join('')}</div>` : ''}
+</div>`;
     const buybar = `<div class="buy"><button class="btn sec" id="add"${out ? ' disabled' : ''}>Add to cart</button><button class="btn" id="now"${out ? ' disabled' : ''}>${out ? 'Sold out' : 'Buy now'}</button></div>`;
     const script = `(function(){var V=${JSON.stringify(data).replace(/</g, '\\u003c')},sel={colour:'',size:''},q=1,KEY='cart:'+SLUG;
 var $=function(i){return document.getElementById(i)},bt=[].slice.call(document.querySelectorAll('.opt'));
@@ -278,7 +297,7 @@ $('add').onclick=function(){add(false)};$('now').onclick=function(){add(true)};
 ${sizes.length + colours.length === 0 ? "var only=V[0];if(only){sel.colour=only.colour;sel.size=only.size}" : ''}
 if(V.length===1){sel.colour=V[0].colour;sel.size=V[0].size}paint()})()`;
     const ld = { '@context': 'https://schema.org', '@type': 'Product', name: p.title, description: p.description || undefined, image: p.images.map((u) => img(u, 900)), offers: { '@type': 'Offer', priceCurrency: 'INR', price: (minPrice(p) / 100).toFixed(2), availability: out ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock' } };
-    return html(reply, 200, layout(s, { title: `${p.title} | ${s.name}`, desc: (p.description || `${p.title} at ${s.name}`).slice(0, 160), canonical: `${base}/p/${encodeURIComponent(p.id)}`, ld, body, buybar, script }));
+    return html(reply, 200, layout(s, { title: p.seo_title || `${p.title} | ${s.name}`, desc: (p.seo_description || p.short_description || p.description || `${p.title} at ${s.name}`).slice(0, 160), canonical: `${base}/p/${encodeURIComponent(p.id)}`, ld, body, buybar, script }));
   });
 
   // ---- Cart (items live in the browser; prices and stock are re-checked by the server quote)

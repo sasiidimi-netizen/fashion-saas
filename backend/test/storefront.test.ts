@@ -31,3 +31,40 @@ test('online order flow through the test payment page ends on a confirmation pag
   await app.inject({ method: 'POST', url: `/public/testpay/simulate/${o.payment.provider_ref}`, payload: { outcome: 'succeeded' } });
   const c = await get(app, `/s/mundakkal/order/${o.id}`); assert.match(c.body, /Thank you, Asha/); assert.match(c.body, /Payment received/);
 });
+test('publish window, featured ordering, sale-window gating, related section and PDP meta render per spec 5.5/5.6/6', async () => {
+  const { app, db, st, kurta } = await seed();
+  // publish window: a future-dated product must be hidden from shop + category counts
+  const future = await db.query<any>("insert into products(id,store_id,title,price_paise,status,category_id,publish_at) values('p-fut',$1,'Future Drop Kurta',99900,'active','c1', now() + interval '2 days') returning id", [st.id]);
+  await db.query("insert into variants(id,store_id,product_id,sku,size,colour,on_hand) values('v-fut',$1,$2,'FUT1','M','Black',5)", [st.id, future.rows[0].id]);
+  const shop1 = await get(app, '/s/mundakkal/shop');
+  assert.ok(!/Future Drop Kurta/.test(shop1.body));
+  assert.match(shop1.body, />3 products</);
+  // back in window -> visible (3 products)
+  await db.query("update products set publish_at = now() - interval '1 hour' where id='p-fut'");
+  assert.match((await get(app, '/s/mundakkal/shop')).body, />4 products</);
+  // featured first: mark the palazzo featured; it must sort ahead of others on shop
+  await db.query<any>("update products set featured = true where title='Printed Palazzo Pants'");
+  const shop2 = await get(app, '/s/mundakkal/shop?sort=newest');
+  assert.ok(shop2.body.indexOf('Printed Palazzo') < shop2.body.indexOf('Handloom Cotton'), 'featured first');
+  // sale window gating: kurta compare_at 1699 but window not started -> no discount shown; past window -> discount shows
+  await db.query("update products set compare_at_start = now() + interval '1 day', compare_at_end = now() + interval '3 days' where id=$1", [kurta.id]);
+  const home1 = await get(app, '/s/mundakkal');
+  assert.ok(!/24% off/.test(home1.body), 'no sale badge before window');
+  await db.query("update products set compare_at_start = now() - interval '1 day', compare_at_end = now() + interval '3 days' where id=$1", [kurta.id]);
+  assert.match((await get(app, '/s/mundakkal')).body, /24% off/);
+  const pdp1 = await get(app, `/s/mundakkal/p/${kurta.id}`);
+  assert.match(pdp1.body, /24% off/);
+  // related products: link saree to kurta, expect 'You may also like' on kurta PDP
+  const saree = (await db.query<any>("select id from products where title='Kasavu Border Saree'")).rows[0];
+  await db.query("insert into related_products(store_id,product_id,related_id) values($1,$2,$3)", [st.id, kurta.id, saree.id]);
+  const pdp2 = await get(app, `/s/mundakkal/p/${kurta.id}`);
+  assert.match(pdp2.body, /You may also like/);
+  assert.match(pdp2.body, /Kasavu Border Saree/);
+  assert.ok(pdp2.body.indexOf('Kasavu Border Saree') > pdp2.body.indexOf('You may also like'));
+  // PDP meta: brand + short description and SEO title/description
+  await db.query("update products set brand='Mundakkal', short_description='Soft handloom cotton kurta.' where id=$1", [kurta.id]);
+  const pdp3 = await get(app, `/s/mundakkal/p/${kurta.id}`);
+  assert.match(pdp3.body, /<title>Handloom Cotton Kurta \| Mundakkal Threads<\/title>/);
+  assert.match(pdp3.body, /name="description" content="Soft handloom cotton kurta\."/);
+  assert.match(pdp3.body, />Mundakkal<\/div>/);
+});
