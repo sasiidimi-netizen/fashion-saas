@@ -31,6 +31,25 @@ test('storefront pages render server-side with real data, filters and no empty s
   assert.match((await get(app, '/s/mundakkal/sitemap.xml')).body, /<url>/);
   const xss = await get(app, '/s/mundakkal/shop?size=%22%3E%3Cscript%3Ealert(1)%3C/script%3E'); assert.ok(!/<script>alert\(1\)/.test(xss.body));
 });
+
+test('traffic events are counted with no personal data and reported with definitions (5.16)', async () => {
+  const { app, h, st, kurta } = await seed();
+  await get(app, '/s/mundakkal'); await get(app, '/s/mundakkal/shop');
+  await get(app, `/s/mundakkal/p/${kurta.id}`); await get(app, `/s/mundakkal/p/${kurta.id}`);
+  await get(app, '/s/mundakkal/p/does-not-exist'); // 404s do not count
+  await get(app, '/s/mundakkal/cart');
+  const r = await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/reports/traffic`, headers: h });
+  assert.equal(r.statusCode, 200);
+  const t = r.json();
+  assert.equal(t.store_view, 2);
+  assert.equal(t.product_view, 2);
+  assert.equal(t.cart_start, 1);
+  assert.equal(t.checkout_start, 0);
+  assert.equal(t.checkout_rate, 0);
+  assert.equal(t.top_products[0].title, 'Handloom Cotton Kurta');
+  assert.equal(t.top_products[0].views, 2);
+  assert.ok(t.definitions.store_view.includes('Not unique visitors'));
+});
 test('online order flow through the test payment page ends on a confirmation page', async () => {
   const { app, db, kurta } = await seed();
   const v = (await db.query<any>('select id from variants where product_id=$1 and size=$2 and colour=$3', [kurta.id, 'M', 'Black'])).rows[0];

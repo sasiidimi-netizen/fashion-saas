@@ -87,6 +87,10 @@ export function registerStorefront(app: FastifyInstance, db: Db, opts: { simulat
     return (await db.query<Store>("select id,slug,name,shipping_flat_paise,cod_enabled,cod_fee_paise,tagline,brand_color,hero_url,logo_url,contact_phone,contact_email,instagram,address,policy_shipping,policy_returns,policy_privacy,policy_terms,announcement,size_guide from stores where slug=$1 and status='published'", [slug])).rows[0];
   }
 
+  // 5.16: count storefront events with no personal data whatsoever.
+  const track = (storeId: string, kind: string, productId?: string) =>
+    db.query('insert into store_events(store_id,kind,product_id) values($1,$2,$3)', [storeId, kind, productId ?? null]).catch(() => {});
+
   // Absolute page URL for Open Graph tags (link previews need absolute image URLs).
   const originOf = (req: any) => `${req.protocol || 'https'}://${req.headers.host ?? ''}`;
   const ogImg = (req: any, url: string | null | undefined, w = 1200) => {
@@ -159,6 +163,7 @@ ${o.script ? `<script>${o.script}</script>` : ''}</body></html>`;
   app.get('/s/:slug', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
+    await track(s.id, 'store_view');
     const base = `/s/${encodeURIComponent(s.slug)}`;
     const ps = await products(s);
     const cats = (await db.query<any>('select c.id,c.name,c.slug,(select count(*) from products p where p.category_id=c.id and p.status=\'active\') n from categories c where c.store_id=$1 order by c.name', [s.id])).rows.filter((c) => Number(c.n) > 0);
@@ -173,6 +178,7 @@ ${ps.length ? `<h2 class="sec">New arrivals</h2><div class="grid">${ps.slice(0, 
   app.get('/s/:slug/shop', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
+    await track(s.id, 'store_view');
     const q = req.query as Record<string, string>;
     const base = `/s/${encodeURIComponent(s.slug)}`;
     const all = await products(s);
@@ -238,6 +244,7 @@ ${cols.length ? `<div class="chips" style="margin-top:16px">${cols.map((c) => `<
   app.get('/s/:slug/collections/:cslug', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
+    await track(s.id, 'store_view');
     const base = `/s/${encodeURIComponent(s.slug)}`;
     const cols = await liveCollections(s.id);
     const c = cols.find((x) => x.slug === (req.params as any).cslug);
@@ -261,6 +268,7 @@ ${ps.length ? `<div class="grid" style="margin-top:16px">${ps.map((p: any) => ca
     const base = `/s/${encodeURIComponent(s.slug)}`;
     const p = (await products(s)).find((x) => x.id === (req.params as any).id);
     if (!p) return notFound(reply, s);
+    await track(s.id, 'product_view', p.id);
     const colours = [...new Set(p.variants.map((v) => v.colour).filter(Boolean))];
     const sizes = [...new Set(p.variants.map((v) => v.size).filter(Boolean))].sort(sizeSort);
     const d = pct(p), out = !inStock(p);
@@ -313,6 +321,7 @@ if(V.length===1){sel.colour=V[0].colour;sel.size=V[0].size}paint()})()`;
   app.get('/s/:slug/cart', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
+    await track(s.id, 'cart_start');
     const base = `/s/${encodeURIComponent(s.slug)}`;
     const body = `<div class="wrap" style="max-width:720px"><h1 style="font-size:26px;margin:20px 0 4px">Your cart</h1><div id="cart" aria-live="polite"><div class="mut" style="padding:30px 0">Loading cart…</div></div></div>`;
     const script = `(function(){var KEY='cart:'+SLUG,root=document.getElementById('cart');
@@ -339,6 +348,7 @@ draw()})()`;
   app.get('/s/:slug/checkout', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
+    await track(s.id, 'checkout_start');
     const base = `/s/${encodeURIComponent(s.slug)}`;
     const body = `<div class="wrap" style="max-width:720px"><h1 style="font-size:26px;margin:20px 0 4px">Checkout</h1>
 <form id="f" novalidate><div class="box"><b>Contact</b>

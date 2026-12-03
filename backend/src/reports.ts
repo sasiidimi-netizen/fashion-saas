@@ -46,6 +46,28 @@ export function registerReports(app: FastifyInstance, db: Db) {
   const W = `o.created_at >= ($2::date::timestamp at time zone 'Asia/Kolkata') and o.created_at < (($3::date + 1)::timestamp at time zone 'Asia/Kolkata')`;
   const guard = (r: any, reply: any) => { if (!['owner', 'manager'].includes(r.role)) { reply.code(403).send({ error: 'forbidden' }); return false; } return true; };
 
+  // 5.16 traffic/conversion: counts only, no personal data. Definitions returned so the UI can explain them.
+  app.get(`${P}/traffic`, async (req, reply) => {
+    const r = req as any; if (!guard(r, reply)) return;
+    const b = bounds(r.query); if (!b) return reply.code(400).send({ error: 'invalid_range' });
+    const W2 = `e.at >= ($2::date::timestamp at time zone 'Asia/Kolkata') and e.at < (($3::date + 1)::timestamp at time zone 'Asia/Kolkata')`;
+    const rows = (await db.query<any>(`select e.kind, count(*)::int as n from store_events e where e.store_id=$1 and ${W2} group by e.kind`, [(r.params as any).storeId, b.from, b.to])).rows;
+    const by: Record<string, number> = { store_view: 0, product_view: 0, cart_start: 0, checkout_start: 0 };
+    for (const x of rows) by[x.kind as string] = Number(x.n);
+    const top = (await db.query<any>(`select p.title, count(*)::int as views from store_events e join products p on p.id=e.product_id
+      where e.store_id=$1 and e.kind='product_view' and ${W2} group by p.title order by views desc limit 5`, [(r.params as any).storeId, b.from, b.to])).rows;
+    return { range: b, ...by,
+      definitions: {
+        store_view: 'A storefront page load (home, shop or collection). Not unique visitors: one person browsing three pages counts three views.',
+        product_view: 'A product page load.',
+        cart_start: 'A cart page load.',
+        checkout_start: 'A checkout page load.',
+        checkout_rate: 'checkout_start / store_view. Only meaningful with enough views; no orders are inferred from traffic.',
+      },
+      checkout_rate: by.store_view > 0 ? Math.round((by.checkout_start / by.store_view) * 1000) / 1000 : null,
+      top_products: top };
+  });
+
   app.get(`${P}/overview`, async (req, reply) => {
     const r = req as any; if (!guard(r, reply)) return;
     const b = bounds(r.query); if (!b) return reply.code(400).send({ error: 'invalid_range' });
