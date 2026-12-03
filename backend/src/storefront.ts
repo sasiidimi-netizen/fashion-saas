@@ -328,8 +328,66 @@ $('go').disabled=false;$('go').textContent='Place order'}})()`;
     const body = `<div class="wrap" style="max-width:640px"><div class="empty" style="padding-bottom:12px"><div style="font-size:40px">${failed ? '⚠️' : '✓'}</div><h1 style="margin:6px 0">${failed ? 'Order not completed' : 'Thank you, ' + esc(String(o.customer_name).split(' ')[0])}</h1>
 <p class="mut">${failed ? 'Payment did not go through, so this order was cancelled and nothing was charged.' : `Order #${esc(o.number)} is placed. ${o.payment_method === 'cod' ? 'Pay in cash when it arrives.' : o.pay_status === 'paid' ? 'Payment received.' : 'We are waiting for your payment confirmation.'}`}</p></div>
 <div class="box">${items.map((i: any) => `<div class="row"><span>${esc(i.title)} × ${esc(i.qty)}</span><span>${rs(Number(i.unit_price_paise) * Number(i.qty))}</span></div>`).join('')}<div class="row tot"><span>Total</span><span>${rs(o.total_paise)}</span></div></div>
-<p style="text-align:center;margin-top:20px"><a class="btn sec" href="/s/${encodeURIComponent(s.slug)}/shop">Continue shopping</a></p></div>`;
+<p style="text-align:center;margin-top:20px"><a class="btn sec" href="/s/${encodeURIComponent(s.slug)}/shop">Continue shopping</a> <a class="btn sec" href="/s/${encodeURIComponent(s.slug)}/order/${encodeURIComponent(o.id)}/return">Return or exchange</a></p></div>`;
     return html(reply, 200, layout(s, { title: `Order #${o.number} | ${s.name}`, body, noindex: true }));
+  });
+
+  // ---- Returns and exchanges: customer verifies with the phone number on the order, picks items, sees progress
+  app.get('/s/:slug/order/:id/return', async (req, reply) => {
+    const s = await getStore((req.params as any).slug);
+    if (!s) return notFound(reply);
+    const base = `/s/${encodeURIComponent(s.slug)}`;
+    const body = `<div class="wrap" style="max-width:680px"><h1 style="font-size:26px;margin:20px 0 4px">Return or exchange</h1>
+<p class="mut" id="intro">Enter the mobile number used for this order to continue.</p>
+<form id="v" class="box"><label for="ph">Mobile number</label><input id="ph" inputmode="numeric" maxlength="10" autocomplete="tel-national"><div class="err" id="e-ph" role="alert"></div><button class="btn block" style="margin-top:12px">Continue</button></form>
+<form id="f" class="box" style="display:none" novalidate><div id="pol" class="mut" style="margin-bottom:10px"></div><div id="its"></div>
+<label for="kind">What would you like?</label><select id="kind"></select>
+<label for="why">Reason</label><select id="why"><option value="size_too_small">Size is too small</option><option value="size_too_big">Size is too big</option><option value="defective">Item is damaged or defective</option><option value="wrong_item">Received the wrong item</option><option value="not_as_described">Not as described</option><option value="changed_mind">Changed my mind</option><option value="other">Other</option></select>
+<label for="desc">Details (optional)</label><textarea id="desc" rows="3" maxlength="1000"></textarea>
+<div class="err" id="top" role="alert"></div><button class="btn block" id="go" style="margin-top:12px">Send request</button></form>
+<div id="prior"></div></div>`;
+    const script = String.raw`(function(){var OID=ORDER_ID,$=function(i){return document.getElementById(i)},L=null,PH='';
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var NAMES={requested:'Requested',approved:'Approved, send the item back',rejected:'Not accepted',received:'Item received',inspected:'Item checked',refund_pending:'Refund being processed',refunded:'Refunded',exchange_processing:'Replacement being sent',completed:'Completed',cancelled:'Cancelled'};
+$('v').onsubmit=async function(e){e.preventDefault();$('e-ph').textContent='';PH=$('ph').value.replace(/\D/g,'');
+if(PH.length!==10){$('e-ph').textContent='Enter the 10-digit mobile number on the order';return}
+var r=await fetch('/public/'+SLUG+'/returns/lookup',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({order_id:OID,phone:PH})});
+if(r.status===429){$('e-ph').textContent='Too many attempts. Try again in an hour.';return}
+if(!r.ok){$('e-ph').textContent='That number does not match this order.';return}
+L=await r.json();$('v').style.display='none';$('intro').textContent='Order #'+L.order_number;
+$('prior').innerHTML=L.returns.length?'<div class="box" style="margin-top:14px"><b>Your requests</b>'+L.returns.map(function(x){return '<div class="row"><a style="text-decoration:underline" href="/s/'+SLUG+'/return/'+x.id+'">Request #'+x.number+' ('+esc(x.kind)+')</a><span>'+esc(NAMES[x.status]||x.status)+'</span></div>'}).join('')+'</div>':'';
+if(!L.eligible){$('intro').innerHTML='Order #'+L.order_number+'<br><b>'+esc(L.reason)+'</b>';return}
+var pol=[];if(L.deadline)pol.push('Request by '+new Date(L.deadline).toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})+'.');
+pol.push(L.return_shipping==='seller'?'Return shipping is paid by the store.':'Return shipping is paid by you.');if(L.conditions)pol.push(L.conditions);if(L.non_returnable_note)pol.push(L.non_returnable_note);
+$('pol').textContent=pol.join(' ');
+$('its').innerHTML=L.items.map(function(i,n){var can=i.available>0;return '<div class="row" style="align-items:center"><label style="display:flex;gap:10px;align-items:center;flex:1;margin:0"><input style="width:22px;min-height:22px" type="checkbox" data-i="'+n+'"'+(can?'':' disabled')+'><span>'+esc(i.title)+' ('+esc(i.size)+(i.colour?', '+esc(i.colour):'')+')'+(can?'':' <span class="mut">not returnable</span>')+'</span></label>'+(can?'<select data-q="'+n+'" style="width:70px">'+Array.apply(null,Array(i.available)).map(function(_,k){return '<option>'+(k+1)+'</option>'}).join('')+'</select>':'')+'</div>'+(can&&L.exchanges_enabled?'<div data-x="'+n+'" class="mut" style="margin:0 0 8px 32px"></div>':'')}).join('');
+var ks=[];if(L.returns_enabled)ks.push('<option value="return">Return for refund</option>');if(L.exchanges_enabled)ks.push('<option value="exchange">Exchange for another size</option>');$('kind').innerHTML=ks.join('');
+function xs(){var ex=$('kind').value==='exchange';L.items.forEach(function(i,n){var d=document.querySelector('[data-x="'+n+'"]');if(!d)return;if(!ex){d.innerHTML='';return}
+d.innerHTML='New size: <select data-s="'+n+'">'+L.sizes.filter(function(z){return z.product_id===i.product_id}).map(function(z){return '<option value="'+esc(z.id)+'"'+(z.in_stock?'':' disabled')+'>'+esc(z.size)+(z.colour?' / '+esc(z.colour):'')+(z.in_stock?'':' (out of stock)')+'</option>'}).join('')+'</select>'})}
+$('kind').onchange=xs;xs();$('f').style.display='block'};
+$('f').onsubmit=async function(e){e.preventDefault();$('top').textContent='';var items=[];
+L.items.forEach(function(i,n){var c=document.querySelector('[data-i="'+n+'"]');if(c&&c.checked){var it={order_item_id:Number(i.id),qty:Number(document.querySelector('[data-q="'+n+'"]').value)};var s=document.querySelector('[data-s="'+n+'"]');if($('kind').value==='exchange'&&s)it.exchange_variant_id=s.value;items.push(it)}});
+if(!items.length){$('top').textContent='Select at least one item.';return}
+$('go').disabled=true;$('go').textContent='Sending…';
+var r=await fetch('/public/'+SLUG+'/returns',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({order_id:OID,phone:PH,kind:$('kind').value,reason:$('why').value,description:$('desc').value,items:items})});
+var j=await r.json().catch(function(){return {}});
+if(r.status===201){location.href='/s/'+SLUG+'/return/'+j.id;return}
+$('top').textContent=j.error==='exchange_out_of_stock'?'That size just went out of stock. Choose another.':j.error==='qty_too_high'?'Those items already have a request.':j.message||'We could not send the request. Please check and try again.';
+$('go').disabled=false;$('go').textContent='Send request'}})()`.replace('ORDER_ID', JSON.stringify(String((req.params as any).id)).replace(/</g, '\\u003c'));
+    return html(reply, 200, layout(s, { title: `Return or exchange | ${s.name}`, body, script, noindex: true }));
+  });
+  app.get('/s/:slug/return/:rid', async (req, reply) => {
+    const s = await getStore((req.params as any).slug);
+    if (!s) return notFound(reply);
+    const r = (await db.query<any>('select id,number,kind,status,refund_paise,created_at,order_id from returns where id=$1 and store_id=$2', [(req.params as any).rid, s.id])).rows[0];
+    if (!r) return notFound(reply, s);
+    const ev = (await db.query<any>('select to_status,actor_type,note,at from return_events where return_id=$1 order by id', [r.id])).rows;
+    const nm: Record<string, string> = { requested: 'Request received', approved: 'Approved. Please send the item back', rejected: 'Not accepted', received: 'Item received by the store', inspected: 'Item checked', refund_pending: 'Refund being processed', refunded: 'Refund sent', exchange_processing: 'Replacement being sent', completed: 'Completed', cancelled: 'Cancelled' };
+    const body = `<div class="wrap" style="max-width:640px"><h1 style="font-size:26px;margin:20px 0 4px">${r.kind === 'exchange' ? 'Exchange' : 'Return'} request #${esc(r.number)}</h1>
+<p class="mut">Status: <b>${esc(nm[r.status] ?? r.status)}</b>${Number(r.refund_paise) > 0 && ['refund_pending', 'refunded', 'completed'].includes(r.status) ? ` · Refund ${rs(r.refund_paise)}` : ''}</p>
+<div class="box">${ev.map((e) => `<div class="row"><span>${esc(nm[e.to_status] ?? e.to_status)}${e.actor_type === 'seller' && e.note ? `<br><span class="mut">${esc(e.note)}</span>` : ''}</span><span class="mut">${esc(new Date(e.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }))}</span></div>`).join('')}</div>
+<p style="text-align:center;margin-top:20px"><a class="btn sec" href="/s/${encodeURIComponent(s.slug)}/shop">Continue shopping</a></p></div>`;
+    return html(reply, 200, layout(s, { title: `Return #${r.number} | ${s.name}`, body, noindex: true }));
   });
 
   // ---- Policies (factual; built from the store's own shipping and COD settings)
