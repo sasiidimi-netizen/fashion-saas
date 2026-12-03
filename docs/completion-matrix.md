@@ -1,0 +1,16 @@
+# Completion matrix (status: implemented / tested / provider-blocked / not implemented)
+| Spec | Item | Status |
+|---|---|---|
+| 2 | Auth email+password, refresh rotation | implemented, tested |
+| 2 | Phone OTP | provider-blocked (SMS) |
+| 2.2/9.6 | Store creation, membership, tenant isolation (app level) | implemented, tested |
+| 9.6 | Postgres RLS | not implemented |
+| 10 | Audit log (store create, register) | implemented, tested (partial coverage) |
+| 5.5-5.8 | Catalog, variants, inventory ledger | not implemented |
+| 6.x | Storefront | not implemented |
+| 8.x | Orders, payments, COD | not implemented |
+| 11.1 | Razorpay adapter | not implemented (live: provider-blocked) |
+| 5.x | Flutter seller app | not implemented |
+| 7.x | Platform admin | not implemented |
+| 12 | CI | not implemented |
+Everything else in sections 5-13: not implemented.

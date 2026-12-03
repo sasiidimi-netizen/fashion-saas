@@ -1,0 +1,3297 @@
+Skip to content
+ChatGPT
+New chat
+Images
+Scheduled
+Library
+Plugins
+More
+Pinned
+Greeting exchange
+Projects
+Short script
+Recents
+Clarify More Request (1)
+Clarify More Request
+Fashion Reel Package
+Wish Platform Idea
+Realistic Profile Picture
+Meesho Affiliate Reselling Comparison
+Check business concepts (1)
+Check business concepts
+Realistic Person Edit
+Design Ecommerce Site
+Create Thumbpulling Image
+Teach Revenue Simply
+Design storyboard creation
+Research Kerala Creators
+Portrait Prompt
+Sasii Dimi
+Free
+Claim offer
+Clarify More Request (1)
+Claim offer
+This is a copy of a shared ChatGPT chat. It won't be added to memory.
+Report conversation
+ChatGPT said:
+Kerala Fashion Commerce — SaaS Business Plan
+
+Recommended business direction Zero-AI architecture
+
+I would build this as a multi-store ecommerce platform for Instagram-first fashion sellers in Kerala.
+
+Not a marketplace like Amazon. Not a website builder for everyone.
+
+Each shop gets its own independent online store, with its own products, branding, domain or subdomain, shopping cart and checkout.
+
+The customer discovers a product on Instagram, clicks the link, visits the shop's website, adds products to cart and places an order.
+
+Your business earns recurring subscription revenue from the shop owners.
+
+1. The product vision
+14
+
+Imagine a clothing shop in Kollam called Urban Threads.
+
+They currently:
+
+Post new collections on Instagram.
+
+Receive enquiries through DMs.
+
+Send product pictures and prices manually.
+
+Confirm sizes through WhatsApp.
+
+Collect payments separately.
+
+With your platform:
+
+They upload products to their store.
+
+You provide a permanent store link.
+
+They add that link to their Instagram bio.
+
+Customers browse products independently.
+
+Customers select size and colour.
+
+Customers add products to cart.
+
+Customers enter delivery information.
+
+Customers pay online.
+
+The shop receives the order.
+
+The important distinction: you're selling them a complete online sales channel, not just a catalogue.
+
+2. Market research: the opportunity and the competition
+Important finding
+
+I found a direct competitor that you need to know about before investing time.
+
+Kerala Sellers
+
+Direct local competitor
+
+Direct overlap
+
+Its existing offering includes:
+
+Individual online stores.
+
+Cart and checkout.
+
+UPI and card payments.
+
+Product variants and stock.
+
+Instagram and WhatsApp sharing.
+
+Mobile order management.
+
+Zero platform commission.
+
+Its advertised Starter plan is just ₹99/month for up to 50 products. 
+Kerala Sellers
++1
+
+Website: Kerala Sellers
+
+This changes my recommendation.
+
+Simply building another website generator for Kerala Instagram sellers is not enough.
+
+What does the broader market tell us?
+
+A November 2026 study checked 41,055 Indian Instagram sellers:
+
+50%
+
+Fashion and apparel
+
+Share of sellers in the sample
+35%
+
+Link their own website
+
+Share of sellers in the sample
+43%
+
+Link WhatsApp
+
+Share of sellers in the sample
+45%
+
+Of matched physical shops lack a live website
+
+Share of matched shops
+
+Source: VouchKart's research, published November 3 and updated November 6, 2026. This is a selected sample, not a representative census of all Indian or Kerala sellers. 
+VouchKart
+
+There is a real audience worth investigating. But the opportunity is not necessarily another generic store builder.
+
+3. Competitive differentiation: build for fashion, not every business
+
+My recommendation is to specialise in fashion commerce.
+
+Most generic store builders handle products, prices, checkout and orders. Your product should make selling clothing substantially easier.
+
+15
+
+Here are the features I'd use to differentiate.
+
+Feature
+
+	
+
+Why it matters
+
+
+
+
+Size-based inventory
+
+	
+
+Track S, M, L, XL separately
+
+
+
+
+Colour variants
+
+	
+
+Each colour has its own images and stock
+
+
+
+
+Size guide
+
+	
+
+Help customers choose the correct fit
+
+
+
+
+Product measurements
+
+	
+
+Bust, waist, length, shoulder, etc.
+
+
+
+
+Exchange requests
+
+	
+
+Customers can request size exchanges
+
+
+
+
+New collection drops
+
+	
+
+Launch collections at a scheduled time
+
+
+
+
+Sold-out variants
+
+	
+
+Clearly show unavailable sizes
+
+
+
+
+Instagram product links
+
+	
+
+Send followers directly to the exact product
+
+
+
+
+COD controls
+
+	
+
+Set delivery and COD rules
+
+
+
+
+Return policy display
+
+	
+
+Show clear policies before payment
+
+The strongest differentiator: a proper fashion-specific shopping experience with variant-level inventory, size information and exchange handling.
+
+A customer shouldn't have to DM a shop asking whether a particular kurti is available in size M.
+
+4. Product structure
+
+I would build three separate experiences.
+
+Experience 1
+
+Customer storefront
+
+whoamama.com
+
+Brand logo and cover.
+
+Collections and categories.
+
+Product listing.
+
+Product details.
+
+Size and colour selection.
+
+Cart and checkout.
+
+Order confirmation.
+
+Experience 2
+
+Seller workspace
+
+codecanyon.net
+
+Add and edit products.
+
+Upload product images.
+
+Manage size and colour stock.
+
+Process orders.
+
+Update order status.
+
+Manage discounts and policies.
+
+Experience 3
+
+Your platform administration
+
+Create and suspend stores.
+
+Manage subscriptions.
+
+Monitor platform health.
+
+Handle support requests.
+
+Manage platform-wide configuration.
+
+This is your internal administration, not a product feature you're selling.
+
+5. Pricing strategy
+
+Don't compete purely on being the cheapest.
+
+Kerala Sellers already advertises ₹99/month, so charging ₹499 for an ordinary catalogue would be difficult to justify. 
+Kerala Sellers
+
+I'd test this pricing:
+
+Plan
+
+	
+
+Price
+
+	
+
+Target
+
+
+
+
+Launch
+
+	
+
+₹149/month
+
+	
+
+New fashion sellers
+
+
+
+
+Growth
+
+	
+
+₹299/month
+
+	
+
+Active Instagram shops
+
+
+
+
+Pro
+
+	
+
+₹599/month
+
+	
+
+Growing fashion brands
+
+Launch — ₹149
+
+One storefront.
+
+Up to 100 products.
+
+Size and colour variants.
+
+Online checkout.
+
+Basic order management.
+
+Growth — ₹299
+
+Up to 500 products.
+
+Custom collections.
+
+Discount codes.
+
+Exchange request handling.
+
+Abandoned-cart recovery using low-cost methods.
+
+Better storefront customisation.
+
+Pro — ₹599
+
+Custom domain connection.
+
+Multiple staff accounts.
+
+Advanced promotional tools.
+
+Detailed sales and product reports.
+
+Priority support.
+
+All plans should have 0% platform commission initially.
+
+Payment gateway fees are separate and paid by the merchant. For example, Razorpay currently lists 2% plus 18% GST on its standard domestic transaction fee, subject to applicable account terms. 
+Empower your Online Store with Razorpay
+
+These are proposed test prices, not validated willingness-to-pay figures.
+
+6. MVP: what to build first
+
+Don't build all the features above immediately.
+
+I'd divide development into three stages.
+
+Stage 1 — Working ecommerce product
+
+Build first
+
+Estimated development: 2–3 weeks for one experienced developer
+
+0 / 12 requirements reviewed
+
+0%
+
+Seller registration and login
+Create a store with unique URL
+Store logo, banner and brand colours
+Product creation with multiple images
+Categories and collections
+Size and colour variants with separate stock
+Customer-facing mobile storefront
+Cart and guest checkout
+Online payment integration
+Order creation and order status
+Basic email order notifications
+Basic store policies and contact details
+
+Stage 2 — Fashion-specific features
+
+After the first customers are using the product
+
+Size guides and measurement tables.
+
+Exchange request workflow.
+
+Product drop scheduling.
+
+Coupons and promotions.
+
+Custom domain support.
+
+COD configuration.
+
+Shipping rules by PIN code.
+
+Stage 3 — Growth features
+
+Only when customers request them
+
+Courier integrations.
+
+Abandoned-cart recovery.
+
+Advanced sales reports.
+
+Multiple staff accounts.
+
+Product import from spreadsheets.
+
+More advanced marketing tools.
+
+Important checkout requirements
+
+Since you've selected full online checkout, these are non-negotiable:
+
+Guest checkout — customers shouldn't need an account.
+
+UPI and card payments.
+
+Payment verification through server-side webhooks.
+
+Prevent duplicate orders and duplicate payment processing.
+
+Reduce stock safely when an order is confirmed.
+
+Handle failed payments and refunds.
+
+Support COD as an optional payment method.
+
+Clearly show shipping charges and delivery estimates.
+
+For a multi-store platform, don't collect all merchant payments into your own bank account and manually distribute them. Investigate an approved marketplace/platform onboarding arrangement with a payment gateway, or a supported merchant-owned account integration. Keep payment credentials encrypted and never store card details yourself.
+
+7. Technology stack — without paid AI
+
+I'd use a relatively simple architecture.
+
+Multi-tenant ecommerce application
+
+One codebase, separate stores and data
+
+Storefront
+
+Next.js / React
+
+Seller workspace
+
+Next.js / React
+
+Backend API
+
+Node.js / TypeScript
+
+Database
+
+PostgreSQL
+
+Images
+
+Object storage
+
+Payments
+
+Razorpay integration
+
+Notifications
+
+Email / webhooks
+
+Suggested technologies:
+
+Purpose
+
+	
+
+Technology
+
+
+
+
+Frontend
+
+	
+
+Next.js
+
+
+
+
+Backend
+
+	
+
+Node.js
+
+
+
+
+Database
+
+	
+
+PostgreSQL
+
+
+
+
+ORM
+
+	
+
+Prisma or Drizzle
+
+
+
+
+Authentication
+
+	
+
+Auth.js or Supabase Auth
+
+
+
+
+Image processing
+
+	
+
+Sharp
+
+
+
+
+Payments
+
+	
+
+Razorpay
+
+
+
+
+Styling
+
+	
+
+Tailwind CSS
+
+You don't need AI anywhere in this architecture.
+
+Free-tier infrastructure can support initial development and testing. However, production ecommerce needs reliable backups, image storage, transactional email and payment infrastructure. Budget for those as customers grow.
+
+8. How to get the first 10 customers
+
+This is where I think you can have an advantage.
+
+14
+
+Find Instagram shops that:
+
+Post clothing Reels consistently.
+
+Have active comments and customer engagement.
+
+Show products with prices.
+
+Receive frequent product enquiries.
+
+Don't have a dedicated online store.
+
+Sell enough products to benefit from proper checkout.
+
+Start with 100 qualified shops.
+
+Your sales approach:
+
+Step
+
+	
+
+Target
+
+
+
+
+Find shops
+
+	
+
+100
+
+
+
+
+Contact personally
+
+	
+
+50
+
+
+
+
+Get conversations
+
+	
+
+20
+
+
+
+
+Give product demonstrations
+
+	
+
+10
+
+
+
+
+Get paying pilot customers
+
+	
+
+3–5
+
+Don't promis
+e more sales. Promise a better buying experience and simpler order processing.
+
+9. The biggest risks
+
+Risk
+
+	
+
+How to address it
+
+
+
+
+Competitors already offer stores
+
+	
+
+Fashion-specific features
+
+
+
+
+Shop owners don't want another monthly bill
+
+	
+
+Demonstrate actual time saved
+
+
+
+
+Customers don't trust unfamiliar websites
+
+	
+
+Clear shop identity, contact details and policies
+
+
+
+
+Clothing returns
+
+	
+
+Size guides and exchange workflows
+
+
+
+
+COD returns
+
+	
+
+COD confirmation and shipping rules
+
+
+
+
+High support requirements
+
+	
+
+Very simple mobile seller experience
+
+One particularly important point: customers coming from Instagram may trust the seller's Instagram account more than an unfamiliar store URL. The store should prominently show the shop's identity, Instagram link, address if applicable, contact details and policies.
+
+10. My recommended launch strategy
+
+I'd use a very specific approach:
+
+Phase 1: Interview 20 Kerala fashion sellers.
+
+Phase 2: Create 3 sample stores with their permission.
+
+Phase 3: Ask those sellers to pay for a pilot subscription.
+
+Phase 4: Build the MVP around the features those paying sellers need.
+
+Phase 5: Expand to more districts.
+
+I would not invest months building a full platform before validating the demand, especially because Kerala Sellers already offers a very similar general-purpose product at ₹99/month.
+
+My final assessment
+Worth validating
+
+The idea has a plausible market, but the generic version is already competitive. Your best chance is to become the ecommerce platform that understands clothing retail exceptionally well.
+
+The next decision I'd make is the product's positioning.
+
+What should the platform become?
+
+Fashion-only ecommerce platform
+Ecommerce platform for all product sellers
+Fashion-first, expand to other industries later
+
+How should stores be created?
+
+I personally set up each store
+Customers create their own stores
+Both
+Finalize product direction
+
+My personal choice would be fashion-first, with assisted onboarding. You can eventually expand to other retail categories once you've earned the trust of your first fashion sellers.
+
+You said:
+No problem of competitors, first you research and find out what all features and things this app should have ,
+Then you create a advanced minutely detailed prompt for my ai agent to build the app, every screens, colours, everything placements, and everything detailed carefully.
+Using flutter,it would be real production ready, ready to use very advanced all included app, no clutter ,poor design,poor placements,no bugs .
+So very detailed prompt for my ai agent
+Worked for 5m 42s
+ChatGPT said:
+
+The build brief will treat this as a complete fashion-commerce platform, not just a seller dashboard.
+
+It needs three connected products:
+
+Seller app: the shop owner manages products, size/colour stock, orders, customers, payments, delivery, returns and store settings.
+
+Customer storefront: shoppers open a store link from Instagram, browse products, choose variants, check out and track orders.
+
+Platform administration: you manage sellers, subscriptions, payment integrations, support and platform-wide operations.
+
+One important architecture decision: the Flutter seller app and customer storefront must share the same backend and commerce rules. A customer should never see stock, price or order information belonging to another store. The brief will make that tenant separation a core requirement, not an optional security feature.
+
+I’ve created the full build specification. It covers the seller app, customer storefront, platform admin, every major screen and interaction, backend architecture, database, security, payment/shipping integrations, testing and deployment.
+
+One important distinction: the seller app will be built in Flutter. I’ve specified a server-rendered web storefront for customers because product links shared on Instagram need fast browser rendering and reliable social previews. Flutter’s own documentation identifies limitations with SEO and indexing for public web pages. 
+Flutter Documentation
++1
+
+The brief also tells the coding agent to build real working flows rather than attractive placeholders, and to label anything blocked by payment-provider approval or credentials instead of pretending it works.
+
+Created
+
+Complete master build prompt
+
+Download the full 75 KB Markdown prompt⁠
+
+The complete prompt is also below, ready to copy into your coding agent.
+
+Writing
+MASTER BUILD PROMPT — Fashion Commerce SaaS for Instagram-First Sellers
+
+Instruction to the AI coding agent: Treat this document as the product requirements, UX specification, technical architecture brief, and production acceptance contract. Build the working product, not a visual mock-up. Do not stop after producing a plan. First inspect the existing repository, then implement the product in coherent, tested milestones while keeping the application runnable.
+
+0. Your role and operating rules
+
+Act as a principal product architect, senior Flutter engineer, senior backend engineer, ecommerce domain specialist, product designer, security engineer, QA lead, and DevOps engineer working together.
+
+Your responsibility is to deliver a stable, secure, polished, production-deployable commerce SaaS for Indian fashion sellers. Make sensible product decisions without asking the owner to make dozens of small decisions. Record any material assumption in docs/assumptions.md and any important architecture decision in docs/adr/.
+
+Non-negotiable rules
+
+Do not build a mock-up-only app. Every visible control must perform its stated action, navigate to a real screen, or be deliberately disabled with a clear explanation. No dead buttons, fake charts, simulated payment success, decorative-only controls, or placeholder pages presented as completed features.
+
+No AI features or paid AI services. Do not use paid or free LLM APIs, AI agents in the product, AI chatbots, AI-generated product descriptions, AI recommendations, image-generation APIs, or AI wrappers. Normal deterministic code, search, filters, templates, rules, and analytics are allowed.
+
+No hidden or hardcoded secrets. Never commit API keys, payment secrets, signing keys, database credentials, OTP secrets, or production tokens. Use environment variables and a secret manager in production. Provide .env.example with names and safe dummy values only.
+
+No insecure payment shortcuts. Never trust a client callback, screenshot, query parameter, or user-provided status as proof of payment. Confirm payment on the backend using the provider's documented signature/webhook verification process.
+
+No cross-store data access. Every seller's data must be isolated by tenant on the server. A client-side store ID filter is not security.
+
+Do not silently discard or corrupt data. Product edits, stock adjustments, order transitions, refunds, imports, and account deletion must be validated and auditable.
+
+Build for real Android phones and mobile networks. The seller is likely to run the app on an ordinary Android phone, sometimes with slow or unstable internet. Keep screens fast, readable, and resilient.
+
+Do not over-design. The design must feel premium, quiet, confident, and simple. Avoid clutter, excessive cards, giant empty hero sections, gradients, decorative dashboards, excessive colours, or unnecessary text.
+
+Do not claim that something is production-ready merely because it compiles. Prove it with tests, real backend flows, security checks, staging integration tests, and release documentation.
+
+Do not make legal or tax conclusions on behalf of sellers. Build configurable compliance and invoice tools, clearly identify seller-supplied settings, and document where legal/accounting review is required.
+
+Do not make irreversible architecture choices without explaining them. Prefer a modular monolith over premature microservices. Keep payment, shipping, messaging, storage, and notification providers behind adapters.
+
+Do not finish with a list of features that you did not implement. Maintain a completion matrix. Mark features as implemented, tested, provider-blocked, or not implemented. Never label an incomplete feature as complete.
+
+If a real third-party credential or merchant approval is unavailable, implement the provider adapter and its sandbox/test-mode flow, clearly show that live activation is blocked pending credentials/approval, and document the exact activation steps. Never simulate a live integration.
+
+1. Product definition
+1.1 Product goal
+
+Build a multi-tenant SaaS that allows Instagram-first fashion and clothing sellers in Kerala and the wider Indian market to create and operate their own branded online store. A seller shares their store or individual product link in Instagram bio, Stories, Reels, or direct messages. The customer opens the link in a mobile browser, selects a size/colour, adds the item to cart, checks out, pays online or selects Cash on Delivery where enabled, and receives order updates.
+
+The software must support more than boutiques. Target sellers include:
+
+Women's clothing and ethnic wear stores.
+
+Men's fashion and streetwear stores.
+
+Kidswear stores.
+
+Saree, kurti, salwar, abaya, modest-fashion and occasionwear sellers.
+
+Footwear and fashion-accessory sellers.
+
+Family clothing shops and small textile retailers.
+
+Instagram-first resellers and home-based clothing sellers.
+
+Small physical stores that want an online sales channel.
+
+The product is fashion-first but its product model should be flexible enough to support other retail categories later without rewriting the core commerce engine.
+
+1.2 Business model assumptions
+
+Each seller has an independent branded storefront and a unique public URL, with optional custom domain support.
+
+The platform earns subscription revenue from sellers.
+
+Default platform commission on seller orders is 0%. Keep this configurable at platform level, but never silently add a commission.
+
+Payment gateway fees, courier fees, COD charges, taxes, and optional add-ons must be shown transparently and assigned t
+o the correct party.
+
+Sellers are responsible for their product details, pricing, tax status, fulfilment, return policy, and legal business information, subject to applicable law and platform terms.
+
+The platform operator manages seller subscriptions, support, security, system health, and platform-level complaint administration.
+
+1.3 Product surfaces
+
+Build these connected surfaces on one backend and one consistent data model:
+
+A. Seller mobile application — Flutter
+
+Android first, iOS supported.
+
+The primary operational tool for the store owner and staff.
+
+Every seller workflow must be comfortable on a phone.
+
+B. Customer storefront — responsive mobile-first web
+
+The customer does not need to install an app.
+
+Every store, collection, and product gets a stable shareable URL.
+
+Must render quickly when opened from Instagram's in-app browser, WhatsApp, Chrome, or Safari.
+
+Must support proper page titles, descriptions, canonical URLs, Open Graph metadata, and rich social link previews.
+
+Important technical decision: Flutter's official web guidance says Flutter Web is best suited to app-like experiences and is not ideal for static/document-style pages or search-engine indexing. Therefore, use a server-rendered web frontend for public storefronts (for example, Next.js or another well-supported SSR/SSG web framework) while keeping the seller mobile application in Flutter. The public storefront is part of the same product and backend, not a separate disconnected system. If the owner explicitly mandates a Flutter-only frontend, implement a robust prerender/SSR and metadata strategy and prove link-preview and indexing behaviour before release; do not simply ignore SEO/share-preview limitations.
+
+C. Platform administration console — web
+
+Private internal tool for the platform operator.
+
+Can use the same web framework as the storefront.
+
+Must have stricter role-based access, audit logging, and sensitive-data masking.
+
+Do not build a separate customer mobile app in the first release. A good mobile web storefront is the intended customer experience. A PWA install prompt may be added later but must not block checkout.
+
+2. Users, roles, and permissions
+2.1 Roles
+
+Support these roles with server-enforced permissions:
+
+Platform Owner: full platform administration, tenant management, plan management, audit and system monitoring.
+
+Platform Support Agent: access only to the support and complaint tools permitted by role; no access to payment secrets.
+
+Store Owner: full access to their own store and its data.
+
+Store Manager: operational access to products, orders, customers, inventory and shipping, according to owner-configured permissions.
+
+Catalog Staff: manage products, images, variants and stock; cannot issue refunds or change payment settings unless explicitly granted.
+
+Order Staff: manage orders, fulfilment, labels and customer communications; cannot change plans or payment credentials.
+
+Read-only Staff: view permitted reports and orders without mutation.
+
+Customer: optional customer account for tracking and saved addresses; guest checkout must remain available.
+
+Use role-based access control (RBAC) with explicit permission checks on the backend. A hidden button in the UI is not an authorization control.
+
+2.2 Account and store membership
+
+One user may belong to more than one store in the future. Model user identity separately from store membership. Store staff invitations must expire, be single-use, and be revocable. Show the current store clearly when a user can switch between stores.
+
+3. Information architecture and navigation
+3.1 Seller mobile app primary navigation
+
+Use a five-destination bottom navigation on phones:
+
+Home — daily overview and action-required items.
+
+Orders — all order activity and fulfilment.
+
+Products — catalog, variants, collections, and inventory entry points.
+
+Store — public storefront preview, appearance, sharing, and store publishing.
+
+More — customers, returns, discounts, analytics, shipping, payments, team, subscription, help, and settings.
+
+Use a small, clear notification indicator where necessary. Do not add multiple competing floating buttons. The main quick action should be a single contextual Add product action on the Products screen and a restrained quick-action area on Home.
+
+On tablets and large screens, adapt to a navigation rail or side navigation while preserving the same information architecture. Do not merely stretch phone layouts.
+
+3.2 Platform admin navigation
+
+Use a compact left navigation rail/sidebar:
+
+Overview
+
+Stores
+
+Subscriptions
+
+Orders/transactions overview (platform level, masked)
+
+Complaints and support
+
+Integrations and webhooks
+
+Background jobs
+
+Audit log
+
+System health
+
+Platform settings
+
+Do not mix platform-owner analytics with an individual seller's business analytics.
+
+3.3 Customer storefront navigation
+
+The store's public navigation should be simple and seller-brand-led:
+
+Store logo/name.
+
+Search.
+
+Categories/menu.
+
+Cart with item count.
+
+Optional customer account icon.
+
+Avoid excessive banners, pop-ups, carousels, forced sign-in, and intrusive promotions.
+
+4. Visual design system
+
+Create a coherent design system before building screens. Use tokens; do not scatter hardcoded styling values through widgets.
+
+4.1 Overall visual direction
+
+The seller app should feel like a refined business tool: clean, premium, calm, and easy to understand. The storefront should feel like a real independent fashion brand, not a generic admin template. Make content and product photography the visual focus.
+
+4.2 Default seller-app palette
+
+Use this as the initial light theme:
+
+App canvas: #F7F8F6
+
+Primary surface: #FFFFFF
+
+Main text: #17211D
+
+Secondary text: #68716C
+
+Muted text: #8A928D
+
+Primary action / deep forest: #245B4A
+
+Primary pressed: #1B493B
+
+Soft primary tint: #EAF2EE
+
+Accent / warm sand: #C28B5A (use sparingly, not for every button)
+
+Divider / border: #E6EAE7
+
+Success: #277A55
+
+Warning: #A96A13
+
+Error: #BD3E3E
+
+Informational: #356E9C
+
+Use semantic colours consistently. A status must never be indicated only through colour; pair it with text and, where useful, an icon.
+
+4.3 Storefront theme system
+
+Each seller may set:
+
+Brand primary colour.
+
+Optional accent colour.
+
+Logo and favicon.
+
+Store name and short tagline.
+
+One of a small number of professionally designed layout presets.
+
+Light or dark brand treatment only where legibility remains strong.
+
+Do not allow arbitrary seller colours to destroy contrast. Calculate or validate foreground contrast and automatically choose accessible text treatment. Keep layout geometry consistent even when the seller changes the brand colour.
+
+4.4 Typography
+
+Use a modern, legible sans-serif family. Suggested default: Inter for Latin text and Noto Sans Malayalam for Malayalam. Bundle or load fonts using an appropriate licence. Provide sensible fallbacks.
+
+Type scale:
+
+Caption/meta: 11–12 px equivalent.
+
+Body small: 13–14.
+
+Body: 15–16.
+
+Section title: 18–20.
+
+Screen title: 22–24.
+
+Key metric: 26–30, used selectively.
+
+Use semibold for titles and numeric emphasis. Avoid too many font weights, all-caps labels, oversized headings, and grey text that is too faint.
+
+4.5 Spacing, shape, and component rules
+
+Use a 4 px base spacing system.
+
+Common spacing: 8, 12, 16, 20, 24, 32.
+
+Phone horizontal content inset: approximately 20 px; adjust for compact widths.
+
+Card radius: 12–14 px.
+
+Input radius: 10–12 px.
+
+Button radius: 10–12 px; primary button height 48–52 px.
+
+Use subtle 1 px borders. Shadows should be minimal and rare.
+
+Tappable targets must be at least 48 × 48 logical pixels.
+
+Keep sticky bottom actions above the system safe area and keyboard.
+
+Never place a critical action where it is covered by the keyboard or system navigation.
+
+4.6 Icons and illustration
+
+Use one consistent line-icon family such as Material Symbols or Lucide. Use the same stroke/weight and optical size throughout. Avoid emoji icons. Use illustrations only for meaningful empty states and keep them small and quiet.
+
+4.7 Design anti-patterns to forbid
+
+No cluttered dashboard made of 10–15 cards.
+
+No giant gradients or glassmorphism.
+
+No random bright colours.
+
+No different corner radii on every component.
+
+No tiny light-grey text.
+
+No decorative graphs with invented data.
+
+No excessive pill badges.
+
+No permanently visible tutorial text after onboarding.
+
+No nested cards inside cards without a clear reason.
+
+No horizontal scrolling for essential navigation on a phone.
+
+No fake countdowns, fake stock scarcity, or misleading urgency.
+
+5. Seller app — screen-by-screen specification
+
+Build every screen with loading, empty, error, permission-denied, and success states. Forms must preserve user input after recoverable errors. Lists need pagination or cursor loading and refresh behaviour.
+
+5.1 Splash, session restore, and authentication
+
+Splash/session restore
+
+Display only the logo/mark and a restrained loading state.
+
+Restore valid sessions securely.
+
+If offline, show a recoverable offline state rather than a permanent spinner.
+
+Welcome / sign in
+
+Main heading: Your store, managed simply.
+
+Phone number with India +91 default and explicit country-code control for future expansion.
+
+OTP sign-in as the primary flow if an approved SMS/OTP provider is configured.
+
+Email/password or passkey alternative may be supported, but do not create weak shared credentials.
+
+Clearly link to Terms and Privacy Notice.
+
+Add resend cooldown, OTP attempt limits, rate limits, device/session management, and clear invalid/expired OTP messages.
+
+Never reveal whether an arbitrary phone number belongs to a registered account in a way that enables enumeration.
+
+Create account
+
+Name, mobile, email optional/required only where the chosen provider requires it, password only if using password auth.
+
+Explicit terms acceptance.
+
+Marketing consent separate and unchecked by default.
+
+Store creation wizard
+
+Use a short multi-step wizard with a visible progress indicator and Save and continue later:
+
+Store name and unique 
+handle.
+
+Seller/business category and operating model.
+
+Contact details and business address.
+
+Logo and brand appearance.
+
+Shipping/pickup setup.
+
+Payment setup or Connect later with explanation of checkout limitations.
+
+Store policies and preview.
+
+Launch checklist.
+
+Show validation inline and explain why a field is required. Check slug availability on the server. Do not reserve a slug permanently until the store is created.
+
+Store launch checklist
+
+Show only actual remaining launch requirements, for example:
+
+Add at least one active product.
+
+Confirm pickup address.
+
+Add return/exchange policy.
+
+Configure payment method or enable COD.
+
+Review public store preview.
+
+Publish store.
+
+A seller may create a draft store before completing all requirements, but the app must clearly distinguish draft from live.
+
+5.2 Home / business overview
+
+Placement from top to bottom:
+
+Safe-area-aware top bar: current store name, store-switcher if relevant, notification icon, profile/avatar.
+
+Greeting and concise date context.
+
+Date selector: Today / 7 days / 30 days / custom.
+
+Primary metric area: sales and order count, not a wall of metrics. Use two compact metric tiles or one split summary.
+
+An Action needed section only when there are pending orders, low stock, failed payments, NDR events, or setup problems.
+
+A small Recent orders list showing the latest three or four orders.
+
+A restrained Top products or sales trend module only when enough real data exists.
+
+Contextual quick actions: Add product, View store, Share store.
+
+Metric definitions
+
+Gross merchandise value, captured sales, refunds, net sales, taxes, shipping charges, gateway fees, COD amounts, and payouts must not be conflated.
+
+Display a short explanation/info tooltip for each financial metric.
+
+Date ranges must be applied consistently in the backend.
+
+Never calculate revenue from unpaid or cancelled orders.
+
+Empty state should explain how metrics will appear after the first order.
+
+5.3 Orders list
+
+Header: Orders, search icon/field, filter control.
+
+Status filter chips: All, New, To process, Shipped, Delivered, Cancelled, Returns. Keep the visible set short and place advanced filters in a bottom sheet.
+
+Order row contents:
+
+Order number.
+
+Customer name.
+
+Small product thumbnail or compact item count.
+
+Date/time.
+
+Total amount.
+
+Payment state (Paid / COD / Pending / Failed / Refunded).
+
+Fulfilment state (New / Processing / Shipped / Delivered / Cancelled / Returned).
+
+Keep payment status and fulfilment status separate. Avoid ambiguous single status labels.
+
+Filters: date range, payment type/status, order status, courier, COD/prepaid, fulfilment method, high-value orders. Include clear-all and applied-filter count.
+
+Search: order number, customer name, phone, and tracking/AWB number, subject to authorized access.
+
+Bulk actions: export selected orders, print packing slips, mark as packed where supported. Do not offer bulk actions that can accidentally issue mass refunds or cancellations.
+
+5.4 Order detail
+
+Organize into a single well-structured page with these sections:
+
+Header with order number, date/time, and a clear current status.
+
+Payment state and payment reference.
+
+Customer information and tap-to-call/copy actions where permitted.
+
+Shipping address with copy action and address formatting.
+
+Items: image, product name, selected size, colour, SKU, quantity, unit price, discount.
+
+Financial breakdown: subtotal, discounts, shipping, tax, COD fee if any, total paid/collectable, refunds.
+
+Order activity timeline with timestamps and actor/source.
+
+Internal seller notes, separate from customer-visible notes.
+
+Shipment details, courier, AWB, label, tracking URL, delivery updates.
+
+Invoice and packing-slip actions.
+
+Return/exchange request details if present.
+
+Actions must depend on state and permission: confirm, process, pack, create shipment, mark ready for pickup, cancel with reason, issue eligible refund, accept/reject return request, approve exchange, contact customer. Require confirmation for destructive or financial actions.
+
+Never allow a seller to mark an online payment as paid manually without an explicit controlled reconciliation permission and an audit entry.
+
+5.5 Product catalogue
+
+Product list screen
+
+Title and clear Add product action.
+
+Search field.
+
+Filter chips: All, Active, Draft, Out of stock, Low stock, Archived.
+
+Sort by newest, name, sales, stock.
+
+List/grid switch only if both layouts are useful; remember preference.
+
+Product row/card: primary image, product name, selling price, status, variant count, total stock, last updated.
+
+Multi-select for safe bulk publish/archive/category/price operations.
+
+Pagination/infinite loading.
+
+Useful empty state with Add product CTA.
+
+Create/edit product flow
+
+Use a guided editor with clear progress and autosave draft. Sections:
+
+A. Product identity
+
+Product name.
+
+Short description and full description with plain formatting.
+
+Category and optional subcategory.
+
+Product type: simple or with variants.
+
+Brand/label, tags, collection membership.
+
+Published/draft/archived state.
+
+B. Media
+
+Multiple product images.
+
+Upload from camera/gallery/files.
+
+Reorder by drag.
+
+Choose primary image.
+
+Crop/preview.
+
+Compress and generate responsive derivatives server-side.
+
+Validate MIME type and actual file content; set limits and reject unsupported files clearly.
+
+Alt text for meaningful images.
+
+Optional video only if storage/delivery support is implemented and cost is understood.
+
+Associate images with colour variants where appropriate.
+
+C. Pricing
+
+Regular price.
+
+Sale price with start/end dates if the seller uses scheduled discounts.
+
+Cost price optional and private to seller.
+
+Tax category/HSN and seller tax configuration only if enabled.
+
+Product-level shipping/weight/dimensions if needed.
+
+Never invent a compare-at price. Preserve price history needed for accurate promotion disclosures.
+
+D. Variants
+
+Variant dimensions may include size, colour, material, style, pattern, or seller-defined option groups.
+
+Allow combinations such as M / Black, M / White, L / Black.
+
+Generate variant matrix and allow selected combinations to be disabled.
+
+Each variant has unique SKU (auto-generated but editable), optional barcode, price override, stock quantity, low-stock threshold, weight, image, and availability.
+
+Avoid duplicate combinations.
+
+Validate that each active sellable combination has a price and valid inventory policy.
+
+Stock must be stored per variant, not just at product level.
+
+E. Fashion details
+
+Size chart/measurement table by size.
+
+Measurement units: cm and inch.
+
+Measurements configurable by garment type: chest/bust, waist, hip, shoulder, sleeve, inseam, length, rise, foot length, or custom labels.
+
+Fit: slim/regular/relaxed/oversized/custom.
+
+Fabric/material, lining, stretch, transparency, care instructions, closure, neckline, sleeve type, occasion, season, and country of origin where relevant.
+
+Optional model height and model-worn size.
+
+These fields should be optional and adapt to product category; do not show irrelevant fields for every product.
+
+F. Merchandising and search
+
+Featured flag.
+
+Collection placement.
+
+SEO title/description and URL slug.
+
+Related products selected manually (no AI recommendations).
+
+Visibility and publication schedule.
+
+G. Preview
+
+Preview the exact customer product page using the current theme and data.
+
+Warn about missing primary image, missing size chart for size-based product, missing price, or incomplete policy information.
+
+5.6 Variant manager
+
+Provide a dedicated variant editor for sellers with many sizes/colours.
+
+Table/grid with rows per variant.
+
+Columns: option values, SKU, price, available stock, low-stock threshold, status.
+
+Fast inline stock adjustment with confirmation and reason.
+
+Bulk price/stock updates with preview before applying.
+
+Search/filter within variants.
+
+Make sold-out variants visible to customers but disabled for selection; never pretend unavailable stock is available.
+
+Show variant-level image when selected on the storefront.
+
+5.7 Inventory and stock history
+
+Inventory overview
+
+Total sellable variants.
+
+Low-stock count.
+
+Out-of-stock count.
+
+Recent changes.
+
+Search and filter by product, category, SKU, stock state.
+
+Stock adjustment
+
+Set stock or increment/decrement.
+
+Require reason: received stock, damaged, correction, return restock, sample, other.
+
+Record who changed it, when, previous quantity, new quantity, and reason.
+
+Optional supplier/reference note.
+
+Never silently overwrite a stock value.
+
+Stock movement ledger
+
+Immutable movement records.
+
+Order reservations, order sales, cancellations, returns, manual corrections and restocking must each have identifiable movement types.
+
+Export CSV.
+
+If multiple warehouse/pickup locations are introduced, model inventory by location from the start, but do not add multi-warehouse complexity to the first UI unless implemented end to end.
+
+5.8 Categories and collections
+
+Create/edit/reorder categories.
+
+Nested categories with sensible depth limit.
+
+Category image/thumbnail optional.
+
+Collections such as New Arrivals, Best Sellers, Festive Edit, Workwear, Under ₹999, or seller-defined sets.
+
+Manual product ordering.
+
+Scheduled collection visibility.
+
+Show collection pages in the storefront only when published and containing eligible products.
+
+Provide a preview link and share action.
+
+5.9 Store editor and public-store management
+
+Store appearance screen
+
+Live preview with phone/desktop toggle.
+
+Logo and favicon upload.
+
+Store name/tagline.
+
+Brand colour selection with accessible contrast validation.
+
+One of a few polished layouts (do not provide an overwhelming theme marketplace).
+
+Homepage sections: hero, featured collection, category links, selected products, short brand story, contact. Reorder by drag with sensible limits.
+
+Hide optional sections; never force a seller to fill every section.
+
+Header and footer controls.
+
+Store status: draft, published, paused.
+
+Preview as customer.
+
+Store settings
+
+Unique store UR
+L and handle.
+
+Custom domain connection, DNS guidance, certificate status, and verification.
+
+Contact phone/email.
+
+Instagram profile URL and optional WhatsApp contact link.
+
+Business address and operating location.
+
+Store announcement (optional).
+
+Social sharing image and metadata.
+
+Store language options and currency (INR default).
+
+Store sharing
+
+Copy store link.
+
+Share through native Android/iOS share sheet.
+
+Generate a QR code for the store and for individual products.
+
+Share individual product/collection links.
+
+Link must open the correct product and preserve selected public URL, not a generic homepage.
+
+Show link preview using correct Open Graph title/image/description.
+
+5.10 Shipping settings
+
+Basic shipping setup
+
+Pickup address(es), contact person, phone, and PIN code.
+
+Shipping zones by PIN code/state/region.
+
+Flat rate, free shipping threshold, product-based charge, or custom rules.
+
+Seller-defined handling time.
+
+Delivery estimate only where grounded in carrier data or seller-configured service levels.
+
+Define whether shipping cost is taxable according to seller-configured tax policy.
+
+Configure COD availability by zone, order amount, product, or other clearly disclosed rule.
+
+Optional COD fee shown before customer submits order.
+
+Courier integrations
+
+Provider adapter for Shiprocket or another approved carrier aggregator.
+
+Secure connection setup and connection test.
+
+Check serviceability using pickup and delivery PIN codes, shipment weight/dimensions, and COD/prepaid status.
+
+Create shipment, generate AWB, schedule pickup, fetch/print label and manifest, track events, handle failed creation, and sync via webhooks.
+
+Support manual shipping for sellers without a courier aggregator.
+
+Return/reverse pickup workflow where provider API supports it.
+
+NDR (non-delivery report) and RTO (return to origin) handling when supported.
+
+Store courier API credentials only on the backend, encrypted.
+
+Treat all external provider responses as untrusted input.
+
+5.11 Payment settings
+
+Seller payment onboarding
+
+Explain why a seller needs a payment account and what documents the payment provider may require.
+
+Connect an approved seller-owned merchant account or a platform/marketplace linked-account arrangement approved by the payment provider.
+
+Show connection status, required action, test/live status, and last verification.
+
+Keep provider credentials encrypted on the server; never expose secret keys to Flutter or browser code.
+
+Support COD independently of online payment connection.
+
+Critical money-flow rule
+
+Do not collect every seller's money into the platform owner's personal/business bank account and manually redistribute it. Use a payment-provider-approved architecture such as seller-owned merchant accounts or an approved linked-account/marketplace product, subject to provider eligibility, KYC, underwriting, contracts, and legal advice. Build a payment-provider adapter so the provider can change without rewriting orders.
+
+Payment methods
+
+UPI through supported provider checkout flows (UPI intent and/or dynamic QR as appropriate to the acquiring provider's current rules).
+
+Cards.
+
+Net banking.
+
+Wallets only when supported by the payment provider.
+
+COD.
+
+Keep available payment methods dynamic based on the provider's capabilities and merchant account status.
+
+Payment lifecycle
+
+Create gateway order on the server for each online payment.
+
+Server calculates authoritative amount from current cart, inventory, discounts, shipping and tax configuration.
+
+Send only the provider-approved order identifier and public checkout key to the client.
+
+Verify payment signature server-side.
+
+Process signed webhooks and verify their authenticity using raw request body and provider-specific signing rules.
+
+Idempotently process duplicate and out-of-order events.
+
+Reconcile payment status with provider API where necessary.
+
+Track initiated, authorized, captured, failed, cancelled, refunded, partially refunded, disputed and other provider states.
+
+Never mark an order paid on the client callback alone.
+
+Never store card number, CVV, or sensitive payment instrument data.
+
+Keep payment events and refunds auditable.
+
+5.12 Returns and exchanges
+
+Create a real workflow, not only a text policy page.
+
+Seller return settings
+
+Accept returns: on/off.
+
+Accept exchanges: on/off.
+
+Number of days from delivery.
+
+Eligible product/category rules.
+
+Non-returnable item disclosure.
+
+Condition requirements.
+
+Return shipping responsibility and charges.
+
+Refund method and expected processing information.
+
+Size exchange options.
+
+Final-sale/discount restrictions only where lawful and clearly disclosed.
+
+Customer return request
+
+Retrieve order using authenticated customer account or secure order-specific verification link/OTP.
+
+Select eligible order items and quantity.
+
+Choose reason.
+
+Add optional description and photos.
+
+For exchange, select requested replacement variant and show current stock availability.
+
+Display request reference and progress timeline.
+
+Seller return dashboard
+
+New requests, waiting for item, approved, rejected, received, inspected, refund pending, refunded, exchange processing, completed.
+
+Approve/reject with reason and customer-visible communication.
+
+Arrange reverse pickup manually or through carrier integration.
+
+Restock only after receipt/inspection and explicit stock movement.
+
+Do not mark a refund completed until provider/offline refund status is reconciled.
+
+5.13 Discounts and promotions
+
+Percentage discount.
+
+Fixed amount discount.
+
+Free shipping coupon.
+
+Minimum order value.
+
+Start/end time and timezone.
+
+Per-customer usage limit.
+
+Total redemption cap.
+
+Product/category/collection restrictions.
+
+Coupon code or auto-applied rule.
+
+Exclusion/stacking policy.
+
+Usage report.
+
+Preview exact customer-facing price breakdown.
+
+Store prior price history for the required period and ensure promotional displays comply with applicable rules.
+
+No false countdown timers, fake stock claims, prechecked add-ons, or hidden charges.
+
+5.14 Customer management
+
+This is an order-linked customer directory, not a generic CRM.
+
+Search by name, phone or email.
+
+Customer profile with contact details, consent state, address book, order history, total spend, last order, returns and support notes.
+
+Show guest customers as customer records only when a real order exists.
+
+Keep marketing opt-in distinct from order communication.
+
+Provide data export and deletion/anonymisation workflows subject to legal, payment, accounting and fraud-retention obligations.
+
+Restrict who can view personal data; mask phone/email in broad lists where appropriate.
+
+Never expose one seller's customer records to another seller.
+
+5.15 Notifications and communication
+
+In-app notifications
+
+New order.
+
+Payment confirmation/failure.
+
+Low stock.
+
+Shipment events.
+
+Return/exchange updates.
+
+Subscription renewal/expiry.
+
+Integration failures requiring action.
+
+Push notifications
+
+Use Firebase Cloud Messaging/APNs or another provider behind an adapter.
+
+Request permission contextually, not immediately on first app launch.
+
+Respect device notification preferences.
+
+Customer notifications
+
+Email/SMS/WhatsApp Business API only through approved providers and compliant opt-in/templating rules.
+
+Support templates for order confirmation, shipping update, delivered, refund and return status.
+
+Provide seller preview and test send.
+
+Do not use unofficial WhatsApp automation or scrape Instagram/WhatsApp.
+
+No marketing message without a valid consent/opt-out basis.
+
+5.16 Analytics and reports
+
+Keep analytics useful and honest. Define each metric in the UI or help documentation.
+
+Overview reports
+
+Orders by period.
+
+Gross order value.
+
+Captured revenue.
+
+Net sales after refunds and discounts according to a clearly documented formula.
+
+Average order value.
+
+Prepaid vs COD mix.
+
+Order cancellation rate.
+
+Return/exchange rate.
+
+COD RTO rate when data is available.
+
+Product reports
+
+Best-selling products.
+
+Slow-moving products.
+
+Variant-level sales and remaining stock.
+
+Stock ageing if movement data is reliable.
+
+Operational reports
+
+Order processing time.
+
+Shipment delivery time when carrier events are available.
+
+Low-stock report.
+
+Pending payment/refund/COD settlement report.
+
+Customer reports
+
+New vs repeat customers.
+
+Repeat purchase rate, with an exact definition.
+
+Traffic/conversion
+
+Count storefront views, product views, cart starts and checkout starts only with privacy-aware measurement and accurate event definitions.
+
+Do not pretend to know Instagram attribution unless the tracking method really provides it.
+
+No fabricated conversion rate when traffic measurement is incomplete.
+
+All reports should support date filters and CSV export where useful. Do not place 12 charts on the home screen.
+
+5.17 Staff and permissions
+
+Invite by email/phone.
+
+Choose role.
+
+Permission preview before sending.
+
+Invitation status and expiry.
+
+Revoke access.
+
+Show last login and sessions.
+
+Log privileged actions.
+
+Store owner retains ultimate control.
+
+5.18 Subscription and billing
+
+Current plan, features/limits, renewal date, billing history, invoices/receipts, payment status.
+
+Upgrade/downgrade with exact effective-date and proration explanation.
+
+Cancel subscription with confirmation and clear consequence.
+
+Grace period for failed renewal.
+
+Read-only/limited mode after expiry according to a documented policy; do not delete a seller's data or orders due to failed billing.
+
+Platform admin can configure plans and entitlements without a redeploy.
+
+Platform subscription billing is separate from the seller's customer-payment gateway.
+
+5.19 Settings and help
+
+Settings sections:
+
+Store profile.
+
+Account and security.
+
+Staff and permissions.
+
+Appearance.
+
+Checkout.
+
+Payments.
+
+Shipping.
+
+Tax/invoice configuration.
+
+Return and exchange policy.
+
+Notification preferences.
+
+Domains.
+
+Integrations.
+
+Subscription.
+
+Privacy and data export.
+
+Legal pages.
+
+Help:
+
+Searchable help articles.
+
+Contact support/ticket creation.
+
+Ticket statu
+s and attachments.
+
+Report a payment/shipping problem with relevant order reference.
+
+Do not expose internal logs or secrets to sellers.
+
+6. Customer storefront — page-by-page specification
+
+The storefront is a conversion-critical public product. It must be mobile-first, extremely fast, and visually adapted to each seller's brand.
+
+6.1 Store homepage
+
+Top area
+
+Small announcement bar only if enabled by seller.
+
+Header with store logo/name, search, menu/categories, cart.
+
+No forced account creation.
+
+Main content
+
+A restrained hero image or brand intro (optional).
+
+Featured collection or new arrivals.
+
+Category shortcuts.
+
+Product grid with consistent image ratios.
+
+Small brand/about section if configured.
+
+Footer with seller identity/contact, Instagram, policies, shipping/returns, privacy, terms and grievance information as applicable.
+
+Allow a store with no hero image to look polished. Do not render empty placeholders or blank sections.
+
+6.2 Category and collection pages
+
+Clear heading and short description.
+
+Product count only if accurate.
+
+Filters for size, colour, category, price range, availability, and relevant attributes.
+
+Sort: Featured, Newest, Price low-to-high, Price high-to-low, Best selling if data supports it.
+
+Filter drawer on small screens.
+
+Active filter chips and clear-all.
+
+Product grid with lazy-loaded images and stable layout placeholders.
+
+Show price, genuine sale price where applicable, and clear out-of-stock state.
+
+6.3 Product detail page
+
+This is especially important for clothing.
+
+Mobile order from top to bottom:
+
+Header/back navigation and cart.
+
+Large product gallery with swipe, zoom, thumbnails or a clear gallery indicator.
+
+Product name.
+
+Price and genuine discount information.
+
+Colour selectors as visible swatches/buttons with accessible labels.
+
+Size choices as visible buttons, not a hidden dropdown. Show every available size; show unavailable sizes disabled/clearly marked. Do not require a user to open a dropdown just to discover that their size is unavailable.
+
+Size guide link opening a readable measurement sheet with units and category-specific measurements.
+
+Selected variant's availability/stock text only when accurate; never invent scarcity.
+
+Quantity selector with a sensible maximum based on available stock.
+
+Delivery PIN-code check and estimated delivery only if reliable serviceability/estimate data exists.
+
+Add-to-cart / Buy-now action as a fixed bottom bar when appropriate, safely above the device bottom inset.
+
+Description, fabric/material, fit, care, model information and other relevant details.
+
+Shipping, COD, return/exchange policy summary with links to full policy.
+
+Seller identity/contact and social link.
+
+Related products chosen manually by the seller.
+
+On variant change, update price, primary image, SKU where appropriate, stock and availability immediately. Prevent add-to-cart until a required size/colour is selected. Prevent adding more than available stock.
+
+6.4 Cart
+
+Guest cart stored safely and restored across refresh/session where appropriate.
+
+Each item shows thumbnail, name, selected size/colour, quantity, price and remove action.
+
+Quantity changes are validated against fresh inventory.
+
+Coupon entry with clear success/error reason.
+
+Full cost breakdown: subtotal, discount, shipping, tax, COD fee if applicable, grand total.
+
+Do not surprise the customer with mandatory charges at the final step.
+
+Clear empty-cart state with a way back to products.
+
+Warn if a product becomes unavailable or price/stock changes before checkout; require customer acknowledgement of material changes.
+
+6.5 Checkout
+
+Guest checkout must be the default, prominent path. Do not force account creation before purchase.
+
+Step 1 — Contact and delivery
+
+Full name.
+
+Mobile phone with country code and appropriate validation.
+
+Email optional unless the chosen seller/provider workflow makes it necessary.
+
+PIN code.
+
+House/building and street address.
+
+Area/locality.
+
+Landmark optional.
+
+City/town and state, with validated or assisted selection.
+
+Save address only after explicit account sign-in/consent where applicable.
+
+Explain why the phone number is required for delivery communication.
+
+Step 2 — Delivery option
+
+Show available delivery options from seller rules/provider serviceability.
+
+Show delivery charge and estimate clearly.
+
+Show COD availability and any COD fee before final confirmation.
+
+Do not display fake delivery promises.
+
+Step 3 — Payment
+
+UPI via provider-supported intent/dynamic QR flow.
+
+Cards, net banking and wallets only if the provider returns them as available.
+
+COD if eligible.
+
+Show secure-payment/provider trust copy accurately; do not claim certifications that have not been obtained.
+
+Never store raw card data.
+
+Step 4 — Review and place order
+
+Final item, address, delivery and payment summary.
+
+Grand total in one prominent amount with breakdown.
+
+Explicit affirmative action to place order.
+
+Marketing opt-in separate and unchecked by default.
+
+Links to shipping, return, privacy and terms policies.
+
+Payment pending/failed
+
+If payment is pending, show a clear pending state and safe retry/check-status action.
+
+Do not create multiple paid orders on repeated taps.
+
+If payment fails, retain cart/address and explain next step.
+
+If webhook status is not yet received, poll/reconcile safely rather than claiming paid.
+
+6.6 Order confirmation and tracking
+
+Confirmation page with order number, payment state, item summary, delivery address, and next steps.
+
+Send confirmation only after the order is actually created; distinguish awaiting payment from paid.
+
+Guest order tracking via secure, unguessable, expiring order link or verified phone OTP.
+
+Timeline: placed, confirmed, processing, shipped, out for delivery, delivered; show real carrier event timestamps where available.
+
+Show courier and tracking number/link where available.
+
+Never expose another customer's order by guessing sequential order IDs.
+
+6.7 Customer account
+
+Optional account features:
+
+OTP login.
+
+Past orders.
+
+Addresses.
+
+Saved products/wishlist only if fully functional.
+
+Return/exchange requests.
+
+Profile and privacy controls.
+
+Do not block guest checkout to increase registrations.
+
+6.8 Customer return/exchange page
+
+Accessible from secure order tracking.
+
+Show only eligible products and quantities.
+
+Reason selection, notes, optional photos.
+
+Exchange size/colour selection with current availability.
+
+Summary of seller policy and any return-shipping charges.
+
+Request reference and progress timeline.
+
+6.9 Legal and information pages
+
+Each public store should support:
+
+About the seller.
+
+Contact/customer care.
+
+Shipping policy.
+
+Return/refund/exchange policy.
+
+Privacy notice.
+
+Terms and conditions.
+
+Grievance/complaint contact and process, where applicable.
+
+Seller business identity/address/contact and required product/seller disclosures.
+
+The platform should provide editable templates, but the seller must confirm the accuracy of its business-specific information. Do not auto-publish invented legal text or false business details.
+
+7. Platform owner administration console
+7.1 Overview
+
+Active stores.
+
+Trial/paid/overdue subscriptions.
+
+New signups.
+
+Support backlog.
+
+Complaint service-level deadlines.
+
+Payment/shipping integration health.
+
+Failed webhook/job count.
+
+Platform availability/operational alerts.
+
+No tenant's private customer data should appear on the overview unless strictly required and permissioned.
+
+7.2 Store management
+
+Search stores by store name, owner, slug and status.
+
+Store detail: owner, plan, created date, status, usage, integrations, billing state, support history.
+
+Suspend/reactivate with reason, confirmation and audit log.
+
+Do not delete a store's financial/order history through a simple admin action.
+
+View limited diagnostic information with a reason for access.
+
+7.3 Subscription administration
+
+Plan builder with price, billing interval, product limits, staff limits, domain/add-on entitlements, grace period.
+
+Subscription history and invoices.
+
+Payment failures and manual reconciliation.
+
+Refund/cancellation log.
+
+Never change a seller's plan silently.
+
+7.4 Complaints and platform support
+
+Ticket ID, category, store/customer, received time, priority, assigned agent, status, acknowledgement deadline, resolution deadline.
+
+Track statutory/operational SLA targets configured by compliance owner.
+
+Provide a downloadable/copyable complaint record to the complainant where required.
+
+Audit all internal access and communication.
+
+Keep seller-level and platform-level responsibilities clearly separated.
+
+7.5 Integrations and webhook monitor
+
+Payment gateway connection/test/live status.
+
+Shipping provider status.
+
+Notification provider health.
+
+Webhook events with signature-valid/invalid, processed/failed, retry count and timestamps.
+
+Redacted event payload preview; never show provider secrets or full payment data.
+
+Safe retry/replay with idempotency protection and audit trail.
+
+7.6 System operations
+
+Queue health and failed jobs.
+
+API health.
+
+Database health and backup status.
+
+Storage usage.
+
+Email/SMS/push delivery status.
+
+Rate-limit and abuse alerts.
+
+Feature flags.
+
+Maintenance mode and incident banner.
+
+8. Core commerce business rules
+
+Implement business rules centrally in the backend. The UI must not be the only place where a rule is enforced.
+
+8.1 Money and pricing
+
+Store INR amounts as integer paise, never floating-point decimals.
+
+Keep currency explicit even if INR is the only enabled currency initially.
+
+Use one authoritative pricing service for cart, checkout, orders, discounts and refunds.
+
+Freeze price, product title, selected variant attributes, SKU, tax, discount and shipping snapshots on order lines so later product edits do not alter historical orders.
+
+Calculate discounts on the server.
+
+Validate coupon eligibility and usage caps atomically.
+
+Clearly distinguish subtotal, discounts, taxes, shipping, COD fee, captured amount, refunded amount and payable balance.
+
+8.2 Inventory correct
+ness
+
+Inventory is per sellable variant.
+
+Use database transactions/row locks or equivalent atomic updates to prevent overselling.
+
+Reserve stock for online checkout only for a short, configurable period; release expired reservations through a reliable background job.
+
+Define exactly when COD stock becomes committed.
+
+Handle simultaneous purchases of the last unit correctly.
+
+Cancellation and return restocking must create explicit inventory movements; do not simply add stock without a reason.
+
+8.3 Independent state machines
+
+Maintain separate fields/state machines for:
+
+Order lifecycle.
+
+Payment lifecycle.
+
+Fulfilment/shipment lifecycle.
+
+Return/exchange lifecycle.
+
+Subscription lifecycle.
+
+Validate allowed transitions on the backend. Store transition actor, timestamp, source and reason. Do not use a single free-form status string for every workflow.
+
+8.4 Order creation and idempotency
+
+Generate an order number unique per store and financial/operational policy.
+
+Use UUID/unguessable identifiers for public API references.
+
+Repeated checkout taps must not create duplicate orders.
+
+Idempotency keys must be scoped and expire safely.
+
+A cart can change between display and checkout; recalculate all totals on the server and ask the user to accept material changes.
+
+8.5 Payment and refund correctness
+
+Store payment attempts separately from orders.
+
+One order can have multiple failed/retried attempts but must not be captured twice.
+
+Verify callbacks and webhooks using current provider documentation.
+
+Verify amount, currency, provider order ID, merchant/store mapping and payment status.
+
+Deduplicate provider event IDs.
+
+Refund must be created and reconciled with provider status; never set refunded just because a refund request was sent.
+
+Support partial refunds only when order line/amount allocation is consistent.
+
+Keep a ledger/audit trail of every payment, fee, transfer, payout status and refund event available from provider APIs.
+
+8.6 COD correctness
+
+COD availability depends on seller settings, delivery PIN code, product/amount rules and provider availability.
+
+Show all COD fees before order placement.
+
+Store amount_to_collect separately from prepaid amount.
+
+Track COD collection and remittance/reconciliation when the shipping provider exposes that information.
+
+Handle failed delivery, NDR and RTO states.
+
+Never count uncollected COD as captured revenue.
+
+9. Technical architecture and implementation choices
+9.1 Flutter mobile app
+
+Use Flutter stable channel available at implementation time. Pin and document toolchain/package versions. Do not blindly copy old package versions from tutorials.
+
+Recommended structure:
+
+Feature-first modules.
+
+UI layer: screens, widgets, view models/controllers.
+
+Data layer: repositories and services.
+
+Domain/use-case layer only where business complexity justifies it.
+
+Immutable models and typed API responses.
+
+Dependency injection.
+
+Centralized routing and guarded routes.
+
+Centralized error mapping.
+
+Local database for drafts and carefully scoped offline data.
+
+Preferred options to evaluate:
+
+Riverpod or another well-supported state-management solution.
+
+go_router for routing.
+
+Dio or a well-maintained HTTP client.
+
+freezed / json_serializable for immutable models and serialization where useful.
+
+Secure storage for refresh/session secrets.
+
+Follow Flutter's official separation-of-concerns, repository, view-model, unidirectional-flow and testing recommendations. Keep business logic out of widget build() methods.
+
+9.2 Backend
+
+Use a strongly typed backend suitable for a multi-tenant commerce product. Unless the existing repository already has a sound implementation, a practical default is:
+
+TypeScript + NestJS or Fastify-based modular monolith.
+
+PostgreSQL as the system of record.
+
+Prisma or Drizzle ORM with real migrations.
+
+Redis only where justified for queues, rate limits, caching or locks; PostgreSQL-backed jobs may be sufficient initially.
+
+Object storage using an S3-compatible API for product media and documents.
+
+Worker process for webhooks, notifications, exports, image processing, reservation expiry, subscription renewals and shipment sync.
+
+REST API with versioning and generated OpenAPI documentation.
+
+Avoid premature microservices. Use clear modules and provider interfaces so services can be split later if scale requires it.
+
+9.3 Public storefront
+
+Use a web-native SSR/SSG framework suitable for product pages and share previews. Build responsive layouts for mobile, tablet and desktop. Keep store theme and product data retrieved from the same backend API. Use static generation/ISR only with correct cache invalidation; stock, price and checkout must always be revalidated at purchase time.
+
+9.4 API modules
+
+Organize backend modules at least as follows:
+
+Authentication and sessions.
+
+Users and store memberships.
+
+Tenants/stores and domains.
+
+Plans, entitlements and billing.
+
+Catalog/products/media/variants.
+
+Categories and collections.
+
+Inventory and stock movements.
+
+Storefront content/theme.
+
+Customers and addresses.
+
+Carts and checkout.
+
+Orders and state transitions.
+
+Payments/refunds/ledger.
+
+Shipping/shipments/tracking/NDR/RTO.
+
+Returns and exchanges.
+
+Discounts/coupons.
+
+Notifications and templates.
+
+Analytics and exports.
+
+Complaints/support.
+
+Audit and platform administration.
+
+Webhook inbox/outbox and background jobs.
+
+9.5 Database model
+
+Create a documented relational schema. Include at least the following entities (names may differ if relationships and constraints are equivalent):
+
+users
+
+user_sessions
+
+stores
+
+store_domains
+
+store_memberships
+
+roles / permissions
+
+store_settings
+
+store_policies
+
+subscription_plans
+
+store_subscriptions
+
+subscription_invoices
+
+payment_accounts
+
+products
+
+product_media
+
+categories
+
+collections
+
+collection_products
+
+product_options
+
+product_variants
+
+inventory_locations
+
+inventory_balances
+
+inventory_reservations
+
+stock_movements
+
+customers
+
+customer_addresses
+
+customer_consents
+
+carts
+
+cart_items
+
+orders
+
+order_items
+
+order_addresses (immutable snapshots)
+
+payment_attempts
+
+payment_events
+
+refunds
+
+financial_ledger_entries
+
+shipments
+
+shipment_events
+
+return_requests
+
+return_items
+
+coupons
+
+coupon_redemptions
+
+notifications
+
+notification_templates
+
+support_tickets
+
+complaints
+
+webhook_events
+
+idempotency_records
+
+audit_logs
+
+background_jobs or the chosen job system's persistent records
+
+feature_flags
+
+All tenant-owned rows must include a tenant/store reference or have a provably safe parent relationship. Add foreign keys, uniqueness constraints, indexes, check constraints and cascade policies intentionally. Financial and order records must not be deleted by routine cleanup.
+
+9.6 Tenant isolation
+
+Resolve tenant from a verified store slug/domain on the backend.
+
+Derive the authenticated user's allowed store membership on the backend.
+
+Scope every query by tenant.
+
+Add database row-level security where practical as defence in depth.
+
+Never trust a store_id sent by the client without checking membership/authority.
+
+Add automated cross-tenant security tests for every major resource.
+
+Keep platform-admin access separate and audited.
+
+9.7 Cache and performance
+
+Use CDN/image transformation for product media where appropriate.
+
+Generate multiple image sizes and modern formats (WebP/AVIF where supported).
+
+Lazy load images and reserve aspect-ratio space to avoid layout shifts.
+
+Paginate large lists.
+
+Index the fields used for store/product/order search.
+
+Cache public store configuration and product pages carefully, but invalidate after publish/price/availability changes.
+
+Always revalidate product price and stock on add-to-cart/checkout.
+
+Avoid excessive Flutter rebuilds, expensive opacity/clipping, and non-lazy long lists.
+
+9.8 Offline and weak-network behaviour
+
+Show network state without blocking the entire app unnecessarily.
+
+Allow product drafts and text edits to be saved locally where safe.
+
+Keep a visible Not synced / Syncing / Synced state for local drafts.
+
+Do not perform risky offline payment, refund, stock or shipment mutations that cannot be reconciled safely.
+
+Use retry with backoff for transient network failure.
+
+Make repeated taps safe through idempotency.
+
+Preserve form values if connection drops.
+
+10. Security, privacy, and compliance requirements
+10.1 Security baseline
+
+Use OWASP MASVS as the mobile-app security verification baseline and apply equivalent web/API security controls.
+
+Must include:
+
+TLS for all production communication.
+
+Secure session/token storage on device.
+
+Short-lived access tokens and refresh-token rotation/revocation where applicable.
+
+Server-side authorization on every protected endpoint.
+
+Rate limiting for OTP, login, checkout, coupon redemption, public order lookup and sensitive actions.
+
+Brute-force and enumeration protection.
+
+Strong password hashing if passwords are used.
+
+CSRF protection if cookie-based authentication is used.
+
+Strict CORS policy.
+
+Input validation and output encoding.
+
+SQL injection and XSS protection.
+
+Upload validation by size, MIME and file signature; randomized storage names.
+
+Encryption at rest for sensitive fields and provider credentials.
+
+Secret rotation and separate dev/staging/production secrets.
+
+No PII, access tokens, OTPs, card data or provider secrets in logs.
+
+Audit logs for login, permission change, payment settings, refund, export, stock adjustment, order cancellation and admin access.
+
+Dependency scanning and secure update process.
+
+Safe error messages that do not leak stack traces or internal IDs.
+
+Account/session revocation when a staff member is removed.
+
+10.2 Privacy controls
+
+Publish a clear privacy notice identifying the data collected, purpose, sharing, retention and contact mechanism.
+
+Collect only data needed for the transaction or a clearly disclosed purpose.
+
+Separate transactional communication from marketing consent.
+
+Consent must be explicit and not preselected.
+
+Support withdrawal of consent and privacy requests as applicable.
+
+Provide data access/ex
+port/deletion or anonymisation workflows subject to lawful retention obligations.
+
+Set retention schedules for customer data, payment records, audit logs and support attachments.
+
+Use least-privilege access to personal data.
+
+Do not send customer details to analytics or third-party marketing providers without an appropriate basis and notice.
+
+10.3 Indian ecommerce compliance readiness
+
+Build configurable tools for the following; do not hardcode assumptions that every seller has the same legal status:
+
+Seller legal/business name, business address, customer-care contact and relevant registration details.
+
+Product description and images that accurately represent the product.
+
+Clear total price and breakdown of compulsory/optional charges before checkout.
+
+Payment method and fee disclosures.
+
+Delivery/shipping information.
+
+Return/refund/exchange/warranty/guarantee policies, with eligibility visible before purchase.
+
+Grievance contact and complaint workflow.
+
+Explicit consumer action to confirm purchase.
+
+A complaint ticket number, acknowledgement and resolution tracking.
+
+Accurate imported-product country-of-origin/importer fields where applicable.
+
+Transparent sale price and prior-price history where required.
+
+Clear identification of sponsored placements if any marketplace/discovery promotion is ever introduced.
+
+Dark-pattern avoidance and a compliance self-audit record where applicable.
+
+National Consumer Helpline integration readiness, subject to the platform's legal classification and applicable rules.
+
+Important date-sensitive legal note: As of the research date, the Government of India announced the Consumer Protection (E-Commerce) (Amendment) Rules, 2026, with effect from January 1, 2027. The announced changes include complaint-record copies, search/sponsored-listing transparency, prior-price disclosure for reductions based on the lowest price in the preceding 30 days, and dark-pattern compliance/self-audit disclosures. Build the required data structures and workflows now, but have an Indian ecommerce lawyer confirm which duties attach to the platform operator versus each independent seller and which clauses apply to this exact business model before launch.
+
+10.4 DPDP readiness
+
+Design the data model, notices, consent ledger, retention controls, access/deletion workflows and breach-response procedures for India's Digital Personal Data Protection framework. The Digital Personal Data Protection Rules, 2025 have phased commencement dates. Confirm the clauses and dates currently in force at implementation and again before production launch. Do not rely on an outdated privacy template.
+
+10.5 GST and invoices
+
+Each seller configures whether they are GST-registered and supplies their own validated business/tax details.
+
+Support seller-specific GSTIN, business address, invoice series, financial year, HSN/SAC where relevant, tax rates and place-of-supply fields as required by the seller's tax setup.
+
+Generate invoice/receipt documents from immutable order snapshots.
+
+Never mark an invoice as a GST tax invoice unless seller configuration and applicable requirements support it.
+
+Support non-GST receipts where appropriate.
+
+Do not assume GST registration is mandatory or optional for every seller; do not give tax advice.
+
+Add configurable invoice numbering and ensure uniqueness/serial rules based on accountant-approved configuration.
+
+Keep credit notes/refund documents linked to the original invoice where applicable.
+
+11. External service integrations
+
+Use interfaces/adapters, not direct provider calls scattered across business logic.
+
+11.1 Payment gateway adapter
+
+Define common operations such as:
+
+Connect/onboard merchant or linked account.
+
+Create payment order.
+
+Start checkout.
+
+Verify client payment response.
+
+Verify webhook.
+
+Fetch payment status.
+
+Capture where required.
+
+Refund full/partial.
+
+Fetch settlement/transfer data where supported.
+
+Test connection.
+
+Implement one provider fully in sandbox and production-ready form, subject to credentials and merchant approval. Razorpay may be evaluated first, but the architecture must not assume provider eligibility or Route/marketplace approval is automatic.
+
+11.2 Courier adapter
+
+Common operations:
+
+Check serviceability and rate.
+
+Create shipment.
+
+Generate AWB.
+
+Schedule pickup.
+
+Fetch label/manifest.
+
+Track shipment.
+
+Cancel shipment where supported.
+
+Create reverse pickup/return shipment.
+
+Fetch NDR and RTO information.
+
+Shiprocket can be the first adapter if the business account and API access are available. Preserve manual shipping as a complete fallback.
+
+11.3 Messaging adapter
+
+Email provider.
+
+SMS/OTP provider.
+
+WhatsApp Business API provider.
+
+Push notification provider.
+
+Store provider templates and delivery results. Retry safely. Provide a clear UI state when a provider is disconnected.
+
+11.4 Object storage
+
+Upload directly using short-lived signed URLs where safe.
+
+Validate uploaded media on the server.
+
+Resize/compress images asynchronously.
+
+Keep private invoices/support uploads private; use signed access links.
+
+Support deletion/retention rules.
+
+12. Required quality, testing, and acceptance criteria
+
+A feature is not complete until the relevant tests pass. Create a test plan and test fixtures for all business rules.
+
+12.1 Flutter tests
+
+Unit tests for view models, repositories, parsers, validators and state transitions.
+
+Widget tests for every major screen and important empty/loading/error states.
+
+Navigation/auth-guard tests.
+
+Form-validation tests.
+
+Accessibility semantics tests where practical.
+
+Golden tests for the design-system components and the most important screens.
+
+Test keyboard overlap, safe areas, back navigation, rotation/tablet layout and larger text scaling.
+
+12.2 Backend tests
+
+Unit tests for pricing, tax configuration, coupons, inventory, payment state machines, returns and subscriptions.
+
+Integration tests against a real disposable test database.
+
+Migration tests from a clean database and from the previous release schema.
+
+API authorization tests for every role.
+
+Tenant isolation tests: Store A must never read, update, export or delete Store B's products, customers, orders, stock, files or reports.
+
+Payment signature/webhook verification tests using provider test payloads.
+
+Duplicate/out-of-order webhook tests.
+
+Double-click checkout/idempotency tests.
+
+Simultaneous purchase of the last stock unit tests.
+
+Coupon race-condition tests.
+
+Refund reconciliation tests.
+
+File upload attack/oversize/invalid MIME tests.
+
+Rate-limit and enumeration tests.
+
+12.3 End-to-end critical paths
+
+Automate at least these full paths:
+
+New seller signs up, creates store, adds product, creates size/colour variants, sets stock and publishes store.
+
+Customer opens Instagram-style product deep link, selects size/colour, adds to cart and checks out as guest.
+
+Online payment succeeds; verified backend event marks payment captured and order paid exactly once.
+
+Payment fails or remains pending; cart and order state remain correct and retry does not create duplicate payment/order records.
+
+Seller processes order, creates shipment, tracking events update the order, and customer sees the current tracking state.
+
+COD order is placed, delivered/returned, and collection/remittance is reconciled when provider information is available.
+
+Seller cancels an eligible order and issues a refund; status changes only after provider reconciliation.
+
+Customer requests a size exchange; seller approves, reverse pickup is arranged, item is received, stock is updated, replacement is shipped.
+
+Seller imports products via CSV with validation preview and rollback/error report.
+
+Subscription renewal fails; seller receives warning and grace-period treatment without loss of historical data.
+
+Staff permission is reduced/revoked; old sessions no longer retain access.
+
+Store A cannot access Store B resources by changing IDs, URLs, API payloads or filenames.
+
+12.4 Responsive and device coverage
+
+Test at minimum:
+
+320 px narrow Android viewport.
+
+360 px.
+
+375–390 px.
+
+Android 430 px class.
+
+Tablet portrait and landscape.
+
+Desktop storefront widths.
+
+Android release build on a physical device.
+
+iOS simulator/device where available.
+
+Test slow 3G/poor network, offline transitions, app resume, expired tokens and provider timeouts.
+
+12.5 Performance targets
+
+Set measurable budgets and measure them in release/profile mode:
+
+Fast first meaningful screen on a typical mid-range Android phone.
+
+Avoid visible layout shifts on storefront.
+
+Lazy-load product grids and image galleries.
+
+Keep routine Flutter frames smooth; investigate jank in DevTools.
+
+Keep app size and startup time documented.
+
+API pagination and indexed database queries for large lists.
+
+Set performance budgets after benchmarking a realistic seed dataset rather than guessing from a tiny local database.
+
+12.6 Production release gate
+
+Do not mark the product release-ready until:
+
+No known critical/high severity security issues remain.
+
+All critical end-to-end purchase/fulfilment/refund paths pass.
+
+Cross-tenant isolation tests pass.
+
+Payment webhooks and signature verification pass provider sandbox tests.
+
+Database backup and restore have been tested.
+
+Production secrets are externalized.
+
+Error monitoring, structured logging and uptime/health checks are configured.
+
+Privacy, terms, policies and grievance contact pages are complete and reviewed.
+
+Android release build is installed and tested on a real device.
+
+Storefront link previews work in common social apps/in-app browsers.
+
+API documentation and operational runbooks exist.
+
+Do not promise zero bugs; report remaining known defects honestly. The target is no known critical/high defects, no broken primary journeys, and a documented process for monitoring and fixing issues.
+
+13. Operations, deployment, and maintainability
+13.1 Environments
+
+Create separate development, staging and production environments. Never use production payment credentials in local development. Make test/live modes
+ unmistakable in admin and seller payment setup.
+
+13.2 CI/CD
+
+Set up a pipeline to:
+
+Format and lint Dart/Flutter code.
+
+Run Flutter unit/widget tests.
+
+Run backend lint/type checks/unit/integration tests.
+
+Validate database migrations.
+
+Run web type checks, lint, tests and production build.
+
+Build Android release artifact.
+
+Build iOS artifact where macOS runner is available.
+
+Scan dependencies and secrets.
+
+Deploy to staging automatically after approved branch changes.
+
+Require approval for production deployment.
+
+13.3 Observability
+
+Structured server logs with correlation/request IDs.
+
+Redact personal and payment information.
+
+Crash/error monitoring for Flutter, web and backend.
+
+API latency/error dashboards.
+
+Webhook processing dashboard.
+
+Background job retry/failure dashboard.
+
+Database/storage/queue health alerts.
+
+Audit log for admin and financial actions.
+
+13.4 Backup and recovery
+
+Automated encrypted database backups.
+
+Point-in-time recovery where supported.
+
+Object-storage backup/versioning or documented recovery strategy.
+
+Retention policy.
+
+Tested restore runbook.
+
+Define realistic recovery point and recovery time objectives before production launch.
+
+13.5 Documentation delivered with the code
+
+Create and maintain:
+
+README.md — setup, run, test and build instructions.
+
+docs/product-spec.md — final implemented feature map.
+
+docs/architecture.md — system diagram and module boundaries.
+
+docs/database-schema.md — entities, relationships and tenant rules.
+
+docs/api.md or generated OpenAPI docs.
+
+docs/assumptions.md — assumptions and open decisions.
+
+docs/security.md — security model and threat checklist.
+
+docs/privacy-data-map.md — data collected, purpose, location, retention and sharing.
+
+docs/payments.md — money flow, payment states, provider setup and webhook handling.
+
+docs/shipping.md — courier setup and manual workflow.
+
+docs/deployment.md — development/staging/production deployment.
+
+docs/backup-restore.md — tested recovery procedure.
+
+docs/release-checklist.md — release gate.
+
+docs/adr/ — architecture decision records.
+
+.env.example — safe variable names and placeholders only.
+
+14. Implementation strategy for the coding agent
+
+Do not attempt to generate the whole codebase in one giant unreviewed output. Work in complete vertical slices, keeping the app runnable at every milestone.
+
+Milestone 0 — inspect and plan
+
+Inspect the existing repository, framework versions, code quality, and existing working features.
+
+Do not delete or replace working project code blindly.
+
+Produce a concise implementation plan, system diagram, route/screen inventory, schema plan, risk list and assumptions.
+
+Identify any missing external accounts/credentials.
+
+Confirm the public storefront rendering architecture and explain why it is SEO/share-preview safe.
+
+Milestone 1 — foundation
+
+Monorepo or clearly separated app/backend/web structure.
+
+Design tokens and shared components.
+
+Authentication, store creation, membership and tenant isolation.
+
+Database migrations, API contracts, logging and CI.
+
+Milestone 2 — catalog and storefront
+
+Product, media, category, collection and variant CRUD.
+
+Inventory balances and stock ledger.
+
+Store appearance and publication.
+
+Public SSR storefront, product pages, share metadata and search/filter.
+
+Milestone 3 — cart, checkout and payments
+
+Cart, server price quote, stock reservation, guest checkout.
+
+Payment-provider sandbox integration and verified webhook lifecycle.
+
+COD flow.
+
+Order confirmation and tracking.
+
+Milestone 4 — seller operations
+
+Home overview.
+
+Orders list/detail and status transitions.
+
+Shipping/manual dispatch and courier integration.
+
+Notifications.
+
+Invoices/packing slips.
+
+Milestone 5 — returns, marketing and reporting
+
+Returns/exchanges.
+
+Coupons/discounts and price history.
+
+Customer directory.
+
+Analytics and exports.
+
+Milestone 6 — administration and billing
+
+Platform admin.
+
+Plans/subscriptions.
+
+Support and complaints.
+
+Integrations, webhooks, failed jobs and audit logs.
+
+Milestone 7 — hardening and release
+
+Security review.
+
+Tenant isolation and race-condition tests.
+
+Performance/accessibility review.
+
+Device testing.
+
+Staging provider tests.
+
+Backup restore test.
+
+Production release checklist and handover.
+
+These milestones are sequencing aids, not permission to omit later requirements. Maintain a feature matrix mapping every section of this document to code, screens, tests and status.
+
+15. Required final handover from the AI coding agent
+
+At the end, return a factual handover containing:
+
+What was actually built (seller app, storefront, admin console, backend).
+
+Framework and package versions.
+
+Architecture and database diagram.
+
+Screen/route inventory with implemented status.
+
+Features fully implemented and tested.
+
+Features that are present but provider-blocked (for example, live payment/courier credentials).
+
+Automated test commands and actual pass/fail results.
+
+Build commands and generated artifact paths.
+
+Environment variables required, without revealing secret values.
+
+Deployment instructions.
+
+Payment provider onboarding and live activation steps.
+
+Shipping provider connection steps.
+
+Backup/restore procedure and last test result.
+
+Known bugs, limitations, legal/compliance questions and open risks.
+
+Exact steps for the owner to create the first live store and place a real test order.
+
+Definition of done: A real seller can create and publish a store, manage real products and size/colour-level stock, receive a real customer order through guest checkout, verify payment through the payment provider, process fulfilment, handle a return/exchange, and see accurate business records. The whole flow is isolated per seller, documented, tested and deployable. Anything blocked by real-world provider approval must be labelled clearly rather than faked.
+
+16. Research and primary references to verify during implementation
+
+Use the latest official documentation at implementation time. These links inform the product requirements; they are not a substitute for provider approval or legal advice.
+
+Flutter architecture recommendations: https://docs.flutter.dev/app-architecture/recommendations
+
+Flutter app architecture guide: https://docs.flutter.dev/app-architecture/guide
+
+Flutter Web FAQ and SEO guidance: https://docs.flutter.dev/platform-integration/web/faq
+
+Flutter accessibility checklist: https://docs.flutter.dev/ui/accessibility
+
+Flutter performance best practices: https://docs.flutter.dev/perf/best-practices
+
+OWASP Mobile Application Security Verification Standard: https://mas.owasp.org/MASVS/
+
+Baymard product-page UX research (including visible size buttons): https://baymard.com/research-articles/current-state-ecommerce-product-page-ux
+
+Baymard checkout UX research: https://baymard.com/blog/current-state-of-checkout-ux
+
+Razorpay payment integration documentation: https://razorpay.com/docs/payments/
+
+Razorpay payment security checklist: https://razorpay.com/security/checklist
+
+Razorpay Route / linked-account overview: https://razorpay.com/route/
+
+NPCI UPI online merchant circular: https://www.npci.org.in/
+
+Shiprocket API documentation: https://apidocs.shiprocket.in/
+
+Consumer Protection (E-Commerce) Rules, 2020: https://consumeraffairs.gov.in/
+
+Government announcement of Consumer Protection (E-Commerce) Amendment Rules, 2026: https://www.pib.gov.in/
+
+Digital Personal Data Protection Rules, 2025: https://www.meity.gov.in/
+
+CBIC GST Rules / tax invoice Rule 46: https://cbic-gst.gov.in/
+
+Before production, verify the latest wording, commencement dates, provider product availability, pricing, API versions, KYC conditions, and applicability to the final platform/seller model.
+
+My recommendation before you hand it to the agent: give it the existing project/repository as well as this prompt. Tell it to inspect the existing code first and preserve any working functionality. The prompt is deliberately strict about testing because a beautiful storefront with unreliable stock, checkout or payment handling is not a usable commerce product.
+
+If you want, I can:
+
+Разработать экран авторизации
+Специфицировать домашний экран продавца
+Детализировать экран заказов
+fashion_commerce_flutter_master_build_prompt.md
+Document
+ChatGPT can make mistakes. Check important info.
+Latest response
+
+
+
+
+Think

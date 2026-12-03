@@ -1,0 +1,107 @@
+import Fastify from 'fastify';
+import { z } from 'zod';
+import argon2 from 'argon2';
+import { SignJWT, jwtVerify } from 'jose';
+import { randomUUID, createHash, randomBytes } from 'node:crypto';
+import type { Db } from './db.js';
+
+const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+
+export async function buildApp(db: Db, opts: { jwtSecret: string }) {
+  const app = Fastify({ logger: false });
+  const key = new TextEncoder().encode(opts.jwtSecret);
+  const audit = (store_id: string | null, actor: string | null, action: string, entity: string, entity_id: string | null, detail: object = {}) =>
+    db.query('insert into audit_log(store_id,actor_id,action,entity,entity_id,detail) values($1,$2,$3,$4,$5,$6)', [store_id, actor, action, entity, entity_id, JSON.stringify(detail)]);
+
+  async function issue(userId: string) {
+    const access = await new SignJWT({}).setSubject(userId).setProtectedHeader({ alg: 'HS256' }).setExpirationTime('15m').sign(key);
+    const refresh = randomBytes(32).toString('hex');
+    await db.query('insert into refresh_tokens(id,user_id,token_hash,expires_at) values($1,$2,$3,now()+interval \'30 days\')', [randomUUID(), userId, sha(refresh)]);
+    return { access_token: access, refresh_token: refresh };
+  }
+
+  // Auth: every /v1/stores/:storeId/* route resolves membership on the server.
+  app.decorateRequest('userId', null);
+  app.addHook('preHandler', async (req, reply) => {
+    if (req.url.startsWith('/v1/auth/') || req.url === '/health') return;
+    const h = req.headers.authorization;
+    if (!h?.startsWith('Bearer ')) return reply.code(401).send({ error: 'unauthorized' });
+    try {
+      const { payload } = await jwtVerify(h.slice(7), key);
+      (req as any).userId = payload.sub;
+    } catch { return reply.code(401).send({ error: 'unauthorized' }); }
+    const sid = (req.params as any)?.storeId;
+    if (sid) {
+      const m = await db.query<{ role: string }>('select role from memberships where store_id=$1 and user_id=$2', [sid, (req as any).userId]);
+      // 404 not 403: do not reveal other tenants' existence
+      if (!m.rows.length) return reply.code(404).send({ error: 'not_found' });
+      (req as any).role = m.rows[0].role;
+    }
+  });
+
+  app.get('/health', async () => ({ ok: true }));
+
+  app.post('/v1/auth/register', async (req, reply) => {
+    const b = z.object({ email: z.string().email(), password: z.string().min(10).max(200), name: z.string().max(100).default('') }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
+    const email = b.data.email.toLowerCase();
+    const id = randomUUID();
+    try {
+      await db.query('insert into users(id,email,password_hash,name) values($1,$2,$3,$4)', [id, email, await argon2.hash(b.data.password), b.data.name]);
+    } catch { return reply.code(409).send({ error: 'email_taken' }); }
+    await audit(null, id, 'user.register', 'user', id);
+    return reply.code(201).send({ user_id: id, ...(await issue(id)) });
+  });
+
+  app.post('/v1/auth/login', async (req, reply) => {
+    const b = z.object({ email: z.string().email(), password: z.string() }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid' });
+    const r = await db.query<{ id: string; password_hash: string }>('select id,password_hash from users where email=$1', [b.data.email.toLowerCase()]);
+    const u = r.rows[0];
+    if (!u || !(await argon2.verify(u.password_hash, b.data.password))) return reply.code(401).send({ error: 'bad_credentials' });
+    return issue(u.id);
+  });
+
+  app.post('/v1/auth/refresh', async (req, reply) => {
+    const b = z.object({ refresh_token: z.string() }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid' });
+    // rotate: revoke old, issue new; revoked token reuse is rejected
+    const r = await db.query<{ id: string; user_id: string }>(
+      'update refresh_tokens set revoked_at=now() where token_hash=$1 and revoked_at is null and expires_at>now() returning id,user_id', [sha(b.data.refresh_token)]);
+    if (!r.rows.length) return reply.code(401).send({ error: 'invalid_refresh' });
+    return issue(r.rows[0].user_id);
+  });
+
+  app.post('/v1/stores', async (req, reply) => {
+    const b = z.object({ name: z.string().min(2).max(80), slug: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{1,38})[a-z0-9]$/) }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
+    const uid = (req as any).userId as string;
+    const id = randomUUID();
+    try {
+      await db.transaction(async (tx) => {
+        await tx.query('insert into stores(id,slug,name,created_by) values($1,$2,$3,$4)', [id, b.data.slug, b.data.name, uid]);
+        await tx.query("insert into memberships(store_id,user_id,role) values($1,$2,'owner')", [id, uid]);
+      });
+    } catch { return reply.code(409).send({ error: 'slug_taken' }); }
+    await audit(id, uid, 'store.create', 'store', id, { slug: b.data.slug });
+    return reply.code(201).send({ id, slug: b.data.slug, name: b.data.name, role: 'owner' });
+  });
+
+  app.get('/v1/stores', async (req) => {
+    const r = await db.query('select s.id,s.slug,s.name,s.status,m.role from stores s join memberships m on m.store_id=s.id where m.user_id=$1 order by s.created_at', [(req as any).userId]);
+    return { stores: r.rows };
+  });
+
+  app.get('/v1/stores/:storeId', async (req) => {
+    const r = await db.query('select id,slug,name,status,currency from stores where id=$1', [(req.params as any).storeId]);
+    return r.rows[0];
+  });
+
+  app.get('/v1/stores/:storeId/audit', async (req, reply) => {
+    if ((req as any).role !== 'owner') return reply.code(403).send({ error: 'forbidden' });
+    const r = await db.query('select action,entity,entity_id,actor_id,at from audit_log where store_id=$1 order by id desc limit 200', [(req.params as any).storeId]);
+    return { entries: r.rows };
+  });
+
+  return app;
+}
