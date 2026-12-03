@@ -20,6 +20,7 @@ class Ctx {
   final Future<void> Function() logout;
   String get base => '/v1/stores/${store['id']}';
   bool get published => store['status'] == 'published';
+  bool get paused => store['status'] == 'paused';
   String get publicUrl => '${api.baseUrl}/s/${store['slug']}';
 }
 

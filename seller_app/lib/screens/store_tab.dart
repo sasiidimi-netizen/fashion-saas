@@ -29,13 +29,17 @@ class _StoreState extends State<StoreTab> {
     } catch (_) { if (mounted) setState(() => loaded = true); }
   }
 
-  Future<void> setStatus(bool publish) async {
-    if (!publish) {
+  Future<void> setStatus(String status) async {
+    if (status == 'draft') {
       final ok = await confirmSheet(context, title: 'Unpublish your store?', body: 'Customers will no longer be able to open your store or place orders until you publish again.', confirm: 'Unpublish', cancel: 'Keep live');
       if (!ok) return;
     }
+    if (status == 'paused') {
+      final ok = await confirmSheet(context, title: 'Pause your store?', body: 'Your storefront shows a short break page and stops taking new orders. Existing customers can still track their orders. Resume anytime.', confirm: 'Pause store', cancel: 'Keep live');
+      if (!ok) return;
+    }
     setState(() => busy = true);
-    final r = await guard(context, () => c.api.call('PATCH', '${c.base}/settings', {'status': publish ? 'published' : 'draft'}));
+    final r = await guard(context, () => c.api.call('PATCH', '${c.base}/settings', {'status': status}));
     if (mounted) setState(() => busy = false);
     if (r != null) { await c.reload(); await load(); }
   }
@@ -57,6 +61,7 @@ class _StoreState extends State<StoreTab> {
   @override
   Widget build(BuildContext context) {
     final live = c.published;
+    final paused = c.paused;
     final codOk = c.store['cod_enabled'] == true;
     final steps = [activeProducts > 0, codOk];
     final ready = steps.every((x) => x);
@@ -66,7 +71,7 @@ class _StoreState extends State<StoreTab> {
         AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(child: Text('${c.store['name']}', style: T.section)),
-            Pill(live ? 'Live' : 'Draft', tone: live ? Tone.success : Tone.warning, icon: live ? Icons.circle : Icons.edit_outlined),
+            Pill(live ? 'Live' : (paused ? 'Paused' : 'Draft'), tone: live ? Tone.success : Tone.warning, icon: live ? Icons.circle : (paused ? Icons.pause_circle_outline_rounded : Icons.edit_outlined)),
           ]),
           const SizedBox(height: T.s12),
           Container(padding: const EdgeInsets.symmetric(horizontal: T.s12, vertical: T.s12), decoration: BoxDecoration(color: T.canvas, borderRadius: BorderRadius.circular(T.rInput), border: Border.all(color: T.border)),
@@ -100,9 +105,18 @@ class _StoreState extends State<StoreTab> {
           _check(live, 'Publish your store', ready ? 'Everything is ready' : 'Finish the steps above first'),
         ])),
         const SizedBox(height: T.s16),
-        if (!live) FilledButton(onPressed: busy || !ready ? null : () => setStatus(true), child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : const Text('Publish store'))
-        else OutlinedButton(onPressed: busy ? null : () => setStatus(false), child: const Text('Unpublish store')),
-        if (!live && !ready && loaded) const Padding(padding: EdgeInsets.only(top: T.s8), child: Text('Complete the checklist to publish.', style: T.caption)),
+        if (!live && !paused) FilledButton(onPressed: busy || !ready ? null : () => setStatus('published'), child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : const Text('Publish store'))
+        else if (paused) ...[
+          FilledButton(onPressed: busy ? null : () => setStatus('published'), child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : const Text('Resume store')),
+          const SizedBox(height: T.s8),
+          OutlinedButton(onPressed: busy ? null : () => setStatus('draft'), child: const Text('Unpublish store')),
+        ] else ...[
+          OutlinedButton(onPressed: busy ? null : () => setStatus('paused'), child: const Text('Pause store')),
+          const SizedBox(height: T.s8),
+          TextButton(onPressed: busy ? null : () => setStatus('draft'), child: const Text('Unpublish store')),
+        ],
+        if (!live && !paused && !ready && loaded) const Padding(padding: EdgeInsets.only(top: T.s8), child: Text('Complete the checklist to publish.', style: T.caption)),
+        if (paused) const Padding(padding: EdgeInsets.only(top: T.s8), child: Text('Customers see a short break page. Order tracking still works.', style: T.caption)),
       ])),
     );
   }

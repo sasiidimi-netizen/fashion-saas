@@ -75,7 +75,7 @@ class _HomeState extends State<HomeTab> {
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${c.store['name']}', style: T.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 2),
-              Pill(c.published ? 'Live' : 'Draft', tone: c.published ? Tone.success : Tone.warning, icon: c.published ? Icons.circle : Icons.edit_outlined),
+              Pill(c.published ? 'Live' : (c.paused ? 'Paused' : 'Draft'), tone: c.published ? Tone.success : Tone.warning, icon: c.published ? Icons.circle : (c.paused ? Icons.pause_circle_outline_rounded : Icons.edit_outlined)),
             ])),
             IconButton(
               tooltip: 'Notifications',
