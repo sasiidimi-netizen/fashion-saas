@@ -84,8 +84,15 @@ export function registerStorefront(app: FastifyInstance, db: Db, opts: { simulat
   const html = (reply: any, code: number, body: string) => reply.code(code).header('content-type', 'text/html; charset=utf-8').header('cache-control', 'no-cache').send(body);
 
   async function getStore(slug: string): Promise<Store | undefined> {
+    await loadMaintenance();
     return (await db.query<Store>("select about,id,slug,name,shipping_flat_paise,cod_enabled,cod_fee_paise,tagline,brand_color,hero_url,logo_url,contact_phone,contact_email,instagram,address,policy_shipping,policy_returns,policy_privacy,policy_terms,announcement,size_guide from stores where slug=$1 and status='published'", [slug])).rows[0];
   }
+
+  // 7.6: platform-wide incident/maintenance banner, set by the platform admin without a redeploy.
+  let maintenanceMsg = '';
+  const loadMaintenance = async () => {
+    maintenanceMsg = String(((await db.query<any>("select value from platform_settings where key='maintenance_message'")).rows[0]?.value ?? '')).slice(0, 300);
+  };
 
   // 5.16: count storefront events with no personal data whatsoever.
   const track = (storeId: string, kind: string, productId?: string) =>
@@ -110,6 +117,7 @@ ${o.canonical ? `<link rel="canonical" href="${esc(o.canonical)}">` : ''}<meta p
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap"><a class="brand" href="${base}">${s?.logo_url ? `<img src="${esc(img(s.logo_url, 96))}" alt="" width="32" height="32" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-right:8px">` : ''}${esc(name)}</a>
 <nav class="nav" aria-label="Main">${s ? `<form method="get" action="${base}/shop" role="search" style="display:flex;align-items:center"><input type="search" name="q" placeholder="Search" aria-label="Search products" style="width:110px;min-height:36px;padding:6px 10px;border:1px solid var(--border);border-radius:999px;font-size:14px"></form>` : ''}<a href="${base}/shop">Shop</a><a class="cartbtn" href="${base}/cart" aria-label="Cart">Cart <span class="badge" id="cc">0</span></a></nav></div></header>
+${maintenanceMsg ? `<div style="background:#b3261e;color:#fff;text-align:center;font-size:13px;padding:8px 16px">${esc(maintenanceMsg)}</div>` : ''}
 ${s?.announcement ? `<div style="background:var(--pri);color:#fff;text-align:center;font-size:13px;padding:8px 16px">${esc(s.announcement)}</div>` : ''}
 <main id="main">${o.body}</main>
 ${s ? `<footer><div class="wrap"><div class="cols"><div><b>${esc(s.name)}</b><div>Shipping ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'free'}${s.cod_enabled ? ' · Cash on delivery available' : ''}</div>${s.address ? `<div>${esc(s.address)}</div>` : ''}${s.contact_phone ? `<a href="tel:+91${esc(s.contact_phone)}">+91 ${esc(s.contact_phone)}</a>` : ''}${s.contact_email ? `<a href="mailto:${esc(s.contact_email)}">${esc(s.contact_email)}</a>` : ''}${s.instagram ? `<a href="https://instagram.com/${esc(s.instagram)}" rel="noopener">Instagram @${esc(s.instagram)}</a>` : ''}</div>

@@ -56,9 +56,12 @@ test('admin: role guards, overview, stores, masked transactions, support queue, 
   assert.equal(txRes.json().orders.length, 1);
 
   // suspend and restore
-  assert.equal((await call('POST', `/v1/admin/stores/${s.id}/status`, { status: 'suspended' }, rh)).statusCode, 200);
+  assert.equal((await call('POST', `/v1/admin/stores/${s.id}/status`, { status: 'suspended' }, rh)).statusCode, 400); // 7.2: reason required
+  assert.equal((await call('POST', `/v1/admin/stores/${s.id}/status`, { status: 'suspended', reason: 'Policy violation test' }, rh)).statusCode, 200);
+  const stAudit = (await db.query<any>("select detail from audit_log where action='admin.store_status' order by id desc limit 1")).rows[0];
+  assert.match(stAudit.detail.reason, /Policy violation test/);
   assert.equal((await call('GET', '/s/admint', undefined, {})).statusCode, 404); // storefront hidden while suspended
-  await call('POST', `/v1/admin/stores/${s.id}/status`, { status: 'published' }, rh);
+  await call('POST', `/v1/admin/stores/${s.id}/status`, { status: 'published', reason: 'Resolved' }, rh);
 
   // subscriptions, integrations, jobs, audit
   assert.equal((await call('GET', '/v1/admin/subscriptions', undefined, rh)).json().subscriptions.length, 1);

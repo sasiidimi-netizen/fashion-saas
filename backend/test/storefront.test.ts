@@ -60,6 +60,12 @@ test('storefront pages render server-side with real data, filters and no empty s
   const contact = await get(app, '/s/mundakkal/policy/contact');
   assert.match(contact.body, /Contact us/); assert.match(contact.body, /tel:\+91/);
   assert.match(about.body, /policy\/about">About us/); assert.match(about.body, /policy\/contact">Contact/);
+  // 7.6: platform incident banner appears on every storefront page and disappears when cleared
+  await db.query("insert into platform_settings(key,value) values('maintenance_message', to_jsonb($1::text)) on conflict(key) do update set value=excluded.value", ['We are fixing a payment issue. Orders still work.']);
+  assert.match((await get(app, '/s/mundakkal')).body, /We are fixing a payment issue/);
+  assert.match((await get(app, '/s/mundakkal/shop')).body, /We are fixing a payment issue/);
+  await db.query("delete from platform_settings where key='maintenance_message'");
+  assert.ok(!/We are fixing a payment issue/.test((await get(app, '/s/mundakkal')).body));
 });
 
 test('traffic events are counted with no personal data and reported with definitions (5.16)', async () => {

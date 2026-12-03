@@ -67,12 +67,12 @@ export function registerAdmin(app: FastifyInstance, db: Db, audit: Audit, opts: 
   // Suspend a store (storefront and seller writes stop) or restore it. Audited.
   app.post('/v1/admin/stores/:id/status', async (req, reply) => {
     if (!(await owner(req, reply))) return;
-    const b = z.object({ status: z.enum(['suspended', 'draft', 'published']) }).safeParse(req.body);
+    const b = z.object({ status: z.enum(['suspended', 'draft', 'published']), reason: z.string().min(3).max(300) }).safeParse(req.body); // 7.2: a reason is required, confirmation happens in the console
     if (!b.success) return reply.code(400).send({ error: 'invalid' });
     const id = (req.params as any).id;
     const u = await db.query('update stores set status=$1 where id=$2 returning slug', [b.data.status, id]);
     if (!u.rows.length) return reply.code(404).send({ error: 'not_found' });
-    await audit(id, (req as any).userId, 'admin.store_status', 'store', id, { status: b.data.status });
+    await audit(id, (req as any).userId, 'admin.store_status', 'store', id, { status: b.data.status, reason: b.data.reason });
     return { ok: true };
   });
 
