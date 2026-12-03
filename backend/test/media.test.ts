@@ -83,11 +83,31 @@ test('dashboard: counts only captured sales, ignores cancelled and unpaid, shows
 });
 
 test('order list: item count, search by customer and number', async () => {
-  const { app, b, h, p } = await setup();
+  const { app, db, b, h, p } = await setup();
   const v = (await app.inject({ method: 'POST', url: `${b}/products/${p.id}/variants`, headers: h, payload: { sku: 'S2', size: 'M', colour: 'Blue', initial_stock: 5 } })).json();
   await app.inject({ method: 'PATCH', url: `${b}/settings`, headers: h, payload: { status: 'published', cod_enabled: true } });
   await app.inject({ method: 'POST', url: '/public/media-store/orders', headers: { 'idempotency-key': 'list-key-0001' }, payload: { items: [{ variant_id: v.id, qty: 2 }], payment_method: 'cod', customer: { name: 'Meera Nair', phone: '9876500000' }, address: { line1: '1 MG Rd', city: 'Kochi', state: 'Kerala', pincode: '682001' } } });
-  const l = (qs: string) => app.inject({ method: 'GET', url: `${b}/orders${qs}`, headers: h }).then((r) => r.json().orders);
+  const l = (qs: string) => app.inject({ method: 'GET', url: `${b}/orders${qs}`, headers: h }).then((r) => { if (r.statusCode !== 200) console.error('ORDERS-ERR', qs, r.statusCode, r.body); return r.json().orders; });
   assert.equal((await l(''))[0].item_count, 2);
   assert.equal((await l('?q=meera')).length, 1); assert.equal((await l('?q=zzz')).length, 0); assert.equal((await l('?q=1')).length, 1);
+
+  // 5.3 advanced filters: payment method/status, date range, high value, open returns
+  assert.equal((await l('?payment_method=cod')).length, 1);
+  assert.equal((await l('?payment_method=online')).length, 0);
+  assert.equal((await l('?payment_status=paid')).length, 0);
+  assert.equal((await l('?payment_status=pending')).length, 1);
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  assert.equal((await l(`?from=${today}&to=${today}`)).length, 1);
+  assert.equal((await l('?from=2020-01-01&to=2020-01-31')).length, 0);
+  const total = Number((await l(''))[0].total_paise);
+  assert.equal((await l(`?min_total_paise=${total}`)).length, 1);
+  assert.equal((await l(`?min_total_paise=${total + 1}`)).length, 0);
+  assert.equal((await l('?returns=1')).length, 0);
+  const oid = (await l(''))[0].id;
+  await db.query("update orders set status='delivered', payment_status='paid' where id=$1", [oid]);
+  const oi = (await db.query<any>('select id from order_items where order_id=$1 limit 1', [oid])).rows[0];
+  const rr = await app.inject({ method: 'POST', url: '/public/media-store/returns', payload: { order_id: oid, phone: '9876500000', kind: 'return', reason: 'defective', items: [{ order_item_id: oi.id, qty: 1 }] } });
+  assert.equal(rr.statusCode, 201, rr.body);
+  const withRet = await l('?returns=1');
+  assert.equal(withRet.length, 1); assert.equal(withRet[0].has_open_return, true);
 });
