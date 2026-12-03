@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:seller_app/ui.dart';
 import 'package:seller_app/theme.dart';
 import 'package:seller_app/screens/shell.dart';
+import 'package:seller_app/screens/coupons.dart';
 import 'fakes.dart';
 
 void main() {
@@ -18,6 +19,7 @@ void main() {
     t.view.devicePixelRatio = 2.5;
     addTearDown(t.view.reset);
     final api = fakeApi();
+    final api2 = Ctx(api, {'id': 's1', 'name': 'Mundakkal Threads', 'slug': 'mundakkal', 'status': 'published', 'role': 'owner'}, () async {}, (i, {ordersFilter}) {}, () async {});
     await t.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: AppShell(api)));
     Future<void> snap(String name) async {
       for (var i = 0; i < 8; i++) { await t.runAsync(() => Future.delayed(const Duration(milliseconds: 120))); await t.pump(const Duration(milliseconds: 100)); }
@@ -28,8 +30,12 @@ void main() {
     await t.tap(find.text('Products').last); await snap('products');
     await t.tap(find.text('More').last); await t.pump(const Duration(milliseconds: 400));
     await t.tap(find.text('Storefront')); await snap('branding');
-    await t.pageBack(); await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.byTooltip('Back').last); await t.pump(const Duration(milliseconds: 400));
     await t.tap(find.text('Returns and exchanges')); await snap('returns');
     await t.tap(find.textContaining('Exchange #2')); await snap('return_detail');
+    await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: CouponsScreen(api2)));
+    await snap('coupons');
+    await t.tap(find.text('New discount')); await snap('coupon_form');
+
   });
 }

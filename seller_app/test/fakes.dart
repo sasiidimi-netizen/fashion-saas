@@ -68,6 +68,12 @@ Api fakeApi({bool empty = false, bool signedIn = true}) {
       'items': [{'title': 'Handloom Cotton Kurta', 'size': 'M', 'colour': 'Black', 'qty': 1, 'unit_price_paise': 129900, 'exchange_to': 'L / Black'}],
       'events': [{'to_status': 'requested', 'actor_type': 'customer', 'note': 'size_too_small', 'at': '2026-12-03T09:00:00Z'}]});
     if (p == '/v1/stores/s1/return-settings') return j({'returns_enabled': true, 'exchanges_enabled': true, 'return_days': 7, 'return_conditions': 'Unworn, tags attached.', 'non_returnable_note': '', 'return_shipping': 'customer'});
+    if (p == '/v1/stores/s1/coupons') return j({'coupons': [
+      {'id': 'c1', 'code': 'WELCOME10', 'kind': 'percent', 'value': 10, 'min_order_paise': 0, 'redeemed': 3, 'total_cap': 100, 'active': true, 'auto_apply': false, 'ends_at': null},
+      {'id': 'c2', 'code': 'FREESHIP', 'kind': 'free_shipping', 'value': 0, 'min_order_paise': 99900, 'redeemed': 12, 'total_cap': null, 'active': true, 'auto_apply': true, 'ends_at': null},
+      {'id': 'c3', 'code': 'DIWALI200', 'kind': 'fixed', 'value': 20000, 'min_order_paise': 150000, 'redeemed': 40, 'total_cap': 40, 'active': true, 'auto_apply': false, 'ends_at': null}]});
+    if (p == '/v1/stores/s1/coupons/c1/usage') return j({'coupon': {'id': 'c1', 'code': 'WELCOME10', 'kind': 'percent', 'value': 10, 'min_order_paise': 0, 'max_discount_paise': null, 'per_customer_limit': 1, 'ends_at': null, 'active': true, 'product_ids': [], 'category_ids': []},
+      'redemptions': [{'order_number': 1042, 'status': 'new', 'amount_paise': 12990}, {'order_number': 1040, 'status': 'delivered', 'amount_paise': 6990}], 'total_discount_paise': 19980});
     if (p == '/v1/stores/s1/dashboard') return j(dash());
     if (p == '/v1/stores/s1/orders') return j({'orders': orders});
     if (p.startsWith('/v1/stores/s1/orders/')) {

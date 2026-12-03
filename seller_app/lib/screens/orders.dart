@@ -197,6 +197,7 @@ class _OrderState extends State<OrderScreen> {
           const SectionTitle('Payment summary'),
           AppCard(child: Column(children: [
             _kv('Subtotal', rupees(subtotal)),
+            if ((int.tryParse('${o!['discount_paise']}') ?? 0) > 0) _kv('Discount (${o!['coupon_code']})', '-${rupees(int.parse('${o!['discount_paise']}'))}'),
             _kv('Shipping', rupees(int.parse('${d['shipping_paise']}'))),
             if (int.parse('${d['fee_paise']}') > 0) _kv('Cash on delivery fee', rupees(int.parse('${d['fee_paise']}'))),
             const Divider(height: T.s20),
