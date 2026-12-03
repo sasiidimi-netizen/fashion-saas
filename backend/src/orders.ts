@@ -1,0 +1,168 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { randomUUID } from 'node:crypto';
+import type { Db } from './db.js';
+
+type Audit = (store: string | null, actor: string | null, action: string, entity: string, id: string | null, detail?: object) => Promise<unknown>;
+
+// Allowed seller-driven transitions (spec 8.3). Payment state is separate.
+export const TRANSITIONS: Record<string, string[]> = {
+  new: ['confirmed', 'cancelled'], confirmed: ['packed', 'cancelled'], packed: ['shipped', 'cancelled'],
+  shipped: ['delivered'], delivered: [], cancelled: [],
+};
+
+class Fail extends Error { constructor(public code: number, public body: object) { super('fail'); } }
+
+export function registerOrders(app: FastifyInstance, db: Db, audit: Audit) {
+  const items = z.array(z.object({ variant_id: z.string(), qty: z.number().int().min(1).max(20) })).min(1).max(30);
+
+  async function store(slug: string) {
+    return (await db.query<any>("select id,name,shipping_flat_paise,cod_enabled,cod_fee_paise from stores where slug=$1 and status='published'", [slug])).rows[0];
+  }
+  // Prices always come from the database, never from the client.
+  async function price(tx: Pick<Db, 'query'>, storeId: string, lines: { variant_id: string; qty: number }[], lock: boolean) {
+    const out: any[] = [];
+    const seen = new Set<string>();
+    for (const l of lines) {
+      if (seen.has(l.variant_id)) throw new Fail(400, { error: 'duplicate_line' });
+      seen.add(l.variant_id);
+      const r = await tx.query<any>(
+        `select v.id,v.sku,v.size,v.colour,coalesce(v.price_paise,p.price_paise) as price,p.title,(v.on_hand-v.reserved) as avail
+         from variants v join products p on p.id=v.product_id where v.id=$1 and v.store_id=$2 and p.status='active'`, [l.variant_id, storeId]);
+      const v = r.rows[0];
+      if (!v) throw new Fail(422, { error: 'unavailable', variant_id: l.variant_id });
+      out.push({ ...v, price: Number(v.price), qty: l.qty });
+    }
+    void lock; return out;
+  }
+  const totals = (s: any, lines: any[], method: 'cod' | 'online') => {
+    const subtotal = lines.reduce((t, l) => t + l.price * l.qty, 0);
+    const shipping = Number(s.shipping_flat_paise), fee = method === 'cod' ? Number(s.cod_fee_paise) : 0;
+    return { subtotal_paise: subtotal, shipping_paise: shipping, fee_paise: fee, total_paise: subtotal + shipping + fee };
+  };
+
+  // ---- public storefront API (no auth, store must be published)
+  app.get('/public/:slug/products', async (req, reply) => {
+    const s = await store((req.params as any).slug);
+    if (!s) return reply.code(404).send({ error: 'not_found' });
+    const r = await db.query(
+      `select p.id,p.title,p.description,p.price_paise,p.compare_at_paise,
+        (select coalesce(json_agg(json_build_object('id',v.id,'size',v.size,'colour',v.colour,'price_paise',coalesce(v.price_paise,p.price_paise),'in_stock',(v.on_hand-v.reserved)>0) order by v.size,v.colour),'[]'::json) from variants v where v.product_id=p.id) as variants
+       from products p where p.store_id=$1 and p.status='active' order by p.created_at desc limit 100`, [s.id]);
+    return { store: { name: s.name }, products: r.rows };
+  });
+
+  app.post('/public/:slug/quote', async (req, reply) => {
+    const b = z.object({ items, payment_method: z.enum(['cod', 'online']).default('cod') }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid' });
+    const s = await store((req.params as any).slug);
+    if (!s) return reply.code(404).send({ error: 'not_found' });
+    if (b.data.payment_method === 'cod' && !s.cod_enabled) return reply.code(422).send({ error: 'cod_disabled' });
+    try {
+      const lines = await price(db, s.id, b.data.items, false);
+      const short = lines.filter((l) => l.avail < l.qty).map((l) => ({ variant_id: l.id, available: Math.max(0, Number(l.avail)) }));
+      return { lines: lines.map((l) => ({ variant_id: l.id, title: l.title, qty: l.qty, unit_price_paise: l.price })), ...totals(s, lines, b.data.payment_method), out_of_stock: short };
+    } catch (e) { if (e instanceof Fail) return reply.code(e.code).send(e.body); throw e; }
+  });
+
+  app.post('/public/:slug/orders', async (req, reply) => {
+    const key = req.headers['idempotency-key'];
+    if (typeof key !== 'string' || key.length < 8 || key.length > 80) return reply.code(400).send({ error: 'idempotency_key_required' });
+    const b = z.object({
+      items, payment_method: z.enum(['cod']), // online: provider-blocked, see payments adapter
+      customer: z.object({ name: z.string().min(1).max(100), phone: z.string().regex(/^[6-9]\d{9}$/), email: z.string().email().optional() }),
+      address: z.object({ line1: z.string().min(3).max(200), line2: z.string().max(200).optional(), city: z.string().min(2).max(60), state: z.string().min(2).max(60), pincode: z.string().regex(/^[1-9]\d{5}$/) }),
+    }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
+    const s = await store((req.params as any).slug);
+    if (!s) return reply.code(404).send({ error: 'not_found' });
+    if (!s.cod_enabled) return reply.code(422).send({ error: 'cod_disabled' });
+    const d = b.data;
+    try {
+      const res = await db.transaction(async (tx) => {
+        const prior = await tx.query<any>('select id,number,status,total_paise from orders where store_id=$1 and idempotency_key=$2', [s.id, key]);
+        if (prior.rows[0]) return { replay: true, order: prior.rows[0] };
+        const lines = await price(tx, s.id, d.items, true);
+        // Reserve stock atomically: the UPDATE only succeeds if enough is free.
+        for (const l of lines.sort((x, y) => x.id.localeCompare(y.id))) {
+          const r = await tx.query('update variants set reserved=reserved+$1 where id=$2 and store_id=$3 and on_hand-reserved>=$1 returning id', [l.qty, l.id, s.id]);
+          if (!r.rows.length) throw new Fail(409, { error: 'out_of_stock', variant_id: l.id });
+        }
+        const t = totals(s, lines, 'cod');
+        const seq = (await tx.query<any>('update stores set order_seq=order_seq+1 where id=$1 returning order_seq', [s.id])).rows[0].order_seq;
+        const id = randomUUID();
+        await tx.query(
+          `insert into orders(id,store_id,number,idempotency_key,payment_method,customer_name,customer_phone,customer_email,address,subtotal_paise,shipping_paise,fee_paise,total_paise)
+           values($1,$2,$3,$4,'cod',$5,$6,$7,$8,$9,$10,$11,$12)`,
+          [id, s.id, seq, key, d.customer.name, d.customer.phone, d.customer.email ?? null, JSON.stringify(d.address), t.subtotal_paise, t.shipping_paise, t.fee_paise, t.total_paise]);
+        for (const l of lines)
+          await tx.query('insert into order_items(order_id,store_id,variant_id,title,sku,size,colour,unit_price_paise,qty) values($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+            [id, s.id, l.id, l.title, l.sku, l.size, l.colour, l.price, l.qty]);
+        await tx.query("insert into order_events(order_id,store_id,to_status) values($1,$2,'new')", [id, s.id]);
+        return { replay: false, order: { id, number: seq, status: 'new', total_paise: t.total_paise } };
+      });
+      if (!res.replay) await audit(s.id, null, 'order.create', 'order', res.order.id, { number: res.order.number });
+      return reply.code(res.replay ? 200 : 201).send({ ...res.order, payment_method: 'cod', replay: res.replay });
+    } catch (e) { if (e instanceof Fail) return reply.code(e.code).send(e.body); throw e; }
+  });
+
+  // ---- seller side
+  const P = '/v1/stores/:storeId/orders';
+  app.get(P, async (req) => {
+    const q = z.object({ status: z.string().optional() }).parse(req.query);
+    const r = await db.query('select id,number,status,payment_method,payment_status,customer_name,total_paise,created_at from orders where store_id=$1 and ($2::text is null or status=$2) order by number desc limit 200',
+      [(req.params as any).storeId, q.status ?? null]);
+    return { orders: r.rows };
+  });
+  app.get(`${P}/:id`, async (req, reply) => {
+    const sid = (req.params as any).storeId, id = (req.params as any).id;
+    const o = (await db.query('select * from orders where id=$1 and store_id=$2', [id, sid])).rows[0];
+    if (!o) return reply.code(404).send({ error: 'not_found' });
+    const its = (await db.query('select variant_id,title,sku,size,colour,unit_price_paise,qty from order_items where order_id=$1', [id])).rows;
+    const ev = (await db.query('select from_status,to_status,actor_id,at from order_events where order_id=$1 order by id', [id])).rows;
+    return { ...o, items: its, events: ev };
+  });
+  app.post(`${P}/:id/transition`, async (req, reply) => {
+    const r = req as any; const sid = r.params.storeId, id = r.params.id;
+    if (!['owner', 'manager'].includes(r.role)) return reply.code(403).send({ error: 'forbidden' });
+    const b = z.object({ to: z.enum(['confirmed', 'packed', 'shipped', 'delivered', 'cancelled']) }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid' });
+    try {
+      const out = await db.transaction(async (tx) => {
+        // conditional update on current status prevents double transitions under concurrency
+        const cur = (await tx.query<any>('select status from orders where id=$1 and store_id=$2', [id, sid])).rows[0];
+        if (!cur) throw new Fail(404, { error: 'not_found' });
+        if (!TRANSITIONS[cur.status].includes(b.data.to)) throw new Fail(409, { error: 'illegal_transition', from: cur.status, to: b.data.to });
+        const u = await tx.query('update orders set status=$1 where id=$2 and store_id=$3 and status=$4 returning id', [b.data.to, id, sid, cur.status]);
+        if (!u.rows.length) throw new Fail(409, { error: 'concurrent_change' });
+        const its = (await tx.query<any>('select variant_id,qty from order_items where order_id=$1', [id])).rows;
+        if (b.data.to === 'shipped') {
+          for (const i of its) {
+            const s = await tx.query<any>('update variants set on_hand=on_hand-$1, reserved=reserved-$1 where id=$2 and store_id=$3 and on_hand>=$1 and reserved>=$1 returning on_hand', [i.qty, i.variant_id, sid]);
+            if (!s.rows.length) throw new Fail(409, { error: 'stock_inconsistent', variant_id: i.variant_id });
+            await tx.query("insert into stock_ledger(store_id,variant_id,delta,reason,balance_after,actor_id,note) values($1,$2,$3,'sale',$4,$5,$6)", [sid, i.variant_id, -i.qty, s.rows[0].on_hand, r.userId, 'order ' + id]);
+          }
+        } else if (b.data.to === 'cancelled') {
+          for (const i of its) await tx.query('update variants set reserved=reserved-$1 where id=$2 and store_id=$3 and reserved>=$1', [i.qty, i.variant_id, sid]);
+        }
+        if (b.data.to === 'delivered') await tx.query("update orders set payment_status='paid' where id=$1 and payment_method='cod'", [id]);
+        await tx.query('insert into order_events(order_id,store_id,from_status,to_status,actor_id) values($1,$2,$3,$4,$5)', [id, sid, cur.status, b.data.to, r.userId]);
+        return { id, from: cur.status, to: b.data.to };
+      });
+      await audit(sid, r.userId, 'order.transition', 'order', id, out);
+      return out;
+    } catch (e) { if (e instanceof Fail) return reply.code(e.code).send(e.body); throw e; }
+  });
+  // store settings needed for publishing / shipping fee
+  app.patch('/v1/stores/:storeId/settings', async (req, reply) => {
+    const r = req as any;
+    if (r.role !== 'owner') return reply.code(403).send({ error: 'forbidden' });
+    const b = z.object({ status: z.enum(['draft', 'published']).optional(), shipping_flat_paise: z.number().int().min(0).optional(), cod_enabled: z.boolean().optional(), cod_fee_paise: z.number().int().min(0).optional() }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid' });
+    const d = b.data;
+    await db.query('update stores set status=coalesce($1,status),shipping_flat_paise=coalesce($2,shipping_flat_paise),cod_enabled=coalesce($3,cod_enabled),cod_fee_paise=coalesce($4,cod_fee_paise) where id=$5',
+      [d.status ?? null, d.shipping_flat_paise ?? null, d.cod_enabled ?? null, d.cod_fee_paise ?? null, r.params.storeId]);
+    await audit(r.params.storeId, r.userId, 'store.settings', 'store', r.params.storeId, d);
+    return { ok: true };
+  });
+}

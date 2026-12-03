@@ -5,6 +5,7 @@ import { SignJWT, jwtVerify } from 'jose';
 import { randomUUID, createHash, randomBytes } from 'node:crypto';
 import type { Db } from './db.js';
 import { registerCatalog } from './catalog.js';
+import { registerOrders } from './orders.js';
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -24,7 +25,7 @@ export async function buildApp(db: Db, opts: { jwtSecret: string }) {
   // Auth: every /v1/stores/:storeId/* route resolves membership on the server.
   app.decorateRequest('userId', null);
   app.addHook('preHandler', async (req, reply) => {
-    if (req.url.startsWith('/v1/auth/') || req.url === '/health') return;
+    if (req.url.startsWith('/v1/auth/') || req.url === '/health' || req.url.startsWith('/public/')) return;
     const h = req.headers.authorization;
     if (!h?.startsWith('Bearer ')) return reply.code(401).send({ error: 'unauthorized' });
     try {
@@ -105,5 +106,6 @@ export async function buildApp(db: Db, opts: { jwtSecret: string }) {
   });
 
   registerCatalog(app, db, audit);
+  registerOrders(app, db, audit);
   return app;
 }
