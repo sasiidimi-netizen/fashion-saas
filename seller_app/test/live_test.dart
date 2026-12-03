@@ -11,5 +11,5 @@ void main() {
     expect(stores, isNotNull);
     await api.login(email, 'LiveCheck#2026');
     expect(api.signedIn, true);
-  }, timeout: const Timeout(Duration(seconds: 120)));
+  }, timeout: const Timeout(Duration(seconds: 120)), tags: ['live']);
 }
