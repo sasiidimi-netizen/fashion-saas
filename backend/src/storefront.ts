@@ -193,6 +193,46 @@ ${list.length ? `<div class="grid">${list.map((p) => card(s, p)).join('')}</div>
     return html(reply, 200, layout(s, { title: `${cat ? cat.name : 'Shop'} | ${s.name}`, desc: `Browse ${cat ? cat.name : 'all products'} at ${s.name}.`, canonical: `${base}/shop${cat ? '?cat=' + encodeURIComponent(cat.slug) : ''}`, body, noindex: active.some((a) => a.k !== 'cat') }));
   });
 
+  // Public collections: only published, inside their schedule window, and holding at least
+  // one active product (spec 5.8). Sellers manage them from the app; preview is the share URL.
+  const liveCollections = async (storeId: string) => (await db.query<any>(
+    `select c.id, c.title, c.slug from collections c
+     where c.store_id=$1 and c.published
+       and (c.starts_at is null or c.starts_at<=now()) and (c.ends_at is null or c.ends_at>now())
+       and exists (select 1 from collection_products cp join products p on p.id=cp.product_id where cp.collection_id=c.id and p.status='active')
+     order by c.position, c.created_at`, [storeId])).rows;
+
+  app.get('/s/:slug/collections', async (req, reply) => {
+    const s = await getStore((req.params as any).slug);
+    if (!s) return notFound(reply);
+    const base = `/s/${encodeURIComponent(s.slug)}`;
+    const cols = await liveCollections(s.id);
+    const body = `<div class="wrap"><div class="crumb"><a href="${base}">Home</a> / Collections</div>
+<h1 style="margin:10px 0 0;font-size:28px;letter-spacing:-.01em">Collections</h1>
+${cols.length ? `<div class="chips" style="margin-top:16px">${cols.map((c) => `<a class="chip" href="${base}/collections/${encodeURIComponent(c.slug)}">${esc(c.title)}</a>`).join('')}</div>`
+      : '<div class="empty"><h2>No collections yet</h2><p class="mut">Please check back soon.</p></div>'}</div>`;
+    return html(reply, 200, layout(s, { title: `Collections | ${s.name}`, desc: `Curated collections at ${s.name}.`, canonical: `${base}/collections`, body }));
+  });
+
+  app.get('/s/:slug/collections/:cslug', async (req, reply) => {
+    const s = await getStore((req.params as any).slug);
+    if (!s) return notFound(reply);
+    const base = `/s/${encodeURIComponent(s.slug)}`;
+    const cols = await liveCollections(s.id);
+    const c = cols.find((x) => x.slug === (req.params as any).cslug);
+    if (!c) return notFound(reply);
+    const ps = (await db.query<any>(
+      `select p.id,p.title,p.description,p.price_paise,p.compare_at_paise,p.category_id,p.created_at,
+        (select coalesce(json_agg(i.url order by i.position,i.created_at),'[]'::json) from product_images i where i.product_id=p.id) as images,
+        (select coalesce(json_agg(json_build_object('id',v.id,'size',v.size,'colour',v.colour,'price_paise',coalesce(v.price_paise,p.price_paise),'avail',greatest(v.on_hand-v.reserved,0)) order by v.size,v.colour),'[]'::json) from variants v where v.product_id=p.id) as variants
+       from collection_products cp join products p on p.id=cp.product_id
+       where cp.collection_id=$1 and p.status='active' order by cp.position, p.title`, [c.id])).rows;
+    const body = `<div class="wrap"><div class="crumb"><a href="${base}">Home</a> / <a href="${base}/collections">Collections</a> / ${esc(c.title)}</div>
+<h1 style="margin:10px 0 0;font-size:28px;letter-spacing:-.01em">${esc(c.title)}</h1><div class="mut">${ps.length} ${ps.length === 1 ? 'product' : 'products'}</div>
+${ps.length ? `<div class="grid" style="margin-top:16px">${ps.map((p: any) => card(s, p)).join('')}</div>` : '<div class="empty"><h2>Nothing here yet</h2><p class="mut">Please check back soon.</p></div>'}</div>`;
+    return html(reply, 200, layout(s, { title: `${c.title} | ${s.name}`, desc: `${c.title} at ${s.name}.`, canonical: `${base}/collections/${encodeURIComponent(c.slug)}`, body }));
+  });
+
   // ---- Product page
   app.get('/s/:slug/p/:id', async (req, reply) => {
     const s = await getStore((req.params as any).slug);

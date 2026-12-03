@@ -14,6 +14,8 @@ import 'package:seller_app/screens/create_store.dart';
 import 'package:seller_app/screens/notifications.dart';
 import 'package:seller_app/screens/settings_hub.dart';
 import 'package:seller_app/screens/help.dart';
+import 'package:seller_app/screens/inventory.dart';
+import 'package:seller_app/screens/categories.dart';
 import 'fakes.dart';
 
 void main() {
@@ -60,6 +62,16 @@ void main() {
     await snap('help');
     await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: TicketScreen(api2, 't1')));
     await snap('ticket');
+    await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: InventoryScreen(api2)));
+    await snap('inventory');
+    await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: LedgerScreen(api2)));
+    await snap('ledger');
+    await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: CategoriesScreen(api2)));
+    await snap('categories');
+    await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: CollectionsScreen(api2)));
+    await snap('collections');
+    await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: CollectionScreen(api2, 'col1')));
+    await snap('collection_detail');
     await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: SubscriptionScreen(api2)));
     await snap('subscription');
     await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: CreateStoreScreen(api, onDone: () {}, onLogout: () {})));

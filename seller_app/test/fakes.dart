@@ -147,6 +147,26 @@ Api fakeApi({bool empty = false, bool signedIn = true}) {
         {'id': 'm1', 'author_kind': 'seller', 'author': 'Sasi Dimi', 'body': 'The customer paid online but the order still shows pending payment.', 'attachments': [{'url': 'https://img.test/a.jpg', 'name': 'screenshot.jpg'}], 'created_at': '2026-12-03T10:00:00Z'},
         {'id': 'm2', 'author_kind': 'platform', 'author': 'Support', 'body': 'We are checking the payment reference with the gateway.', 'attachments': [], 'created_at': '2026-12-03T10:30:00Z'}]});
     if (p == '/v1/stores/s1/export') return j({'exported_at': '2026-12-03T11:00:00Z', 'store': {'slug': 'mundakkal'}, 'products': [{}], 'orders': [{}, {}], 'coupons': [{}], 'returns': []});
+    if (p == '/v1/stores/s1/inventory' || p.startsWith('/v1/stores/s1/inventory?')) return j({'totals': {'variants': 6, 'low_stock': 1, 'out_of_stock': 1}, 'items': [
+      {'id': 'v1', 'sku': 'KUR-S-BLK', 'size': 'S', 'colour': 'Black', 'on_hand': 6, 'reserved': 0, 'available': 6, 'product_id': 'p1', 'title': 'Handloom Cotton Kurta', 'category_id': 'c1', 'category_name': 'Kurtas', 'state': 'ok'},
+      {'id': 'v3', 'sku': 'KUR-L-BLK', 'size': 'L', 'colour': 'Black', 'on_hand': 2, 'reserved': 0, 'available': 2, 'product_id': 'p1', 'title': 'Handloom Cotton Kurta', 'category_id': 'c1', 'category_name': 'Kurtas', 'state': 'low'},
+      {'id': 'v4', 'sku': 'KUR-M-RED', 'size': 'M', 'colour': 'Red', 'on_hand': 0, 'reserved': 0, 'available': 0, 'product_id': 'p1', 'title': 'Handloom Cotton Kurta', 'category_id': 'c1', 'category_name': 'Kurtas', 'state': 'out'}]});
+    if (p == '/v1/stores/s1/inventory/ledger' || p.startsWith('/v1/stores/s1/inventory/ledger?')) return j({'entries': [
+      {'id': 9, 'variant_id': 'v3', 'delta': -1, 'reason': 'sale', 'balance_after': 2, 'note': 'order o1', 'at': '2026-12-03T10:00:00Z', 'actor': 'sasi@example.com', 'sku': 'KUR-L-BLK', 'title': 'Handloom Cotton Kurta'},
+      {'id': 8, 'variant_id': 'v3', 'delta': 0, 'reason': 'reservation', 'balance_after': 3, 'note': '1 reserved for order', 'at': '2026-12-03T09:58:00Z', 'actor': 'system', 'sku': 'KUR-L-BLK', 'title': 'Handloom Cotton Kurta'},
+      {'id': 7, 'variant_id': 'v1', 'delta': 5, 'reason': 'restock', 'balance_after': 6, 'note': 'Weaver batch 12', 'at': '2026-12-02T10:00:00Z', 'actor': 'sasi@example.com', 'sku': 'KUR-S-BLK', 'title': 'Handloom Cotton Kurta'}]});
+    if (p == '/v1/stores/s1/categories') return j({'categories': [
+      {'id': 'c1', 'name': 'Kurtas', 'slug': 'kurtas', 'parent_id': null, 'position': 0, 'image_url': null},
+      {'id': 'c2', 'name': 'Silk Kurtas', 'slug': 'silk-kurtas', 'parent_id': 'c1', 'position': 1, 'image_url': null},
+      {'id': 'c3', 'name': 'Sarees', 'slug': 'sarees', 'parent_id': null, 'position': 2, 'image_url': null}]});
+    if (p == '/v1/stores/s1/collections') return j({'collections': [
+      {'id': 'col1', 'title': 'Festive Edit', 'slug': 'festive-edit', 'published': true, 'starts_at': null, 'ends_at': null, 'position': 0, 'active_products': 2},
+      {'id': 'col2', 'title': 'Under 999', 'slug': 'under-999', 'published': false, 'starts_at': '2026-12-20T00:00:00Z', 'ends_at': '2026-12-31T00:00:00Z', 'position': 1, 'active_products': 0}]});
+    if (p == '/v1/stores/s1/collections/col1') return j({'collection': {'id': 'col1', 'title': 'Festive Edit', 'slug': 'festive-edit', 'published': true, 'starts_at': null, 'ends_at': null, 'position': 0},
+      'products': [
+        {'id': 'p1', 'title': 'Handloom Cotton Kurta', 'status': 'active', 'price_paise': 129900, 'compare_at_paise': null, 'image_url': fakeImage(), 'available': 14},
+        {'id': 'p2', 'title': 'Kasavu Border Saree', 'status': 'active', 'price_paise': 459900, 'compare_at_paise': null, 'image_url': fakeImage(), 'available': 2}],
+      'share_url': '/s/mundakkal/collections/festive-edit'});
     if (p == '/v1/stores/s1/dashboard') return j(dash());
     if (p == '/v1/stores/s1/orders') return j({'orders': orders});
     if (p.startsWith('/v1/stores/s1/orders/')) {

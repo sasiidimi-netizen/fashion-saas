@@ -12,6 +12,8 @@ import 'team.dart';
 import 'notifications.dart';
 import 'subscription.dart';
 import 'settings_hub.dart';
+import 'inventory.dart';
+import 'categories.dart';
 import 'help.dart';
 
 class MoreTab extends StatelessWidget {
@@ -35,6 +37,12 @@ class MoreTab extends StatelessWidget {
             _item(Icons.local_shipping_outlined, 'Shipping and payments', 'Shipping charge and cash on delivery', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsScreen(ctx)))), const Divider(),
             _item(Icons.palette_outlined, 'Storefront', 'Logo, cover photo, colour, contact, policies, size guide', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BrandingScreen(ctx)))),
           ])),
+          const SizedBox(height: T.s12),
+          AppCard(padding: EdgeInsets.zero, child: _item(Icons.inventory_2_outlined, 'Inventory', 'Stock levels, adjustments and history', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => InventoryScreen(ctx))))),
+          const SizedBox(height: T.s12),
+          AppCard(padding: EdgeInsets.zero, child: _item(Icons.category_outlined, 'Categories and collections', 'Organise products, curated sets', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CategoriesScreen(ctx))))),
+          const SizedBox(height: T.s12),
+          AppCard(padding: EdgeInsets.zero, child: _item(Icons.collections_bookmark_outlined, 'Collections', 'Curated sets with schedules', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CollectionsScreen(ctx))))),
           const SizedBox(height: T.s12),
           AppCard(padding: EdgeInsets.zero, child: _item(Icons.assignment_return_outlined, 'Returns and exchanges', 'Requests, refunds and exchange stock', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReturnsScreen(ctx))))),
           const SizedBox(height: T.s12),

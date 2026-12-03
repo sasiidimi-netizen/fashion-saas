@@ -16,6 +16,7 @@ import { registerAdmin } from './admin.js';
 import { registerNotifications } from './notifications.js';
 import { registerSettings } from './settings.js';
 import { registerHelp } from './help.js';
+import { registerInventory } from './inventory.js';
 import { registerCustomers } from './customers.js';
 import { registerCoupons } from './coupons.js';
 import { registerReturns } from './returns.js';
@@ -151,6 +152,7 @@ export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?
   const media = opts.media !== undefined ? opts.media : (process.env.CLOUDINARY_URL ? cloudinaryFromUrl(process.env.CLOUDINARY_URL) : null);
   registerSettings(app, db, audit, { cloudinary: media?.name === 'cloudinary', paymentsMode: process.env.PAYMENTS_MODE === 'live' ? 'live' : 'test' });
   registerHelp(app, db, audit);
+  registerInventory(app, db, audit);
   registerStorefront(app, db, { simulator: opts.paymentSimulator ?? process.env.PAYMENTS_MODE !== 'live' });
   registerMedia(app, db, audit, media);
   app.decorate('media', media as any);

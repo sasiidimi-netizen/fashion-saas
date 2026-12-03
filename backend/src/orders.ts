@@ -95,8 +95,10 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
         const lines = await price(tx, s.id, d.items, true);
         // Reserve stock atomically: the UPDATE only succeeds if enough is free.
         for (const l of lines.sort((x, y) => x.id.localeCompare(y.id))) {
-          const r = await tx.query('update variants set reserved=reserved+$1 where id=$2 and store_id=$3 and on_hand-reserved>=$1 returning id', [l.qty, l.id, s.id]);
+          const r = await tx.query<any>('update variants set reserved=reserved+$1 where id=$2 and store_id=$3 and on_hand-reserved>=$1 returning id, on_hand', [l.qty, l.id, s.id]);
           if (!r.rows.length) throw new Fail(409, { error: 'out_of_stock', variant_id: l.id });
+          await tx.query("insert into stock_ledger(store_id,variant_id,delta,reason,balance_after,actor_id,note) values($1,$2,0,'reservation',$3,$4,$5)",
+            [s.id, l.id, r.rows[0].on_hand, null, `${l.qty} reserved for order`]);
         }
         let cp: any = null;
         try { cp = await resolveCoupon(tx, s.id, d.coupon_code, lines, Number(s.shipping_flat_paise), d.customer.phone); } catch (e) { couponFail(e); }
@@ -178,7 +180,11 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
             await tx.query("insert into stock_ledger(store_id,variant_id,delta,reason,balance_after,actor_id,note) values($1,$2,$3,'sale',$4,$5,$6)", [sid, i.variant_id, -i.qty, s.rows[0].on_hand, r.userId, 'order ' + id]);
           }
         } else if (b.data.to === 'cancelled') {
-          for (const i of its) await tx.query('update variants set reserved=reserved-$1 where id=$2 and store_id=$3 and reserved>=$1', [i.qty, i.variant_id, sid]);
+          for (const i of its) {
+            const rv = await tx.query<any>('update variants set reserved=reserved-$1 where id=$2 and store_id=$3 and reserved>=$1 returning on_hand', [i.qty, i.variant_id, sid]);
+            await tx.query("insert into stock_ledger(store_id,variant_id,delta,reason,balance_after,actor_id,note) values($1,$2,0,'reservation_release',$3,$4,$5)",
+              [sid, i.variant_id, rv.rows[0]?.on_hand ?? 0, r.userId, `${i.qty} released from order ` + id]);
+          }
           await releaseCoupon(tx, id);
         }
         if (b.data.to === 'delivered') await tx.query("update orders set payment_status='paid' where id=$1 and payment_method='cod'", [id]);

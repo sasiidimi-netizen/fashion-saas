@@ -14,18 +14,8 @@ export function registerCatalog(app: FastifyInstance, db: Db, audit: Audit) {
   const canWrite = (r: any, reply: any) => { if (!WRITE.has(r.role)) { reply.code(403).send({ error: 'forbidden' }); return false; } return true; };
   const money = z.number().int().min(0).max(100_000_000_00);
 
-  // ---- categories
-  app.post(`${P}/categories`, async (req, reply) => {
-    if (!canWrite(req, reply)) return;
-    const b = z.object({ name: z.string().min(1).max(60), slug: z.string().regex(/^[a-z0-9-]{1,50}$/) }).safeParse(req.body);
-    if (!b.success) return reply.code(400).send({ error: 'invalid' });
-    const id = randomUUID();
-    try { await db.query('insert into categories(id,store_id,name,slug) values($1,$2,$3,$4)', [id, sid(req), b.data.name, b.data.slug]); }
-    catch { return reply.code(409).send({ error: 'slug_taken' }); }
-    await audit(sid(req), uid(req), 'category.create', 'category', id);
-    return reply.code(201).send({ id, ...b.data });
-  });
-  app.get(`${P}/categories`, async (req) => ({ categories: (await db.query('select id,name,slug from categories where store_id=$1 order by name', [sid(req)])).rows }));
+  // ---- categories (create/edit/reorder/delete live in inventory.ts, spec 5.8)
+  app.get(`${P}/categories`, async (req) => ({ categories: (await db.query('select id,name,slug,parent_id,position,image_url from categories where store_id=$1 order by position, name', [sid(req)])).rows }));
 
   // ---- products
   const productBody = z.object({
@@ -43,7 +33,7 @@ export function registerCatalog(app: FastifyInstance, db: Db, audit: Audit) {
     if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
     const d = b.data;
     if (d.compare_at_paise != null && d.compare_at_paise < d.price_paise) return reply.code(400).send({ error: 'compare_at_below_price' });
-    if (!(await categoryOk(sid(req), d.category_id))) return reply.code(400).send({ error: 'bad_category' });
+    if (!(await categoryOk(sid(req), d.category_id as string))) return reply.code(400).send({ error: 'bad_category' });
     const id = randomUUID();
     await db.query('insert into products(id,store_id,title,description,price_paise,compare_at_paise,category_id,status) values($1,$2,$3,$4,$5,$6,$7,$8)',
       [id, sid(req), d.title, d.description, d.price_paise, d.compare_at_paise ?? null, d.category_id ?? null, d.status]);
@@ -73,8 +63,12 @@ export function registerCatalog(app: FastifyInstance, db: Db, audit: Audit) {
     if (!canWrite(req, reply)) return;
     const b = productBody.partial().extend({ version: z.number().int() }).safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
-    const { version, ...d } = b.data;
-    if (d.category_id !== undefined && !(await categoryOk(sid(req), d.category_id))) return reply.code(400).send({ error: 'bad_category' });
+    // Keep only keys the caller actually sent: zod defaults (e.g. status->draft) otherwise
+    // leak through .partial() and silently overwrite columns on every PATCH.
+    const { version, ...parsed } = b.data;
+    const sent = (req.body ?? {}) as Record<string, unknown>;
+    const d = Object.fromEntries(Object.entries(parsed).filter(([k]) => k in sent));
+    if (d.category_id !== undefined && !(await categoryOk(sid(req), d.category_id as string))) return reply.code(400).send({ error: 'bad_category' });
     const id = (req.params as any).id;
     const cur = (await db.query<any>('select * from products where id=$1 and store_id=$2', [id, sid(req)])).rows[0];
     if (!cur) return reply.code(404).send({ error: 'not_found' });
@@ -117,7 +111,7 @@ export function registerCatalog(app: FastifyInstance, db: Db, audit: Audit) {
   app.post(`${P}/variants/:vid/stock`, async (req, reply) => {
     if (!canWrite(req, reply)) return;
     const b = z.object({ delta: z.number().int().refine((n) => n !== 0 && Math.abs(n) <= 1_000_000),
-      reason: z.enum(['restock', 'damage', 'correction', 'return', 'import']), note: z.string().max(200).default('') }).safeParse(req.body);
+      reason: z.enum(['restock', 'damage', 'correction', 'return', 'import', 'sample', 'other']), note: z.string().max(200).default('') }).safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'invalid' });
     const vid = (req.params as any).vid;
     let out: any;

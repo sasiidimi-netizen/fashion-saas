@@ -85,7 +85,7 @@ test('order lifecycle: stock consumed at ship, released on cancel, illegal trans
   const d = (await call('GET', `${b}/orders/${o1.id}`)).json();
   assert.equal(d.payment_status, 'paid'); assert.equal(d.events.length, 5); assert.equal(d.items[0].qty, 2);
   const led = (await call('GET', `${b}/variants/${v.id}/ledger`)).json().entries;
-  assert.equal(led[0].reason, 'sale'); assert.equal(led[0].delta, -2);
+  const sale = led.find((e: any) => e.reason === 'sale'); assert.equal(sale.delta, -2);
 });
 
 test('tenant isolation on orders', async () => {

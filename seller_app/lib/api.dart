@@ -119,6 +119,17 @@ class Api {
     return j;
   }
 
+  /// GET that returns the raw body text (CSV exports and other non-JSON responses).
+  Future<String> callText(String path) async {
+    final res = await _send('GET', path, null);
+    if (res.statusCode >= 400) {
+      String? code;
+      try { code = jsonDecode(res.body)['error'] as String?; } catch (_) {}
+      throw ApiError(res.statusCode, code ?? 'http_${res.statusCode}');
+    }
+    return res.body;
+  }
+
   /// Uploads raw image bytes (the server checks the real file type and size).
   Future<dynamic> upload(String path, Uint8List bytes, String contentType) async {
     Future<http.Response> go() async {
