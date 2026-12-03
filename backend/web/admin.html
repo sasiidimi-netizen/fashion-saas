@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Platform admin</title><link rel="stylesheet" href="/static/common.css">
+<style>body{display:flex;min-height:100vh}nav{width:210px;flex:none;border-right:1px solid #e5e1da;padding:16px 10px;background:#fff}nav a{display:block;padding:8px 10px;border-radius:8px;color:#3c3833;text-decoration:none;font-size:14px}nav a.on{background:#eef3ef;color:#14532d;font-weight:600}main{flex:1;padding:20px;max-width:980px}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 10px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}.mut{color:#6b6660;font-size:13px}.pill{padding:2px 10px;border-radius:12px;background:#eef3ef;color:#14532d;font-size:12px;font-weight:600}@media(max-width:760px){body{display:block}nav{width:auto;border-right:0;border-bottom:1px solid #e5e1da}}</style></head><body>
+<nav><b style="padding:8px 10px;display:block">Platform admin</b><div id="rail"></div><a href="#" id="out" style="margin-top:12px">Log out</a></nav>
+<main id="m"></main>
+<script>
+const m=document.getElementById('m'),rail=document.getElementById('rail');let tok=localStorage.atok,rt=localStorage.art;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs=p=>'₹'+(Number(p)/100).toLocaleString('en-IN');const dt=s=>s?String(s).slice(0,10):'—';
+async function api(method,u,body){const go=async()=>fetch(u,{method,headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:body?JSON.stringify(body):undefined});
+let r=await go();if(r.status==401&&rt){const f=await fetch('/v1/auth/refresh',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({refresh_token:rt})});if(f.ok){const j=await f.json();save(j);r=await go()}else{logout();return{s:401,j:{}}}}return{s:r.status,j:await r.json().catch(()=>({}))}}
+function save(j){tok=j.access_token;rt=j.refresh_token;localStorage.atok=tok;localStorage.art=rt}
+function logout(){localStorage.clear();tok=rt=null;login()}
+out.onclick=e=>{e.preventDefault();logout()};
+const S=[['overview','Overview'],['stores','Stores'],['subs','Subscriptions'],['tx','Orders / transactions'],['support','Complaints & support'],['int','Integrations & webhooks'],['jobs','Background jobs'],['audit','Audit log'],['health','System health'],['settings','Platform settings']];
+function login(msg){rail.innerHTML='';m.innerHTML=`<h2>Platform admin sign in</h2><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password"><div class="err" id="e">${msg||''}</div><button id="li">Sign in</button>`;
+li.onclick=async()=>{const r=await fetch('/v1/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:em.value,password:pw.value})});const j=await r.json().catch(()=>({}));if(r.ok){save(j);go('overview')}else e.textContent='Wrong email or password'}}
+function nav(on){rail.innerHTML=S.map(([k,l])=>`<a href="#" data-k="${k}" class="${k==on?'on':''}">${l}</a>`).join('');rail.querySelectorAll('a').forEach(a=>a.onclick=e=>{e.preventDefault();go(a.dataset.k)})}
+async function go(k){nav(k);m.innerHTML='<p class="mut">Loading…</p>';try{await VIEWS[k]()}catch(e){m.innerHTML='<p class="err">Could not load this section.</p>'}}
+const tbl=(heads,rows)=>`<table><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')||`<tr><td colspan="${heads.length}" class="mut">Nothing here yet.</td></tr>`}</table>`;
+const VIEWS={
+async overview(){const j=(await api('GET','/v1/admin/overview')).j;if(j.error)return login('Not a platform admin');
+m.innerHTML=`<h2>Overview</h2><div class="card"><b>${j.stores}</b> stores · <b>${j.users}</b> users · <b>${j.orders}</b> orders · <b>${rs(j.gmv_paise)}</b> platform GMV</div>
+<div class="card"><b>${j.new_stores_7d}</b> new stores this week</div>
+<h3>Subscriptions by plan</h3>${tbl(['Plan','Stores'],j.subscriptions_by_plan.map(x=>`<tr><td>${esc(x.code)}</td><td>${x.n}</td></tr>`))}
+<h3>By status</h3>${tbl(['Status','Stores'],j.subscriptions_by_status.map(x=>`<tr><td>${esc(x.status)}</td><td>${x.n}</td></tr>`))}`},
+async stores(){const j=(await api('GET','/v1/admin/stores')).j;
+m.innerHTML=`<h2>Stores</h2>${tbl(['Store','Status','Plan','Members','Orders','Created',''],j.stores.map(s=>`<tr><td><a href="#" onclick="store('${s.id}');return false">${esc(s.name)}</a><div class="mut">/s/${esc(s.slug)}</div></td><td>${s.status}</td><td>${s.plan||'—'}</td><td>${s.members}</td><td>${s.orders}</td><td>${dt(s.created_at)}</td><td>${s.status!='suspended'?`<a href="#" onclick="sus('${s.id}','suspended');return false">Suspend</a>`:`<a href="#" onclick="sus('${s.id}','draft');return false">Restore</a>`}</td></tr>`))}`},
+async subs(){const j=(await api('GET','/v1/admin/subscriptions')).j;
+m.innerHTML=`<h2>Subscriptions</h2>${tbl(['Store','Plan','Status','Renews','Grace until','Failed invoices'],j.subscriptions.map(s=>`<tr><td>${esc(s.store)}<div class="mut">/s/${esc(s.slug)}</div></td><td>${s.plan}</td><td><span class="pill">${s.status}</span></td><td>${dt(s.renews_at)}</td><td>${dt(s.grace_until)}</td><td>${s.failed_invoices}</td></tr>`))}
+<p><button onclick="runRen()">Run renewals now</button> <span class="mut" id="rr"></span></p>`},
+async tx(){const j=(await api('GET','/v1/admin/transactions')).j;
+m.innerHTML=`<h2>Orders / transactions</h2><p class="mut">${esc(j.note)}</p>${tbl(['Store','Order','Status','Payment','Total','Placed'],j.orders.map(o=>`<tr><td>${esc(o.slug)}</td><td>#${o.number}</td><td>${o.status}</td><td>${o.payment_method.toUpperCase()} · ${o.payment_status}</td><td>${rs(o.total_paise)}</td><td>${dt(o.created_at)}</td></tr>`))}`},
+async support(){const j=(await api('GET','/v1/admin/support')).j;
+m.innerHTML=`<h2>Complaints & support</h2><p class="mut">Return and exchange requests across all stores, newest requests first.</p>${tbl(['Store','Order','Kind','Status','Reason','Filed'],j.complaints.map(r=>`<tr><td>${esc(r.slug)}</td><td>#${r.order_number}</td><td>${r.kind}</td><td><span class="pill">${r.status}</span></td><td>${esc(r.reason||'')}</td><td>${dt(r.created_at)}</td></tr>`))}`},
+async int(){const j=(await api('GET','/v1/admin/integrations')).j;
+m.innerHTML=`<h2>Integrations & webhooks</h2>${tbl(['Provider','Mode','Note'],j.providers.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.mode)}</td><td class="mut">${esc(p.note||'')}</td></tr>`))}
+<h3>Recent webhook events</h3>${tbl(['Event','Reference','At'],j.webhook_events.map(e=>`<tr><td>${esc(e.action)}</td><td class="mut">${esc(e.entity_id||'')}</td><td>${dt(e.at)}</td></tr>`))}`},
+async jobs(){const j=(await api('GET','/v1/admin/jobs')).j;
+m.innerHTML=`<h2>Background jobs</h2>${j.jobs.map(job=>`<h3>${esc(job.name)}</h3><p class="mut">${esc(job.trigger)}</p>${tbl(['Run','Store/subscription','At'],job.runs.map(r=>`<tr><td>${esc(r.action)}</td><td class="mut">${esc(r.entity_id||'')}</td><td>${dt(r.at)}</td></tr>`))}`).join('')}`},
+async audit(){const j=(await api('GET','/v1/admin/audit')).j;
+m.innerHTML=`<h2>Audit log</h2>${tbl(['Action','Entity','Store','At'],j.entries.map(e=>`<tr><td>${esc(e.action)}</td><td>${esc(e.entity)} ${esc((e.entity_id||'').slice(0,8))}</td><td class="mut">${esc((e.store_id||'—').slice(0,8))}</td><td>${dt(e.at)}</td></tr>`))}`},
+async health(){const j=(await api('GET','/v1/admin/health')).j;
+m.innerHTML=`<h2>System health</h2><div class="card">Database: <b>${j.ok?'up':'down'}</b> (${dt(j.db_time)})<br>Uptime: <b>${Math.floor(j.uptime_seconds/60)} min</b><br>Version: ${esc(j.version)} · Node ${esc(j.node)}</div>`},
+async settings(){const j=(await api('GET','/v1/admin/settings')).j;
+m.innerHTML=`<h2>Platform settings</h2>${tbl(['Key','Value','Updated'],j.settings.map(s=>`<tr><td>${esc(s.key)}</td><td>${esc(JSON.stringify(s.value))}</td><td>${dt(s.updated_at)}</td></tr>`))}
+<h3>Set a value</h3><input id="sk" placeholder="key (e.g. maintenance_mode)"><input id="sv" placeholder='JSON value (e.g. true or "text")'><div class="err" id="e"></div><button onclick="setS()">Save</button>`}
+};
+async function sus(id,st){if(!confirm((st=='suspended'?'Suspend':'Restore')+' this store?'))return;await api('POST','/v1/admin/stores/'+id+'/status',{status:st});VIEWS.stores()}
+async function runRen(){const j=(await api('POST','/v1/admin/billing/run-renewals')).j;rr.textContent='Processed: '+(j.processed||[]).length;VIEWS.subs()}
+async function setS(){try{const v=JSON.parse(sv.value);const r=await api('PUT','/v1/admin/settings/'+sk.value.trim(),{value:v});r.s==200?VIEWS.settings():e.textContent=r.j.error||'Failed'}catch(_){e.textContent='Value must be valid JSON'}}
+async function store(id){const j=(await api('GET','/v1/admin/stores/'+id)).j;const s=j.store;
+m.innerHTML=`<button class="sec" onclick="go('stores')">← Stores</button><h2>${esc(s.name)}</h2><div class="card">/s/${esc(s.slug)} · ${s.status} · plan ${esc(s.plan||'—')} (${esc(s.sub_status||'—')})<br>Renews: ${dt(s.renews_at)}</div>
+<h3>Usage</h3><div class="card">${j.counts.products} products · ${j.counts.orders} orders · ${j.counts.returns} returns</div>
+<h3>Members</h3>${tbl(['Role','Name','Email','Last sign-in'],j.members.map(x=>`<tr><td>${x.role}</td><td>${esc(x.name||'')}</td><td>${esc(x.email_masked)}</td><td>${dt(x.last_login_at)}</td></tr>`))}`}
+tok?go('overview'):login();
+</script></body></html>
