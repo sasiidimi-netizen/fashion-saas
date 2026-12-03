@@ -19,13 +19,14 @@ a{color:inherit;text-decoration:none}img{max-width:100%;display:block}
 .wrap{max-width:1120px;margin:0 auto;padding:0 16px}
 .top{position:sticky;top:0;z-index:20;background:rgba(247,248,246,.96);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;height:56px}
-.brand{font-weight:700;font-size:18px;letter-spacing:-.01em;color:var(--pri)}
+.brand{display:flex;align-items:center;font-weight:700;font-size:18px;letter-spacing:-.01em;color:var(--pri)}
 .nav{display:flex;gap:18px;align-items:center;font-size:15px}.nav a{color:var(--mut)}.nav a:hover{color:var(--ink)}
 .cartbtn{position:relative;display:inline-flex;align-items:center;gap:6px;color:var(--ink)!important;font-weight:600;min-height:44px}
 .badge{background:var(--pri);color:#fff;border-radius:99px;font-size:12px;min-width:20px;height:20px;line-height:20px;text-align:center;padding:0 6px}
 .hero{background:var(--tint);border-bottom:1px solid var(--line)}
 .hero .wrap{padding:44px 16px 40px}
 .hero h1{margin:0 0 8px;font-size:clamp(28px,6vw,44px);line-height:1.1;letter-spacing:-.02em;color:var(--pri)}
+.hero.img{position:relative;background:#17211D;min-height:420px;display:flex;align-items:flex-end;border:0}.hero.img>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.hero.img:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(23,33,29,.72),rgba(23,33,29,0) 65%)}.hero.img .wrap{position:relative;z-index:2;padding:0 16px 32px}.hero.img h1,.hero.img p{color:#fff}.btn.sand{background:var(--sand)}
 .hero p{margin:0 0 20px;color:var(--mut);max-width:560px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:var(--r);background:var(--pri);color:#fff;font:600 16px Inter,system-ui,sans-serif;border:0;cursor:pointer}
 .btn.sec{background:var(--surface);color:var(--pri);border:1px solid var(--pri)}.btn[disabled]{opacity:.45;cursor:not-allowed}
@@ -75,27 +76,30 @@ footer .cols{display:flex;gap:28px;flex-wrap:wrap;justify-content:space-between}
 :focus-visible{outline:3px solid var(--sand);outline-offset:2px}
 `;
 
-type Store = { id: string; slug: string; name: string; shipping_flat_paise: string; cod_enabled: boolean; cod_fee_paise: string };
+type Store = { id: string; slug: string; name: string; shipping_flat_paise: string; cod_enabled: boolean; cod_fee_paise: string; tagline: string; brand_color: string | null; hero_url: string | null; logo_url: string | null; contact_phone: string; contact_email: string; instagram: string; address: string; policy_shipping: string; policy_returns: string; policy_privacy: string; policy_terms: string; size_guide: { size: string; chest_cm?: number; waist_cm?: number; hip_cm?: number; length_cm?: number; shoulder_cm?: number }[] };
+const mix = (hex: string, t: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + 255 * t).toString(16).padStart(2, '0')).join('');
+const lum = (hex: string) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 
 export function registerStorefront(app: FastifyInstance, db: Db, opts: { simulator: boolean }) {
   const html = (reply: any, code: number, body: string) => reply.code(code).header('content-type', 'text/html; charset=utf-8').header('cache-control', 'no-cache').send(body);
 
   async function getStore(slug: string): Promise<Store | undefined> {
-    return (await db.query<Store>("select id,slug,name,shipping_flat_paise,cod_enabled,cod_fee_paise from stores where slug=$1 and status='published'", [slug])).rows[0];
+    return (await db.query<Store>("select id,slug,name,shipping_flat_paise,cod_enabled,cod_fee_paise,tagline,brand_color,hero_url,logo_url,contact_phone,contact_email,instagram,address,policy_shipping,policy_returns,policy_privacy,policy_terms,size_guide from stores where slug=$1 and status='published'", [slug])).rows[0];
   }
 
+  const theme = (s: Store | null) => (s?.brand_color && (1.05 / (lum(s.brand_color) + 0.05)) >= 4.5 ? s.brand_color : '#245B4A');
   function layout(s: Store | null, o: { title: string; desc?: string; body: string; canonical?: string; ld?: object; noindex?: boolean; script?: string; buybar?: string }) {
     const name = s ? s.name : 'Store';
     const base = s ? `/s/${encodeURIComponent(s.slug)}` : '';
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(o.title)}</title>${o.desc ? `<meta name="description" content="${esc(o.desc)}">` : ''}${o.noindex ? '<meta name="robots" content="noindex">' : ''}
 ${o.canonical ? `<link rel="canonical" href="${esc(o.canonical)}">` : ''}<meta property="og:title" content="${esc(o.title)}"><meta property="og:type" content="website">${o.desc ? `<meta property="og:description" content="${esc(o.desc)}">` : ''}
-<meta name="theme-color" content="#245B4A"><link rel="stylesheet" href="/static/store.css">${o.ld ? `<script type="application/ld+json">${JSON.stringify(o.ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body>
+<meta name="theme-color" content="${esc(theme(s))}"><link rel="stylesheet" href="/static/store.css">${s && theme(s) !== '#245B4A' ? `<style>:root{--pri:${theme(s)};--tint:${mix(theme(s), 0.9)}}</style>` : ''}${o.ld ? `<script type="application/ld+json">${JSON.stringify(o.ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top"><div class="wrap"><a class="brand" href="${base}">${esc(name)}</a>
+<header class="top"><div class="wrap"><a class="brand" href="${base}">${s?.logo_url ? `<img src="${esc(img(s.logo_url, 96))}" alt="" width="32" height="32" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-right:8px">` : ''}${esc(name)}</a>
 <nav class="nav" aria-label="Main"><a href="${base}/shop">Shop</a><a class="cartbtn" href="${base}/cart" aria-label="Cart">Cart <span class="badge" id="cc">0</span></a></nav></div></header>
 <main id="main">${o.body}</main>
-${s ? `<footer><div class="wrap"><div class="cols"><div><b>${esc(s.name)}</b><div>Shipping ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'free'}${s.cod_enabled ? ' · Cash on delivery available' : ''}</div></div>
+${s ? `<footer><div class="wrap"><div class="cols"><div><b>${esc(s.name)}</b><div>Shipping ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'free'}${s.cod_enabled ? ' · Cash on delivery available' : ''}</div>${s.address ? `<div>${esc(s.address)}</div>` : ''}${s.contact_phone ? `<a href="tel:+91${esc(s.contact_phone)}">+91 ${esc(s.contact_phone)}</a>` : ''}${s.contact_email ? `<a href="mailto:${esc(s.contact_email)}">${esc(s.contact_email)}</a>` : ''}${s.instagram ? `<a href="https://instagram.com/${esc(s.instagram)}" rel="noopener">Instagram @${esc(s.instagram)}</a>` : ''}</div>
 <div><a href="${base}/shop">All products</a><a href="${base}/policy/shipping">Shipping</a><a href="${base}/policy/returns">Returns and exchanges</a></div>
 <div><a href="${base}/policy/privacy">Privacy</a><a href="${base}/policy/terms">Terms</a></div></div></div></footer>` : ''}
 ${o.buybar ?? ''}
@@ -118,6 +122,12 @@ ${o.script ? `<script>${o.script}</script>` : ''}</body></html>`;
   const minPrice = (p: P) => Math.min(Number(p.price_paise), ...p.variants.map((v) => Number(v.price_paise)));
   const pct = (p: P) => (p.compare_at_paise && Number(p.compare_at_paise) > Number(p.price_paise) ? Math.round((1 - Number(p.price_paise) / Number(p.compare_at_paise)) * 100) : 0);
 
+  function sizeGuide(s: Store) {
+    const cols = (['chest_cm', 'waist_cm', 'hip_cm', 'shoulder_cm', 'length_cm'] as const).filter((c) => s.size_guide.some((r) => r[c] != null));
+    const nm: Record<string, string> = { chest_cm: 'Chest', waist_cm: 'Waist', hip_cm: 'Hip', shoulder_cm: 'Shoulder', length_cm: 'Length' };
+    return `<details class="flt" style="margin-top:14px"><summary>Size guide (centimetres)</summary><div style="overflow-x:auto;padding-bottom:14px"><table style="border-collapse:collapse;width:100%;font-size:14px"><tr><th style="text-align:left;padding:6px 8px">Size</th>${cols.map((c) => `<th style="text-align:right;padding:6px 8px">${nm[c]} (cm)</th>`).join('')}</tr>${s.size_guide.map((r) => `<tr style="border-top:1px solid var(--line)"><td style="padding:6px 8px;font-weight:600">${esc(r.size)}</td>${cols.map((c) => `<td style="text-align:right;padding:6px 8px">${r[c] ?? '-'}</td>`).join('')}</tr>`).join('')}</table><div class="mut" style="font-size:13px;margin-top:6px">Body measurements. If between sizes, choose the larger one.</div></div></details>`;
+  }
+
   function card(s: Store, p: P) {
     const out = !inStock(p), d = pct(p);
     return `<a class="card" href="/s/${encodeURIComponent(s.slug)}/p/${encodeURIComponent(p.id)}"><div class="ph${p.images[0] ? '' : ' none'}">${p.images[0] ? `<img src="${esc(img(p.images[0], 480))}" alt="${esc(p.title)}" loading="lazy" width="480" height="600">` : esc(p.title.slice(0, 1).toUpperCase())}${out ? '<span class="tag out">Sold out</span>' : d ? `<span class="tag">${d}% off</span>` : ''}</div>
@@ -131,7 +141,7 @@ ${o.script ? `<script>${o.script}</script>` : ''}</body></html>`;
     const base = `/s/${encodeURIComponent(s.slug)}`;
     const ps = await products(s);
     const cats = (await db.query<any>('select c.id,c.name,c.slug,(select count(*) from products p where p.category_id=c.id and p.status=\'active\') n from categories c where c.store_id=$1 order by c.name', [s.id])).rows.filter((c) => Number(c.n) > 0);
-    const body = `<section class="hero"><div class="wrap"><h1>${esc(s.name)}</h1><p>Handpicked clothing, delivered to your door.${s.cod_enabled ? ' Pay on delivery or online.' : ''}</p><a class="btn" href="${base}/shop">Shop now</a></div></section>
+    const body = `${s.hero_url ? `<section class="hero img"><img src="${esc(img(s.hero_url, 1400))}" alt="" fetchpriority="high"><div class="wrap"><h1>${esc(s.name)}</h1>${s.tagline ? `<p>${esc(s.tagline)}</p>` : ''}<a class="btn sand" href="${base}/shop">Shop now</a></div></section>` : `<section class="hero"><div class="wrap"><h1>${esc(s.name)}</h1><p>${esc(s.tagline || 'Handpicked clothing, delivered to your door.')}</p><a class="btn" href="${base}/shop">Shop now</a></div></section>`}
 <div class="wrap">${cats.length ? `<div class="chips" aria-label="Categories">${cats.map((c) => `<a class="chip" href="${base}/shop?cat=${encodeURIComponent(c.slug)}">${esc(c.name)}</a>`).join('')}</div>` : ''}
 ${ps.length ? `<h2 class="sec">New arrivals</h2><div class="grid">${ps.slice(0, 8).map((p) => card(s, p)).join('')}</div>${ps.length > 8 ? `<p style="text-align:center;margin-top:22px"><a class="btn sec" href="${base}/shop">View all ${ps.length} products</a></p>` : ''}`
       : '<div class="empty"><h2>New styles are on the way</h2><p class="mut">This store has not listed products yet. Please check back soon.</p></div>'}</div>`;
@@ -206,7 +216,7 @@ ${p.images.length > 1 ? `<div class="thumbs">${p.images.map((u, i) => `<a href="
 <div style="font-size:22px"><span class="price" id="pr">${rs(minPrice(p))}</span>${d ? `<span class="was">${rs(p.compare_at_paise!)}</span><span class="off">${d}% off</span>` : ''}</div><div class="mut" style="font-size:13px">Inclusive of all taxes</div>
 ${optBtns('Colour', 'colour', colours)}${optBtns('Size', 'size', sizes)}
 <div id="msg" class="err" role="status" aria-live="polite"></div><div id="stk" class="mut" style="font-size:14px;margin-top:6px"></div>
-<div style="margin-top:16px"><div style="font-weight:600;margin-bottom:8px">Quantity</div><div class="qty"><button type="button" id="qm" aria-label="Decrease">−</button><span id="qv">1</span><button type="button" id="qp" aria-label="Increase">+</button></div></div>
+${s.size_guide.length ? sizeGuide(s) : ''}<div style="margin-top:16px"><div style="font-weight:600;margin-bottom:8px">Quantity</div><div class="qty"><button type="button" id="qm" aria-label="Decrease">−</button><span id="qv">1</span><button type="button" id="qp" aria-label="Increase">+</button></div></div>
 <div class="pol">${p.description ? `<details open><summary>Description</summary><p>${esc(p.description).replace(/\n/g, '<br>')}</p></details>` : ''}
 <details><summary>Shipping and payment</summary><p>Shipping ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'is free'}.${s.cod_enabled ? ` Cash on delivery available${Number(s.cod_fee_paise) ? ` (${rs(s.cod_fee_paise)} fee)` : ''}.` : ''} <a href="${base}/policy/shipping" style="text-decoration:underline">Full policy</a></p></details>
 <details><summary>Returns and exchanges</summary><p><a href="${base}/policy/returns" style="text-decoration:underline">Read the returns and exchange policy</a></p></details></div>
@@ -333,6 +343,8 @@ $('go').disabled=false;$('go').textContent='Place order'}})()`;
       privacy: ['Privacy', '<p>We collect your name, mobile number, optional email and delivery address only to process and deliver your order. We do not sell your data. Payment details are handled by the payment provider and are not stored here.</p>'],
       terms: ['Terms', '<p>By placing an order you confirm the details you gave are correct. Prices are in Indian rupees and include applicable taxes. Orders can be cancelled by the seller if an item is unavailable.</p>'],
     };
+    const custom = ({ shipping: s.policy_shipping, returns: s.policy_returns, privacy: s.policy_privacy, terms: s.policy_terms } as Record<string, string>)[n];
+    if (pages[n] && custom) pages[n] = [pages[n][0], custom.split(/\n{2,}/).map((x) => `<p>${esc(x).replace(/\n/g, '<br>')}</p>`).join('')];
     const pg = pages[n];
     if (!pg) return notFound(reply, s);
     return html(reply, 200, layout(s, { title: `${pg[0]} | ${s.name}`, canonical: `/s/${encodeURIComponent(s.slug)}/policy/${n}`, body: `<div class="wrap" style="max-width:720px"><h1 style="font-size:26px;margin:24px 0 8px">${pg[0]}</h1><div class="box">${pg[1]}</div></div>` }));

@@ -9,6 +9,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { registerCatalog } from './catalog.js';
 import { registerOrders } from './orders.js';
+import { registerBranding } from './branding.js';
 import { registerStorefront } from './storefront.js';
 import { registerPayments, testProvider } from './payments.js';
 import { registerMedia, cloudinaryFromUrl, type MediaProvider } from './media.js';
@@ -125,6 +126,7 @@ export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?
   registerCatalog(app, db, audit);
   const provider = testProvider(opts.paymentSecret ?? process.env.PAYMENT_WEBHOOK_SECRET ?? opts.jwtSecret + ':testpay');
   registerOrders(app, db, audit, provider);
+  registerBranding(app, db, audit);
   registerStorefront(app, db, { simulator: opts.paymentSimulator ?? process.env.PAYMENTS_MODE !== 'live' });
   const media = opts.media !== undefined ? opts.media : (process.env.CLOUDINARY_URL ? cloudinaryFromUrl(process.env.CLOUDINARY_URL) : null);
   registerMedia(app, db, audit, media);

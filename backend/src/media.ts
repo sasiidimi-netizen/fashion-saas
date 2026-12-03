@@ -69,6 +69,35 @@ export function registerMedia(app: FastifyInstance, db: Db, audit: Audit, media:
   app.register(async (inst) => {
     for (const t of ['image/jpeg', 'image/png', 'image/webp', 'application/octet-stream'])
       inst.addContentTypeParser(t, { parseAs: 'buffer', bodyLimit: MAX_BYTES + 1024 }, (_r, body, done) => done(null, body));
+    inst.post('/v1/stores/:storeId/brand-image', async (req, reply) => {
+      const r = req as any; const sid = r.params.storeId;
+      if (!['owner', 'manager'].includes(r.role)) return reply.code(403).send({ error: 'forbidden' });
+      if (!media) return reply.code(503).send({ error: 'media_unavailable' });
+      const kind = r.query?.kind;
+      if (kind !== 'hero' && kind !== 'logo') return reply.code(400).send({ error: 'invalid_kind' });
+      const body = r.body as Buffer;
+      if (!Buffer.isBuffer(body) || body.length === 0) return reply.code(400).send({ error: 'empty_file' });
+      if (body.length > MAX_BYTES) return reply.code(413).send({ error: 'too_large', max_bytes: MAX_BYTES });
+      const mime = sniffImage(body);
+      if (!mime) return reply.code(415).send({ error: 'unsupported_type', allowed: ['jpeg', 'png', 'webp'] });
+      let up: UploadResult;
+      try { up = await media.upload(body, mime, `stores/${sid}/brand`); } catch { return reply.code(502).send({ error: 'media_provider_error' }); }
+      const old = (await db.query<any>(`select ${kind}_public_id p from stores where id=$1`, [sid])).rows[0]?.p;
+      await db.query(`update stores set ${kind}_url=$1, ${kind}_public_id=$2 where id=$3`, [up.url, up.public_id, sid]);
+      if (old) { try { await media.remove(old); } catch { /* old file cleanup is best effort */ } }
+      await audit(sid, r.userId, 'store.brand_image', 'store', sid, { kind });
+      return reply.code(201).send({ kind, url: up.url });
+    });
+    inst.delete('/v1/stores/:storeId/brand-image', async (req, reply) => {
+      const r = req as any; const sid = r.params.storeId;
+      if (!['owner', 'manager'].includes(r.role)) return reply.code(403).send({ error: 'forbidden' });
+      const kind = r.query?.kind;
+      if (kind !== 'hero' && kind !== 'logo') return reply.code(400).send({ error: 'invalid_kind' });
+      const old = (await db.query<any>(`select ${kind}_public_id p from stores where id=$1`, [sid])).rows[0]?.p;
+      await db.query(`update stores set ${kind}_url=null, ${kind}_public_id=null where id=$1`, [sid]);
+      if (old && media) { try { await media.remove(old); } catch { /* best effort */ } }
+      return { ok: true };
+    });
     const base = '/v1/stores/:storeId/products/:pid/images';
     inst.post(base, async (req, reply) => {
       const r = req as any; const sid = r.params.storeId, pid = r.params.pid;
