@@ -36,10 +36,10 @@ Api fakeApi({bool empty = false, bool signedIn = true}) {
     order(1038, 'Anjali Das', 'cancelled', 'online', 'failed', 129900, 1, 3000),
   ];
   final products = empty ? [] : [
-    {'id': 'p1', 'title': 'Handloom Cotton Kurta', 'status': 'active', 'price_paise': 129900, 'image_url': fakeImage(), 'variant_count': 4, 'available': 18, 'version': 1},
-    {'id': 'p2', 'title': 'Kasavu Border Saree', 'status': 'active', 'price_paise': 459900, 'image_url': fakeImage(), 'variant_count': 2, 'available': 2, 'version': 1},
-    {'id': 'p3', 'title': 'Linen Co-ord Set', 'status': 'draft', 'price_paise': 249900, 'image_url': fakeImage(), 'variant_count': 0, 'available': 0, 'version': 1},
-    {'id': 'p4', 'title': 'Printed Palazzo Pants', 'status': 'active', 'price_paise': 69900, 'image_url': fakeImage(), 'variant_count': 3, 'available': 0, 'version': 1},
+    {'id': 'p1', 'title': 'Handloom Cotton Kurta', 'status': 'active', 'price_paise': 129900, 'image_url': fakeImage(), 'variant_count': 4, 'available': 18, 'version': 1, 'updated_at': '2026-12-04T00:30:00Z', 'featured': true},
+    {'id': 'p2', 'title': 'Kasavu Border Saree', 'status': 'active', 'price_paise': 459900, 'image_url': fakeImage(), 'variant_count': 2, 'available': 2, 'version': 1, 'updated_at': '2026-12-03T10:00:00Z'},
+    {'id': 'p3', 'title': 'Linen Co-ord Set', 'status': 'draft', 'price_paise': 249900, 'image_url': fakeImage(), 'variant_count': 0, 'available': 0, 'version': 1, 'updated_at': '2026-12-02T08:00:00Z'},
+    {'id': 'p4', 'title': 'Printed Palazzo Pants', 'status': 'active', 'price_paise': 69900, 'image_url': fakeImage(), 'variant_count': 3, 'available': 0, 'version': 1, 'updated_at': '2026-12-01T08:00:00Z'},
   ];
   Map<String, dynamic> dash() => {
         'range': 'today', 'store': {'name': 'Mundakkal Threads', 'slug': 'mundakkal', 'status': empty ? 'draft' : 'published'},
@@ -47,6 +47,9 @@ Api fakeApi({bool empty = false, bool signedIn = true}) {
         'action': empty ? {'new_orders': 0, 'failed_payments': 0, 'to_ship': 0, 'low_stock': []} : {'new_orders': 2, 'failed_payments': 1, 'to_ship': 1, 'low_stock': [
           {'variant_id': 'v9', 'product_id': 'p2', 'title': 'Kasavu Border Saree', 'size': 'Free', 'colour': 'Ivory', 'available': 1},
           {'variant_id': 'v8', 'product_id': 'p4', 'title': 'Printed Palazzo Pants', 'size': 'M', 'colour': 'Teal', 'available': 0}]},
+        'top_products': empty ? [] : [
+          {'id': 'p1', 'title': 'Handloom Cotton Kurta', 'units': 5, 'revenue_paise': 649500, 'image_url': fakeImage()},
+          {'id': 'p2', 'title': 'Kasavu Border Saree', 'units': 2, 'revenue_paise': 919800, 'image_url': fakeImage()}],
         'recent_orders': orders.take(4).toList(),
         'setup': {'active_products': empty ? 0 : 3, 'published': !empty},
       };

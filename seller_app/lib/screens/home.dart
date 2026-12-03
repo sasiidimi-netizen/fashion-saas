@@ -7,6 +7,7 @@ import 'products.dart';
 import 'orders.dart';
 import 'notifications.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 class HomeTab extends StatefulWidget {
   const HomeTab(this.ctx, {super.key});
@@ -17,6 +18,7 @@ class HomeTab extends StatefulWidget {
 
 class _HomeState extends State<HomeTab> {
   String range = 'today';
+  DateTimeRange? custom;
   Map? data;
   String? err;
   bool loading = true;
@@ -28,7 +30,10 @@ class _HomeState extends State<HomeTab> {
 
   Future<void> load() async {
     try {
-      final r = await c.api.call('GET', '${c.base}/dashboard?range=$range');
+      final qs = range == 'custom' && custom != null
+          ? 'range=custom&from=${custom!.start.toIso8601String().substring(0, 10)}&to=${custom!.end.toIso8601String().substring(0, 10)}'
+          : 'range=$range';
+      final r = await c.api.call('GET', '${c.base}/dashboard?$qs');
       int u = 0;
       try { final n = await c.api.call('GET', '${c.base}/notifications'); u = ((n['notifications'] as List?) ?? []).where((x) => x['read_at'] == null).length; } catch (_) {}
       if (mounted) setState(() { data = r; err = null; loading = false; unread = u; });
@@ -47,6 +52,16 @@ class _HomeState extends State<HomeTab> {
     const m = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     final n = DateTime.now();
     return '${d[n.weekday - 1]}, ${n.day} ${m[n.month - 1]}';
+  }
+
+  Future<void> pickCustom() async {
+    final now = DateTime.now();
+    final r = await showDateRangePicker(context: context, firstDate: DateTime(2020), lastDate: now,
+        initialDateRange: custom ?? DateTimeRange(start: now.subtract(const Duration(days: 6)), end: now),
+        helpText: 'Custom range', saveText: 'Apply');
+    if (r == null) return;
+    setState(() { range = 'custom'; custom = r; loading = true; });
+    load();
   }
 
   @override
@@ -84,6 +99,9 @@ class _HomeState extends State<HomeTab> {
           SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
             for (final r in const [['today', 'Today'], ['7d', '7 days'], ['30d', '30 days']]) Padding(padding: const EdgeInsets.only(right: T.s8), child: ChoiceChip(
               label: Text(r[1]), selected: range == r[0], onSelected: (_) { setState(() { range = r[0]; loading = true; }); load(); })),
+            Padding(padding: const EdgeInsets.only(right: T.s8), child: ChoiceChip(
+              label: Text(range == 'custom' && custom != null ? '${custom!.start.day}/${custom!.start.month} - ${custom!.end.day}/${custom!.end.month}' : 'Custom'),
+              selected: range == 'custom', onSelected: (_) => pickCustom())),
           ])),
           const SizedBox(height: T.s16),
           if (loading && d == null) const Column(children: [Row(children: [Expanded(child: Skeleton(h: 92, r: 14)), SizedBox(width: 12), Expanded(child: Skeleton(h: 92, r: 14))]), SizedBox(height: 16), Skeleton(h: 120, r: 14)])
@@ -114,6 +132,23 @@ class _HomeState extends State<HomeTab> {
         const SizedBox(width: T.s12),
         Expanded(child: MetricTile(label: 'Orders', value: '${m['orders']}', info: 'Orders placed in this period, not counting cancelled ones.')),
       ]),
+      if ((d['top_products'] as List? ?? []).isNotEmpty) ...[const SectionTitle('Top products'),
+        AppCard(padding: EdgeInsets.zero, child: Column(children: [
+          for (var i = 0; i < (d['top_products'] as List).length; i++) ...[
+            if (i > 0) const Divider(),
+            Builder(builder: (_) { final t = (d['top_products'] as List)[i] as Map; return InkWell(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(c, t['id']))), child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: T.s16, vertical: T.s8),
+              child: Row(children: [
+                PhotoThumb(t['image_url'] as String?, size: 44),
+                const SizedBox(width: T.s12),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${t['title']}', style: T.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text('${t['units']} sold', style: T.caption),
+                ])),
+                Text(rupees(int.parse('${t['revenue_paise']}')), style: T.bodyStrong),
+              ]))); }),
+          ]])),
+      ],
       if (actions.isNotEmpty) ...[const SectionTitle('Action needed'), AppCard(padding: EdgeInsets.zero, child: Column(children: [
         for (var i = 0; i < actions.length; i++) ...[if (i > 0) const Divider(), actions[i]]]))],
       const SectionTitle('Quick actions'),
@@ -122,7 +157,10 @@ class _HomeState extends State<HomeTab> {
         const SizedBox(width: T.s8),
         Expanded(child: _quick(Icons.open_in_new_rounded, 'View store', () => c.goTab(3))),
         const SizedBox(width: T.s8),
-        Expanded(child: _quick(Icons.link_rounded, 'Copy link', () async { await Clipboard.setData(ClipboardData(text: c.publicUrl)); if (mounted) toast(context, 'Store link copied'); })),
+        Expanded(child: _quick(Icons.share_rounded, 'Share store', () async {
+          await Clipboard.setData(ClipboardData(text: c.publicUrl));
+          await Share.share('Shop at ${c.store['name']}: ${c.publicUrl}', subject: '${c.store['name']}');
+        })),
       ]),
       SectionTitle('Recent orders', action: recent.isEmpty ? null : 'See all', onAction: () => c.goTab(1, ordersFilter: 'all')),
       if (nothing) AppCard(child: Row(children: [
