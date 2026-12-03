@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import type { Db, Queryable } from './db.js';
+import { createPayment, expireUnpaidOrders, type PaymentProvider } from './payments.js';
 
 type Audit = (store: string | null, actor: string | null, action: string, entity: string, id: string | null, detail?: object) => Promise<unknown>;
 
@@ -13,7 +14,7 @@ export const TRANSITIONS: Record<string, string[]> = {
 
 class Fail extends Error { constructor(public code: number, public body: object) { super('fail'); } }
 
-export function registerOrders(app: FastifyInstance, db: Db, audit: Audit) {
+export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provider?: PaymentProvider) {
   const items = z.array(z.object({ variant_id: z.string(), qty: z.number().int().min(1).max(20) })).min(1).max(30);
 
   async function store(slug: string) {
@@ -69,14 +70,17 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit) {
     const key = req.headers['idempotency-key'];
     if (typeof key !== 'string' || key.length < 8 || key.length > 80) return reply.code(400).send({ error: 'idempotency_key_required' });
     const b = z.object({
-      items, payment_method: z.enum(['cod']), // online: provider-blocked, see payments adapter
+      items, payment_method: z.enum(['cod', 'online']).default('cod'), // online runs through the payment adapter (test mode; real gateways are provider-blocked)
       customer: z.object({ name: z.string().min(1).max(100), phone: z.string().regex(/^[6-9]\d{9}$/), email: z.string().email().optional() }),
       address: z.object({ line1: z.string().min(3).max(200), line2: z.string().max(200).optional(), city: z.string().min(2).max(60), state: z.string().min(2).max(60), pincode: z.string().regex(/^[1-9]\d{5}$/) }),
     }).safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
     const s = await store((req.params as any).slug);
     if (!s) return reply.code(404).send({ error: 'not_found' });
-    if (!s.cod_enabled) return reply.code(422).send({ error: 'cod_disabled' });
+    const method = b.data.payment_method;
+    if (method === 'cod' && !s.cod_enabled) return reply.code(422).send({ error: 'cod_disabled' });
+    if (method === 'online' && !provider) return reply.code(422).send({ error: 'online_unavailable' });
+    if (provider) await expireUnpaidOrders(db);
     const d = b.data;
     try {
       const res = await db.transaction(async (tx) => {
@@ -88,13 +92,13 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit) {
           const r = await tx.query('update variants set reserved=reserved+$1 where id=$2 and store_id=$3 and on_hand-reserved>=$1 returning id', [l.qty, l.id, s.id]);
           if (!r.rows.length) throw new Fail(409, { error: 'out_of_stock', variant_id: l.id });
         }
-        const t = totals(s, lines, 'cod');
+        const t = totals(s, lines, method);
         const seq = (await tx.query<any>('update stores set order_seq=order_seq+1 where id=$1 returning order_seq', [s.id])).rows[0].order_seq;
         const id = randomUUID();
         await tx.query(
           `insert into orders(id,store_id,number,idempotency_key,payment_method,customer_name,customer_phone,customer_email,address,subtotal_paise,shipping_paise,fee_paise,total_paise)
-           values($1,$2,$3,$4,'cod',$5,$6,$7,$8,$9,$10,$11,$12)`,
-          [id, s.id, seq, key, d.customer.name, d.customer.phone, d.customer.email ?? null, JSON.stringify(d.address), t.subtotal_paise, t.shipping_paise, t.fee_paise, t.total_paise]);
+           values($1,$2,$3,$4,$13,$5,$6,$7,$8,$9,$10,$11,$12)`,
+          [id, s.id, seq, key, d.customer.name, d.customer.phone, d.customer.email ?? null, JSON.stringify(d.address), t.subtotal_paise, t.shipping_paise, t.fee_paise, t.total_paise, method]);
         for (const l of lines)
           await tx.query('insert into order_items(order_id,store_id,variant_id,title,sku,size,colour,unit_price_paise,qty) values($1,$2,$3,$4,$5,$6,$7,$8,$9)',
             [id, s.id, l.id, l.title, l.sku, l.size, l.colour, l.price, l.qty]);
@@ -102,7 +106,12 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit) {
         return { replay: false, order: { id, number: seq, status: 'new', total_paise: t.total_paise } };
       });
       if (!res.replay) await audit(s.id, null, 'order.create', 'order', res.order.id, { number: res.order.number });
-      return reply.code(res.replay ? 200 : 201).send({ ...res.order, payment_method: 'cod', replay: res.replay });
+      let payment: any;
+      if (method === 'online') {
+        const ex = (await db.query<any>('select provider_ref from payments where order_id=$1', [res.order.id])).rows[0];
+        payment = ex ? { provider_ref: ex.provider_ref, checkout_url: `/public/testpay/pay/${ex.provider_ref}` } : await createPayment(db, provider!, s.id, res.order.id, Number(res.order.total_paise));
+      }
+      return reply.code(res.replay ? 200 : 201).send({ ...res.order, payment_method: method, replay: res.replay, ...(payment ? { payment } : {}) });
     } catch (e: any) {
       if (e instanceof Fail) return reply.code(e.code).send(e.body);
       // Two concurrent requests with the same key: the loser hits the unique index; its transaction rolled back, so return the winner's order.
