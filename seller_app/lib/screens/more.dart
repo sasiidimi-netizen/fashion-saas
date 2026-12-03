@@ -6,6 +6,8 @@ import 'shell.dart';
 import 'branding.dart';
 import 'returns.dart';
 import 'coupons.dart';
+import 'customers.dart';
+import 'analytics.dart';
 
 class MoreTab extends StatelessWidget {
   const MoreTab(this.ctx, {super.key});
@@ -32,11 +34,13 @@ class MoreTab extends StatelessWidget {
           AppCard(padding: EdgeInsets.zero, child: _item(Icons.assignment_return_outlined, 'Returns and exchanges', 'Requests, refunds and exchange stock', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReturnsScreen(ctx))))),
           const SizedBox(height: T.s12),
           AppCard(padding: EdgeInsets.zero, child: _item(Icons.local_offer_outlined, 'Discounts', 'Codes, automatic discounts and usage', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CouponsScreen(ctx))))),
+          const SizedBox(height: T.s12),
+          AppCard(padding: EdgeInsets.zero, child: _item(Icons.people_outline_rounded, 'Customers', 'People who ordered, notes and messages', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CustomersScreen(ctx))))),
+          const SizedBox(height: T.s12),
+          AppCard(padding: EdgeInsets.zero, child: _item(Icons.bar_chart_rounded, 'Analytics', 'Sales, products, customers and to-dos', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AnalyticsScreen(ctx))))),
           const SectionTitle('Coming in later versions'),
           AppCard(padding: EdgeInsets.zero, child: Column(children: [
-            _item(Icons.people_outline_rounded, 'Customers', 'Not available yet', enabled: false), const Divider(),
-                                    _item(Icons.bar_chart_rounded, 'Analytics', 'Not available yet', enabled: false), const Divider(),
-            _item(Icons.group_outlined, 'Team', 'Not available yet', enabled: false), const Divider(),
+                                                            _item(Icons.group_outlined, 'Team', 'Not available yet', enabled: false), const Divider(),
             _item(Icons.workspace_premium_outlined, 'Subscription', 'Not available yet', enabled: false),
           ])),
           const SectionTitle('Account'),

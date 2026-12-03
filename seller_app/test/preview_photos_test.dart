@@ -6,6 +6,8 @@ import 'package:seller_app/ui.dart';
 import 'package:seller_app/theme.dart';
 import 'package:seller_app/screens/shell.dart';
 import 'package:seller_app/screens/coupons.dart';
+import 'package:seller_app/screens/customers.dart';
+import 'package:seller_app/screens/analytics.dart';
 import 'fakes.dart';
 
 void main() {
@@ -36,6 +38,11 @@ void main() {
     await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: CouponsScreen(api2)));
     await snap('coupons');
     await t.tap(find.text('New discount')); await snap('coupon_form');
+    await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: CustomersScreen(api2)));
+    await snap('customers');
+    await t.tap(find.text('Asha K')); await snap('customer_detail');
+    await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: AnalyticsScreen(api2)));
+    await snap('analytics');
 
   });
 }

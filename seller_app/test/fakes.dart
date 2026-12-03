@@ -74,6 +74,19 @@ Api fakeApi({bool empty = false, bool signedIn = true}) {
       {'id': 'c3', 'code': 'DIWALI200', 'kind': 'fixed', 'value': 20000, 'min_order_paise': 150000, 'redeemed': 40, 'total_cap': 40, 'active': true, 'auto_apply': false, 'ends_at': null}]});
     if (p == '/v1/stores/s1/coupons/c1/usage') return j({'coupon': {'id': 'c1', 'code': 'WELCOME10', 'kind': 'percent', 'value': 10, 'min_order_paise': 0, 'max_discount_paise': null, 'per_customer_limit': 1, 'ends_at': null, 'active': true, 'product_ids': [], 'category_ids': []},
       'redemptions': [{'order_number': 1042, 'status': 'new', 'amount_paise': 12990}, {'order_number': 1040, 'status': 'delivered', 'amount_paise': 6990}], 'total_discount_paise': 19980});
+    if (p == '/v1/stores/s1/customers') return j({'can_open': true, 'customers': [
+      {'phone': '9876543210', 'name': 'Asha K', 'email': 'asha@example.com', 'orders': 3, 'total_spend_paise': 389700, 'last_order_at': '2026-12-02T10:00:00Z'},
+      {'phone': '9123456780', 'name': 'Meera P', 'email': null, 'orders': 1, 'total_spend_paise': 129900, 'last_order_at': '2026-11-28T10:00:00Z'}]});
+    if (p == '/v1/stores/s1/customers/9876543210') return j({'phone': '9876543210', 'name': 'Asha K', 'email': 'asha@example.com', 'total_spend_paise': 389700, 'order_count': 3, 'returns_count': 1, 'last_order_at': '2026-12-02T10:00:00Z',
+      'addresses': [{'line1': '14, Temple Road', 'city': 'Kalpetta', 'state': 'Kerala', 'pincode': '673121'}], 'notes': [{'note': 'Prefers evening delivery', 'at': '2026-11-30T10:00:00Z'}],
+      'consent': {'order_updates': true, 'marketing': false}, 'orders': [{'id': 'o1', 'number': 1042, 'status': 'shipped', 'total_paise': 238900, 'created_at': '2026-12-02T10:00:00Z'}, {'id': 'o2', 'number': 1030, 'status': 'delivered', 'total_paise': 150800, 'created_at': '2026-11-20T10:00:00Z'}]});
+    if (p == '/v1/stores/s1/reports/overview') return j({'definitions': {'net_sales': 'Captured revenue minus refunds.', 'orders': 'Orders placed.', 'gross_order_value': 'All orders not cancelled.', 'average_order_value': 'Gross divided by live orders.', 'captured_revenue': 'Paid online or delivered COD.', 'refunds': 'Gateway refunds.', 'discounts': 'Codes used.', 'return_rate': 'Per 100 orders.'},
+      'orders': 42, 'cancelled': 3, 'gross_order_value_paise': 8452000, 'captured_revenue_paise': 6120000, 'discounts_paise': 210000, 'refunds_paise': 129900, 'net_sales_paise': 5990100, 'average_order_value_paise': 216717, 'return_requests': 4, 'return_rate_per_100_orders': 9.5,
+      'payment_mix': {'online_orders': 25, 'cod_orders': 14, 'online_value_paise': 5200000, 'cod_value_paise': 3252000},
+      'daily': [for (var i = 0; i < 30; i++) {'day': '2026-11-${(i + 1).toString().padLeft(2, '0')}', 'orders': 1 + i % 5, 'gross': 100000 + (i * 37 % 11) * 60000}]});
+    if (p == '/v1/stores/s1/reports/products') return j({'best_selling': [{'title': 'Handloom Cotton Kurta', 'units': 18, 'revenue_paise': 2338200, 'available': 14}, {'title': 'Kasavu Border Saree', 'units': 6, 'revenue_paise': 2759400, 'available': 2}], 'slow_moving': [{'title': 'Printed Palazzo Pants', 'units': 0, 'available': 9}]});
+    if (p == '/v1/stores/s1/reports/customers') return j({'definitions': {'new_customers': 'First ever order in the period.', 'repeat_customers': 'Ordered before.', 'repeat_purchase_rate': 'Two or more orders.'}, 'buyers': 30, 'new_customers': 22, 'repeat_customers': 8, 'repeat_purchase_rate': 0.27});
+    if (p == '/v1/stores/s1/reports/operations') return j({'processing_hours': 9.5, 'delivery_hours': 71.0, 'low_stock': [], 'pending': {'unpaid_online_orders': 2, 'cod_to_collect_paise': 1250000, 'refunds_pending': 1}});
     if (p == '/v1/stores/s1/dashboard') return j(dash());
     if (p == '/v1/stores/s1/orders') return j({'orders': orders});
     if (p.startsWith('/v1/stores/s1/orders/')) {
