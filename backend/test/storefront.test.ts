@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { seed } from './seed.js';
 const get = (app: any, url: string) => app.inject({ method: 'GET', url });
 test('storefront pages render server-side with real data, filters and no empty states', async () => {
-  const { app, kurta } = await seed();
+  const { app, db, st, h, kurta } = await seed();
   const home = await get(app, '/s/mundakkal'); assert.equal(home.statusCode, 200);
   assert.match(home.body, /Mundakkal Threads/); assert.match(home.body, /Handloom Cotton Kurta/); assert.match(home.body, /₹1,299/); assert.match(home.body, /Sold out/); assert.match(home.body, /24% off/);
   const shop = await get(app, '/s/mundakkal/shop?cat=kurtas&sort=plh'); assert.match(shop.body, /2 products/); assert.ok(!/Kasavu/.test(shop.body));
@@ -16,6 +16,15 @@ test('storefront pages render server-side with real data, filters and no empty s
     const b = (await get(app, url)).body; const m = [...b.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((x) => x[1]);
     for (const code of m) assert.doesNotThrow(() => new Function(code), url); // inline scripts parse
   }
+  // 5.9: announcement banner on every page + og:image for link previews
+  await app.inject({ method: 'PATCH', url: `/v1/stores/${st.id}/branding`, headers: h, payload: { announcement: 'Free shipping this week' } });
+  const home2 = await get(app, '/s/mundakkal');
+  assert.match(home2.body, /Free shipping this week/);
+  await db.query("update stores set hero_url='https://res.cloudinary.com/test/image/upload/v1/hero.jpg' where id=$1", [st.id]);
+  const home3 = await get(app, '/s/mundakkal');
+  assert.match(home3.body, /property="og:image" content="https:\/\/res\.cloudinary\.com\/test\/image\/upload\/f_auto,q_auto,w_1200\/v1\/hero\.jpg"/);
+  await app.inject({ method: 'PATCH', url: `/v1/stores/${st.id}/branding`, headers: h, payload: { announcement: '' } });
+  assert.ok(!/Free shipping this week/.test((await get(app, '/s/mundakkal')).body));
   assert.equal((await get(app, '/s/nope')).statusCode, 404);
   assert.equal((await get(app, '/s/mundakkal/p/zzz')).statusCode, 404);
   assert.equal((await get(app, '/s/mundakkal/policy/shipping')).statusCode, 200);

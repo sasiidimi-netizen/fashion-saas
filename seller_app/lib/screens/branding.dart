@@ -23,7 +23,7 @@ class _BrandingState extends State<BrandingScreen> {
   bool busy = false;
   final t = <String, TextEditingController>{};
   final sizes = <Map<String, TextEditingController>>[];
-  static const _text = ['tagline', 'contact_phone', 'contact_email', 'instagram', 'address', 'policy_shipping', 'policy_returns', 'policy_privacy', 'policy_terms'];
+  static const _text = ['tagline', 'announcement', 'contact_phone', 'contact_email', 'instagram', 'address', 'policy_shipping', 'policy_returns', 'policy_privacy', 'policy_terms'];
   static const _dims = ['size', 'chest_cm', 'waist_cm', 'hip_cm', 'length_cm'];
 
   @override
@@ -118,6 +118,7 @@ class _BrandingState extends State<BrandingScreen> {
         _photo('hero', 'Cover photo', 'Wide photo at the top of your home page.', w: 128, h: 80),
         const SectionTitle('Look'),
         _field('tagline', 'Tagline', max: 140, helper: 'One line under your store name.'),
+        _field('announcement', 'Announcement', max: 200, helper: 'Optional banner at the top of every page, for sales or updates. Leave blank to hide.'),
         const Text('Brand colour', style: T.bodyStrong),
         const SizedBox(height: T.s8),
         Wrap(spacing: T.s12, runSpacing: T.s12, children: [

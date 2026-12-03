@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../theme.dart';
 import '../ui.dart';
 import 'shell.dart';
@@ -75,6 +77,17 @@ class _StoreState extends State<StoreTab> {
                 icon: const Icon(Icons.copy_rounded, size: 18), label: const Text('Copy link'))),
             const SizedBox(width: T.s8),
             Expanded(child: OutlinedButton.icon(onPressed: live ? openUrl : null, icon: const Icon(Icons.open_in_new_rounded, size: 18), label: const Text('Preview'))),
+          ]),
+          const SizedBox(height: T.s8),
+          Row(children: [
+            Expanded(child: OutlinedButton.icon(onPressed: () => Share.share('Shop at ${c.store['name']}: ${c.publicUrl}', subject: '${c.store['name']}'),
+                icon: const Icon(Icons.share_rounded, size: 18), label: const Text('Share'))),
+            const SizedBox(width: T.s8),
+            Expanded(child: OutlinedButton.icon(onPressed: () => showDialog(context: context, builder: (x) => AlertDialog(
+                title: const Text('Store QR code'),
+                content: SizedBox(width: 240, height: 240, child: Center(child: QrImageView(data: c.publicUrl, size: 220))),
+                actions: [TextButton(onPressed: () => Navigator.pop(x), child: const Text('Close'))])),
+                icon: const Icon(Icons.qr_code_rounded, size: 18), label: const Text('QR code'))),
           ]),
           if (!live) const Padding(padding: EdgeInsets.only(top: T.s8), child: Text('Preview opens once the store is live.', style: T.caption)),
         ])),

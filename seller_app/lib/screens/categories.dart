@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../api.dart';
 import '../theme.dart';
 import '../ui.dart';
@@ -231,10 +233,25 @@ class _ColState extends State<CollectionScreen> {
     if (col == null) return Scaffold(appBar: AppBar(title: const Text('Collection')), body: err != null ? ErrorState(err!, onRetry: load) : const ListSkeleton());
     return Scaffold(
       appBar: AppBar(title: Text('${col!['title']}'), actions: [
-        IconButton(tooltip: 'Copy share link', onPressed: () async {
-          final j = await c.api.call('GET', '${c.base}/collections/${widget.id}');
-          await Clipboard.setData(ClipboardData(text: 'https://fashion-saas.onrender.com${j['share_url']}'));
-          if (mounted) toast(context, 'Share link copied');
+        IconButton(tooltip: 'Share collection link', onPressed: () async {
+          final j = await guard(context, () => c.api.call('GET', '${c.base}/collections/${widget.id}'));
+          if (j == null || !mounted) return;
+          final origin = c.publicUrl.split('/s/').first;
+          final url = '$origin${j['share_url']}';
+          showModalBottomSheet(context: context, showDragHandle: true, builder: (x) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ListTile(leading: const Icon(Icons.copy_rounded), title: const Text('Copy link'), onTap: () async {
+              Navigator.pop(x); await Clipboard.setData(ClipboardData(text: url));
+              if (mounted) toast(context, 'Collection link copied');
+            }),
+            ListTile(leading: const Icon(Icons.share_rounded), title: const Text('Share'), onTap: () { Navigator.pop(x); Share.share('${col!['title']} at ${c.store['name']}: $url'); }),
+            ListTile(leading: const Icon(Icons.qr_code_rounded), title: const Text('QR code'), onTap: () {
+              Navigator.pop(x);
+              showDialog(context: context, builder: (y) => AlertDialog(title: const Text('Collection QR code'),
+                content: SizedBox(width: 240, height: 240, child: Center(child: QrImageView(data: url, size: 220))),
+                actions: [TextButton(onPressed: () => Navigator.pop(y), child: const Text('Close'))]));
+            }),
+            const SizedBox(height: T.s8),
+          ])));
         }, icon: const Icon(Icons.share_outlined)),
       ]),
       body: ListView(padding: const EdgeInsets.fromLTRB(T.inset, T.s8, T.inset, T.s24), children: [

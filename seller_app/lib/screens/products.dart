@@ -1,6 +1,9 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../api.dart';
 import '../theme.dart';
 import '../ui.dart';
@@ -329,6 +332,25 @@ class _ProductState extends State<ProductScreen> {
     if (r != null) load();
   }
 
+  // 5.9: share the exact product page link (preserves the public URL), with a QR option.
+  Future<void> shareProduct() async {
+    final url = '${c.publicUrl}/p/${widget.id}';
+    showModalBottomSheet(context: context, showDragHandle: true, builder: (x) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      ListTile(leading: const Icon(Icons.copy_rounded), title: const Text('Copy product link'), onTap: () async {
+        Navigator.pop(x); await Clipboard.setData(ClipboardData(text: url));
+        if (mounted) toast(context, 'Product link copied');
+      }),
+      ListTile(leading: const Icon(Icons.share_rounded), title: const Text('Share'), onTap: () { Navigator.pop(x); Share.share('${p!['title']} at ${c.store['name']}: $url'); }),
+      ListTile(leading: const Icon(Icons.qr_code_rounded), title: const Text('QR code'), onTap: () {
+        Navigator.pop(x);
+        showDialog(context: context, builder: (y) => AlertDialog(title: const Text('Product QR code'),
+          content: SizedBox(width: 240, height: 240, child: Center(child: QrImageView(data: url, size: 220))),
+          actions: [TextButton(onPressed: () => Navigator.pop(y), child: const Text('Close'))]));
+      }),
+      const SizedBox(height: T.s8),
+    ])));
+  }
+
   // 5.5G: exact customer-page preview with readiness warnings.
   Future<void> preview() async {
     final r = await guard(context, () => c.api.call('GET', '$path/preview'));
@@ -454,6 +476,7 @@ class _ProductState extends State<ProductScreen> {
     final vs = d['variants'] as List;
     return Scaffold(
       appBar: AppBar(title: const Text('Product'), actions: [
+        IconButton(tooltip: 'Share product link', icon: const Icon(Icons.share_outlined), onPressed: () => shareProduct()),
         IconButton(tooltip: 'Preview as customer', icon: const Icon(Icons.visibility_outlined), onPressed: preview),
         IconButton(tooltip: 'Edit details', icon: const Icon(Icons.edit_outlined), onPressed: () async {
           await Navigator.push(context, MaterialPageRoute(builder: (_) => EditProductScreen(c, d)));

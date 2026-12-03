@@ -76,7 +76,7 @@ footer .cols{display:flex;gap:28px;flex-wrap:wrap;justify-content:space-between}
 :focus-visible{outline:3px solid var(--sand);outline-offset:2px}
 `;
 
-type Store = { id: string; slug: string; name: string; shipping_flat_paise: string; cod_enabled: boolean; cod_fee_paise: string; tagline: string; brand_color: string | null; hero_url: string | null; logo_url: string | null; contact_phone: string; contact_email: string; instagram: string; address: string; policy_shipping: string; policy_returns: string; policy_privacy: string; policy_terms: string; size_guide: { size: string; chest_cm?: number; waist_cm?: number; hip_cm?: number; length_cm?: number; shoulder_cm?: number }[] };
+type Store = { id: string; slug: string; name: string; shipping_flat_paise: string; cod_enabled: boolean; cod_fee_paise: string; tagline: string; brand_color: string | null; hero_url: string | null; logo_url: string | null; contact_phone: string; contact_email: string; instagram: string; address: string; policy_shipping: string; policy_returns: string; policy_privacy: string; policy_terms: string; announcement: string; size_guide: { size: string; chest_cm?: number; waist_cm?: number; hip_cm?: number; length_cm?: number; shoulder_cm?: number }[] };
 const mix = (hex: string, t: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + 255 * t).toString(16).padStart(2, '0')).join('');
 const lum = (hex: string) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 
@@ -84,20 +84,29 @@ export function registerStorefront(app: FastifyInstance, db: Db, opts: { simulat
   const html = (reply: any, code: number, body: string) => reply.code(code).header('content-type', 'text/html; charset=utf-8').header('cache-control', 'no-cache').send(body);
 
   async function getStore(slug: string): Promise<Store | undefined> {
-    return (await db.query<Store>("select id,slug,name,shipping_flat_paise,cod_enabled,cod_fee_paise,tagline,brand_color,hero_url,logo_url,contact_phone,contact_email,instagram,address,policy_shipping,policy_returns,policy_privacy,policy_terms,size_guide from stores where slug=$1 and status='published'", [slug])).rows[0];
+    return (await db.query<Store>("select id,slug,name,shipping_flat_paise,cod_enabled,cod_fee_paise,tagline,brand_color,hero_url,logo_url,contact_phone,contact_email,instagram,address,policy_shipping,policy_returns,policy_privacy,policy_terms,announcement,size_guide from stores where slug=$1 and status='published'", [slug])).rows[0];
   }
 
+  // Absolute page URL for Open Graph tags (link previews need absolute image URLs).
+  const originOf = (req: any) => `${req.protocol || 'https'}://${req.headers.host ?? ''}`;
+  const ogImg = (req: any, url: string | null | undefined, w = 1200) => {
+    if (!url || url.startsWith('data:')) return undefined;
+    const u = img(url, w);
+    return u.startsWith('http') ? u : originOf(req) + u;
+  };
+
   const theme = (s: Store | null) => (s?.brand_color && (1.05 / (lum(s.brand_color) + 0.05)) >= 4.5 ? s.brand_color : '#245B4A');
-  function layout(s: Store | null, o: { title: string; desc?: string; body: string; canonical?: string; ld?: object; noindex?: boolean; script?: string; buybar?: string }) {
+  function layout(s: Store | null, o: { title: string; desc?: string; body: string; canonical?: string; ld?: object; noindex?: boolean; script?: string; buybar?: string; image?: string }) {
     const name = s ? s.name : 'Store';
     const base = s ? `/s/${encodeURIComponent(s.slug)}` : '';
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(o.title)}</title>${o.desc ? `<meta name="description" content="${esc(o.desc)}">` : ''}${o.noindex ? '<meta name="robots" content="noindex">' : ''}
-${o.canonical ? `<link rel="canonical" href="${esc(o.canonical)}">` : ''}<meta property="og:title" content="${esc(o.title)}"><meta property="og:type" content="website">${o.desc ? `<meta property="og:description" content="${esc(o.desc)}">` : ''}
+${o.canonical ? `<link rel="canonical" href="${esc(o.canonical)}">` : ''}<meta property="og:title" content="${esc(o.title)}"><meta property="og:type" content="website">${o.desc ? `<meta property="og:description" content="${esc(o.desc)}">` : ''}${o.image ? `<meta property="og:image" content="${esc(o.image)}">` : ''}
 <meta name="theme-color" content="${esc(theme(s))}"><link rel="stylesheet" href="/static/store.css">${s && theme(s) !== '#245B4A' ? `<style>:root{--pri:${theme(s)};--tint:${mix(theme(s), 0.9)}}</style>` : ''}${o.ld ? `<script type="application/ld+json">${JSON.stringify(o.ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap"><a class="brand" href="${base}">${s?.logo_url ? `<img src="${esc(img(s.logo_url, 96))}" alt="" width="32" height="32" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-right:8px">` : ''}${esc(name)}</a>
 <nav class="nav" aria-label="Main"><a href="${base}/shop">Shop</a><a class="cartbtn" href="${base}/cart" aria-label="Cart">Cart <span class="badge" id="cc">0</span></a></nav></div></header>
+${s?.announcement ? `<div style="background:var(--pri);color:#fff;text-align:center;font-size:13px;padding:8px 16px">${esc(s.announcement)}</div>` : ''}
 <main id="main">${o.body}</main>
 ${s ? `<footer><div class="wrap"><div class="cols"><div><b>${esc(s.name)}</b><div>Shipping ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'free'}${s.cod_enabled ? ' · Cash on delivery available' : ''}</div>${s.address ? `<div>${esc(s.address)}</div>` : ''}${s.contact_phone ? `<a href="tel:+91${esc(s.contact_phone)}">+91 ${esc(s.contact_phone)}</a>` : ''}${s.contact_email ? `<a href="mailto:${esc(s.contact_email)}">${esc(s.contact_email)}</a>` : ''}${s.instagram ? `<a href="https://instagram.com/${esc(s.instagram)}" rel="noopener">Instagram @${esc(s.instagram)}</a>` : ''}</div>
 <div><a href="${base}/shop">All products</a><a href="${base}/policy/shipping">Shipping</a><a href="${base}/policy/returns">Returns and exchanges</a></div>
@@ -157,7 +166,7 @@ ${o.script ? `<script>${o.script}</script>` : ''}</body></html>`;
 <div class="wrap">${cats.length ? `<div class="chips" aria-label="Categories">${cats.map((c) => `<a class="chip" href="${base}/shop?cat=${encodeURIComponent(c.slug)}">${esc(c.name)}</a>`).join('')}</div>` : ''}
 ${ps.length ? `<h2 class="sec">New arrivals</h2><div class="grid">${ps.slice(0, 8).map((p) => card(s, p)).join('')}</div>${ps.length > 8 ? `<p style="text-align:center;margin-top:22px"><a class="btn sec" href="${base}/shop">View all ${ps.length} products</a></p>` : ''}`
       : '<div class="empty"><h2>New styles are on the way</h2><p class="mut">This store has not listed products yet. Please check back soon.</p></div>'}</div>`;
-    return html(reply, 200, layout(s, { title: s.name, desc: `Shop ${s.name} online.`, canonical: base, body }));
+    return html(reply, 200, layout(s, { title: s.name, desc: `Shop ${s.name} online.`, canonical: base, body, image: ogImg(req, s.hero_url) }));
   });
 
   // ---- Collection with filters and sort
@@ -297,7 +306,7 @@ $('add').onclick=function(){add(false)};$('now').onclick=function(){add(true)};
 ${sizes.length + colours.length === 0 ? "var only=V[0];if(only){sel.colour=only.colour;sel.size=only.size}" : ''}
 if(V.length===1){sel.colour=V[0].colour;sel.size=V[0].size}paint()})()`;
     const ld = { '@context': 'https://schema.org', '@type': 'Product', name: p.title, description: p.description || undefined, image: p.images.map((u) => img(u, 900)), offers: { '@type': 'Offer', priceCurrency: 'INR', price: (minPrice(p) / 100).toFixed(2), availability: out ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock' } };
-    return html(reply, 200, layout(s, { title: p.seo_title || `${p.title} | ${s.name}`, desc: (p.seo_description || p.short_description || p.description || `${p.title} at ${s.name}`).slice(0, 160), canonical: `${base}/p/${encodeURIComponent(p.id)}`, ld, body, buybar, script }));
+    return html(reply, 200, layout(s, { title: p.seo_title || `${p.title} | ${s.name}`, desc: (p.seo_description || p.short_description || p.description || `${p.title} at ${s.name}`).slice(0, 160), canonical: `${base}/p/${encodeURIComponent(p.id)}`, ld, body, buybar, script, image: ogImg(req, p.images[0]) }));
   });
 
   // ---- Cart (items live in the browser; prices and stock are re-checked by the server quote)
