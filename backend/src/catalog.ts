@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import type { Db } from './db.js';
+import { notify } from './notifications.js';
 
 type Audit = (store: string | null, actor: string | null, action: string, entity: string, id: string | null, detail?: object) => Promise<unknown>;
 const WRITE = new Set(['owner', 'manager']);
@@ -131,6 +132,10 @@ export function registerCatalog(app: FastifyInstance, db: Db, audit: Audit) {
           [sid(req), vid, b.data.delta, b.data.reason, r.rows[0].on_hand, uid(req), b.data.note]);
         return r.rows[0];
       });
+      if (out && Number(out.on_hand) - Number(out.reserved) <= 2) {
+        const v = (await db.query<any>('select v.sku, v.size, v.colour, p.title from variants v join products p on p.id=v.product_id where v.id=$1', [vid])).rows[0];
+        await notify(db, sid(req), 'low_stock', `Low stock: ${v?.title ?? 'variant'}`, `${v?.sku ?? ''} ${v?.size ?? ''} ${v?.colour ?? ''} · ${Number(out.on_hand) - Number(out.reserved)} left`, 'variant', vid);
+      }
     } catch (e: any) {
       if (e.message === 'nf') return reply.code(404).send({ error: 'not_found' });
       if (e.message === 'insufficient') return reply.code(409).send({ error: 'insufficient_stock' });

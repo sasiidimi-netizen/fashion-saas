@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import type { Db } from './db.js';
+import { notify } from './notifications.js';
 
 type Audit = (store: string | null, actor: string | null, action: string, entity: string, id: string | null, detail?: object) => Promise<unknown>;
 
@@ -219,6 +220,8 @@ export function registerBilling(app: FastifyInstance, db: Db, audit: Audit, opts
         }
       });
       await audit(s.store_id, null, okCharge ? 'billing.renew' : 'billing.renew_failed', 'subscription', s.id, { invoice: invId, amount_paise: s.price_paise });
+      await notify(db, s.store_id, 'subscription', okCharge ? 'Subscription renewed' : 'Renewal payment failed',
+        okCharge ? `Charged ₹${(s.price_paise / 100).toFixed(2)}` : `Full access for ${GRACE_DAYS} more days. Pay the failed invoice to avoid read-only mode.`, 'subscription', s.id);
       out.push({ store_id: s.store_id, invoice: invId, ok: okCharge });
     }
     return out;

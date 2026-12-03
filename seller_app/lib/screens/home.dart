@@ -5,6 +5,7 @@ import '../ui.dart';
 import 'shell.dart';
 import 'products.dart';
 import 'orders.dart';
+import 'notifications.dart';
 import 'package:flutter/services.dart';
 
 class HomeTab extends StatefulWidget {
@@ -19,6 +20,7 @@ class _HomeState extends State<HomeTab> {
   Map? data;
   String? err;
   bool loading = true;
+  int unread = 0;
   Ctx get c => widget.ctx;
 
   @override
@@ -27,7 +29,9 @@ class _HomeState extends State<HomeTab> {
   Future<void> load() async {
     try {
       final r = await c.api.call('GET', '${c.base}/dashboard?range=$range');
-      if (mounted) setState(() { data = r; err = null; loading = false; });
+      int u = 0;
+      try { final n = await c.api.call('GET', '${c.base}/notifications'); u = ((n['notifications'] as List?) ?? []).where((x) => x['read_at'] == null).length; } catch (_) {}
+      if (mounted) setState(() { data = r; err = null; loading = false; unread = u; });
     } catch (e) {
       if (mounted) setState(() { err = friendly(e); loading = false; });
     }
@@ -58,6 +62,11 @@ class _HomeState extends State<HomeTab> {
               const SizedBox(height: 2),
               Pill(c.published ? 'Live' : 'Draft', tone: c.published ? Tone.success : Tone.warning, icon: c.published ? Icons.circle : Icons.edit_outlined),
             ])),
+            IconButton(
+              tooltip: 'Notifications',
+              onPressed: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => NotificationsScreen(c))); load(); },
+              icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.notifications_outlined)),
+            ),
             PopupMenuButton<String>(
               tooltip: 'Account', offset: const Offset(0, 48), color: T.surface,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(T.rInput)),

@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { Db } from './db.js';
+import { notify, customerMessage } from './notifications.js';
 
 type Audit = (store: string | null, actor: string | null, action: string, entity: string, id: string | null, detail?: object) => Promise<unknown>;
 
@@ -74,7 +75,11 @@ export function registerPayments(app: FastifyInstance, db: Db, audit: Audit, pro
       try { ev = provider.verifyWebhook(raw, req.headers['x-testpay-signature'] as string | undefined); }
       catch (e: any) { return reply.code(e?.name === 'ZodError' || e instanceof SyntaxError ? 400 : 401).send({ error: e?.message === 'stale_signature' ? 'stale_signature' : (e?.name === 'ZodError' || e instanceof SyntaxError) ? 'invalid' : 'bad_signature' }); }
       const out = await handleEvent(db, provider.name, ev);
-      if (out.applied) await audit(out.storeId ?? null, null, 'payment.' + ev.type.split('.')[1], 'payment', out.paymentId ?? null, { event: ev.id });
+      if (out.applied) {
+        await audit(out.storeId ?? null, null, 'payment.' + ev.type.split('.')[1], 'payment', out.paymentId ?? null, { event: ev.id });
+        if (out.storeId) await notify(db, out.storeId, ev.type === 'payment.succeeded' ? 'payment_paid' : 'payment_failed',
+          ev.type === 'payment.succeeded' ? 'Payment received' : 'Payment failed', `₹${(ev.amount_paise / 100).toFixed(2)} · ${ev.payment_ref}`, 'payment', out.paymentId ?? undefined);
+      }
       return reply.code(200).send({ ok: true, duplicate: !out.applied && out.duplicate === true });
     });
   });
@@ -113,7 +118,14 @@ export function registerPayments(app: FastifyInstance, db: Db, audit: Audit, pro
       if (full) await tx.query("update orders set payment_status='refunded' where id=$1", [id]);
       return { code: 201, body: { refund_id: rid, amount_paise: amt, order_payment_status: full ? 'refunded' : 'paid', refundable_paise: left - amt }, audit: { rid, amt } };
     });
-    if (out.code === 201) await audit(sid, r.userId, 'payment.refund', 'order', id, (out as any).audit);
+    if (out.code === 201) {
+      await audit(sid, r.userId, 'payment.refund', 'order', id, (out as any).audit);
+      const o = (await db.query<any>('select number, customer_phone, store_id from orders where id=$1', [id])).rows[0];
+      if (o) {
+        const sn = (await db.query<any>('select name from stores where id=$1', [o.store_id])).rows[0]?.name ?? '';
+        await customerMessage(db, o.store_id, o.customer_phone, 'refund', { store: sn, number: o.number, amount: '₹' + (Number((out as any).audit?.amount_paise ?? 0) / 100).toFixed(2) });
+      }
+    }
     return reply.code(out.code).send(out.body);
   });
 }

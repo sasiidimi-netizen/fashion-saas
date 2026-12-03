@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import type { Db } from './db.js';
+import { notify, customerMessage } from './notifications.js';
 import type { PaymentProvider } from './payments.js';
 
 type Audit = (store: string | null, actor: string | null, action: string, entity: string, id: string | null, detail?: object) => Promise<unknown>;
@@ -130,6 +131,7 @@ export function registerReturns(app: FastifyInstance, db: Db, audit: Audit, prov
       });
     } catch (x) { if (x instanceof Fail) return reply.code(x.code).send(x.body); throw x; }
     await audit(s.id, null, 'return.request', 'return', id, { number, kind: b.data.kind });
+    await notify(db, s.id, 'return_update', `New ${b.data.kind} request #${number}`, b.data.reason ?? '', 'return', id);
     return reply.code(201).send({ id, number, status: 'requested' });
   });
   app.get('/public/:slug/returns/:id', async (req, reply) => {
@@ -217,6 +219,11 @@ export function registerReturns(app: FastifyInstance, db: Db, audit: Audit, prov
         return { id, from: cur.status, to: b.data.to };
       });
       await audit(sid, r.userId, 'return.transition', 'return', id, out);
+      const ro = (await db.query<any>('select o.number, o.customer_phone, o.store_id from returns rt join orders o on o.id=rt.order_id where rt.id=$1', [id])).rows[0];
+      if (ro) {
+        const sn = (await db.query<any>('select name from stores where id=$1', [sid])).rows[0]?.name ?? '';
+        await customerMessage(db, sid, ro.customer_phone, 'return_status', { store: sn, number: ro.number, status: b.data.to });
+      }
       return out;
     } catch (e) { if (e instanceof Fail) return reply.code(e.code).send(e.body); throw e; }
   });

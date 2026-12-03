@@ -9,6 +9,7 @@ import 'coupons.dart';
 import 'customers.dart';
 import 'analytics.dart';
 import 'team.dart';
+import 'notifications.dart';
 import 'subscription.dart';
 
 class MoreTab extends StatelessWidget {
@@ -40,6 +41,7 @@ class MoreTab extends StatelessWidget {
           AppCard(padding: EdgeInsets.zero, child: _item(Icons.people_outline_rounded, 'Customers', 'People who ordered, notes and messages', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CustomersScreen(ctx))))),
           const SizedBox(height: T.s12),
           AppCard(padding: EdgeInsets.zero, child: _item(Icons.bar_chart_rounded, 'Analytics', 'Sales, products, customers and to-dos', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AnalyticsScreen(ctx))))),
+          AppCard(padding: EdgeInsets.zero, child: _item(Icons.notifications_outlined, 'Notifications', 'Alerts, preferences and message templates', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NotificationsScreen(ctx))))),
           AppCard(padding: EdgeInsets.zero, child: _item(Icons.group_outlined, 'Team', 'Invite people, roles and access', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TeamScreen(ctx))))),
           const SizedBox(height: T.s12),
           AppCard(padding: EdgeInsets.zero, child: _item(Icons.workspace_premium_outlined, 'Subscription', 'Plan, billing history and invoices', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SubscriptionScreen(ctx))))),

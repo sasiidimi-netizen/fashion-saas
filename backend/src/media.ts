@@ -98,6 +98,20 @@ export function registerMedia(app: FastifyInstance, db: Db, audit: Audit, media:
       if (old && media) { try { await media.remove(old); } catch { /* best effort */ } }
       return { ok: true };
     });
+    // Help/ticket attachments: same upload constraints, stored under the store's help folder.
+    inst.post('/v1/stores/:storeId/help-attachment', async (req, reply) => {
+      const r = req as any; const sid = r.params.storeId;
+      if (!media) return reply.code(503).send({ error: 'media_unavailable' });
+      const body = r.body as Buffer;
+      if (!Buffer.isBuffer(body) || body.length === 0) return reply.code(400).send({ error: 'empty_file' });
+      if (body.length > MAX_BYTES) return reply.code(413).send({ error: 'too_large', max_bytes: MAX_BYTES });
+      const mime = sniffImage(body);
+      if (!mime) return reply.code(415).send({ error: 'unsupported_type', allowed: ['jpeg', 'png', 'webp'] });
+      let up: UploadResult;
+      try { up = await media.upload(body, mime, `stores/${sid}/help`); } catch { return reply.code(502).send({ error: 'media_provider_error' }); }
+      await audit(sid, r.userId, 'support.attachment', 'store', sid, {});
+      return reply.code(201).send({ url: up.url });
+    });
     const base = '/v1/stores/:storeId/products/:pid/images';
     inst.post(base, async (req, reply) => {
       const r = req as any; const sid = r.params.storeId, pid = r.params.pid;

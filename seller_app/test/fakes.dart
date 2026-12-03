@@ -112,6 +112,19 @@ Api fakeApi({bool empty = false, bool signedIn = true}) {
       {'key': 'payments', 'label': 'Choose how customers pay (COD or online)', 'done': true},
       {'key': 'published', 'label': 'Publish the store', 'done': false}],
       'remaining': [{'key': 'published', 'label': 'Publish the store', 'done': false}]});
+    if (p == '/v1/stores/s1/notifications') return j({'notifications': [
+      {'id': 'n1', 'kind': 'new_order', 'title': 'New order #1043', 'body': 'Meera P ordered 2 items for Rs 2,198', 'ref_type': 'order', 'ref_id': 'o9', 'read_at': null, 'created_at': '2026-12-03T11:00:00Z'},
+      {'id': 'n2', 'kind': 'low_stock', 'title': 'Low stock: Kasavu Border Saree', 'body': 'Only 2 left in size Free / Gold', 'ref_type': 'variant', 'ref_id': 'v8', 'read_at': null, 'created_at': '2026-12-03T10:30:00Z'},
+      {'id': 'n3', 'kind': 'payment_paid', 'title': 'Payment received for #1042', 'body': 'Rs 2,389 paid online', 'ref_type': 'order', 'ref_id': 'o1', 'read_at': '2026-12-03T09:05:00Z', 'created_at': '2026-12-03T09:00:00Z'},
+      {'id': 'n4', 'kind': 'return_update', 'title': 'Exchange request #2', 'body': 'Asha K asked to exchange 1 item', 'ref_type': 'return', 'ref_id': 'r1', 'read_at': '2026-12-03T08:05:00Z', 'created_at': '2026-12-03T08:00:00Z'}]});
+    if (p == '/v1/stores/s1/notification-prefs') return j({'kinds': ['new_order', 'payment_paid', 'payment_failed', 'low_stock', 'shipment', 'return_update', 'subscription', 'integration'], 'disabled': ['shipment']});
+    if (p == '/v1/stores/s1/notification-templates') return j({'templates': [
+      {'kind': 'order_confirmation', 'label': 'Order confirmation', 'preview': 'Hi Meera, your order #1043 at Mundakkal Threads is confirmed. Total Rs 2,198.'},
+      {'kind': 'shipment', 'label': 'Shipment update', 'preview': 'Good news! Your order #1042 has been shipped.'},
+      {'kind': 'refund', 'label': 'Refund processed', 'preview': 'Your refund of Rs 1,299 for order #1038 has been processed.'},
+      {'kind': 'return_update', 'label': 'Return update', 'preview': 'Your return request for order #1042 is approved.'},
+      {'kind': 'welcome', 'label': 'Welcome message', 'preview': 'Welcome to Mundakkal Threads! We are glad to have you.'}],
+      'note': 'Messages are queued and logged while SMS and WhatsApp providers are not connected (test mode).'});
     if (p == '/v1/stores/s1/dashboard') return j(dash());
     if (p == '/v1/stores/s1/orders') return j({'orders': orders});
     if (p.startsWith('/v1/stores/s1/orders/')) {

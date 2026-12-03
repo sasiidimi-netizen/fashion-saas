@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import type { Db, Queryable } from './db.js';
+import { notify, customerMessage } from './notifications.js';
 import { createPayment, expireUnpaidOrders, type PaymentProvider } from './payments.js';
 
 type Audit = (store: string | null, actor: string | null, action: string, entity: string, id: string | null, detail?: object) => Promise<unknown>;
@@ -113,7 +114,11 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
         await tx.query("insert into order_events(order_id,store_id,to_status) values($1,$2,'new')", [id, s.id]);
         return { replay: false, order: { id, number: seq, status: 'new', total_paise: t.total_paise } };
       });
-      if (!res.replay) await audit(s.id, null, 'order.create', 'order', res.order.id, { number: res.order.number });
+      if (!res.replay) {
+        await audit(s.id, null, 'order.create', 'order', res.order.id, { number: res.order.number });
+        await notify(db, s.id, 'new_order', `New order #${res.order.number}`, `${b.data.customer.name} · ₹${(Number(res.order.total_paise)/100).toFixed(0)}`, 'order', res.order.id);
+        await customerMessage(db, s.id, b.data.customer.phone, 'order_confirmation', { store: s.name, customer: b.data.customer.name, number: res.order.number, total: '₹' + (Number(res.order.total_paise)/100).toFixed(0) });
+      }
       let payment: any;
       if (method === 'online') {
         const ex = (await db.query<any>('select provider_ref from payments where order_id=$1', [res.order.id])).rows[0];
@@ -181,6 +186,12 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
         return { id, from: cur.status, to: b.data.to };
       });
       await audit(sid, r.userId, 'order.transition', 'order', id, out);
+      if (['shipped', 'delivered'].includes(b.data.to)) {
+        const o = (await db.query<any>('select number, customer_phone, store_id from orders where id=$1', [id])).rows[0];
+        const sname = (await db.query<any>('select name from stores where id=$1', [sid])).rows[0]?.name ?? '';
+        await notify(db, sid, 'shipment', `Order #${o.number} ${b.data.to}`, b.data.to === 'shipped' ? 'Marked as shipped' : 'Marked as delivered', 'order', id);
+        await customerMessage(db, sid, o.customer_phone, b.data.to === 'shipped' ? 'shipping_update' : 'delivered', { store: sname, number: o.number });
+      }
       return out;
     } catch (e) { if (e instanceof Fail) return reply.code(e.code).send(e.body); throw e; }
   });
@@ -192,7 +203,11 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
       business_category: z.string().max(60).optional(), operating_model: z.string().max(60).optional(),
       pickup_address: z.object({ line1: z.string().min(3).max(200), line2: z.string().max(200).optional(), city: z.string().min(2).max(60), state: z.string().min(2).max(60), pincode: z.string().regex(/^[1-9]\d{5}$/), phone: z.string().regex(/^[6-9]\d{9}$/) }).optional(),
       pickup_confirmed: z.boolean().optional(), wizard_progress: z.number().int().min(0).max(8).optional(),
-      contact_phone: z.string().max(20).optional(), policy_shipping: z.string().max(2000).optional(), policy_returns: z.string().max(2000).optional() }).safeParse(req.body);
+      contact_phone: z.string().max(20).optional(), policy_shipping: z.string().max(2000).optional(), policy_returns: z.string().max(2000).optional(),
+      name: z.string().min(2).max(80).optional(),
+      gstin: z.string().regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/).nullable().optional(),
+      invoice_prefix: z.string().min(1).max(10).regex(/^[A-Z0-9-]+$/i).optional(),
+      tax_pct: z.number().min(0).max(100).optional() }).safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
     const d = b.data as Record<string, unknown>, keys = Object.keys(d);
     if (keys.length) await db.query(`update stores set ${keys.map((k, i) => `${k}=$${i + 1}`).join(',')} where id=$${keys.length + 1}`,

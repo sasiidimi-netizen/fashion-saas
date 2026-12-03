@@ -11,6 +11,7 @@ import 'package:seller_app/screens/analytics.dart';
 import 'package:seller_app/screens/team.dart';
 import 'package:seller_app/screens/subscription.dart';
 import 'package:seller_app/screens/create_store.dart';
+import 'package:seller_app/screens/notifications.dart';
 import 'fakes.dart';
 
 void main() {
@@ -49,6 +50,8 @@ void main() {
     await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: TeamScreen(api2)));
     await snap('team');
     await t.tap(find.text('Invite')); await snap('team_invite');
+    await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: NotificationsScreen(api2)));
+    await snap('notifications');
     await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: SubscriptionScreen(api2)));
     await snap('subscription');
     await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: CreateStoreScreen(api, onDone: () {}, onLogout: () {})));
