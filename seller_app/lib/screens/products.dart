@@ -539,9 +539,9 @@ class _ProductState extends State<ProductScreen> {
           Text(label.isEmpty ? '${v['sku']}' : label, style: T.bodyStrong),
           Text('SKU ${v['sku']}${(v['barcode'] ?? '').toString().isNotEmpty ? '  ·  ${v['barcode']}' : ''}  ·  Low stock alert at ${v['low_stock_threshold'] ?? 5}', style: T.caption),
           const SizedBox(height: 4),
-          Row(children: [
+          Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
             avail <= 0 ? const Pill('Out of stock', tone: Tone.error, icon: Icons.remove_shopping_cart_outlined) : Pill('$avail available', tone: avail <= 3 ? Tone.warning : Tone.success),
-            if ((v['reserved'] as int) > 0) Padding(padding: const EdgeInsets.only(left: 6), child: Text('${v['reserved']} reserved', style: T.caption)),
+            if ((v['reserved'] as int) > 0) Text('${v['reserved']} reserved', style: T.caption),
           ]),
         ])),
         IconButton(tooltip: 'Edit variant', onPressed: () => editVariant(v), icon: const Icon(Icons.edit_outlined, color: T.text2)),
