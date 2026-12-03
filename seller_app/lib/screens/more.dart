@@ -4,6 +4,7 @@ import '../theme.dart';
 import '../ui.dart';
 import 'shell.dart';
 import 'branding.dart';
+import 'returns.dart';
 
 class MoreTab extends StatelessWidget {
   const MoreTab(this.ctx, {super.key});
@@ -26,11 +27,12 @@ class MoreTab extends StatelessWidget {
             _item(Icons.local_shipping_outlined, 'Shipping and payments', 'Shipping charge and cash on delivery', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsScreen(ctx)))), const Divider(),
             _item(Icons.palette_outlined, 'Storefront', 'Logo, cover photo, colour, contact, policies, size guide', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BrandingScreen(ctx)))),
           ])),
+          const SizedBox(height: T.s12),
+          AppCard(padding: EdgeInsets.zero, child: _item(Icons.assignment_return_outlined, 'Returns and exchanges', 'Requests, refunds and exchange stock', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReturnsScreen(ctx))))),
           const SectionTitle('Coming in later versions'),
           AppCard(padding: EdgeInsets.zero, child: Column(children: [
             _item(Icons.people_outline_rounded, 'Customers', 'Not available yet', enabled: false), const Divider(),
-            _item(Icons.assignment_return_outlined, 'Returns and exchanges', 'Not available yet', enabled: false), const Divider(),
-            _item(Icons.local_offer_outlined, 'Discounts', 'Not available yet', enabled: false), const Divider(),
+                        _item(Icons.local_offer_outlined, 'Discounts', 'Not available yet', enabled: false), const Divider(),
             _item(Icons.bar_chart_rounded, 'Analytics', 'Not available yet', enabled: false), const Divider(),
             _item(Icons.group_outlined, 'Team', 'Not available yet', enabled: false), const Divider(),
             _item(Icons.workspace_premium_outlined, 'Subscription', 'Not available yet', enabled: false),

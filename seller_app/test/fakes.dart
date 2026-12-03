@@ -60,6 +60,14 @@ Api fakeApi({bool empty = false, bool signedIn = true}) {
       return j({'tagline': 'Handloom from Wayanad', 'brand_color': '#7A1F3D', 'hero_url': fakeImage(), 'logo_url': fakeImage(), 'contact_phone': '9876543210', 'contact_email': 'hi@mundakkal.in', 'instagram': 'mundakkal.threads', 'address': 'Kalpetta, Wayanad', 'policy_shipping': '', 'policy_returns': 'Exchange within 7 days.', 'policy_privacy': '', 'policy_terms': '',
         'size_guide': [{'size': 'S', 'chest_cm': 90, 'length_cm': 105}, {'size': 'M', 'chest_cm': 96, 'length_cm': 107}]});
     }
+    if (p == '/v1/stores/s1/returns') return j({'returns': [
+      {'id': 'r1', 'number': 2, 'kind': 'exchange', 'status': 'requested', 'reason': 'size_too_small', 'order_number': 1042, 'customer_name': 'Asha K', 'item_count': 1},
+      {'id': 'r2', 'number': 1, 'kind': 'return', 'status': 'approved', 'reason': 'defective', 'order_number': 1038, 'customer_name': 'Meera P', 'item_count': 2}]});
+    if (p == '/v1/stores/s1/returns/r1') return j({'id': 'r1', 'number': 2, 'kind': 'exchange', 'status': 'requested', 'reason': 'size_too_small', 'description': 'Too tight on the shoulders', 'order_number': 1042, 'customer_name': 'Asha K', 'customer_phone': '9876543210',
+      'payment_method': 'cod', 'payment_status': 'paid', 'refund_paise': 0, 'items_value_paise': 129900, 'next': ['approved', 'rejected', 'cancelled'],
+      'items': [{'title': 'Handloom Cotton Kurta', 'size': 'M', 'colour': 'Black', 'qty': 1, 'unit_price_paise': 129900, 'exchange_to': 'L / Black'}],
+      'events': [{'to_status': 'requested', 'actor_type': 'customer', 'note': 'size_too_small', 'at': '2026-12-03T09:00:00Z'}]});
+    if (p == '/v1/stores/s1/return-settings') return j({'returns_enabled': true, 'exchanges_enabled': true, 'return_days': 7, 'return_conditions': 'Unworn, tags attached.', 'non_returnable_note': '', 'return_shipping': 'customer'});
     if (p == '/v1/stores/s1/dashboard') return j(dash());
     if (p == '/v1/stores/s1/orders') return j({'orders': orders});
     if (p.startsWith('/v1/stores/s1/orders/')) {

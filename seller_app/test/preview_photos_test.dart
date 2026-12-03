@@ -28,5 +28,8 @@ void main() {
     await t.tap(find.text('Products').last); await snap('products');
     await t.tap(find.text('More').last); await t.pump(const Duration(milliseconds: 400));
     await t.tap(find.text('Storefront')); await snap('branding');
+    await t.pageBack(); await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.text('Returns and exchanges')); await snap('returns');
+    await t.tap(find.textContaining('Exchange #2')); await snap('return_detail');
   });
 }
