@@ -6,7 +6,10 @@
 | 2.2/9.6 | Store creation, membership, tenant isolation (app level) | implemented, tested |
 | 9.6 | Postgres RLS | not implemented |
 | 10 | Audit log (store create, register) | implemented, tested (partial coverage) |
-| 5.5-5.8 | Catalog, variants, inventory ledger | not implemented |
+| 5.5-5.7 | Products, variants, categories CRUD (API), optimistic edit concurrency | implemented, tested |
+| 5.7/8.2 | Stock ledger, atomic adjust, no negative stock, concurrency test | implemented, tested |
+| 5.5 | Media upload, CSV import, collections, bulk edit | not implemented |
+| 5.17 | Staff invites / role enforcement tests | not implemented (role check coded, untested) |
 | 6.x | Storefront | not implemented |
 | 8.x | Orders, payments, COD | not implemented |
 | 11.1 | Razorpay adapter | not implemented (live: provider-blocked) |

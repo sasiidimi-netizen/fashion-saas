@@ -4,6 +4,7 @@ import argon2 from 'argon2';
 import { SignJWT, jwtVerify } from 'jose';
 import { randomUUID, createHash, randomBytes } from 'node:crypto';
 import type { Db } from './db.js';
+import { registerCatalog } from './catalog.js';
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -103,5 +104,6 @@ export async function buildApp(db: Db, opts: { jwtSecret: string }) {
     return { entries: r.rows };
   });
 
+  registerCatalog(app, db, audit);
   return app;
 }
