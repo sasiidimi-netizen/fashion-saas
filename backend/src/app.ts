@@ -11,6 +11,7 @@ import { registerCatalog } from './catalog.js';
 import { registerOrders } from './orders.js';
 import { registerReports } from './reports.js';
 import { registerStaff } from './staff.js';
+import { registerBilling } from './billing.js';
 import { registerCustomers } from './customers.js';
 import { registerCoupons } from './coupons.js';
 import { registerReturns } from './returns.js';
@@ -21,7 +22,7 @@ import { registerMedia, cloudinaryFromUrl, type MediaProvider } from './media.js
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
-export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?: string; paymentSimulator?: boolean; media?: MediaProvider | null }) {
+export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?: string; paymentSimulator?: boolean; media?: MediaProvider | null; billingChargeSucceeds?: boolean }) {
   const app = Fastify({ logger: false });
   const key = new TextEncoder().encode(opts.jwtSecret);
   const audit = (store_id: string | null, actor: string | null, action: string, entity: string, entity_id: string | null, detail: object = {}) =>
@@ -100,6 +101,7 @@ export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?
       await db.transaction(async (tx) => {
         await tx.query('insert into stores(id,slug,name,created_by) values($1,$2,$3,$4)', [id, b.data.slug, b.data.name, uid]);
         await tx.query("insert into memberships(store_id,user_id,role) values($1,$2,'owner')", [id, uid]);
+        await tx.query("insert into subscriptions(id,store_id,plan_id,status) values($1,$2,'plan_free','active')", ['sub_' + id, id]);
       });
     } catch { return reply.code(409).send({ error: 'slug_taken' }); }
     await audit(id, uid, 'store.create', 'store', id, { slug: b.data.slug });
@@ -138,6 +140,7 @@ export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?
   registerCustomers(app, db, audit);
   registerReports(app, db);
   registerStaff(app, db, audit);
+  registerBilling(app, db, audit, { chargeSucceeds: opts.billingChargeSucceeds });
   registerStorefront(app, db, { simulator: opts.paymentSimulator ?? process.env.PAYMENTS_MODE !== 'live' });
   const media = opts.media !== undefined ? opts.media : (process.env.CLOUDINARY_URL ? cloudinaryFromUrl(process.env.CLOUDINARY_URL) : null);
   registerMedia(app, db, audit, media);

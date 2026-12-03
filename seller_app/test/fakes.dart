@@ -96,6 +96,15 @@ Api fakeApi({bool empty = false, bool signedIn = true}) {
       'owner': {'label': 'Store owner', 'can': ['Everything a manager can do', 'Invite and remove staff and managers'], 'cannot': ['Be removed or demoted by anyone else (ultimate control)']},
       'manager': {'label': 'Manager', 'can': ['Add and edit products, categories and prices', 'View orders and update order status', 'Manage returns and exchanges', 'Create and manage discounts', 'View full customer profiles and notes', 'View reports and analytics', 'Edit branding and storefront', 'Invite staff (not managers)'], 'cannot': ['Refunds', 'Store settings and publishing', 'Export or anonymise customer data', 'Billing', 'Remove or demote managers', 'View the privileged-action log']},
       'staff': {'label': 'Staff', 'can': ['View orders, products and returns', 'Upload product photos', 'View the customer list (phone and email masked)'], 'cannot': ['Change order status or issue refunds', 'Add or edit products and prices', 'Create discounts', 'See full customer contact details, profiles or notes', 'View reports and analytics', 'Edit branding or settings', 'Invite or remove anyone']}}});
+    if (p == '/v1/stores/s1/billing') return j({'subscription': {'plan': {'code': 'growth', 'name': 'Growth', 'price_paise': 49900, 'entitlements': {'max_products': 500, 'max_staff': 10, 'analytics': 'full'}},
+      'status': 'active', 'started_at': '2026-11-03T10:00:00Z', 'renews_at': '2027-01-03T10:00:00Z', 'grace_until': null, 'cancelled_at': null, 'scheduled_plan': null,
+      'expiry_policy': 'If a renewal payment fails, the store keeps full access for 7 days (grace period). After that it becomes read-only.'},
+      'invoices': [{'id': 'inv1', 'kind': 'charge', 'amount_paise': 49900, 'status': 'paid', 'period_start': '2026-12-03T10:00:00Z', 'period_end': '2027-01-03T10:00:00Z', 'note': 'Monthly renewal', 'created_at': '2026-12-03T10:00:00Z', 'paid_at': '2026-12-03T10:00:01Z'},
+        {'id': 'inv0', 'kind': 'proration', 'amount_paise': 24950, 'status': 'paid', 'period_start': null, 'period_end': null, 'note': 'Prorated Growth', 'created_at': '2026-11-03T10:00:00Z', 'paid_at': '2026-11-03T10:00:01Z'}]});
+    if (p == '/v1/stores/s1/billing/plans') return j({'plans': [
+      {'code': 'free', 'name': 'Free', 'price_paise': 0, 'entitlements': {'max_products': 50, 'max_staff': 2, 'analytics': 'basic'}, 'sort': 0},
+      {'code': 'growth', 'name': 'Growth', 'price_paise': 49900, 'entitlements': {'max_products': 500, 'max_staff': 10, 'analytics': 'full'}, 'sort': 1},
+      {'code': 'scale', 'name': 'Scale', 'price_paise': 99900, 'entitlements': {'max_products': 10000, 'max_staff': 50, 'analytics': 'full'}, 'sort': 2}]});
     if (p == '/v1/stores/s1/dashboard') return j(dash());
     if (p == '/v1/stores/s1/orders') return j({'orders': orders});
     if (p.startsWith('/v1/stores/s1/orders/')) {

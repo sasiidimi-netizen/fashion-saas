@@ -6,6 +6,7 @@ import { buildApp } from '../src/app.js';
 test('staff: roles preview, invite/accept/revoke/expiry, role rules, last login, owner immutable', async () => {
   const db = await openTestDb();
   const app = await buildApp(db, { jwtSecret: 'x'.repeat(40), paymentSecret: 's'.repeat(32), paymentSimulator: true });
+  await db.query("update plans set entitlements='{\"max_products\":50,\"max_staff\":20,\"analytics\":\"basic\"}' where code='free'"); // room for this test's invites
   const reg = async (e: string) => (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: e, password: 'correct-horse-9' } })).json();
   const owner = await reg('owner@x.com');
   const h = { authorization: 'Bearer ' + owner.access_token };
