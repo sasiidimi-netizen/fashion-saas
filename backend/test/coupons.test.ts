@@ -23,6 +23,10 @@ test('coupon maths: percent, cap, fixed, free shipping, restrictions, window, mi
   assert.throws(() => evaluateCoupon({ ...base, ends_at: '2026-05-01T00:00:00Z' }, [line(10000, 1)], 0, now), /expired/);
   assert.throws(() => evaluateCoupon({ ...base, total_cap: 2, redeemed: 2 }, [line(10000, 1)], 0), /used_up/);
   assert.throws(() => evaluateCoupon({ ...base, active: false }, [line(10000, 1)], 0), /inactive/);
+  // 5.13: collection restrictions
+  assert.equal(evaluateCoupon({ ...base, collection_ids: ['col1'] }, [{ ...line(10000, 1), collection_ids: ['col1'] }, { ...line(20000, 1, 'p2'), collection_ids: ['col2'] }], 0).discount, 1000);
+  assert.throws(() => evaluateCoupon({ ...base, collection_ids: ['col9'] }, [{ ...line(10000, 1), collection_ids: ['col1'] }], 0), /not_applicable/);
+  assert.throws(() => evaluateCoupon({ ...base, collection_ids: ['col9'] }, [line(10000, 1)], 0), /not_applicable/); // no collection data = not eligible
 });
 
 test('coupons end to end: create, quote, order, caps under concurrency, per-customer, release on cancel, usage report', async () => {

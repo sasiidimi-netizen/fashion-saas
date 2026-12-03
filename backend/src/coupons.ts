@@ -6,7 +6,7 @@ import type { Db, Queryable } from './db.js';
 type Audit = (store: string | null, actor: string | null, action: string, entity: string, id: string | null, detail?: object) => Promise<unknown>;
 export class CouponError extends Error { constructor(public reason: string, public text: string) { super(reason); } }
 
-export interface PriceLine { id: string; price: number; qty: number; product_id: string; category_id: string | null }
+export interface PriceLine { id: string; price: number; qty: number; product_id: string; category_id: string | null; collection_ids?: string[] }
 
 /** Pure discount maths. The same function prices the quote and the order, so they cannot disagree. */
 export function evaluateCoupon(c: any, lines: PriceLine[], shipping: number, now = new Date()): { discount: number } {
@@ -16,8 +16,10 @@ export function evaluateCoupon(c: any, lines: PriceLine[], shipping: number, now
   if (c.total_cap != null && c.redeemed >= c.total_cap) throw new CouponError('used_up', 'This code has been fully used.');
   const subtotal = lines.reduce((t, l) => t + l.price * l.qty, 0);
   if (subtotal < Number(c.min_order_paise)) throw new CouponError('min_order', `Add items worth ₹${Math.ceil((Number(c.min_order_paise) - subtotal) / 100)} more to use this code.`);
-  const restricted = c.product_ids.length > 0 || c.category_ids.length > 0;
-  const eligible = lines.filter((l) => !restricted || c.product_ids.includes(l.product_id) || (l.category_id && c.category_ids.includes(l.category_id)));
+  const collectionIds: string[] = c.collection_ids ?? [];
+  const restricted = c.product_ids.length > 0 || c.category_ids.length > 0 || collectionIds.length > 0;
+  const eligible = lines.filter((l) => !restricted || c.product_ids.includes(l.product_id) || (l.category_id && c.category_ids.includes(l.category_id))
+    || (l.collection_ids ?? []).some((x) => collectionIds.includes(x)));
   const base = eligible.reduce((t, l) => t + l.price * l.qty, 0);
   if (base <= 0) throw new CouponError('not_applicable', 'This code does not apply to the items in your cart.');
   let d = 0;
@@ -73,7 +75,7 @@ const base = z.object({
   max_discount_paise: money.positive().nullable().optional(), min_order_paise: money.default(0),
   starts_at: z.string().datetime({ offset: true }).nullable().optional(), ends_at: z.string().datetime({ offset: true }).nullable().optional(),
   per_customer_limit: z.number().int().min(1).max(1000).nullable().optional(), total_cap: z.number().int().min(1).max(10_000_000).nullable().optional(),
-  product_ids: z.array(z.string().max(60)).max(100).default([]), category_ids: z.array(z.string().max(60)).max(50).default([]),
+  product_ids: z.array(z.string().max(60)).max(100).default([]), category_ids: z.array(z.string().max(60)).max(50).default([]), collection_ids: z.array(z.string().max(60)).max(50).default([]),
   auto_apply: z.boolean().default(false), active: z.boolean().default(true),
 });
 const createSchema = base.superRefine((c, ctx) => {
@@ -93,8 +95,8 @@ export function registerCoupons(app: FastifyInstance, db: Db, audit: Audit) {
     if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
     const d = b.data, id = randomUUID();
     try {
-      await db.query('insert into coupons(id,store_id,code,kind,value,max_discount_paise,min_order_paise,starts_at,ends_at,per_customer_limit,total_cap,product_ids,category_ids,auto_apply,active) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)',
-        [id, r.params.storeId, d.code, d.kind, d.kind === 'free_shipping' ? 0 : d.value, d.max_discount_paise ?? null, d.min_order_paise, d.starts_at ?? null, d.ends_at ?? null, d.per_customer_limit ?? null, d.total_cap ?? null, d.product_ids, d.category_ids, d.auto_apply, d.active]);
+      await db.query('insert into coupons(id,store_id,code,kind,value,max_discount_paise,min_order_paise,starts_at,ends_at,per_customer_limit,total_cap,product_ids,category_ids,collection_ids,auto_apply,active) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)',
+        [id, r.params.storeId, d.code, d.kind, d.kind === 'free_shipping' ? 0 : d.value, d.max_discount_paise ?? null, d.min_order_paise, d.starts_at ?? null, d.ends_at ?? null, d.per_customer_limit ?? null, d.total_cap ?? null, d.product_ids, d.category_ids, d.collection_ids, d.auto_apply, d.active]);
     } catch { return reply.code(409).send({ error: 'code_exists' }); }
     await audit(r.params.storeId, r.userId, 'coupon.create', 'coupon', id, { code: d.code });
     return reply.code(201).send({ id, code: d.code });

@@ -30,7 +30,8 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
       if (seen.has(l.variant_id)) throw new Fail(400, { error: 'duplicate_line' });
       seen.add(l.variant_id);
       const r = await tx.query<any>(
-        `select v.id,v.sku,v.size,v.colour,coalesce(v.price_paise,p.price_paise) as price,p.id as product_id,p.category_id,p.title,(v.on_hand-v.reserved) as avail
+        `select v.id,v.sku,v.size,v.colour,coalesce(v.price_paise,p.price_paise) as price,p.id as product_id,p.category_id,p.title,(v.on_hand-v.reserved) as avail,
+        (select coalesce(array_agg(cp.collection_id),'{}') from collection_products cp where cp.product_id=p.id) as collection_ids
          from variants v join products p on p.id=v.product_id where v.id=$1 and v.store_id=$2 and p.status='active'`, [l.variant_id, storeId]);
       const v = r.rows[0];
       if (!v) throw new Fail(422, { error: 'unavailable', variant_id: l.variant_id });

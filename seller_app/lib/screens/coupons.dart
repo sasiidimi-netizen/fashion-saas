@@ -137,8 +137,15 @@ class _CouponFormState extends State<CouponForm> {
   final code = TextEditingController(), value = TextEditingController(), minOrder = TextEditingController(), cap = TextEditingController(), perCust = TextEditingController(), maxOff = TextEditingController();
   String kind = 'percent';
   bool auto = false, busy = false;
-  DateTime? ends;
+  DateTime? starts, ends;
   String? err;
+  final selProducts = <String>[], selCats = <String>[], selCols = <String>[];
+
+  // 5.13: product / category / collection restrictions.
+  Future<void> pickRestrictions() async {
+    final done = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => RestrictScreen(widget.ctx, selProducts, selCats, selCols)));
+    if (done == true && mounted) setState(() {});
+  }
 
   Future<void> save() async {
     final c = code.text.trim().toUpperCase();
@@ -157,7 +164,9 @@ class _CouponFormState extends State<CouponForm> {
       await widget.ctx.api.call('POST', '${widget.ctx.base}/coupons', {
         'code': c, 'kind': kind, 'value': val, 'min_order_paise': min, 'auto_apply': auto,
         if (mo != null && kind == 'percent') 'max_discount_paise': mo, if (capN != null) 'total_cap': capN, if (pc != null) 'per_customer_limit': pc,
+        if (starts != null) 'starts_at': DateTime(starts!.year, starts!.month, starts!.day).toUtc().toIso8601String(),
         if (ends != null) 'ends_at': DateTime(ends!.year, ends!.month, ends!.day, 23, 59, 59).toUtc().toIso8601String(),
+        'product_ids': selProducts, 'category_ids': selCats, 'collection_ids': selCols,
       });
       if (mounted) { toast(context, 'Discount created'); Navigator.pop(context, true); }
     } catch (e) {
@@ -185,11 +194,80 @@ class _CouponFormState extends State<CouponForm> {
           const SizedBox(height: T.s12),
           TextField(controller: perCust, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Uses per customer (optional)')),
           const SizedBox(height: T.s12),
+          ListTile(contentPadding: EdgeInsets.zero, title: const Text('First day'), subtitle: Text(starts == null ? 'Starts now' : '${starts!.day}/${starts!.month}/${starts!.year}'),
+            trailing: starts == null ? const Icon(Icons.calendar_today_outlined) : IconButton(tooltip: 'Clear date', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => starts = null)),
+            onTap: () async { final d = await showDatePicker(context: context, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime.now().add(const Duration(days: 730))); if (d != null) setState(() => starts = d); }),
           ListTile(contentPadding: EdgeInsets.zero, title: const Text('Last day'), subtitle: Text(ends == null ? 'No end date' : '${ends!.day}/${ends!.month}/${ends!.year}'),
             trailing: ends == null ? const Icon(Icons.calendar_today_outlined) : IconButton(tooltip: 'Clear date', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => ends = null)),
             onTap: () async { final d = await showDatePicker(context: context, initialDate: DateTime.now().add(const Duration(days: 30)), firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 730))); if (d != null) setState(() => ends = d); }),
           SwitchListTile(contentPadding: EdgeInsets.zero, value: auto, onChanged: (v) => setState(() => auto = v), title: const Text('Apply automatically'), subtitle: const Text('No code needed. The best automatic discount is used. One discount per order.')),
+          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.sell_outlined), title: const Text('Only for some products'),
+            subtitle: Text(selProducts.isEmpty && selCats.isEmpty && selCols.isEmpty ? 'Applies to everything' : '${selProducts.length} products, ${selCats.length} categories, ${selCols.length} collections'),
+            trailing: const Icon(Icons.chevron_right_rounded, color: T.muted), onTap: pickRestrictions),
           if (err != null) Padding(padding: const EdgeInsets.only(top: T.s8), child: Text(err!, style: T.caption.copyWith(color: T.error))),
         ],
       );
+}
+
+// 5.13: pick the products / categories / collections a discount is limited to.
+class RestrictScreen extends StatefulWidget {
+  const RestrictScreen(this.ctx, this.products, this.cats, this.cols, {super.key});
+  final Ctx ctx;
+  final List<String> products, cats, cols;
+  @override
+  State<RestrictScreen> createState() => _RestrictState();
+}
+
+class _RestrictState extends State<RestrictScreen> {
+  int tab = 0;
+  List products = [], cats = [], cols = [];
+  bool loading = true;
+  String? err;
+  Ctx get c => widget.ctx;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.wait([
+      c.api.call('GET', '${c.base}/products?sort=name'),
+      c.api.call('GET', '${c.base}/categories'),
+      c.api.call('GET', '${c.base}/collections'),
+    ]).then((rs) {
+      if (!mounted) return;
+      setState(() { products = rs[0]['products'] as List; cats = rs[1]['categories'] as List; cols = rs[2]['collections'] as List; loading = false; });
+    }).catchError((e) { if (mounted) setState(() { err = friendly(e); loading = false; }); });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sel = [widget.products, widget.cats, widget.cols][tab];
+    final src = [products, cats, cols][tab];
+    return Scaffold(
+      appBar: AppBar(title: const Text('Limit this discount'), actions: [TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Done'))]),
+      body: loading ? const ListSkeleton() : err != null ? ErrorState(err!, onRetry: () {}) : Column(children: [
+        Padding(padding: const EdgeInsets.fromLTRB(T.inset, T.s8, T.inset, 0), child: SegmentedButton<int>(segments: const [
+          ButtonSegment(value: 0, label: Text('Products')), ButtonSegment(value: 1, label: Text('Categories')), ButtonSegment(value: 2, label: Text('Collections')),
+        ], selected: {tab}, onSelectionChanged: (v) => setState(() => tab = v.first))),
+        Padding(padding: const EdgeInsets.all(T.inset), child: Text(
+          widget.products.isEmpty && widget.cats.isEmpty && widget.cols.isEmpty
+              ? 'Nothing selected: the discount applies to every product. Pick items to limit it.'
+              : 'The discount applies only to the selected items (or products inside them).',
+          style: T.bodySmall)),
+        Expanded(child: src.isEmpty
+            ? const EmptyState(icon: Icons.sell_outlined, title: 'Nothing to pick yet', body: 'Add products, categories or collections first.')
+            : ListView.builder(padding: const EdgeInsets.fromLTRB(T.inset, 0, T.inset, T.s24), itemCount: src.length, itemBuilder: (_, i) {
+                final it = src[i] as Map;
+                final id = '${it['id']}';
+                final name = '${it['title'] ?? it['name']}';
+                final on = sel.contains(id);
+                return Padding(padding: const EdgeInsets.only(bottom: T.s8), child: AppCard(padding: const EdgeInsets.symmetric(horizontal: T.s12, vertical: T.s4), onTap: () => setState(() => on ? sel.remove(id) : sel.add(id)),
+                  child: Row(children: [
+                    if (tab == 0) ...[PhotoThumb(it['image_url'] as String?, size: 40), const SizedBox(width: T.s12)],
+                    Expanded(child: Text(name, style: T.body, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    Icon(on ? Icons.check_circle_rounded : Icons.circle_outlined, color: on ? T.primary : T.muted),
+                  ])));
+              })),
+      ]),
+    );
+  }
 }
