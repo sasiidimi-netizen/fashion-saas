@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
-import type { Db } from './db.js';
+import type { Db, Queryable } from './db.js';
 
 type Audit = (store: string | null, actor: string | null, action: string, entity: string, id: string | null, detail?: object) => Promise<unknown>;
 
@@ -20,7 +20,7 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit) {
     return (await db.query<any>("select id,name,shipping_flat_paise,cod_enabled,cod_fee_paise from stores where slug=$1 and status='published'", [slug])).rows[0];
   }
   // Prices always come from the database, never from the client.
-  async function price(tx: Pick<Db, 'query'>, storeId: string, lines: { variant_id: string; qty: number }[], lock: boolean) {
+  async function price(tx: Queryable, storeId: string, lines: { variant_id: string; qty: number }[], lock: boolean) {
     const out: any[] = [];
     const seen = new Set<string>();
     for (const l of lines) {
