@@ -276,7 +276,7 @@ class _OrderState extends State<OrderScreen> {
             if (canCancel) Padding(padding: const EdgeInsets.only(right: T.s12), child: OutlinedButton(onPressed: busy ? null : () => move('cancelled'),
                 style: OutlinedButton.styleFrom(foregroundColor: T.error), child: const Text('Cancel'))),
             for (final t in primary) Expanded(child: FilledButton(onPressed: busy ? null : () => move(t),
-                child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : Text(_verb[t] ?? t))),
+                child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: T.signalInk)) : Text(_verb[t] ?? t))),
           ]),
         ),
       ])),

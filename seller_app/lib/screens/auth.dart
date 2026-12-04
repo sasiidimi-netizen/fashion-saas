@@ -65,7 +65,7 @@ class _LoginState extends State<LoginScreen> {
             const Icon(Icons.error_outline_rounded, size: 18, color: T.error), const SizedBox(width: 8),
             Expanded(child: Text(err!, style: T.bodySmall.copyWith(color: T.error)))])),
           const SizedBox(height: T.s24),
-          FilledButton(onPressed: busy ? null : go, child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : Text(register ? 'Create account' : 'Sign in')),
+          FilledButton(onPressed: busy ? null : go, child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: T.signalInk)) : Text(register ? 'Create account' : 'Sign in')),
           const SizedBox(height: T.s8),
           TextButton(onPressed: busy ? null : () => setState(() { register = !register; err = null; }),
               child: Text(register ? 'I already have an account' : 'New here? Create an account')),

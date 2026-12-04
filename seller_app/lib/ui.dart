@@ -22,11 +22,11 @@ enum Tone { neutral, success, warning, error, info, primary }
 
 Color toneFg(Tone t) => switch (t) {
       Tone.success => T.success, Tone.warning => T.warning, Tone.error => T.error,
-      Tone.info => T.info, Tone.primary => T.primary, Tone.neutral => T.text2,
+      Tone.info => T.info, Tone.primary => T.blue, Tone.neutral => T.inkSoft,
     };
 Color toneBg(Tone t) => switch (t) {
-      Tone.success => const Color(0xFFE8F3ED), Tone.warning => const Color(0xFFF8EFE0), Tone.error => const Color(0xFFF8E7E7),
-      Tone.info => const Color(0xFFE6EFF6), Tone.primary => T.tint, Tone.neutral => const Color(0xFFEEF1EF),
+      Tone.success => T.successSoft, Tone.warning => T.warningSoft, Tone.error => T.errorSoft,
+      Tone.info => T.infoSoft, Tone.primary => T.lavender, Tone.neutral => T.surfaceSoft,
     };
 
 /// Status is always text plus an icon, never colour alone (spec 4.2).
@@ -37,8 +37,8 @@ class Pill extends StatelessWidget {
   final IconData? icon;
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: toneBg(tone), borderRadius: BorderRadius.circular(8)),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: BoxDecoration(color: toneBg(tone), borderRadius: BorderRadius.circular(T.rChip)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[Icon(icon, size: 13, color: toneFg(tone)), const SizedBox(width: 4)],
           Text(label, style: TextStyle(fontFamily: T.family, fontSize: 12, fontWeight: FontWeight.w600, color: toneFg(tone), height: 1.3)),
@@ -121,7 +121,7 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
         child: Padding(padding: const EdgeInsets.all(T.s32), child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(width: 64, height: 64, decoration: const BoxDecoration(color: T.tint, shape: BoxShape.circle), child: Icon(icon, size: 28, color: T.primary)),
+          Container(width: 64, height: 64, decoration: const BoxDecoration(color: T.surfaceSoft, shape: BoxShape.circle), child: Icon(icon, size: 28, color: T.ink)),
           const SizedBox(height: T.s16),
           Text(title, style: T.section, textAlign: TextAlign.center),
           const SizedBox(height: T.s8),
@@ -165,7 +165,7 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: c,
         builder: (_, __) => Container(width: widget.w, height: widget.h,
-            decoration: BoxDecoration(color: Color.lerp(const Color(0xFFEBEFEC), const Color(0xFFDFE5E1), c.value), borderRadius: BorderRadius.circular(widget.r))),
+            decoration: BoxDecoration(color: Color.lerp(T.surfaceSoft, T.line, c.value), borderRadius: BorderRadius.circular(widget.r))),
       );
 }
 
@@ -196,7 +196,7 @@ class PhotoThumb extends StatelessWidget {
   String? get _small => url == null ? null : url!.replaceFirst('/image/upload/', '/image/upload/c_fill,w_${(size * 3).round()},h_${(size * 3).round()},f_auto,q_auto/');
   @override
   Widget build(BuildContext context) {
-    final ph = Container(width: size, height: size, color: T.tint, child: Icon(icon, size: size * 0.4, color: T.primary.withValues(alpha: 0.6)));
+    final ph = Container(width: size, height: size, color: T.surfaceSoft, child: Icon(icon, size: size * 0.4, color: T.ink.withValues(alpha: 0.45)));
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: SizedBox(width: size, height: size, child: url == null ? ph : Image(image: photoProvider(_small!), fit: BoxFit.cover, width: size, height: size,
@@ -246,7 +246,7 @@ class FormPage extends StatelessWidget {
         appBar: AppBar(title: Text(title), actions: actions),
         body: SafeArea(child: Column(children: [
           Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(T.inset, T.s8, T.inset, T.s24), keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: children)),
-          Container(decoration: const BoxDecoration(color: T.surface, border: Border(top: BorderSide(color: T.border))),
+          Container(decoration: const BoxDecoration(color: T.surface, border: Border(top: BorderSide(color: T.line))),
               padding: const EdgeInsets.fromLTRB(T.inset, T.s12, T.inset, T.s12), child: SizedBox(width: double.infinity, child: action)),
         ])),
       );

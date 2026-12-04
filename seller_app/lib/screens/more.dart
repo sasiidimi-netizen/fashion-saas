@@ -111,7 +111,7 @@ class _SettingsState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) => FormPage(
         title: 'Shipping and payments',
-        action: FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : const Text('Save')),
+        action: FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: T.signalInk)) : const Text('Save')),
         children: [
           const SizedBox(height: T.s8),
           TextField(controller: ship, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Flat shipping charge', prefixText: '₹ ', helperText: 'Use 0 for free shipping.')),

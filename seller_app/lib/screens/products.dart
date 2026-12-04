@@ -215,7 +215,7 @@ class _NewProductState extends State<NewProductScreen> {
   @override
   Widget build(BuildContext context) => FormPage(
         title: 'New product',
-        action: FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : const Text('Save and add photos')),
+        action: FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: T.signalInk)) : const Text('Save and add photos')),
         children: [
           const SizedBox(height: T.s8),
           TextField(controller: t, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Product name')),
@@ -676,7 +676,7 @@ class _EditProductState extends State<EditProductScreen> {
   @override
   Widget build(BuildContext context) => FormPage(
     title: 'Edit product',
-    action: FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : const Text('Save')),
+    action: FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: T.signalInk)) : const Text('Save')),
     children: [
       const SizedBox(height: T.s8),
       const SectionTitle('Basics'),

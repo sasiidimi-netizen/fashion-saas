@@ -156,7 +156,7 @@ class _CreateState extends State<CreateStoreScreen> {
         title: widget.existing == null ? 'Set up your store' : 'Finish setting up ${n.text}',
         actions: [TextButton(onPressed: widget.onLogout, child: const Text('Log out'))],
         action: FilledButton(onPressed: busy ? null : next,
-            child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : Text(step == 7 ? 'Finish' : 'Save and continue')),
+            child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: T.signalInk)) : Text(step == 7 ? 'Finish' : 'Save and continue')),
         children: [
           Row(children: [for (var i = 0; i < 8; i++) Expanded(child: Container(height: 4, margin: EdgeInsets.only(right: i < 7 ? 4 : 0),
               decoration: BoxDecoration(color: i <= step ? T.primary : T.border, borderRadius: BorderRadius.circular(2))))]),

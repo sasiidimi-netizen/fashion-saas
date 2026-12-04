@@ -115,7 +115,7 @@ class _BrandingState extends State<BrandingScreen> {
     }
     return FormPage(
       title: 'Storefront',
-      action: FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : const Text('Save')),
+      action: FilledButton(onPressed: busy ? null : save, child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: T.signalInk)) : const Text('Save')),
       children: [
         const SectionTitle('Photos'),
         _photo('logo', 'Logo', 'Square, shown in the store header.'),

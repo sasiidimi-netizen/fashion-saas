@@ -105,9 +105,9 @@ class _StoreState extends State<StoreTab> {
           _check(live, 'Publish your store', ready ? 'Everything is ready' : 'Finish the steps above first'),
         ])),
         const SizedBox(height: T.s16),
-        if (!live && !paused) FilledButton(onPressed: busy || !ready ? null : () => setStatus('published'), child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : const Text('Publish store'))
+        if (!live && !paused) FilledButton(onPressed: busy || !ready ? null : () => setStatus('published'), child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: T.signalInk)) : const Text('Publish store'))
         else if (paused) ...[
-          FilledButton(onPressed: busy ? null : () => setStatus('published'), child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : const Text('Resume store')),
+          FilledButton(onPressed: busy ? null : () => setStatus('published'), child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: T.signalInk)) : const Text('Resume store')),
           const SizedBox(height: T.s8),
           OutlinedButton(onPressed: busy ? null : () => setStatus('draft'), child: const Text('Unpublish store')),
         ] else ...[
