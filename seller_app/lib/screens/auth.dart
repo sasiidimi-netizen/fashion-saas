@@ -37,11 +37,11 @@ class _LoginState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         body: SafeArea(child: ListView(padding: const EdgeInsets.fromLTRB(T.inset, T.s32, T.inset, T.s24), children: [
-          Align(alignment: Alignment.centerLeft, child: Container(width: 48, height: 48, alignment: Alignment.center,
-              decoration: BoxDecoration(color: T.primary, borderRadius: BorderRadius.circular(14)),
-              child: const Icon(Icons.storefront_rounded, color: Colors.white, size: 26))),
+          Align(alignment: Alignment.centerLeft, child: Container(width: 52, height: 52, alignment: Alignment.center,
+              decoration: BoxDecoration(color: T.ink, borderRadius: BorderRadius.circular(T.rCard)),
+              child: const Icon(Icons.storefront_rounded, color: T.signal, size: 28))),
           const SizedBox(height: T.s24),
-          const Text('Your store, managed simply.', style: T.title),
+          const Text('Your store, managed simply.', style: T.display),
           const SizedBox(height: T.s8),
           Text(register ? 'Create your seller account to start your store.' : 'Sign in to manage products, stock and orders.', style: T.bodySmall),
           const SizedBox(height: T.s32),

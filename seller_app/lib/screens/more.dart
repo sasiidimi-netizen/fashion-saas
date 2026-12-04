@@ -23,49 +23,64 @@ class MoreTab extends StatelessWidget {
   Widget _item(IconData icon, String title, String sub, {VoidCallback? onTap, bool enabled = true}) => InkWell(onTap: enabled ? onTap : null, child: Opacity(opacity: enabled ? 1 : 0.55, child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: T.s16, vertical: T.s12),
         child: Row(children: [
-          Container(width: 40, height: 40, decoration: BoxDecoration(color: T.tint, borderRadius: BorderRadius.circular(12)), child: Icon(icon, size: 20, color: T.primary)),
+          Container(width: 40, height: 40, decoration: BoxDecoration(color: T.surfaceSoft, borderRadius: BorderRadius.circular(T.rChip)), child: Icon(icon, size: 20, color: T.ink)),
           const SizedBox(width: T.s12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: T.bodyStrong), Text(sub, style: T.caption)])),
           if (enabled) const Icon(Icons.chevron_right_rounded, color: T.muted),
         ]))));
 
+  Widget _group(String title, List<Widget> items) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(padding: const EdgeInsets.only(top: T.s24, bottom: T.s8), child: Text(title.toUpperCase(), style: T.overline)),
+        AppCard(padding: EdgeInsets.zero, child: Column(children: [
+          for (var i = 0; i < items.length; i++) ...[if (i > 0) const Divider(), items[i]],
+        ])),
+      ]);
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('More', style: T.title), toolbarHeight: 60),
         body: ListView(padding: const EdgeInsets.fromLTRB(T.inset, T.s8, T.inset, T.s24), children: [
-          AppCard(padding: EdgeInsets.zero, child: Column(children: [
-            _item(Icons.local_shipping_outlined, 'Shipping and payments', 'Shipping charge and cash on delivery', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsScreen(ctx)))), const Divider(),
-            _item(Icons.palette_outlined, 'Storefront', 'Logo, cover photo, colour, contact, policies, size guide', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BrandingScreen(ctx)))),
+          AppCard(child: Row(children: [
+            Container(width: 48, height: 48, alignment: Alignment.center, decoration: const BoxDecoration(color: T.ink, shape: BoxShape.circle),
+                child: Text(('${ctx.store['name']}'.trim().isEmpty ? 'S' : '${ctx.store['name']}'.trim()[0]).toUpperCase(),
+                    style: const TextStyle(fontFamily: T.family, fontSize: 18, fontWeight: FontWeight.w700, color: T.surface))),
+            const SizedBox(width: T.s12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${ctx.store['name']}', style: T.cardTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 2),
+              Text(ctx.publicUrl.replaceFirst('https://', ''), style: T.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ])),
+            Pill(ctx.published ? 'Live' : (ctx.paused ? 'Paused' : 'Draft'), tone: ctx.published ? Tone.success : Tone.warning),
           ])),
-          const SizedBox(height: T.s12),
-          AppCard(padding: EdgeInsets.zero, child: _item(Icons.inventory_2_outlined, 'Inventory', 'Stock levels, adjustments and history', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => InventoryScreen(ctx))))),
-          const SizedBox(height: T.s12),
-          AppCard(padding: EdgeInsets.zero, child: _item(Icons.category_outlined, 'Categories', 'Organise products, one level of nesting', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CategoriesScreen(ctx))))),
-          const SizedBox(height: T.s12),
-          AppCard(padding: EdgeInsets.zero, child: _item(Icons.collections_bookmark_outlined, 'Collections', 'Curated sets with schedules', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CollectionsScreen(ctx))))),
-          const SizedBox(height: T.s12),
-          AppCard(padding: EdgeInsets.zero, child: _item(Icons.assignment_return_outlined, 'Returns and exchanges', 'Requests, refunds and exchange stock', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReturnsScreen(ctx))))),
-          const SizedBox(height: T.s12),
-          AppCard(padding: EdgeInsets.zero, child: _item(Icons.local_offer_outlined, 'Discounts', 'Codes, automatic discounts and usage', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CouponsScreen(ctx))))),
-          const SizedBox(height: T.s12),
-          AppCard(padding: EdgeInsets.zero, child: _item(Icons.people_outline_rounded, 'Customers', 'People who ordered, notes and messages', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CustomersScreen(ctx))))),
-          const SizedBox(height: T.s12),
-          AppCard(padding: EdgeInsets.zero, child: _item(Icons.bar_chart_rounded, 'Analytics', 'Sales, products, customers and to-dos', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AnalyticsScreen(ctx))))),
-          AppCard(padding: EdgeInsets.zero, child: _item(Icons.notifications_outlined, 'Notifications', 'Alerts, preferences and message templates', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NotificationsScreen(ctx))))),
-          AppCard(padding: EdgeInsets.zero, child: _item(Icons.group_outlined, 'Team', 'Invite people, roles and access', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TeamScreen(ctx))))),
-          const SizedBox(height: T.s12),
-          AppCard(padding: EdgeInsets.zero, child: _item(Icons.workspace_premium_outlined, 'Subscription', 'Plan, billing history and invoices', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SubscriptionScreen(ctx))))),
-          const SizedBox(height: T.s12),
-          AppCard(padding: EdgeInsets.zero, child: _item(Icons.settings_outlined, 'Settings', 'Profile, checkout, tax, domains, integrations, privacy', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsHubScreen(ctx))))),
-          const SizedBox(height: T.s12),
-          AppCard(padding: EdgeInsets.zero, child: _item(Icons.help_outline_rounded, 'Help and support', 'Guides, tickets and problem reports', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HelpScreen(ctx))))),
+          _group('Store', [
+            _item(Icons.palette_outlined, 'Storefront', 'Logo, cover photo, colour, contact, policies, size guide', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BrandingScreen(ctx)))),
+            _item(Icons.local_shipping_outlined, 'Shipping and payments', 'Shipping charge and cash on delivery', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsScreen(ctx)))),
+            _item(Icons.workspace_premium_outlined, 'Subscription', 'Plan, billing history and invoices', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SubscriptionScreen(ctx)))),
+          ]),
+          _group('Catalogue', [
+            _item(Icons.inventory_2_outlined, 'Inventory', 'Stock levels, adjustments and history', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => InventoryScreen(ctx)))),
+            _item(Icons.category_outlined, 'Categories', 'Organise products, one level of nesting', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CategoriesScreen(ctx)))),
+            _item(Icons.collections_bookmark_outlined, 'Collections', 'Curated sets with schedules', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CollectionsScreen(ctx)))),
+            _item(Icons.local_offer_outlined, 'Discounts', 'Codes, automatic discounts and usage', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CouponsScreen(ctx)))),
+          ]),
+          _group('Selling', [
+            _item(Icons.assignment_return_outlined, 'Returns and exchanges', 'Requests, refunds and exchange stock', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReturnsScreen(ctx)))),
+            _item(Icons.people_outline_rounded, 'Customers', 'People who ordered, notes and messages', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CustomersScreen(ctx)))),
+            _item(Icons.bar_chart_rounded, 'Analytics', 'Sales, products, customers and to-dos', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AnalyticsScreen(ctx)))),
+            _item(Icons.notifications_outlined, 'Notifications', 'Alerts, preferences and message templates', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NotificationsScreen(ctx)))),
+          ]),
+          _group('Workspace', [
+            _item(Icons.group_outlined, 'Team', 'Invite people, roles and access', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TeamScreen(ctx)))),
+            _item(Icons.settings_outlined, 'Settings', 'Profile, checkout, tax, domains, integrations, privacy', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsHubScreen(ctx)))),
+            _item(Icons.help_outline_rounded, 'Help and support', 'Guides, tickets and problem reports', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HelpScreen(ctx)))),
+          ]),
           const SectionTitle('Account'),
           AppCard(padding: EdgeInsets.zero, child: _item(Icons.logout_rounded, 'Log out', 'Sign out of this device', onTap: () async {
             final ok = await confirmSheet(context, title: 'Log out?', body: 'You will need to sign in again to manage your store.', confirm: 'Log out', cancel: 'Stay signed in');
             if (ok) ctx.logout();
           })),
           const SizedBox(height: T.s24),
-          const Center(child: Text('Seller app 0.3.0', style: T.caption)),
+          const Center(child: Text('Seller app 1.1.0', style: T.caption)),
         ]),
       );
 }
