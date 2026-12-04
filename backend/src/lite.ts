@@ -24,7 +24,7 @@ const ALLOWED = [
   /^\/v1\/stores\/[^/]+\/billing\/?$/,
   /^\/v1\/stores\/[^/]+\/billing\/lite-payments\/?$/,
 ];
-const WA_ORDER_STATUS = ['new', 'confirmed', 'delivered', 'cancelled'] as const;
+const WA_ORDER_STATUS = ['new', 'preparing', 'ready', 'on_the_way', 'delivered', 'cancelled'] as const;
 
 const phone10 = z.string().regex(/^[6-9]\d{9}$/, 'ten digit Indian mobile number');
 const money = z.number().int().min(1).max(100_000_000);
@@ -204,26 +204,26 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
   const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
   const hoursSchema = z.object(Object.fromEntries(DAYS.map((d) => [d, z.object({ closed: z.boolean(), open: hhmm, close: hhmm })]))).nullable();
   const settingsOut = async (sid: string) => {
-    const s = (await db.query<any>('select name,whatsapp_number,brand_color,lite_tagline,lite_pay_note,lite_pickup,lite_delivery,lite_hours,logo_url,hero_url from stores where id=$1', [sid])).rows[0];
+    const s = (await db.query<any>('select name,whatsapp_number,brand_color,lite_tagline,lite_pay_note,lite_pickup,lite_delivery,lite_hours,logo_url,hero_url,lite_font from stores where id=$1', [sid])).rows[0];
     const zones = (await db.query<any>('select id,name,fee_paise from lite_zones where store_id=$1 order by created_at', [sid])).rows;
     const cats = (await db.query<any>('select id,name,position from lite_categories where store_id=$1 order by position,created_at', [sid])).rows;
-    return { name: s.name, whatsapp: s.whatsapp_number, brand_color: s.brand_color, tagline: s.lite_tagline, pay_note: s.lite_pay_note, pickup: s.lite_pickup, delivery: s.lite_delivery, hours: s.lite_hours, logo_url: s.logo_url, hero_url: s.hero_url, zones: zones.map((z) => ({ ...z, fee_paise: Number(z.fee_paise) })), categories: cats };
+    return { name: s.name, whatsapp: s.whatsapp_number, brand_color: s.brand_color, tagline: s.lite_tagline, pay_note: s.lite_pay_note, pickup: s.lite_pickup, delivery: s.lite_delivery, hours: s.lite_hours, logo_url: s.logo_url, hero_url: s.hero_url, font: s.lite_font, zones: zones.map((z) => ({ ...z, fee_paise: Number(z.fee_paise) })), categories: cats };
   };
   app.get('/v1/stores/:storeId/lite/settings', async (req) => settingsOut((req.params as any).storeId));
   app.patch('/v1/stores/:storeId/lite/settings', async (req, reply) => {
     const sid = (req.params as any).storeId; const r = req as any;
     if (!['owner', 'manager'].includes(r.role)) return reply.code(403).send({ error: 'forbidden' });
     const b = z.object({ name: z.string().trim().min(2).max(60).optional(), whatsapp: phone10.optional(), brand_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
-      tagline: z.string().trim().max(120).optional(), pay_note: z.string().trim().max(200).optional(), pickup: z.boolean().optional(), delivery: z.boolean().optional(), hours: hoursSchema.optional() }).safeParse(req.body);
+      tagline: z.string().trim().max(120).optional(), pay_note: z.string().trim().max(200).optional(), pickup: z.boolean().optional(), delivery: z.boolean().optional(), hours: hoursSchema.optional(), font: z.enum(['modern', 'classic', 'friendly', 'elegant', 'bold']).optional() }).safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
     const d = b.data;
     if (d.pickup === false && d.delivery === false) return reply.code(400).send({ error: 'need_one_order_type' });
     const cur = (await db.query<any>('select lite_pickup p, lite_delivery d from stores where id=$1', [sid])).rows[0];
     if ((d.pickup ?? cur.p) === false && (d.delivery ?? cur.d) === false) return reply.code(400).send({ error: 'need_one_order_type' });
-    await db.query(`update stores set name=coalesce($2,name), whatsapp_number=coalesce($3,whatsapp_number), brand_color=coalesce($4,brand_color), lite_tagline=coalesce($5,lite_tagline),
+    await db.query(`update stores set name=coalesce($2,name), whatsapp_number=coalesce($3,whatsapp_number), brand_color=coalesce($4,brand_color), lite_tagline=coalesce($5,lite_tagline), lite_font=coalesce($11,lite_font),
       lite_pay_note=coalesce($6,lite_pay_note), lite_pickup=coalesce($7,lite_pickup), lite_delivery=coalesce($8,lite_delivery),
       lite_hours=case when $9::boolean then $10::jsonb else lite_hours end where id=$1`,
-      [sid, d.name ?? null, d.whatsapp ?? null, d.brand_color ?? null, d.tagline ?? null, d.pay_note ?? null, d.pickup ?? null, d.delivery ?? null, d.hours !== undefined, d.hours === undefined ? null : JSON.stringify(d.hours)]);
+      [sid, d.name ?? null, d.whatsapp ?? null, d.brand_color ?? null, d.tagline ?? null, d.pay_note ?? null, d.pickup ?? null, d.delivery ?? null, d.hours !== undefined, d.hours === undefined ? null : JSON.stringify(d.hours), d.font ?? null]);
     await audit(sid, r.userId, 'lite.settings', 'store', sid, {});
     return settingsOut(sid);
   });
@@ -312,7 +312,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     return { set: true, open, today: h ?? null };
   };
   app.get('/public/:slug/lite-store', async (req, reply) => {
-    const s = (await db.query<any>("select id,slug,name,logo_url,hero_url,brand_color,whatsapp_number,status,lite_tagline,lite_pay_note,lite_pickup,lite_delivery,lite_hours from stores where slug=$1 and lite", [(req.params as any).slug])).rows[0];
+    const s = (await db.query<any>("select id,slug,name,logo_url,hero_url,brand_color,whatsapp_number,status,lite_tagline,lite_pay_note,lite_pickup,lite_delivery,lite_hours,lite_font from stores where slug=$1 and lite", [(req.params as any).slug])).rows[0];
     if (!s) return reply.code(404).send({ error: 'not_found' });
     const sub = await refreshStatus(db, await subOf(db, s.id));
     if (sub?.status === 'expired' || s.status !== 'published') return reply.code(403).send({ error: 'store_unavailable' });
@@ -323,7 +323,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
       from products p where p.store_id=$1 and p.status='active' order by p.created_at desc limit 50`, [s.id])).rows;
     reply.header('cache-control', 'no-cache');
     return {
-      store: { name: s.name, slug: s.slug, logo: s.logo_url ? imgOf(s.logo_url, 160) : null, hero: s.hero_url ? imgOf(s.hero_url, 1400) : null, color: s.brand_color || '#1b6b4f', tagline: s.lite_tagline, pay_note: s.lite_pay_note,
+      store: { name: s.name, slug: s.slug, logo: s.logo_url ? imgOf(s.logo_url, 160) : null, hero: s.hero_url ? imgOf(s.hero_url, 1400) : null, color: s.brand_color || '#1b6b4f', font: s.lite_font || 'modern', tagline: s.lite_tagline, pay_note: s.lite_pay_note,
         pickup: s.lite_pickup, delivery: s.lite_delivery, whatsapp: waNum(s.whatsapp_number), hours: s.lite_hours, status: openNow(s.lite_hours) },
       categories: cats, zones: zones.map((z) => ({ ...z, fee_paise: Number(z.fee_paise) })),
       products: prods.map((p) => ({ id: p.id, title: p.title, description: p.description, price_paise: Number(p.price_paise), compare_at_paise: p.compare_at_paise == null ? null : Number(p.compare_at_paise), sold_out: p.sold_out, options: p.options, category_id: p.category_id,
@@ -401,22 +401,69 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     const ok = (WA_ORDER_STATUS as readonly string[]).includes(st);
     const rows = (await db.query<any>(`select * from lite_orders where store_id=$1 ${ok ? 'and status=$2' : ''} order by created_at desc limit 200`, ok ? [sid, st] : [sid])).rows;
     const c = (await db.query<any>("select status, count(*)::int n, coalesce(sum(total_paise),0) t from lite_orders where store_id=$1 group by status", [sid])).rows;
-    const cnt: any = { new: 0, confirmed: 0, delivered: 0, cancelled: 0 }; c.forEach((x) => { cnt[x.status] = x.n; });
+    const cnt: any = { new: 0, preparing: 0, ready: 0, on_the_way: 0, delivered: 0, cancelled: 0 }; c.forEach((x) => { cnt[x.status] = x.n; });
     const today = (await db.query<any>("select count(*)::int n, coalesce(sum(total_paise) filter (where status<>'cancelled'),0) t from lite_orders where store_id=$1 and created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'", [sid])).rows[0];
     return { orders: rows.map(orderOut), counts: cnt, today: { orders: today.n, total_paise: Number(today.t) } };
+  });
+
+  // seller creates an order by hand (counter sale, phone order). Same server-side pricing as the storefront.
+  app.post('/v1/stores/:storeId/lite/orders', async (req, reply) => {
+    const sid = (req.params as any).storeId;
+    const b = z.object({
+      items: orderItems,
+      customer: z.object({ name: z.string().trim().max(80).default(''), phone: z.string().trim().max(15).default('') }).default({ name: '', phone: '' }),
+      method: z.enum(['pos', 'pickup', 'delivery']).default('pos'),
+      zone_id: z.string().max(60).optional(),
+      address: z.string().trim().max(300).default(''),
+      note: z.string().trim().max(300).default(''),
+      complete: z.boolean().default(false),
+    }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
+    const d = b.data;
+    const sub = await refreshStatus(db, await subOf(db, sid));
+    if (sub?.status === 'expired') return reply.code(402).send({ error: 'plan_expired' });
+    if (d.method === 'delivery' && d.address.length < 6) return reply.code(400).send({ error: 'address_required' });
+    let zone: any = null;
+    if (d.method === 'delivery' && d.zone_id) {
+      zone = (await db.query<any>('select id,name,fee_paise from lite_zones where id=$1 and store_id=$2', [d.zone_id, sid])).rows[0];
+      if (!zone) return reply.code(422).send({ error: 'zone_required' });
+    }
+    try {
+      const out = await db.transaction(async (tx) => {
+        const items: any[] = [];
+        for (const it of d.items) {
+          const p = (await tx.query<any>("select id,title,price_paise,lite_options from products where id=$1 and store_id=$2 and status='active'", [it.product_id, sid])).rows[0];
+          if (!p) throw Object.assign(new Error('x'), { http: 422, body: { error: 'product_unavailable', product_id: it.product_id } });
+          const opts: string[] = Array.isArray(p.lite_options) ? p.lite_options : [];
+          if (opts.length && !(it.option && opts.includes(it.option))) throw Object.assign(new Error('x'), { http: 422, body: { error: 'option_required', product_id: p.id, title: p.title } });
+          items.push({ product_id: p.id, title: p.title, option: opts.length ? it.option : undefined, qty: it.qty, unit_price_paise: Number(p.price_paise) });
+        }
+        const fee = zone ? Number(zone.fee_paise) : 0;
+        const total = items.reduce((a, i) => a + i.unit_price_paise * i.qty, 0) + fee;
+        const seq = (await tx.query<any>('update stores set lite_order_seq=lite_order_seq+1 where id=$1 returning lite_order_seq', [sid])).rows[0].lite_order_seq;
+        const id = randomUUID();
+        const status = d.complete ? 'delivered' : 'new';
+        await tx.query('insert into lite_orders(id,store_id,number,customer_name,customer_phone,method,address,note,items,total_paise,zone_name,delivery_fee_paise,status) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',
+          [id, sid, seq, d.customer.name || 'Walk-in', d.customer.phone, d.method, d.method === 'delivery' ? d.address : '', d.note, JSON.stringify(items), total, zone?.name ?? '', fee, status]);
+        return { id, number: seq, total_paise: total, status };
+      });
+      await audit(sid, (req as any).userId, 'lite.order.manual', 'lite_order', out.id, {});
+      return reply.code(201).send(out);
+    } catch (e: any) { if (e?.http) return reply.code(e.http).send(e.body); throw e; }
   });
   app.get('/v1/stores/:storeId/lite/orders/:oid', async (req, reply) => {
     const r = (await db.query<any>('select * from lite_orders where id=$1 and store_id=$2', [(req.params as any).oid, (req.params as any).storeId])).rows[0];
     if (!r) return reply.code(404).send({ error: 'not_found' });
     return orderOut(r);
   });
-  const FLOW: Record<string, string[]> = { new: ['confirmed', 'cancelled'], confirmed: ['delivered', 'cancelled'], delivered: [], cancelled: [] };
+  const FLOW: Record<string, string[]> = { new: ['preparing', 'cancelled'], preparing: ['ready', 'cancelled'], ready: ['on_the_way', 'delivered', 'cancelled'], on_the_way: ['delivered', 'cancelled'], delivered: [], cancelled: [] };
   app.post('/v1/stores/:storeId/lite/orders/:oid/status', async (req, reply) => {
     const sid = (req.params as any).storeId; const oid = (req.params as any).oid;
     const b = z.object({ status: z.enum(WA_ORDER_STATUS) }).safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'invalid' });
-    const cur = (await db.query<any>('select status from lite_orders where id=$1 and store_id=$2', [oid, sid])).rows[0];
+    const cur = (await db.query<any>('select status, method from lite_orders where id=$1 and store_id=$2', [oid, sid])).rows[0];
     if (!cur) return reply.code(404).send({ error: 'not_found' });
+    if (b.data.status === 'on_the_way' && cur.method !== 'delivery') return reply.code(409).send({ error: 'bad_transition', from: cur.status, to: b.data.status });
     if (!FLOW[cur.status].includes(b.data.status)) return reply.code(409).send({ error: 'bad_transition', from: cur.status, to: b.data.status });
     await db.query('update lite_orders set status=$3, updated_at=now() where id=$1 and store_id=$2', [oid, sid, b.data.status]);
     await audit(sid, (req as any).userId, 'lite.order.' + b.data.status, 'lite_order', oid, {});

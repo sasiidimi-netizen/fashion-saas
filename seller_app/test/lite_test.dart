@@ -31,9 +31,9 @@ Api liteApi({String state = 'trial', int days = 5, bool empty = false, List<Map>
     if (p == '/v1/stores/s1/lite/orders') return j({'orders': empty ? [] : [
       {'id': 'o1', 'number': 7, 'customer_name': 'Anu Mathew', 'customer_phone': '9446012345', 'method': 'delivery', 'address': '12 Main Road, Kalpetta', 'zone_name': 'Kalpetta town', 'delivery_fee_paise': 4000, 'note': 'Call first',
         'items': [{'title': 'Cotton Kurta', 'option': 'M', 'qty': 2, 'unit_price_paise': 49900}, {'title': 'Palazzo', 'qty': 1, 'unit_price_paise': 29900}], 'total_paise': 133700, 'status': 'new', 'created_at': '2026-12-04T10:00:00Z', 'updated_at': '2026-12-04T10:00:00Z'},
-      {'id': 'o2', 'number': 6, 'customer_name': 'Ravi', 'customer_phone': '9000000002', 'method': 'pickup', 'address': '', 'zone_name': '', 'delivery_fee_paise': 0, 'note': '', 'items': [{'title': 'Palazzo', 'qty': 1, 'unit_price_paise': 29900}], 'total_paise': 29900, 'status': 'confirmed', 'created_at': '2026-12-03T10:00:00Z', 'updated_at': '2026-12-03T10:00:00Z'}],
-      'counts': {'new': empty ? 0 : 1, 'confirmed': empty ? 0 : 1, 'delivered': 0, 'cancelled': 0}, 'today': {'orders': 0, 'total_paise': 0}});
-    if (p == '/v1/stores/s1/lite/orders/o1/status') { sent?.add(jsonDecode(req.body)); return j({'ok': true, 'status': 'confirmed'}); }
+      {'id': 'o2', 'number': 6, 'customer_name': 'Ravi', 'customer_phone': '9000000002', 'method': 'pickup', 'address': '', 'zone_name': '', 'delivery_fee_paise': 0, 'note': '', 'items': [{'title': 'Palazzo', 'qty': 1, 'unit_price_paise': 29900}], 'total_paise': 29900, 'status': 'preparing', 'created_at': '2026-12-03T10:00:00Z', 'updated_at': '2026-12-03T10:00:00Z'}],
+      'counts': {'new': empty ? 0 : 1, 'preparing': empty ? 0 : 1, 'ready': 0, 'delivered': 0, 'cancelled': 0}, 'today': {'orders': 0, 'total_paise': 0}});
+    if (p == '/v1/stores/s1/lite/orders/o1/status') { sent?.add(jsonDecode(req.body)); return j({'ok': true, 'status': 'preparing'}); }
     if (p == '/v1/stores/s1/lite/customers') return j({'customers': [{'name': 'Anu Mathew', 'phone': '9446012345', 'orders': 3, 'total_paise': 250000}, {'name': 'Ravi', 'phone': '9000000002', 'orders': 1, 'total_paise': 29900}]});
     if (p == '/v1/stores/s1/lite/settings') return j({'name': 'Kalpetta Threads', 'whatsapp': '9876543210', 'brand_color': '#1B6B4F', 'tagline': 'Everyday cotton', 'pay_note': 'Cash on delivery', 'pickup': true, 'delivery': true,
       'hours': {for (final d in ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']) d: {'closed': d == 'sun', 'open': '09:00', 'close': '21:00'}}, 'logo_url': null, 'hero_url': null,
@@ -67,9 +67,19 @@ void main() {
       await t.tap(find.text('Orders').last); await t.pump(const Duration(milliseconds: 500));
       expect(find.text('New (1)'), findsOneWidget); expect(find.text('Search orders'), findsOneWidget); expect(find.textContaining('Anu Mathew'), findsOneWidget);
       if (w == 360) {
+        await t.tap(find.byTooltip('Board view')); await t.pump(const Duration(milliseconds: 300));
+        expect(find.text('Preparing (1)'), findsOneWidget); expect(find.text('New (1)'), findsOneWidget);
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/lite_board_360.png'));
+        await t.tap(find.byTooltip('New order')); for (var i = 0; i < 8; i++) { await t.pump(const Duration(milliseconds: 150)); }
+        expect(find.text('Create and complete'), findsOneWidget); expect(find.text('Counter sale'), findsOneWidget);
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/lite_neworder_360.png'));
+        await t.pageBack(); await t.pump(const Duration(milliseconds: 400));
+        await t.tap(find.byTooltip('List view')); await t.pump(const Duration(milliseconds: 300));
+      }
+      if (w == 360) {
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/lite_orders_360.png'));
         await t.tap(find.textContaining('Anu Mathew')); for (var i = 0; i < 10; i++) { await t.pump(const Duration(milliseconds: 100)); }
-        expect(find.text('Confirm order'), findsOneWidget); expect(find.textContaining('Delivery (Kalpetta town)'), findsOneWidget); expect(find.text('Call'), findsOneWidget);
+        expect(find.text('Start preparing'), findsOneWidget); expect(find.textContaining('Delivery (Kalpetta town)'), findsOneWidget); expect(find.text('Call'), findsOneWidget);
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/lite_order_detail_360.png'));
       }
       await t.pumpWidget(const SizedBox()); 
@@ -81,8 +91,8 @@ void main() {
     await t.tap(find.text('Orders').last); await t.pump(const Duration(milliseconds: 500));
     await t.tap(find.textContaining('Anu Mathew')); await t.pump(const Duration(milliseconds: 600));
     for (var i = 0; i < 10; i++) { await t.pump(const Duration(milliseconds: 100)); }
-    await t.tap(find.text('Confirm order'), warnIfMissed: true); for (var i = 0; i < 6; i++) { await t.pump(const Duration(milliseconds: 150)); }
-    expect(sent.single['status'], 'confirmed');
+    await t.tap(find.text('Start preparing'), warnIfMissed: true); for (var i = 0; i < 6; i++) { await t.pump(const Duration(milliseconds: 150)); }
+    expect(sent.single['status'], 'preparing');
     await t.pumpWidget(const SizedBox());
   });
   testWidgets('Products, More, Customers, Settings render at 360px', (t) async {

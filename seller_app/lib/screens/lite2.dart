@@ -112,10 +112,12 @@ Widget _planBanner(Map o) {
 }
 
 Widget _statusPill(String s) {
-  final c = {'new': T.infoSoft, 'confirmed': T.warningSoft, 'delivered': T.successSoft, 'cancelled': T.errorSoft}[s] ?? T.surfaceSoft;
+  final c = {'new': T.infoSoft, 'preparing': T.warningSoft, 'ready': T.infoSoft, 'on_the_way': T.surfaceSoft, 'delivered': T.successSoft, 'cancelled': T.errorSoft}[s] ?? T.surfaceSoft;
   return Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(20)),
-      child: Text(s[0].toUpperCase() + s.substring(1), style: T.label));
+      child: Text(_stLabel(s), style: T.label));
 }
+
+String _stLabel(String s) => const {'new': 'New', 'preparing': 'Preparing', 'ready': 'Ready', 'on_the_way': 'On the way', 'delivered': 'Delivered', 'cancelled': 'Cancelled'}[s] ?? s;
 
 Widget _orderRow(Map o, VoidCallback tap) => Padding(padding: const EdgeInsets.only(bottom: T.s8), child: AppCard(child: InkWell(onTap: tap, child: Row(children: [
   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -138,6 +140,7 @@ class _LiteOrdersState extends State<LiteOrders> {
   List? orders;
   Map counts = {};
   String st = 'new', q = '';
+  bool board = false;
   String? err;
   Timer? tm;
   @override
@@ -163,17 +166,117 @@ class _LiteOrdersState extends State<LiteOrders> {
     if (err != null && orders == null) return ErrorState(err!, onRetry: load);
     if (orders == null) return const ListSkeleton();
     final ql = q.trim().toLowerCase();
-    final shown = orders!.where((o) => ql.isEmpty ? o['status'] == st : '#${o['number']} ${o['customer_name']} ${o['customer_phone']}'.toLowerCase().contains(ql)).toList();
-    return Column(children: [
-      Padding(padding: const EdgeInsets.fromLTRB(T.inset, T.s12, T.inset, T.s8), child: TextField(onChanged: (v) => setState(() => q = v), decoration: const InputDecoration(hintText: 'Search orders', prefixIcon: Icon(Icons.search), isDense: true))),
-      SizedBox(height: 48, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: T.inset), children: [
-        for (final s in ['new', 'confirmed', 'delivered', 'cancelled']) Padding(padding: const EdgeInsets.only(right: 8),
-          child: ChoiceChip(label: Text('${s[0].toUpperCase()}${s.substring(1)} (${counts[s] ?? 0})'), selected: st == s, onSelected: (_) => setState(() => st = s))),
+    bool match(Map o) => '#${o['number']} ${o['customer_name']} ${o['customer_phone']}'.toLowerCase().contains(ql);
+    final shown = orders!.where((o) => ql.isEmpty ? o['status'] == st : match(o as Map)).toList();
+    const active = ['new', 'preparing', 'ready'];
+    return Scaffold(backgroundColor: Colors.transparent, floatingActionButton: FloatingActionButton(heroTag: null, tooltip: 'New order', onPressed: newOrder, child: const Icon(Icons.add_rounded)), body: Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(T.inset, T.s12, T.inset, T.s8), child: Row(children: [
+        Expanded(child: TextField(onChanged: (v) => setState(() => q = v), decoration: const InputDecoration(hintText: 'Search orders', prefixIcon: Icon(Icons.search), isDense: true))),
+        IconButton(tooltip: board ? 'List view' : 'Board view', icon: Icon(board ? Icons.view_list_rounded : Icons.view_column_rounded), onPressed: () => setState(() => board = !board)),
+        IconButton(tooltip: 'History', icon: const Icon(Icons.history_rounded), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LiteOrderHistory(widget.api, widget.base)))),
       ])),
-      Expanded(child: RefreshIndicator(onRefresh: load, child: shown.isEmpty
+      if (!board || ql.isNotEmpty) SizedBox(height: 48, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: T.inset), children: [
+        for (final s in ['new', 'preparing', 'ready', 'delivered', 'cancelled']) Padding(padding: const EdgeInsets.only(right: 8),
+          child: ChoiceChip(label: Text('${_stLabel(s)} (${counts[s] ?? 0})'), selected: st == s, onSelected: (_) => setState(() => st = s))),
+      ])),
+      if (board && ql.isEmpty) Expanded(child: RefreshIndicator(onRefresh: load, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.all(T.inset), children: [
+        for (final c in active) Container(width: 270, margin: const EdgeInsets.only(right: 12), padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: T.surfaceSoft, borderRadius: BorderRadius.circular(16)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${_stLabel(c)} (${counts[c] ?? 0})', style: T.label), const SizedBox(height: 8),
+          Expanded(child: ListView(children: [
+            for (final o in orders!.where((o) => o['status'] == c)) _orderRow(o as Map, () => open(o)),
+            if ((counts[c] ?? 0) == 0) const Padding(padding: EdgeInsets.all(T.s16), child: Text('Nothing here', style: T.bodySmall)),
+          ])),
+        ])),
+      ])))
+      else Expanded(child: RefreshIndicator(onRefresh: load, child: shown.isEmpty
         ? ListView(children: [Padding(padding: const EdgeInsets.all(T.s40), child: Center(child: Text(ql.isNotEmpty ? 'No orders match.' : st == 'new' ? 'No new orders. Share your link to get orders.' : 'Nothing here.', style: T.bodySmall, textAlign: TextAlign.center)))])
-        : ListView(padding: const EdgeInsets.all(T.inset), children: [for (final o in shown) _orderRow(o as Map, () => open(o))]))),
-    ]);
+        : ListView(padding: const EdgeInsets.fromLTRB(T.inset, T.inset, T.inset, 90), children: [for (final o in shown) _orderRow(o as Map, () => open(o))]))),
+    ]));
+  }
+
+  Future<void> newOrder() async {
+    final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => LiteNewOrder(widget.api, widget.base)));
+    if (ok == true) load();
+  }
+}
+
+/// History: finished orders (delivered and cancelled), newest first.
+class LiteOrderHistory extends StatelessWidget {
+  const LiteOrderHistory(this.api, this.base, {super.key});
+  final Api api;
+  final String base;
+  @override
+  Widget build(BuildContext context) => FutureBuilder(future: api.call('GET', '$base/lite/orders'), builder: (c, s) {
+    if (s.hasError) return Scaffold(appBar: AppBar(title: const Text('History')), body: ErrorState(friendly(s.error!), onRetry: () {}));
+    final list = s.hasData ? ((s.data as Map)['orders'] as List).where((o) => o['status'] == 'delivered' || o['status'] == 'cancelled').toList() : [];
+    return Scaffold(appBar: AppBar(title: const Text('History')), body: !s.hasData ? const Center(child: CircularProgressIndicator(color: T.primary))
+      : list.isEmpty ? const Center(child: Text('Finished orders show up here.', style: T.bodySmall))
+      : ListView(padding: const EdgeInsets.all(T.inset), children: [for (final o in list) _orderRow(o as Map, () => showModalBottomSheet(context: c, isScrollControlled: true, showDragHandle: true, builder: (_) => _OrderSheet(api, base, o)))]));
+  });
+}
+
+/// Manual order from the seller: counter sale or phone order. Pick products, then create it or just record it.
+class LiteNewOrder extends StatefulWidget {
+  const LiteNewOrder(this.api, this.base, {super.key});
+  final Api api;
+  final String base;
+  @override
+  State<LiteNewOrder> createState() => _LiteNewOrderState();
+}
+
+class _LiteNewOrderState extends State<LiteNewOrder> {
+  List? prods;
+  final qty = <String, int>{}, opt = <String, String>{};
+  final name = TextEditingController(), phone = TextEditingController(), note = TextEditingController();
+  String method = 'pos';
+  bool busy = false;
+  @override
+  void initState() { super.initState(); widget.api.call('GET', '${widget.base}/lite/products').then((j) { if (mounted) setState(() => prods = (j as Map)['products'] as List); }).catchError((e) { if (mounted) toast(context, friendly(e)); }); }
+  num get total => (prods ?? []).fold<num>(0, (a, p) => a + (qty[p['id']] ?? 0) * (p['price_paise'] as num));
+  Future<void> submit(bool complete) async {
+    final items = <Map>[];
+    for (final p in prods!) {
+      final n = qty[p['id']] ?? 0;
+      if (n == 0) continue;
+      final opts = (p['options'] as List?) ?? [];
+      if (opts.isNotEmpty && opt[p['id']] == null) { toast(context, 'Choose a size for ${p['title']}'); return; }
+      items.add({'product_id': p['id'], 'qty': n, if (opts.isNotEmpty) 'option': opt[p['id']]});
+    }
+    if (items.isEmpty) { toast(context, 'Add at least one item'); return; }
+    setState(() => busy = true);
+    try {
+      await widget.api.call('POST', '${widget.base}/lite/orders', {'items': items, 'method': method, 'complete': complete, 'customer': {'name': name.text.trim(), 'phone': phone.text.trim()}, 'note': note.text.trim()});
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) { if (mounted) { setState(() => busy = false); toast(context, friendly(e)); } }
+  }
+  @override
+  Widget build(BuildContext context) {
+    if (prods == null) return Scaffold(appBar: AppBar(title: const Text('New order')), body: const Center(child: CircularProgressIndicator(color: T.primary)));
+    return Scaffold(appBar: AppBar(title: const Text('New order')),
+      bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.all(T.inset), child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [const Expanded(child: Text('Total', style: T.bodyStrong)), Text(rs(total), style: T.bodyStrong)]), const SizedBox(height: 8),
+        SizedBox(width: double.infinity, child: FilledButton(onPressed: busy ? null : () => submit(true), child: const Text('Create and complete'))),
+        TextButton(onPressed: busy ? null : () => submit(false), child: const Text('Just record (stays pending)')),
+      ]))),
+      body: ListView(padding: const EdgeInsets.all(T.inset), children: [
+        const Text('Items', style: T.label), const SizedBox(height: 8),
+        if (prods!.isEmpty) const Text('Add a product first.', style: T.bodySmall),
+        for (final p in prods!) Padding(padding: const EdgeInsets.only(bottom: 8), child: AppCard(child: Column(children: [
+          Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${p['title']}', style: T.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis), Text(rs(p['price_paise'] as num), style: T.caption)])),
+            IconButton(icon: const Icon(Icons.remove_circle_outline), onPressed: (qty[p['id']] ?? 0) == 0 ? null : () => setState(() => qty[p['id']] = qty[p['id']]! - 1)),
+            Text('${qty[p['id']] ?? 0}', style: T.bodyStrong),
+            IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: () => setState(() => qty[p['id']] = (qty[p['id']] ?? 0) + 1)),
+          ]),
+          if (((p['options'] as List?) ?? []).isNotEmpty && (qty[p['id']] ?? 0) > 0) Align(alignment: Alignment.centerLeft, child: Wrap(spacing: 8, children: [for (final o in p['options'] as List) ChoiceChip(label: Text('$o'), selected: opt[p['id']] == o, onSelected: (_) => setState(() => opt[p['id']] = '$o'))])),
+        ]))),
+        const SizedBox(height: T.s12), const Text('Order type', style: T.label), const SizedBox(height: 8),
+        Wrap(spacing: 8, children: [for (final m in [['pos', 'Counter sale'], ['pickup', 'Pickup'], ['delivery', 'Delivery']]) ChoiceChip(label: Text(m[1]), selected: method == m[0], onSelected: (_) => setState(() => method = m[0]))]),
+        const SizedBox(height: T.s12),
+        TextField(controller: name, decoration: const InputDecoration(labelText: 'Customer name (optional)')), const SizedBox(height: 8),
+        TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone (optional)')), const SizedBox(height: 8),
+        TextField(controller: note, decoration: const InputDecoration(labelText: 'Note (optional)')),
+      ]));
   }
 }
 
@@ -196,7 +299,8 @@ class _OrderSheetState extends State<_OrderSheet> {
   @override
   Widget build(BuildContext context) {
     final o = widget.o, st = '${o['status']}', phone = '${o['customer_phone']}';
-    final next = {'new': ['confirmed'], 'confirmed': ['delivered']}[st] ?? [];
+    final isDel = o['method'] == 'delivery';
+    final next = {'new': ['preparing'], 'preparing': ['ready'], 'ready': isDel ? ['on_the_way'] : ['delivered'], 'on_the_way': ['delivered']}[st] ?? [];
     return SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(T.inset, 0, T.inset, T.s20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [Expanded(child: Text('Order #${o['number']}', style: T.section)), _statusPill(st)]),
       const SizedBox(height: T.s12),
@@ -206,7 +310,7 @@ class _OrderSheetState extends State<_OrderSheet> {
       const Divider(), Row(children: [const Expanded(child: Text('Total, cash', style: T.bodyStrong)), Text(rs(o['total_paise'] as num), style: T.bodyStrong)]),
       const SizedBox(height: T.s12),
       Text('${o['customer_name']}  +91 $phone', style: T.bodyStrong),
-      Text(o['method'] == 'delivery' ? 'Delivery: ${o['address']}' : 'Pickup from the store', style: T.bodySmall),
+      Text(o['method'] == 'delivery' ? 'Delivery: ${o['address']}' : o['method'] == 'pos' ? 'Counter sale' : 'Pickup from the store', style: T.bodySmall),
       if ('${o['note']}'.isNotEmpty) Text('Note: ${o['note']}', style: T.bodySmall),
       const SizedBox(height: T.s16),
       Row(children: [
@@ -215,8 +319,8 @@ class _OrderSheetState extends State<_OrderSheet> {
         Expanded(child: OutlinedButton.icon(onPressed: () => launchUrl(Uri.parse('https://wa.me/91$phone?text=${Uri.encodeComponent('Hi ${o['customer_name']}, about your order #${o['number']}')}'), mode: LaunchMode.externalApplication), icon: const Icon(Icons.chat_outlined), label: const Text('WhatsApp'))),
       ]),
       const SizedBox(height: T.s12),
-      for (final s in next) FilledButton(onPressed: busy ? null : () => setStatus(s), child: Text(s == 'confirmed' ? 'Confirm order' : 'Mark delivered')),
-      if (st == 'new' || st == 'confirmed') TextButton(onPressed: busy ? null : () async {
+      for (final s in next) FilledButton(onPressed: busy ? null : () => setStatus(s), child: Text(const {'preparing': 'Start preparing', 'ready': 'Mark ready', 'on_the_way': 'Out for delivery', 'delivered': 'Mark delivered'}[s] ?? s)),
+      if (st != 'delivered' && st != 'cancelled') TextButton(onPressed: busy ? null : () async {
         if (await confirmSheet(context, title: 'Cancel this order?', body: 'The customer will not be told automatically. Message them on WhatsApp.', confirm: 'Cancel order', destructive: true)) setStatus('cancelled');
       }, child: const Text('Cancel order', style: TextStyle(color: T.error))),
     ])));
@@ -272,7 +376,8 @@ class LiteDesign extends StatefulWidget {
 
 class _LiteDesignState extends State<LiteDesign> {
   Map? s;
-  String color = '#1B6B4F';
+  String color = '#1B6B4F', font = 'modern';
+  static const List<List<String?>> _fonts = [['modern', 'Modern', null], ['classic', 'Classic', 'serif'], ['friendly', 'Friendly', 'sans-serif-medium'], ['elegant', 'Elegant', 'serif'], ['bold', 'Bold', null]];
   final tag = TextEditingController(), name = TextEditingController();
   bool busy = false;
   @override
@@ -280,7 +385,7 @@ class _LiteDesignState extends State<LiteDesign> {
   Future<void> load() async {
     try {
       final j = await widget.api.call('GET', '${widget.base}/lite/settings') as Map;
-      if (mounted) setState(() { s = j; color = '${j['brand_color'] ?? '#1B6B4F'}'.toUpperCase(); tag.text = '${j['tagline'] ?? ''}'; name.text = '${j['name']}'; });
+      if (mounted) setState(() { s = j; color = '${j['brand_color'] ?? '#1B6B4F'}'.toUpperCase(); tag.text = '${j['tagline'] ?? ''}'; font = '${j['font'] ?? 'modern'}'; name.text = '${j['name']}'; });
     } catch (e) { if (mounted) toast(context, friendly(e)); }
   }
   Future<void> pick(String kind) async {
@@ -295,28 +400,34 @@ class _LiteDesignState extends State<LiteDesign> {
   }
   Future<void> save() async {
     setState(() => busy = true);
-    try { await widget.api.call('PATCH', '${widget.base}/lite/settings', {'name': name.text.trim(), 'brand_color': color, 'tagline': tag.text.trim()}); if (mounted) { toast(context, 'Saved'); Navigator.pop(context, true); } }
+    try { await widget.api.call('PATCH', '${widget.base}/lite/settings', {'name': name.text.trim(), 'brand_color': color, 'tagline': tag.text.trim(), 'font': font}); if (mounted) { toast(context, 'Saved'); Navigator.pop(context, true); } }
     catch (e) { if (mounted) { setState(() => busy = false); toast(context, friendly(e)); } }
   }
   @override
   Widget build(BuildContext context) {
     if (s == null) return Scaffold(appBar: AppBar(title: const Text('Store design')), body: const Center(child: CircularProgressIndicator(color: T.primary)));
-    return FormPage(title: 'Store design', action: FilledButton(onPressed: busy ? null : save, child: const Text('Save')), children: [
+    final brand = ListView(padding: const EdgeInsets.all(T.inset), children: [
       TextField(controller: name, decoration: const InputDecoration(labelText: 'Store name')), const SizedBox(height: T.s12),
       TextField(controller: tag, maxLength: 120, decoration: const InputDecoration(labelText: 'Tagline (optional)')),
-      const SizedBox(height: T.s12), const Text('Brand colour', style: T.label), const SizedBox(height: T.s8),
+      const SizedBox(height: T.s12), const Text('Logo', style: T.label), const SizedBox(height: T.s8),
+      Row(children: [_imgBox(s!['logo_url'], 72, 72, 40), const SizedBox(width: 12), OutlinedButton(onPressed: busy ? null : () => pick('logo'), child: Text(s!['logo_url'] == null ? 'Add logo' : 'Change logo'))]),
+      const SizedBox(height: T.s20), const Text('Brand colour', style: T.label), const SizedBox(height: T.s8),
       Wrap(spacing: 10, runSpacing: 10, children: [for (final v in swatchesAll) GestureDetector(onTap: () => setState(() => color = hexOf(v)),
         child: Container(width: 40, height: 40, decoration: BoxDecoration(color: Color(v), shape: BoxShape.circle, border: Border.all(color: color == hexOf(v) ? T.ink : Colors.transparent, width: 3)),
           child: color == hexOf(v) ? const Icon(Icons.check, color: Colors.white, size: 20) : null))]),
-      const SizedBox(height: T.s20), const Text('Logo and cover', style: T.label), const SizedBox(height: T.s8),
-      Row(children: [
-        _imgBox(s!['logo_url'], 72, 72, 40), const SizedBox(width: 12),
-        OutlinedButton(onPressed: busy ? null : () => pick('logo'), child: Text(s!['logo_url'] == null ? 'Add logo' : 'Change logo')),
-      ]),
-      const SizedBox(height: T.s12),
-      _imgBox(s!['hero_url'], double.infinity, 120, 16), const SizedBox(height: 8),
-      OutlinedButton(onPressed: busy ? null : () => pick('hero'), child: Text(s!['hero_url'] == null ? 'Add cover photo' : 'Change cover photo')),
+      const SizedBox(height: T.s20), const Text('Font', style: T.label), const SizedBox(height: T.s8),
+      Wrap(spacing: 8, runSpacing: 8, children: [for (final f in _fonts) ChoiceChip(label: Text(f[1]!), selected: font == f[0], onSelected: (_) => setState(() => font = f[0]!))]),
     ]);
+    final cover = ListView(padding: const EdgeInsets.all(T.inset), children: [
+      const Text('Cover photo', style: T.label), const SizedBox(height: T.s8),
+      _imgBox(s!['hero_url'], double.infinity, 160, 16), const SizedBox(height: 8),
+      OutlinedButton(onPressed: busy ? null : () => pick('hero'), child: Text(s!['hero_url'] == null ? 'Add cover photo' : 'Change cover photo')),
+      const SizedBox(height: T.s8), const Text('Shown at the top of your store page.', style: T.caption),
+    ]);
+    return DefaultTabController(length: 2, child: Scaffold(
+      appBar: AppBar(title: const Text('Store design'), actions: [Padding(padding: const EdgeInsets.only(right: 12), child: FilledButton(onPressed: busy ? null : save, child: const Text('Save')))],
+        bottom: const TabBar(tabs: [Tab(text: 'Brand'), Tab(text: 'Cover')])),
+      body: TabBarView(children: [brand, cover])));
   }
   Widget _imgBox(dynamic url, double w, double h, double r) => ClipRRect(borderRadius: BorderRadius.circular(r), child: Container(width: w, height: h, color: T.surfaceSoft,
       child: url == null ? const Icon(Icons.image_outlined, color: T.muted) : Image.network('$url', fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.image_outlined, color: T.muted))));

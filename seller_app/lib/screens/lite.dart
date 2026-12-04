@@ -285,11 +285,10 @@ class _LiteProductsState extends State<LiteProducts> {
     if (err != null && items == null) return ErrorState(err!, onRetry: load);
     if (items == null) return const ListSkeleton();
     final list = items!;
-    return Column(children: [
+    return Scaffold(backgroundColor: Colors.transparent, floatingActionButton: FloatingActionButton(heroTag: null, tooltip: 'Add product', onPressed: () => open(), child: const Icon(Icons.add_rounded)), body: Column(children: [
       Padding(padding: const EdgeInsets.fromLTRB(T.inset, T.s16, T.inset, 0), child: Column(children: [
         Row(children: [
           Expanded(child: Text('Products (${list.length}/$max)', style: T.section)),
-          FilledButton.icon(onPressed: () => open(), icon: const Icon(Icons.add_rounded), label: const Text('Add')),
         ]),
         const SizedBox(height: T.s12),
         _planBanner(widget.ov),
@@ -297,7 +296,7 @@ class _LiteProductsState extends State<LiteProducts> {
       Expanded(child: list.isEmpty
           ? EmptyState(icon: Icons.checkroom_outlined, title: 'Add your first product', body: 'Add a photo, a name and a price. Then share your link.', cta: 'Add product', onCta: () => open())
           : RefreshIndicator(onRefresh: load, child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(T.inset, T.s8, T.inset, T.s24), itemCount: list.length,
+              padding: const EdgeInsets.fromLTRB(T.inset, T.s8, T.inset, 90), itemCount: list.length,
               separatorBuilder: (_, __) => const Divider(height: 1, color: T.line),
               itemBuilder: (_, i) {
                 final p = list[i] as Map;
@@ -310,7 +309,7 @@ class _LiteProductsState extends State<LiteProducts> {
                   onTap: () => open(p),
                 );
               }))),
-    ]);
+    ]));
   }
 }
 

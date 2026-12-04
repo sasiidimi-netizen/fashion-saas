@@ -2,7 +2,7 @@
 // checkout and confirmation in the browser. Own markup and wording. All text from the store is inserted as text, never as HTML.
 export const LITE_CSS = String.raw`
 :root{--c:#1b6b4f;--ink:#17181a;--mut:#6c7077;--line:#e8e9ec;--bg:#fafafa;--r:16px}
-*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font:15px/1.45 "Montserrat",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font:15px/1.45 var(--ff,"Montserrat",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);color:var(--ink);background:var(--bg)}
 a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}
 .top{position:sticky;top:0;z-index:20;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.06)}
 .top .in{max-width:1040px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.brand{flex:1 1 0;min-width:0}
@@ -136,7 +136,7 @@ function draw(){var m=$('main');m.textContent='';route=(location.hash||'#/').sli
  else if(r[1]==='p')detail(m,r[2]);else if(r[1]==='c'){var c=S.categories.filter(function(x){return x.id===r[2]})[0];list(m,c?c.name:'Products',S.products.filter(function(p){return p.category_id===r[2]}))}
  else if(r[1]==='fav')list(m,'Your favourites',S.products.filter(function(p){return favs.indexOf(p.id)>=0}));
  else if(r[1]==='checkout')checkout(m);else if(r[1]==='done')done(m);else home(m);upd()}
-function boot(j){S=j;var st=S.store;document.documentElement.style.setProperty('--c',st.color);
+function boot(j){S=j;var st=S.store;document.documentElement.style.setProperty('--c',st.color);var FF={classic:'Georgia,"Times New Roman",serif',friendly:'"Trebuchet MS","Segoe UI",Roboto,sans-serif',elegant:'"Palatino Linotype",Palatino,Georgia,serif',bold:'"Arial Black","Helvetica Neue",Arial,sans-serif'};if(FF[st.font])document.documentElement.style.setProperty('--ff',FF[st.font]);
  $('bn').textContent=st.name;if(st.logo){var i=el('img',{class:'lg',src:st.logo,alt:''});$('lgo').replaceWith(i)}else $('lgo').textContent=st.name.slice(0,1).toUpperCase();
  if(st.whatsapp){$('wab').href='https://wa.me/91'+st.whatsapp.slice(-10);$('wab').style.display='flex'}
  var f=$('foot');f.textContent='';var a=el('div',{},[el('b',{text:st.name}),st.whatsapp?el('div',{text:'WhatsApp: +91 '+st.whatsapp.slice(-10)}):null]);f.appendChild(a);

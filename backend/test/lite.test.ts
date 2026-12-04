@@ -140,10 +140,20 @@ test('Lite orders: COD checkout stores the order, WhatsApp text, seller board, t
   assert.ok([403, 404].includes((await app.inject({ method: 'GET', url: `/v1/stores/${st2.id}/lite/orders`, headers: h })).statusCode));
   const S = (id: string, status: string) => post(`/v1/stores/${st.id}/lite/orders/${id}/status`, { status });
   assert.equal((await S(ord.id, 'delivered')).statusCode, 409);
-  assert.equal((await S(ord.id, 'confirmed')).statusCode, 200);
+  assert.equal((await S(ord.id, 'preparing')).statusCode, 200);
+  assert.equal((await S(ord.id, 'on_the_way')).statusCode, 409); // not ready yet
+  assert.equal((await S(ord.id, 'ready')).statusCode, 200);
+  assert.equal((await S(ord.id, 'on_the_way')).statusCode, 200);
   assert.equal((await S(ord.id, 'delivered')).statusCode, 200);
   assert.equal((await S(ord.id, 'cancelled')).statusCode, 409);
   const one = (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/orders/${ord.id}`, headers: h })).json(); assert.equal(one.status, 'delivered'); assert.equal(one.items.length, 2);
+  // manual order from the seller side: counter sale completes at once, pickup stays new, pickup cannot go on_the_way
+  const mo = await post(`/v1/stores/${st.id}/lite/orders`, { items: [{ product_id: b.id, qty: 2 }], method: 'pos', complete: true });
+  assert.equal(mo.statusCode, 201); assert.equal(mo.json().status, 'delivered'); assert.equal(mo.json().total_paise, 20000);
+  const mp = (await post(`/v1/stores/${st.id}/lite/orders`, { items: [{ product_id: a.id, qty: 1, option: 'S' }], method: 'pickup', customer: { name: 'Sam', phone: '9000000009' } })).json();
+  assert.equal(mp.status, 'new');
+  assert.equal((await S(mp.id, 'preparing')).statusCode, 200); assert.equal((await S(mp.id, 'ready')).statusCode, 200); assert.equal((await S(mp.id, 'on_the_way')).statusCode, 409);
+  assert.equal((await post(`/v1/stores/${st.id}/lite/orders`, { items: [{ product_id: a.id, qty: 1 }], method: 'pos' })).statusCode, 422); // option required
   // the seller got a notification row (in-app)
   assert.ok(Number((await db.query("select count(*) c from notifications where store_id=$1 and kind='new_order'", [st.id])).rows[0].c) >= 1);
   // full-store order endpoints still closed for Lite
@@ -163,6 +173,9 @@ test('Lite setup: settings, categories, zones with fee, hours, public catalogue 
   const days = Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, { closed: false, open: '00:00', close: '23:59' }]));
   const set = await call('PATCH', `${B}/settings`, { brand_color: '#aa3300', tagline: 'Fresh kurtas', pay_note: 'Pay cash on delivery', hours: days });
   assert.equal(set.statusCode, 200); assert.equal(set.json().brand_color, '#aa3300');
+  assert.equal(set.json().font, 'modern');
+  assert.equal((await call('PATCH', `${B}/settings`, { font: 'comic' })).statusCode, 400);
+  assert.equal((await call('PATCH', `${B}/settings`, { font: 'classic' })).json().font, 'classic');
   assert.equal((await call('PATCH', `${B}/settings`, { hours: { mon: { closed: false, open: '9', close: 'x' } } })).statusCode, 400);
   const cat = (await call('POST', `${B}/categories`, { name: 'Kurtas' })).json();
   assert.equal((await call('POST', `${B}/categories`, { name: 'kurtas' })).statusCode, 409);
