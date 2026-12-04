@@ -44,13 +44,12 @@ class _LiteHomeState extends State<LiteHome> {
   Widget build(BuildContext context) {
     if (err != null && d == null) return ErrorState(err!, onRetry: load);
     if (d == null) return const Center(child: CircularProgressIndicator(color: T.primary));
-    final x = d!, name = '${(widget.ov['store'] as Map)['name']}';
+    final x = d!;
     final trend = (x['trend'] as List).map((e) => (e['n'] as num).toInt()).toList();
     final mx = trend.fold<int>(1, (a, b) => b > a ? b : a);
     final list = (x['checklist'] as List);
     final left = list.where((c) => c['done'] != true).toList();
     return RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(T.inset), children: [
-      Text('Hello, $name', style: T.title), const SizedBox(height: T.s12),
       _planBanner(widget.ov),
       Container(padding: const EdgeInsets.all(T.s20), decoration: BoxDecoration(color: T.ink, borderRadius: BorderRadius.circular(T.rHero)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

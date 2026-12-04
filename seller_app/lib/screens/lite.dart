@@ -147,8 +147,7 @@ class _LiteShellState extends State<LiteShell> {
 
   /// 0 home, 1 orders, 2 products, 3 more; 3 to 6 below open a screen.
   void go(int t, [String? sub]) {
-    if (t == 3 && sub == 'share') { push(Scaffold(appBar: AppBar(title: const Text('Share store')), body: LiteShare(url, ov!))); }
-    else if (t == 4) { push(LiteDesign(widget.api, base)); }
+    if (t == 4) { push(LiteDesign(widget.api, base)); }
     else if (t == 5) { push(LiteSettings(widget.api, base, focus: sub)); }
     else if (t == 3) { setState(() => tab = 3); }
     else { setState(() => tab = t); }
@@ -164,28 +163,76 @@ class _LiteShellState extends State<LiteShell> {
     }
   }
 
+  Map? dash;
+  Future<void> loadDash() async {
+    try { final j = await widget.api.call('GET', '$base/lite/dashboard') as Map; if (mounted) setState(() => dash = j); } catch (_) {}
+  }
+
+  String get _greet { final h = DateTime.now().hour; return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
+
+  Widget _topBar(Map o) {
+    final name = '${(o['store'] as Map)['name']}';
+    final list = (dash?['checklist'] as List?) ?? [];
+    final req = list.where((c) => c['optional'] != true).toList();
+    final done = req.where((c) => c['done'] == true).length;
+    final ratio = req.isEmpty ? 1.0 : done / req.length;
+    return Container(padding: const EdgeInsets.fromLTRB(T.inset, 10, T.s12, 10), decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: Color(0x14000000)))), child: Row(children: [
+      CircleAvatar(radius: 18, backgroundColor: T.ink, child: Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
+      const SizedBox(width: 10),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(_greet, style: T.caption), Text(name, style: T.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis)])),
+      if (ratio < 1) Tooltip(message: 'Start selling', child: InkWell(onTap: () => setState(() => tab = 0), customBorder: const CircleBorder(), child: SizedBox(width: 44, height: 44, child: Stack(alignment: Alignment.center, children: [
+        SizedBox(width: 36, height: 36, child: CircularProgressIndicator(value: ratio, strokeWidth: 3, color: T.ink, backgroundColor: T.surfaceSoft)),
+        Text('$done/${req.length}', style: T.caption.copyWith(fontWeight: FontWeight.w700)),
+      ])))),
+      IconButton(tooltip: 'New orders', onPressed: () => setState(() => tab = 1), icon: Badge(isLabelVisible: newOrders > 0, label: Text('$newOrders'), child: const Icon(Icons.notifications_none_rounded))),
+    ]));
+  }
+
+  Widget _pill() {
+    Widget item(int i, IconData off, IconData on, String label, {int badge = 0}) {
+      final sel = tab == i;
+      return Expanded(child: InkWell(borderRadius: BorderRadius.circular(28), onTap: () { setState(() => tab = i); if (i == 0 || i == 1) loadDash(); }, child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4), decoration: BoxDecoration(color: sel ? T.surfaceSoft : Colors.transparent, borderRadius: BorderRadius.circular(20)),
+          child: Badge(isLabelVisible: badge > 0, label: Text('$badge'), child: Icon(sel ? on : off, size: 24, color: sel ? T.ink : T.muted))),
+        Text(label, style: T.caption.copyWith(fontWeight: sel ? FontWeight.w700 : FontWeight.w500, color: sel ? T.ink : T.muted)),
+      ]))));
+    }
+    return SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 10), child: Material(elevation: 6, shadowColor: Colors.black26, borderRadius: BorderRadius.circular(32), color: Colors.white,
+      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: Row(children: [
+        item(0, Icons.home_outlined, Icons.home_rounded, 'Home'),
+        item(1, Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Orders', badge: newOrders),
+        item(2, Icons.checkroom_outlined, Icons.checkroom_rounded, 'Products'),
+        item(3, Icons.ios_share_outlined, Icons.ios_share_rounded, 'Share'),
+        Expanded(child: InkWell(borderRadius: BorderRadius.circular(28), onTap: _moreSheet, child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Icon(Icons.layers_outlined, size: 24, color: T.muted)), Text('More', style: T.caption.copyWith(color: T.muted, fontWeight: FontWeight.w500))])))),
+      ])))));
+  }
+
+  void _moreSheet() {
+    Widget tile(IconData i, String t, String k) => InkWell(borderRadius: BorderRadius.circular(16), onTap: () { Navigator.pop(context); more(k); }, child: Padding(padding: const EdgeInsets.all(6), child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(width: 52, height: 52, decoration: BoxDecoration(color: T.surfaceSoft, borderRadius: BorderRadius.circular(16)), child: Icon(i, color: T.ink)), const SizedBox(height: 6),
+      Text(t, style: T.caption.copyWith(color: T.ink), textAlign: TextAlign.center, maxLines: 2)])));
+    showModalBottomSheet(context: context, showDragHandle: true, builder: (_) => SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(T.inset, 0, T.inset, T.s20), child: GridView.count(shrinkWrap: true, crossAxisCount: 3, childAspectRatio: 0.9, physics: const NeverScrollableScrollPhysics(), children: [
+      tile(Icons.people_outline, 'Customers', 'customers'), tile(Icons.palette_outlined, 'Store design', 'design'), tile(Icons.settings_outlined, 'Settings', 'settings'),
+      tile(Icons.workspace_premium_outlined, 'Plan and payment', 'account'),
+    ]))));
+  }
+
   @override
   Widget build(BuildContext context) {
     if (loadErr != null && ov == null) return Scaffold(body: SafeArea(child: ErrorState(loadErr!, onRetry: load)));
     if (ov == null) return const Scaffold(body: Center(child: CircularProgressIndicator(color: T.primary)));
     final o = ov!;
+    if (dash == null) loadDash();
     final pages = [
       LiteHome(widget.api, base, o, go),
       LiteOrders(widget.api, base, onCount: (n) { if (n != newOrders) setState(() => newOrders = n); }),
       LiteProducts(widget.api, base, o, load),
-      LiteMore(widget.api, base, more),
+      LiteShare(url, o),
     ];
     return Scaffold(
-      body: SafeArea(child: IndexedStack(index: tab, children: pages)),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab, onDestinationSelected: (i) => setState(() => tab = i),
-        destinations: [
-          const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-          NavigationDestination(icon: Badge(isLabelVisible: newOrders > 0, label: Text('$newOrders'), child: const Icon(Icons.receipt_long_outlined)), selectedIcon: const Icon(Icons.receipt_long_rounded), label: 'Orders'),
-          const NavigationDestination(icon: Icon(Icons.checkroom_outlined), selectedIcon: Icon(Icons.checkroom_rounded), label: 'Products'),
-          const NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view_rounded), label: 'More'),
-        ],
-      ),
+      body: SafeArea(bottom: false, child: Column(children: [_topBar(o), Expanded(child: IndexedStack(index: tab, children: pages))])),
+      bottomNavigationBar: _pill(),
     );
   }
 }
