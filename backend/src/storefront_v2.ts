@@ -14,7 +14,9 @@ body.v2 h2.sec{font-size:20px;letter-spacing:.05em;line-height:1.15;margin:48px 
 /* header: mobile = menu left, centered brand, cart right; desktop = brand left, links, search+cart right */
 body.v2 .top{background:var(--canvas);border-bottom:1px solid var(--line)}
 body.v2 .top .wrap{height:64px;gap:10px}
-body.v2 .brand{display:block;line-height:44px;color:var(--ink);font-size:16px;font-weight:600;letter-spacing:.02em;flex:2 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.v2 .brand{display:flex;align-items:center;justify-content:safe center;gap:8px;line-height:44px;color:var(--ink);font-size:16px;font-weight:600;letter-spacing:.02em;flex:2 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.v2 .brand img{flex:none;margin:0!important;display:block}
+body.v2 .brand .bn,.brand .bn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.v2 .sf-ds,body.v2 .sf-dm,body.v2 .sf-hd{display:flex;align-items:center}
 body.v2 .sf-ds{display:none}
 body.v2 .hmenu{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin-left:-12px;border:0;background:none;cursor:pointer;color:var(--ink)}

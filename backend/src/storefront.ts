@@ -27,6 +27,7 @@ a{color:inherit;text-decoration:none}img{max-width:100%;display:block}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;height:56px}
 .brand{display:flex;align-items:center;font-weight:700;font-size:18px;letter-spacing:-.01em;color:var(--pri)}
 .nav{display:flex;gap:18px;align-items:center;font-size:15px}.nav a{color:var(--mut)}.nav a:hover{color:var(--ink)}
+.brand .bn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cartbtn{position:relative;display:inline-flex;align-items:center;gap:6px;color:var(--ink)!important;font-weight:600;min-height:44px}
 @media(max-width:380px){.top .wrap{gap:8px}.top .nav{gap:10px;min-width:0}.top .brand{min-width:0;font-size:16px}.top .sf-hd{display:none}}
 body:not(.v2) h1,body:not(.v2) h2,body:not(.v2) .desc,body:not(.v2) p,body:not(.v2) a.chip{overflow-wrap:anywhere}
@@ -163,7 +164,7 @@ ${s.instagram ? `<a class="btn sec" href="https://instagram.com/${esc(s.instagra
     const searchForm = (cls: string) => `<form method="get" action="${base}/shop" role="search" class="sf-${cls}"><input type="search" name="q" placeholder="Search" aria-label="Search products" style="width:110px;min-height:36px;padding:6px 10px;border:1px solid var(--border);border-radius:999px;font-size:14px"></form>`;
     const headerV2 = s ? `${maintenanceMsg ? `<div style="background:#b3261e;color:#fff;text-align:center;font-size:13px;padding:8px 16px">${esc(maintenanceMsg)}</div>` : ''}
 ${s.announcement ? `<div class="annc">${esc(s.announcement)}</div>` : ''}
-<header class="top"><div class="wrap"><button class="hmenu" id="hmenu" aria-label="Open menu" aria-controls="drawer">${ICONS.menu}</button><a class="brand" href="${base}">${s.logo_url ? `<img src="${esc(img(s.logo_url, 96))}" alt="" width="32" height="32" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-right:8px">` : ''}${esc(name)}</a>
+<header class="top"><div class="wrap"><button class="hmenu" id="hmenu" aria-label="Open menu" aria-controls="drawer">${ICONS.menu}</button><a class="brand" href="${base}">${s.logo_url ? `<img src="${esc(img(s.logo_url, 96))}" alt="" width="32" height="32" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-right:8px">` : ''}<span class="bn">${esc(name)}</span></a>
 <nav class="nav" aria-label="Main">${hdr.map((l) => `<a class="nl" href="${esc(l.href)}">${esc(l.label)}</a>`).join('')}${searchForm('ds')}<button class="iconbtn" id="hsearch" aria-label="Search" aria-controls="sbar">${ICONS.search}</button><a class="iconbtn" href="${base}/cart" aria-label="Cart">${ICONS.bag}<span class="badge" id="cc">0</span></a></nav></div></header>
 <div class="sbar" id="sbar"><div class="wrap">${searchForm('ms')}</div></div>
 <div class="scrim" id="scrim"></div><div class="drawer" id="drawer" aria-label="Menu">${searchForm('dm')}<a href="${base}">Home</a>${hdr.map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join('')}</div>` : '';
@@ -178,7 +179,7 @@ ${o.canonical ? `<link rel="canonical" href="${esc(o.canonical)}">` : ''}<meta p
 <meta name="theme-color" content="${esc(theme(s))}"><link rel="stylesheet" href="/static/store.css">${s ? `<style>${themeCss(themeById(s.theme_id))}</style>` : ''}
 ${s && theme(s) !== '#245B4A' ? `<style>:root{--pri:${theme(s)};--tint:${mix(theme(s), 0.9)}}</style>` : ''}${v2 ? `<style>${CSS_V2}</style>` : ''}${o.ld ? `<script type="application/ld+json">${JSON.stringify(o.ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body${v2 ? ` class="v2 t-${th.id}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
-${v2 ? headerV2 : `<header class="top"><div class="wrap"><a class="brand" href="${base}">${s?.logo_url ? `<img src="${esc(img(s.logo_url, 96))}" alt="" width="32" height="32" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-right:8px">` : ''}${esc(name)}</a>
+${v2 ? headerV2 : `<header class="top"><div class="wrap"><a class="brand" href="${base}">${s?.logo_url ? `<img src="${esc(img(s.logo_url, 96))}" alt="" width="32" height="32" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-right:8px">` : ''}<span class="bn">${esc(name)}</span></a>
 <nav class="nav" aria-label="Main">${s ? searchForm('hd') : ''}<a href="${base}/shop">Shop</a><a class="cartbtn" href="${base}/cart" aria-label="Cart">Cart <span class="badge" id="cc">0</span></a></nav></div></header>
 ${maintenanceMsg ? `<div style="background:#b3261e;color:#fff;text-align:center;font-size:13px;padding:8px 16px">${esc(maintenanceMsg)}</div>` : ''}
 ${s?.announcement ? `<div style="background:var(--pri);color:#fff;text-align:center;font-size:13px;padding:8px 16px">${esc(s.announcement)}</div>` : ''}`}
