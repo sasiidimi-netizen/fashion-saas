@@ -46,16 +46,15 @@ test('Lite: signup, guard, products, storefront, taps, trial expiry and manual U
   // storefront
   const get = async (u: string) => app.inject({ method: 'GET', url: `/s/${st.slug}${u}` });
   const home = await get('');
-  assert.equal(home.statusCode, 200);
-  assert.ok(home.body.includes('Sold out') && home.body.includes('Rs 450'), 'home shows price and sold out');
-  assert.ok(!/<script>x<\/script>|<b>Threads/.test(home.body), 'escaped');
-  assert.ok(!/cart|checkout/i.test(home.body.replace(/<style>[\s\S]*?<\/style>/, '')), 'no cart or checkout on Lite');
-  for (const u of ['/cart', '/checkout', '/shop', '/order/abc']) { const r = await get(u); assert.equal(r.statusCode, 302, u); assert.equal(r.headers.location, `/s/${st.slug}`); }
+  assert.ok(home.body.includes('id="main"') && home.body.includes('/public/') , 'shell served');
+  assert.ok(!/<script>x<\/script>|<b>Threads/.test(home.body.replace(/<script>[\s\S]*?<\/script>/, '')), 'escaped');
+  const cat = (await app.inject({ method: 'GET', url: `/public/${st.slug}/lite-store` })).json();
+  assert.ok(cat.products.some((x: any) => x.sold_out) && cat.products.some((x: any) => x.price_paise === 45000), 'catalogue JSON has price and sold out');
+  for (const u of ['/cart', '/checkout']) { const r = await get(u); assert.equal(r.statusCode, 200, u); assert.ok(r.body.includes('id="main"')); }
   const pdp = await get(`/p/${p1.id}`);
   assert.equal(pdp.statusCode, 200);
-  assert.ok(pdp.body.includes('"wa":"919876543210"') && pdp.body.includes('Order on WhatsApp') && pdp.body.includes('data-o="M"'), pdp.body.slice(-1800));
+  assert.ok(pdp.body.includes('og:image'), 'product share image');
   for (const m of pdp.body.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)) new Function(m[1]);
-  assert.ok((await get(`/p/${p2.id}`)).body.includes('disabled'), 'sold out disabled');
   assert.equal((await get('/p/nope')).statusCode, 404);
 
   // taps
@@ -91,7 +90,7 @@ test('Lite: signup, guard, products, storefront, taps, trial expiry and manual U
   assert.equal((await app.inject({ method: 'POST', url: `/v1/admin/lite/payments/${sub.json().id}/approve`, headers: ah })).statusCode, 409, 'double approve');
   const ov3 = (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite`, headers: h })).json();
   assert.equal(ov3.plan.state, 'active'); assert.ok(ov3.plan.days_left >= 29 && ov3.plan.days_left <= 30);
-  assert.ok(!(await get('')).body.includes('temporarily unavailable'));
+  assert.ok(!(await get('')).body.includes('noindex'));
   assert.equal((await post(base, { title: 'Back', price_paise: 1000 })).statusCode, 402, 'still 50 of 50 cap, not read-only');
   await app.inject({ method: 'DELETE', url: `${base}/${p2.id}`, headers: h });
   assert.equal((await post(base, { title: 'Back', price_paise: 1000 })).statusCode, 201);

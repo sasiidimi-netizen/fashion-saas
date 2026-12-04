@@ -5,6 +5,7 @@ import type { Db } from './db.js';
 import { esc } from './storefront.js';
 import { refreshStatus, subOf } from './billing.js';
 import { notify } from './notifications.js';
+import { LITE_CSS, LITE_JS } from './lite_ui.js';
 
 type Audit = (store: string | null, actor: string | null, action: string, entity: string, id: string | null, detail?: object) => Promise<unknown>;
 
@@ -491,48 +492,29 @@ h1{font-size:20px;margin:0;font-weight:600;letter-spacing:-.01em}
     const rest = (m[2] ?? '').replace(/\/+$/, '');
     if (rest === '/sitemap.xml') return;
     if (await closed(reply, s)) return reply;
-    if (rest === '') {
-      const rows = (await db.query<any>(`select p.id,p.title,p.price_paise,p.compare_at_paise,p.sold_out,
-        (select url from product_images i where i.product_id=p.id order by position,created_at limit 1) as image_url
-        from products p where p.store_id=$1 and p.status='active' order by p.created_at desc limit 50`, [s.id])).rows;
-      const cards = rows.map((p) => `<a class="card" href="/s/${esc(s.slug)}/p/${esc(p.id)}" data-t="${esc(p.title.toLowerCase())}"><div class="im">${p.image_url ? `<img src="${esc(imgOf(p.image_url, 500))}" alt="${esc(p.title)}" loading="lazy" width="500" height="625">` : `<div class="ph">${esc(p.title.slice(0, 1).toUpperCase())}</div>`}${p.sold_out ? '<span class="tag">Sold out</span>' : ''}</div><div class="t">${esc(p.title)}</div><div class="pr">${p.compare_at_paise ? `<span class="was">${rs(Number(p.compare_at_paise))}</span>` : ''}${rs(Number(p.price_paise))}</div></a>`).join('');
-      const body = `${head(s)}<main class="wrap">${rows.length > 12 ? '<input class="search" id="q" type="search" placeholder="Search products" aria-label="Search products">' : ''}${rows.length ? `<div class="grid" id="g">${cards}</div>` : '<div class="empty"><p class="mut">No products yet. Please check back soon.</p></div>'}</main>
-<footer><div class="wrap">Tap a product, then order on WhatsApp.</div></footer>${rows.length > 12 ? `<script>(function(){var q=document.getElementById('q'),c=[].slice.call(document.querySelectorAll('#g .card'));q.addEventListener('input',function(){var v=q.value.toLowerCase().trim();c.forEach(function(a){a.style.display=!v||a.getAttribute('data-t').indexOf(v)>=0?'':'none'})})})();</script>` : ''}`;
-      page(reply, 200, s.name, body, `<meta property="og:title" content="${esc(s.name)}">${s.logo_url ? `<meta property="og:image" content="${esc(imgOf(s.logo_url, 600))}">` : ''}`);
-      return reply;
-    }
+    // every Lite page is one small app (home, category, product, cart, checkout) that reads /public/:slug/lite-store
+    let code = 200; let ogt = s.name; let ogi: string | null = s.logo_url ? imgOf(s.logo_url, 600) : null;
     const pm = /^\/p\/([^/]+)$/.exec(rest);
     if (pm) {
-      const p = (await db.query<any>("select id,title,price_paise,compare_at_paise,description,sold_out,lite_options from products where id=$1 and store_id=$2 and status='active'", [decodeURIComponent(pm[1]), s.id])).rows[0];
-      if (!p) { page(reply, 404, 'Not found', `${head(s)}<div class="wrap empty"><h2>Product not found</h2><p><a href="/s/${esc(s.slug)}" style="text-decoration:underline">Back to the store</a></p></div>`); return reply; }
-      const imgs = (await db.query<any>('select url from product_images where product_id=$1 order by position,created_at', [p.id])).rows.map((x) => x.url as string);
-      const opts: string[] = Array.isArray(p.lite_options) ? p.lite_options : [];
-      const num = String(s.whatsapp_number).replace(/\D/g, '').slice(-10);
-      const wa = /^[6-9]\d{9}$/.test(num) ? '91' + num : '';
-      const gallery = imgs.length ? `<div class="gal" aria-label="Product photos">${imgs.map((u, i) => `<div class="s"><img src="${esc(imgOf(u, 900))}" alt="${esc(p.title)} photo ${i + 1}"${i ? ' loading="lazy"' : ''} width="900" height="1125"></div>`).join('')}</div>` : `<div class="im" style="aspect-ratio:4/5"><div class="ph" style="font-size:64px">${esc(p.title.slice(0, 1).toUpperCase())}</div></div>`;
-      const cfg = { wa, store: s.name, title: p.title, price: rs(Number(p.price_paise)), id: p.id, slug: s.slug, needOpt: opts.length > 0, url: '' };
-      const body = `${head(s)}<main class="wrap"><div class="crumb"><a href="/s/${esc(s.slug)}">Home</a> / ${esc(p.title)}</div><div class="pdp"><div>${gallery}</div><div>
-<h1 style="font-size:24px;line-height:1.25;font-weight:500;margin:0 0 8px;overflow-wrap:anywhere">${esc(p.title)}</h1>
-<div style="font-size:18px">${p.compare_at_paise ? `<span class="was">${rs(Number(p.compare_at_paise))}</span>` : ''}${rs(Number(p.price_paise))}</div>
-${opts.length ? `<div style="margin-top:18px"><div>Option: <span class="mut" id="sel">choose one</span></div><div class="opts" role="group" aria-label="Options">${opts.map((o) => `<button type="button" aria-pressed="false" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>` : ''}
-<div style="margin-top:16px">Quantity<div class="qty"><button type="button" id="qm" aria-label="Decrease">&minus;</button><span id="qv">1</span><button type="button" id="qp" aria-label="Increase">+</button></div></div>
-<div class="err" id="msg" role="status" aria-live="polite"></div>
-${wa ? `<button type="button" class="btn" id="wa"${p.sold_out ? ' disabled' : ''}>${p.sold_out ? 'Sold out' : 'Order on WhatsApp'}</button>` : '<p class="mut">Ordering is not set up for this store yet.</p>'}
-<button type="button" class="btn sec" id="shr">Share</button>
-${p.description ? `<div style="margin-top:20px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.description)}</div>` : ''}
-</div></div></main>
-<script>(function(){var C=${JSON.stringify(cfg).replace(/</g, '\\u003c')};var o='',q=1,sel=document.getElementById('sel'),msg=document.getElementById('msg');
-document.querySelectorAll('.opts button').forEach(function(b){b.addEventListener('click',function(){o=b.getAttribute('data-o');document.querySelectorAll('.opts button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});sel.textContent=o;msg.textContent=''})});
-var qv=document.getElementById('qv');document.getElementById('qm').onclick=function(){if(q>1)qv.textContent=--q};document.getElementById('qp').onclick=function(){if(q<20)qv.textContent=++q};
-var w=document.getElementById('wa');if(w)w.addEventListener('click',function(){if(C.needOpt&&!o){msg.textContent='Please choose an option first.';return}
-var t='Hi, I would like to order from '+C.store+':\\n'+C.title+(o?'\\nOption: '+o:'')+'\\nQuantity: '+q+'\\nPrice: '+C.price+' each\\n'+location.href;
-try{navigator.sendBeacon('/public/'+encodeURIComponent(C.slug)+'/lite-click',new Blob([JSON.stringify({product_id:C.id})],{type:'application/json'}))}catch(e){}
-window.location.href='https://wa.me/'+C.wa+'?text='+encodeURIComponent(t)});
-document.getElementById('shr').onclick=function(){if(navigator.share){navigator.share({title:C.title,url:location.href}).catch(function(){})}else if(navigator.clipboard){navigator.clipboard.writeText(location.href);msg.style.color='#222';msg.textContent='Link copied'}};})();</script>`;
-      page(reply, 200, `${p.title} | ${s.name}`, body, `<meta property="og:title" content="${esc(p.title)}">${imgs[0] ? `<meta property="og:image" content="${esc(imgOf(imgs[0], 900))}">` : ''}`);
-      return reply;
+      const p = (await db.query<any>("select title from products where id=$1 and store_id=$2 and status='active'", [decodeURIComponent(pm[1]), s.id])).rows[0];
+      if (!p) code = 404;
+      if (p) { ogt = `${p.title} | ${s.name}`; const im = (await db.query<any>('select url from product_images where product_id=$1 order by position,created_at limit 1', [decodeURIComponent(pm[1])])).rows[0]; if (im) ogi = imgOf(im.url, 900); }
     }
-    // cart, checkout, orders, shop and the rest do not exist on Lite: go to the catalogue
-    return reply.redirect(`/s/${encodeURIComponent(s.slug)}`);
+    const ico = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    reply.code(code).header('content-type', 'text/html; charset=utf-8').header('cache-control', 'no-cache').send(
+`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(ogt)}</title>
+<meta property="og:title" content="${esc(ogt)}">${ogi ? `<meta property="og:image" content="${esc(ogi)}">` : ''}<style>${LITE_CSS}</style></head><body>
+<header class="top"><div class="in"><a class="brand" href="#/"><span class="lg" id="lgo"></span><span id="bn"></span></a><nav class="nav" id="nav" aria-label="Categories"></nav>
+<button class="ic" id="sbtn" aria-label="Search">${ico('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>')}</button>
+<button class="ic" id="fbtn" aria-label="Favourites">${ico('<path d="M12 21s-7-4.6-9.3-9A5.3 5.3 0 0 1 12 6a5.3 5.3 0 0 1 9.3 6c-2.3 4.4-9.3 9-9.3 9z"/>')}</button>
+<button class="ic" id="cbtn" aria-label="Cart">${ico('<path d="M3 4h2l2.4 11h10.2L20 7H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>')}<span class="dot" id="cn" style="display:none">0</span></button></div>
+<div class="srch" id="srch"><input id="q" type="search" placeholder="Search products" aria-label="Search products"></div></header>
+<main class="wrap" id="main"></main><footer><div class="in" id="foot"></div></footer>
+<a class="wab" id="wab" href="#" style="display:none" aria-label="Chat on WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm5.2 14c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.4 0 .5l-.4.6c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2 1.3 2.3 1.4.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.8.9c.3.1.5.2.5.3.1.2.1.8-.1 1.4z"/></svg></a>
+<div class="cbar" id="cbar"><button class="btn" type="button"></button></div><div class="mask" id="mask"></div>
+<aside class="sheet" id="cart" aria-label="Cart"><h3>My cart<button class="ic" id="cx" aria-label="Close cart">${ico('<path d="M6 6l12 12M18 6L6 18"/>')}</button></h3><div class="sb" id="cbody"></div><div class="sf" id="cfoot"></div></aside>
+<div id="toast" role="status" style="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:20px;opacity:0;transition:opacity .2s;z-index:60;pointer-events:none"></div>
+<script>window.__SLUG=${JSON.stringify(s.slug).replace(/</g, '\\u003c')};${LITE_JS}</script></body></html>`);
+    return reply;
   });
 }
