@@ -86,7 +86,7 @@ footer .cols{display:flex;gap:28px;flex-wrap:wrap;justify-content:space-between}
 .sf-hd{display:flex;align-items:center}
 `;
 
-type Store = { id: string; slug: string; about: string; status: string; theme_id: string; home_layout: string[]; sections: unknown; serviceable_pincodes: string[]; name: string; shipping_flat_paise: string; cod_enabled: boolean; cod_fee_paise: string; tagline: string; brand_color: string | null; hero_url: string | null; logo_url: string | null; contact_phone: string; contact_email: string; instagram: string; address: string; policy_shipping: string; policy_returns: string; policy_privacy: string; policy_terms: string; announcement: string; size_guide: { size: string; chest_cm?: number; waist_cm?: number; hip_cm?: number; length_cm?: number; shoulder_cm?: number }[] };
+type Store = { id: string; slug: string; about: string; status: string; theme_id: string; home_layout: string[]; sections: unknown; menus: unknown; serviceable_pincodes: string[]; name: string; shipping_flat_paise: string; cod_enabled: boolean; cod_fee_paise: string; tagline: string; brand_color: string | null; hero_url: string | null; logo_url: string | null; contact_phone: string; contact_email: string; instagram: string; address: string; policy_shipping: string; policy_returns: string; policy_privacy: string; policy_terms: string; announcement: string; size_guide: { size: string; chest_cm?: number; waist_cm?: number; hip_cm?: number; length_cm?: number; shoulder_cm?: number }[] };
 const mix = (hex: string, t: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + 255 * t).toString(16).padStart(2, '0')).join('');
 const lum = (hex: string) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 
@@ -95,7 +95,7 @@ export function registerStorefront(app: FastifyInstance, db: Db, opts: { simulat
 
   async function getStore(slug: string): Promise<Store | undefined> {
     await loadMaintenance();
-    return (await db.query<Store>("select about,id,slug,name,status,theme_id,home_layout,sections,serviceable_pincodes,shipping_flat_paise,cod_enabled,cod_fee_paise,tagline,brand_color,hero_url,logo_url,contact_phone,contact_email,instagram,address,policy_shipping,policy_returns,policy_privacy,policy_terms,announcement,size_guide from stores where slug=$1 and status<>'draft'", [slug])).rows[0];
+    return (await db.query<Store>("select about,id,slug,name,status,theme_id,home_layout,sections,menus,serviceable_pincodes,shipping_flat_paise,cod_enabled,cod_fee_paise,tagline,brand_color,hero_url,logo_url,contact_phone,contact_email,instagram,address,policy_shipping,policy_returns,policy_privacy,policy_terms,announcement,size_guide from stores where slug=$1 and status<>'draft'", [slug])).rows[0];
   }
 
   // 7.6: platform-wide incident/maintenance banner, set by the platform admin without a redeploy.
@@ -133,20 +133,35 @@ ${s.instagram ? `<a class="btn sec" href="https://instagram.com/${esc(s.instagra
     trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2m-8 0 1 13h8l1-13"/></svg>',
     filter: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" style="vertical-align:-4px"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
   };
+  // Seller-editable menus (Phase 4): when a menu has no custom items the built-in
+  // links render, so existing stores never change. '/x' links resolve under /s/:slug.
+  type MenuLink = { label: string; href: string };
+  const menuLinks = (s: Store, which: 'header' | 'footer', base: string): MenuLink[] | null => {
+    const m = (s.menus as any)?.[which];
+    if (!Array.isArray(m) || !m.length) return null;
+    const out: MenuLink[] = [];
+    for (const it of m) {
+      if (typeof it?.label !== 'string' || !it.label.trim() || typeof it?.url !== 'string' || !/^(\/|https:\/\/)/.test(it.url)) continue;
+      out.push({ label: it.label.slice(0, 40), href: it.url.startsWith('/') ? `${base}${it.url === '/' ? '' : it.url}` : it.url });
+    }
+    return out.length ? out : null;
+  };
   function layout(s: Store | null, o: { title: string; desc?: string; body: string; canonical?: string; ld?: object; noindex?: boolean; script?: string; buybar?: string; image?: string }) {
     const name = s ? s.name : 'Store';
     const base = s ? `/s/${encodeURIComponent(s.slug)}` : '';
     const th = themeById(s?.theme_id);
     const v2 = th.id !== 'classic';
+    const hdr = s ? (menuLinks(s, 'header', base) ?? [{ label: 'Shop', href: `${base}/shop` }, { label: 'Collections', href: `${base}/collections` }, { label: 'About', href: `${base}/policy/about` }, { label: 'Contact', href: `${base}/policy/contact` }]) : [];
+    const ftr = s ? (menuLinks(s, 'footer', base) ?? [{ label: 'All products', href: `${base}/shop` }, { label: 'Collections', href: `${base}/collections` }, { label: 'Shipping', href: `${base}/policy/shipping` }, { label: 'Returns and exchanges', href: `${base}/policy/returns` }]) : [];
     const searchForm = (cls: string) => `<form method="get" action="${base}/shop" role="search" class="sf-${cls}"><input type="search" name="q" placeholder="Search" aria-label="Search products" style="width:110px;min-height:36px;padding:6px 10px;border:1px solid var(--border);border-radius:999px;font-size:14px"></form>`;
     const headerV2 = s ? `${maintenanceMsg ? `<div style="background:#b3261e;color:#fff;text-align:center;font-size:13px;padding:8px 16px">${esc(maintenanceMsg)}</div>` : ''}
 ${s.announcement ? `<div class="annc">${esc(s.announcement)}</div>` : ''}
 <header class="top"><div class="wrap"><button class="hmenu" id="hmenu" aria-label="Open menu" aria-controls="drawer">${ICONS.menu}</button><a class="brand" href="${base}">${s.logo_url ? `<img src="${esc(img(s.logo_url, 96))}" alt="" width="32" height="32" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-right:8px">` : ''}${esc(name)}</a>
-<nav class="nav" aria-label="Main"><a class="nl" href="${base}/shop">Shop</a><a class="nl" href="${base}/collections">Collections</a><a class="nl" href="${base}/policy/about">About</a><a class="nl" href="${base}/policy/contact">Contact</a>${searchForm('ds')}<button class="iconbtn" id="hsearch" aria-label="Search" aria-controls="sbar">${ICONS.search}</button><a class="iconbtn" href="${base}/cart" aria-label="Cart">${ICONS.bag}<span class="badge" id="cc">0</span></a></nav></div></header>
+<nav class="nav" aria-label="Main">${hdr.map((l) => `<a class="nl" href="${esc(l.href)}">${esc(l.label)}</a>`).join('')}${searchForm('ds')}<button class="iconbtn" id="hsearch" aria-label="Search" aria-controls="sbar">${ICONS.search}</button><a class="iconbtn" href="${base}/cart" aria-label="Cart">${ICONS.bag}<span class="badge" id="cc">0</span></a></nav></div></header>
 <div class="sbar" id="sbar"><div class="wrap">${searchForm('ms')}</div></div>
-<div class="scrim" id="scrim"></div><div class="drawer" id="drawer" aria-label="Menu">${searchForm('dm')}<a href="${base}">Home</a><a href="${base}/shop">Shop</a><a href="${base}/collections">Collections</a><a href="${base}/policy/about">About</a><a href="${base}/policy/contact">Contact</a></div>` : '';
+<div class="scrim" id="scrim"></div><div class="drawer" id="drawer" aria-label="Menu">${searchForm('dm')}<a href="${base}">Home</a>${hdr.map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join('')}</div>` : '';
     const footerV2 = s ? `<footer><div class="wrap"><div class="fgrid"><div><div class="ft">${esc(s.name)}</div><div class="mut">Shipping ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'free'}${s.cod_enabled ? ' · Cash on delivery available' : ''}</div>${s.address ? `<div class="mut">${esc(s.address)}</div>` : ''}${s.contact_phone ? `<a href="tel:+91${esc(s.contact_phone)}">+91 ${esc(s.contact_phone)}</a>` : ''}${s.contact_email ? `<a href="mailto:${esc(s.contact_email)}">${esc(s.contact_email)}</a>` : ''}${s.instagram ? `<a href="https://instagram.com/${esc(s.instagram)}" rel="noopener">Instagram @${esc(s.instagram)}</a>` : ''}</div>
-<div><div class="ft">Quick links</div><a href="${base}/shop">All products</a><a href="${base}/collections">Collections</a><a href="${base}/policy/shipping">Shipping</a><a href="${base}/policy/returns">Returns and exchanges</a></div>
+<div><div class="ft">Quick links</div>${ftr.map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join('')}</div>
 <div><div class="ft">Info</div><a href="${base}/policy/about">About us</a><a href="${base}/policy/contact">Contact</a><a href="${base}/policy/privacy">Privacy</a><a href="${base}/policy/terms">Terms</a></div></div><div class="copy">© ${new Date().getFullYear()} ${esc(s.name)}</div></div></footer>` : '';
     const drawerScript = v2 && s ? `(function(){var m=document.getElementById('hmenu'),d=document.getElementById('drawer'),c=document.getElementById('scrim');function t(o){d.classList.toggle('open',o);c.classList.toggle('open',o)}if(m){m.onclick=function(){t(!d.classList.contains('open'))};c.onclick=function(){t(false)}}var hs=document.getElementById('hsearch'),sb=document.getElementById('sbar');if(hs&&sb){hs.onclick=function(){sb.classList.toggle('open');var i=sb.querySelector('input');if(i&&sb.classList.contains('open'))i.focus()}}})();` : '';
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -162,7 +177,7 @@ ${maintenanceMsg ? `<div style="background:#b3261e;color:#fff;text-align:center;
 ${s?.announcement ? `<div style="background:var(--pri);color:#fff;text-align:center;font-size:13px;padding:8px 16px">${esc(s.announcement)}</div>` : ''}`}
 <main id="main">${o.body}</main>
 ${v2 ? footerV2 : (s ? `<footer><div class="wrap"><div class="cols"><div><b>${esc(s.name)}</b><div>Shipping ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'free'}${s.cod_enabled ? ' · Cash on delivery available' : ''}</div>${s.address ? `<div>${esc(s.address)}</div>` : ''}${s.contact_phone ? `<a href="tel:+91${esc(s.contact_phone)}">+91 ${esc(s.contact_phone)}</a>` : ''}${s.contact_email ? `<a href="mailto:${esc(s.contact_email)}">${esc(s.contact_email)}</a>` : ''}${s.instagram ? `<a href="https://instagram.com/${esc(s.instagram)}" rel="noopener">Instagram @${esc(s.instagram)}</a>` : ''}</div>
-<div><a href="${base}/shop">All products</a><a href="${base}/policy/shipping">Shipping</a><a href="${base}/policy/returns">Returns and exchanges</a></div>
+<div>${ftr.filter((l) => l.href !== `${base}/collections`).map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join('')}</div>
 <div><a href="${base}/policy/about">About us</a><a href="${base}/policy/contact">Contact</a><a href="${base}/policy/privacy">Privacy</a><a href="${base}/policy/terms">Terms</a></div></div></div></footer>` : '')}
 ${o.buybar ?? ''}
 <script>window.SLUG=${JSON.stringify(s?.slug ?? '')};${drawerScript}window.RS=function(p){var n=p/100;return '₹'+n.toLocaleString('en-IN',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})};(function(){try{var c=JSON.parse(localStorage.getItem('cart:'+window.SLUG)||'{}');var n=0;for(var k in c)n+=c[k];document.getElementById('cc').textContent=n}catch(e){}})()</script>
@@ -633,13 +648,25 @@ $('go').disabled=false;$('go').textContent='Send request'}})()`.replace('ORDER_I
     return html(reply, 200, layout(s, { title: `${pg[0]} | ${s.name}`, canonical: `/s/${encodeURIComponent(s.slug)}/policy/${n}`, body: `<div class="wrap" style="max-width:720px"><h1 style="font-size:26px;margin:24px 0 8px">${pg[0]}</h1><div class="box">${pg[1]}</div></div>` }));
   });
 
+  // Custom pages (seller-authored; Phase 4). Mirrors the policy page rendering.
+  app.get('/s/:slug/pages/:handle', async (req, reply) => {
+    const s = await getStore((req.params as any).slug);
+    if (!s) return notFound(reply);
+    if (s.status !== 'published') return pausedStore(reply, s);
+    const pg = (await db.query<any>('select title,body from pages where store_id=$1 and handle=$2 and published', [s.id, (req.params as any).handle])).rows[0];
+    if (!pg) return notFound(reply, s);
+    const bodyHtml = pg.body.trim() ? pg.body.split(/\n{2,}/).map((x: string) => `<p>${esc(x).replace(/\n/g, '<br>')}</p>`).join('') : '';
+    return html(reply, 200, layout(s, { title: `${pg.title} | ${s.name}`, canonical: `/s/${encodeURIComponent(s.slug)}/pages/${(req.params as any).handle}`, body: `<div class="wrap" style="max-width:720px"><h1 style="font-size:26px;margin:24px 0 8px">${esc(pg.title)}</h1><div class="box">${bodyHtml}</div></div>` }));
+  });
+
   app.get('/s/:slug/sitemap.xml', async (req, reply) => {
     const s = await getStore((req.params as any).slug);
     if (!s) return notFound(reply);
     if (s.status !== 'published') return pausedStore(reply, s);
     const host = `https://${(req.headers.host as string) ?? 'localhost'}`, b = `${host}/s/${encodeURIComponent(s.slug)}`;
     const ps = await products(s);
-    const urls = [b, `${b}/shop`, ...ps.map((p) => `${b}/p/${encodeURIComponent(p.id)}`)];
+    const pgs = (await db.query<any>('select handle from pages where store_id=$1 and published', [s.id])).rows;
+    const urls = [b, `${b}/shop`, ...ps.map((p) => `${b}/p/${encodeURIComponent(p.id)}`), ...pgs.map((p) => `${b}/pages/${encodeURIComponent(p.handle)}`)];
     return reply.header('content-type', 'application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${esc(u)}</loc></url>`).join('')}</urlset>`);
   });
   const FAVICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#245B4A"/><path d="M20 24h24l-2 22a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4l-2-22z" fill="#F4EFE6"/><path d="M24 24a8 8 0 0 1 16 0" fill="none" stroke="#F4EFE6" stroke-width="4"/></svg>';
