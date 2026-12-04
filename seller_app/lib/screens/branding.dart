@@ -39,9 +39,10 @@ class _BrandingState extends State<BrandingScreen> {
   String? loadErr, color, uploading, themeId;
   List<Map<String, dynamic>> themes = [];
   bool busy = false;
+  bool waOn = false;
   final t = <String, TextEditingController>{};
   final sizes = <Map<String, TextEditingController>>[];
-  static const _text = ['about', 'tagline', 'announcement', 'contact_phone', 'contact_email', 'instagram', 'address', 'policy_shipping', 'policy_returns', 'policy_privacy', 'policy_terms'];
+  static const _text = ['about', 'tagline', 'announcement', 'contact_phone', 'whatsapp_number', 'contact_email', 'instagram', 'address', 'policy_shipping', 'policy_returns', 'policy_privacy', 'policy_terms'];
   static const _dims = ['size', 'chest_cm', 'waist_cm', 'hip_cm', 'length_cm'];
 
   @override
@@ -51,6 +52,7 @@ class _BrandingState extends State<BrandingScreen> {
     try {
       final j = Map<String, dynamic>.from(await widget.ctx.api.call('GET', '${widget.ctx.base}/branding') as Map);
       for (final k in _text) { t[k] = TextEditingController(text: '${j[k] ?? ''}'); }
+      waOn = j['whatsapp_order_enabled'] == true;
       color = j['brand_color'] as String?;
       themeId = j['theme_id'] as String? ?? 'dawn';
       try { themes = [for (final x in (await widget.ctx.api.call('GET', '/v1/themes') as List)) Map<String, dynamic>.from(x as Map)]; } catch (_) {}
@@ -99,7 +101,7 @@ class _BrandingState extends State<BrandingScreen> {
       guide.add(row);
     }
     setState(() => busy = true);
-    final body = {for (final k in _text) k: t[k]!.text.trim(), 'brand_color': color, 'size_guide': guide, 'theme_id': themeId};
+    final body = {for (final k in _text) k: t[k]!.text.trim(), 'brand_color': color, 'whatsapp_order_enabled': waOn, 'size_guide': guide, 'theme_id': themeId};
     final r = await guard(context, () => widget.ctx.api.call('PATCH', '${widget.ctx.base}/branding', body));
     if (!mounted) return;
     setState(() => busy = false);
@@ -173,6 +175,8 @@ class _BrandingState extends State<BrandingScreen> {
         const SectionTitle('Contact'),
         _field('contact_phone', 'Phone (10 digits)', type: TextInputType.phone, max: 10),
         _field('contact_email', 'Email', type: TextInputType.emailAddress),
+        SwitchListTile(contentPadding: EdgeInsets.zero, value: waOn, onChanged: (v) => setState(() => waOn = v), title: const Text('Order on WhatsApp button'), subtitle: const Text('Shows a button on product and cart pages. Customers send you their order in WhatsApp.', style: T.caption)),
+        if (waOn) _field('whatsapp_number', 'WhatsApp number (10 digits)', type: TextInputType.phone, max: 10, helper: 'Leave empty to use your phone number above.'),
         _field('instagram', 'Instagram username', helper: 'Without the @.'),
         _field('address', 'Address', lines: 2, max: 300),
         const SectionTitle('Size guide'),
