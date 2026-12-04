@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { Db } from './db.js';
+import { themeById, themeCss } from './themes.js';
 
 // Server-rendered customer storefront (spec section 6). Plain HTML + a small amount of progressive JS.
 // Every value that reaches HTML goes through esc(). Prices and stock come from the database.
@@ -31,6 +32,7 @@ a{color:inherit;text-decoration:none}img{max-width:100%;display:block}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:var(--r);background:var(--pri);color:#fff;font:600 16px Inter,system-ui,sans-serif;border:0;cursor:pointer}
 .btn.sec{background:var(--surface);color:var(--pri);border:1px solid var(--pri)}.btn[disabled]{opacity:.45;cursor:not-allowed}
 .btn.block{width:100%}
+h1,h2,h3,.hero h1,.brand{font-family:var(--fhead,inherit)}
 h2.sec{font-size:22px;letter-spacing:-.01em;margin:32px 0 14px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .chip{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:14px}
@@ -76,7 +78,7 @@ footer .cols{display:flex;gap:28px;flex-wrap:wrap;justify-content:space-between}
 :focus-visible{outline:3px solid var(--sand);outline-offset:2px}
 `;
 
-type Store = { id: string; slug: string; about: string; status: string; home_layout: string[]; serviceable_pincodes: string[]; name: string; shipping_flat_paise: string; cod_enabled: boolean; cod_fee_paise: string; tagline: string; brand_color: string | null; hero_url: string | null; logo_url: string | null; contact_phone: string; contact_email: string; instagram: string; address: string; policy_shipping: string; policy_returns: string; policy_privacy: string; policy_terms: string; announcement: string; size_guide: { size: string; chest_cm?: number; waist_cm?: number; hip_cm?: number; length_cm?: number; shoulder_cm?: number }[] };
+type Store = { id: string; slug: string; about: string; status: string; theme_id: string; home_layout: string[]; serviceable_pincodes: string[]; name: string; shipping_flat_paise: string; cod_enabled: boolean; cod_fee_paise: string; tagline: string; brand_color: string | null; hero_url: string | null; logo_url: string | null; contact_phone: string; contact_email: string; instagram: string; address: string; policy_shipping: string; policy_returns: string; policy_privacy: string; policy_terms: string; announcement: string; size_guide: { size: string; chest_cm?: number; waist_cm?: number; hip_cm?: number; length_cm?: number; shoulder_cm?: number }[] };
 const mix = (hex: string, t: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + 255 * t).toString(16).padStart(2, '0')).join('');
 const lum = (hex: string) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 
@@ -85,7 +87,7 @@ export function registerStorefront(app: FastifyInstance, db: Db, opts: { simulat
 
   async function getStore(slug: string): Promise<Store | undefined> {
     await loadMaintenance();
-    return (await db.query<Store>("select about,id,slug,name,status,home_layout,serviceable_pincodes,shipping_flat_paise,cod_enabled,cod_fee_paise,tagline,brand_color,hero_url,logo_url,contact_phone,contact_email,instagram,address,policy_shipping,policy_returns,policy_privacy,policy_terms,announcement,size_guide from stores where slug=$1 and status<>'draft'", [slug])).rows[0];
+    return (await db.query<Store>("select about,id,slug,name,status,theme_id,home_layout,serviceable_pincodes,shipping_flat_paise,cod_enabled,cod_fee_paise,tagline,brand_color,hero_url,logo_url,contact_phone,contact_email,instagram,address,policy_shipping,policy_returns,policy_privacy,policy_terms,announcement,size_guide from stores where slug=$1 and status<>'draft'", [slug])).rows[0];
   }
 
   // 7.6: platform-wide incident/maintenance banner, set by the platform admin without a redeploy.
@@ -123,7 +125,8 @@ ${s.instagram ? `<a class="btn sec" href="https://instagram.com/${esc(s.instagra
 <title>${esc(o.title)}</title>${o.desc ? `<meta name="description" content="${esc(o.desc)}">` : ''}${o.noindex ? '<meta name="robots" content="noindex">' : ''}
 ${o.canonical ? `<link rel="canonical" href="${esc(o.canonical)}">` : ''}<meta property="og:title" content="${esc(o.title)}"><meta property="og:type" content="website">${o.desc ? `<meta property="og:description" content="${esc(o.desc)}">` : ''}${o.image ? `<meta property="og:image" content="${esc(o.image)}">` : ''}
 <link rel="icon" href="${s?.logo_url ? esc(img(s.logo_url, 64)) : '/static/favicon.svg'}" type="${s?.logo_url ? 'image/png' : 'image/svg+xml'}">
-<meta name="theme-color" content="${esc(theme(s))}"><link rel="stylesheet" href="/static/store.css">${s && theme(s) !== '#245B4A' ? `<style>:root{--pri:${theme(s)};--tint:${mix(theme(s), 0.9)}}</style>` : ''}${o.ld ? `<script type="application/ld+json">${JSON.stringify(o.ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body>
+<meta name="theme-color" content="${esc(theme(s))}"><link rel="stylesheet" href="/static/store.css">${s ? `<style>${themeCss(themeById(s.theme_id))}</style>` : ''}
+${s && theme(s) !== '#245B4A' ? `<style>:root{--pri:${theme(s)};--tint:${mix(theme(s), 0.9)}}</style>` : ''}${o.ld ? `<script type="application/ld+json">${JSON.stringify(o.ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap"><a class="brand" href="${base}">${s?.logo_url ? `<img src="${esc(img(s.logo_url, 96))}" alt="" width="32" height="32" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-right:8px">` : ''}${esc(name)}</a>
 <nav class="nav" aria-label="Main">${s ? `<form method="get" action="${base}/shop" role="search" style="display:flex;align-items:center"><input type="search" name="q" placeholder="Search" aria-label="Search products" style="width:110px;min-height:36px;padding:6px 10px;border:1px solid var(--border);border-radius:999px;font-size:14px"></form>` : ''}<a href="${base}/shop">Shop</a><a class="cartbtn" href="${base}/cart" aria-label="Cart">Cart <span class="badge" id="cc">0</span></a></nav></div></header>
