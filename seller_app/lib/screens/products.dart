@@ -186,9 +186,11 @@ class _ProductsState extends State<ProductsTab> {
                       await Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(c, id))); load();
                     }
                     if (useGrid) {
+                      // Larger text needs taller tiles, or the card overflows.
+                      final ratio = MediaQuery.textScalerOf(context).scale(10) > 12 ? 0.56 : 0.63;
                       return GridView.builder(
                         padding: const EdgeInsets.fromLTRB(T.inset, T.s8, T.inset, 96),
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: T.s12, crossAxisSpacing: T.s12, childAspectRatio: 0.63),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: T.s12, crossAxisSpacing: T.s12, childAspectRatio: ratio),
                         itemCount: list.length,
                         itemBuilder: (_, i) => _gridTile(list[i] as Map, selecting, open),
                       );
