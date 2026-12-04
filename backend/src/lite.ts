@@ -1,0 +1,299 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { randomUUID, randomBytes } from 'node:crypto';
+import type { Db } from './db.js';
+import { esc } from './storefront.js';
+import { refreshStatus, subOf } from './billing.js';
+
+type Audit = (store: string | null, actor: string | null, action: string, entity: string, id: string | null, detail?: object) => Promise<unknown>;
+
+export const LITE_PRICE_PAISE = 5900;
+export const LITE_TRIAL_DAYS = 7;
+export const LITE_PAID_DAYS = 30;
+const MAX_IMAGES = 4;
+
+// What a Lite store may call on the seller API. Everything else is refused, so the full-store
+// features (orders, checkout, coupons, couriers, staff, reports) simply do not exist for Lite.
+const ALLOWED = [
+  /^\/v1\/stores\/[^/]+\/?$/,
+  /^\/v1\/stores\/[^/]+\/lite(\/|$)/,
+  /^\/v1\/stores\/[^/]+\/products\/[^/]+\/images(\/|$)/,
+  /^\/v1\/stores\/[^/]+\/brand-image/,
+  /^\/v1\/stores\/[^/]+\/billing\/?$/,
+  /^\/v1\/stores\/[^/]+\/billing\/lite-payments\/?$/,
+];
+
+const phone10 = z.string().regex(/^[6-9]\d{9}$/, 'ten digit Indian mobile number');
+const money = z.number().int().min(1).max(100_000_000);
+const optionsSchema = z.array(z.string().trim().min(1).max(20)).max(12);
+const productSchema = z.object({
+  title: z.string().trim().min(1).max(100),
+  price_paise: money,
+  compare_at_paise: money.nullable().optional(),
+  description: z.string().max(1000).default(''),
+  options: optionsSchema.default([]),
+  sold_out: z.boolean().default(false),
+});
+
+const patchSchema = z.object({
+  title: z.string().trim().min(1).max(100).optional(), price_paise: money.optional(), compare_at_paise: money.nullable().optional(),
+  description: z.string().max(1000).optional(), options: optionsSchema.optional(), sold_out: z.boolean().optional(),
+});
+const rs = (paise: number) => 'Rs ' + (paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+const slugify = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 28);
+
+export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
+  const isLite = async (storeId: string) => (await db.query<any>('select lite from stores where id=$1', [storeId])).rows[0]?.lite === true;
+  const imgOf = (url: string, w: number) => { const m = (app as any).media; return m?.derive ? m.derive(url, w) : url; };
+
+  // ---- guard: Lite stores only reach the Lite allowlist
+  app.addHook('preHandler', async (req, reply) => {
+    const sid = (req.params as any)?.storeId;
+    if (!sid || !(req as any).role) return;
+    if (!(await isLite(sid))) return;
+    const path = req.url.split('?')[0];
+    if (!ALLOWED.some((r) => r.test(path))) return reply.code(403).send({ error: 'not_in_lite_plan' });
+    if (req.method === 'POST' && /\/products\/[^/]+\/images\/?$/.test(path)) {
+      const pid = path.split('/')[5];
+      const c = Number((await db.query<any>('select count(*) c from product_images where product_id=$1', [pid])).rows[0].c);
+      if (c >= MAX_IMAGES) return reply.code(422).send({ error: 'too_many_images', max: MAX_IMAGES });
+    }
+  });
+
+  // ---- create a Lite store (name + WhatsApp number; logo is uploaded afterwards, optional)
+  app.post('/v1/lite/stores', async (req, reply) => {
+    const b = z.object({ name: z.string().trim().min(2).max(60), whatsapp: phone10 }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
+    const uid = (req as any).userId as string;
+    if ((await db.query('select 1 from memberships where user_id=$1', [uid])).rows.length) return reply.code(409).send({ error: 'already_has_store' });
+    const id = randomUUID();
+    let slug = '';
+    for (let i = 0; i < 6 && !slug; i++) {
+      const cand = (slugify(b.data.name) || 'store') + '-' + randomBytes(2).toString('hex');
+      if (!(await db.query('select 1 from stores where slug=$1', [cand])).rows.length) slug = cand;
+    }
+    if (!slug) return reply.code(503).send({ error: 'try_again' });
+    await db.transaction(async (tx) => {
+      await tx.query("insert into stores(id,slug,name,created_by,status,lite,whatsapp_number,whatsapp_order_enabled,wizard_progress) values($1,$2,$3,$4,'published',true,$5,true,8)", [id, slug, b.data.name, uid, b.data.whatsapp]);
+      await tx.query("insert into memberships(store_id,user_id,role) values($1,$2,'owner')", [id, uid]);
+      await tx.query(`insert into subscriptions(id,store_id,plan_id,status,renews_at) values($1,$2,'plan_lite','active',now()+interval '${LITE_TRIAL_DAYS} days')`, ['sub_' + id, id]);
+    });
+    await audit(id, uid, 'lite.store.create', 'store', id, { slug });
+    return reply.code(201).send({ id, slug, name: b.data.name, role: 'owner', lite: true });
+  });
+
+  // ---- seller overview: link, plan state, UPI details, 7 day taps
+  const overview = async (storeId: string) => {
+    const st = (await db.query<any>('select id,slug,name,logo_url,whatsapp_number,status from stores where id=$1', [storeId])).rows[0];
+    const sub = await refreshStatus(db, await subOf(db, storeId));
+    const left = sub.renews_at ? Math.max(0, Math.ceil((new Date(sub.renews_at).getTime() - Date.now()) / 86400000)) : 0;
+    const paid = Number((await db.query<any>("select count(*) c from lite_payments where store_id=$1 and status='approved'", [storeId])).rows[0].c) > 0;
+    const state = sub.status === 'expired' ? 'expired' : paid ? 'active' : 'trial';
+    const set = async (k: string) => { const v = (await db.query<any>('select value from platform_settings where key=$1', [k])).rows[0]?.value; return typeof v === 'string' ? v : ''; };
+    const payments = (await db.query<any>('select id,upi_ref,amount_paise,status,note,created_at,decided_at from lite_payments where store_id=$1 order by created_at desc limit 20', [storeId])).rows;
+    const taps = (await db.query<any>("select coalesce(sum(n),0)::int t from lite_clicks where store_id=$1 and day>current_date-7", [storeId])).rows[0].t;
+    return {
+      store: st, plan: { code: 'lite', price_paise: LITE_PRICE_PAISE, state, days_left: left, renews_at: sub.renews_at, max_products: 50, trial_days: LITE_TRIAL_DAYS, paid_days: LITE_PAID_DAYS },
+      pay: { upi_id: await set('lite_upi_id'), payee: await set('lite_upi_name'), amount_paise: LITE_PRICE_PAISE },
+      payments, taps_7d: taps,
+    };
+  };
+  app.get('/v1/stores/:storeId/lite', async (req) => overview((req.params as any).storeId));
+
+  // ---- seller pays by UPI outside the app, then sends the reference; the platform admin confirms
+  app.post('/v1/stores/:storeId/billing/lite-payments', async (req, reply) => {
+    const sid = (req.params as any).storeId; const r = req as any;
+    if (r.role !== 'owner') return reply.code(403).send({ error: 'forbidden' });
+    if (!(await isLite(sid))) return reply.code(404).send({ error: 'not_found' });
+    const b = z.object({ upi_ref: z.string().trim().regex(/^[A-Za-z0-9]{8,30}$/, 'UPI reference is 8 to 30 letters or digits') }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
+    const pend = Number((await db.query<any>("select count(*) c from lite_payments where store_id=$1 and status='pending'", [sid])).rows[0].c);
+    if (pend >= 3) return reply.code(429).send({ error: 'too_many_pending' });
+    const dup = (await db.query('select 1 from lite_payments where upi_ref=$1', [b.data.upi_ref.toUpperCase()])).rows.length;
+    if (dup) return reply.code(409).send({ error: 'reference_already_used' });
+    const id = randomUUID();
+    await db.query('insert into lite_payments(id,store_id,upi_ref,amount_paise) values($1,$2,$3,$4)', [id, sid, b.data.upi_ref.toUpperCase(), LITE_PRICE_PAISE]);
+    await audit(sid, r.userId, 'lite.payment.submit', 'lite_payment', id, {});
+    return reply.code(201).send({ id, status: 'pending' });
+  });
+
+  // ---- products (one call carries options and sold-out; photos go through the normal image route)
+  const prodRow = `p.id,p.title,p.price_paise,p.compare_at_paise,p.description,p.sold_out,p.lite_options as options,p.created_at,
+    (select url from product_images i where i.product_id=p.id order by position,created_at limit 1) as image_url,
+    (select count(*)::int from product_images i where i.product_id=p.id) as image_count,
+    (select coalesce(sum(n),0)::int from lite_clicks c where c.product_id=p.id and c.day>current_date-7) as taps_7d`;
+  app.get('/v1/stores/:storeId/lite/products', async (req) => {
+    const sid = (req.params as any).storeId;
+    const rows = (await db.query<any>(`select ${prodRow} from products p where p.store_id=$1 and p.status<>'archived' order by p.created_at desc`, [sid])).rows;
+    return { products: rows.map((x) => ({ ...x, price_paise: Number(x.price_paise), compare_at_paise: x.compare_at_paise == null ? null : Number(x.compare_at_paise), thumb_url: x.image_url ? imgOf(x.image_url, 300) : null })), max: 50 };
+  });
+  app.post('/v1/stores/:storeId/lite/products', async (req, reply) => {
+    const sid = (req.params as any).storeId; const r = req as any;
+    const b = productSchema.safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
+    const d = b.data;
+    if (d.compare_at_paise != null && d.compare_at_paise < d.price_paise) return reply.code(400).send({ error: 'compare_at_below_price' });
+    const id = randomUUID();
+    await db.query("insert into products(id,store_id,title,description,price_paise,compare_at_paise,status,sold_out,lite_options) values($1,$2,$3,$4,$5,$6,'active',$7,$8)",
+      [id, sid, d.title, d.description, d.price_paise, d.compare_at_paise ?? null, d.sold_out, JSON.stringify(d.options)]);
+    await audit(sid, r.userId, 'lite.product.create', 'product', id, {});
+    return reply.code(201).send({ id });
+  });
+  app.patch('/v1/stores/:storeId/lite/products/:id', async (req, reply) => {
+    const sid = (req.params as any).storeId; const id = (req.params as any).id; const r = req as any;
+    const b = patchSchema.safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
+    const cur = (await db.query<any>('select price_paise,compare_at_paise from products where id=$1 and store_id=$2', [id, sid])).rows[0];
+    if (!cur) return reply.code(404).send({ error: 'not_found' });
+    const d = b.data;
+    const price = d.price_paise ?? Number(cur.price_paise);
+    const cmp = d.compare_at_paise === undefined ? (cur.compare_at_paise == null ? null : Number(cur.compare_at_paise)) : d.compare_at_paise;
+    if (cmp != null && cmp < price) return reply.code(400).send({ error: 'compare_at_below_price' });
+    await db.query(`update products set title=coalesce($3,title), description=coalesce($4,description), price_paise=$5, compare_at_paise=$6,
+      sold_out=coalesce($7,sold_out), lite_options=coalesce($8::jsonb,lite_options), version=version+1 where id=$1 and store_id=$2`,
+      [id, sid, d.title ?? null, d.description ?? null, price, cmp, d.sold_out ?? null, d.options ? JSON.stringify(d.options) : null]);
+    await audit(sid, r.userId, 'lite.product.update', 'product', id, {});
+    return { ok: true };
+  });
+  app.delete('/v1/stores/:storeId/lite/products/:id', async (req, reply) => {
+    const sid = (req.params as any).storeId; const id = (req.params as any).id; const r = req as any;
+    const row = (await db.query('update products set status=\'archived\', version=version+1 where id=$1 and store_id=$2 returning id', [id, sid])).rows[0];
+    if (!row) return reply.code(404).send({ error: 'not_found' });
+    await audit(sid, r.userId, 'lite.product.delete', 'product', id, {});
+    return { ok: true };
+  });
+
+  // ---- tap counter (no personal data: product, day, count)
+  app.post('/public/:slug/lite-click', async (req, reply) => {
+    const b = z.object({ product_id: z.string().max(60) }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid' });
+    const s = (await db.query<any>('select id from stores where slug=$1 and lite', [(req.params as any).slug])).rows[0];
+    if (!s) return reply.code(404).send({ error: 'not_found' });
+    const p = (await db.query('select 1 from products where id=$1 and store_id=$2', [b.data.product_id, s.id])).rows.length;
+    if (!p) return reply.code(404).send({ error: 'not_found' });
+    await db.query('insert into lite_clicks(store_id,product_id,n) values($1,$2,1) on conflict(store_id,product_id,day) do update set n=lite_clicks.n+1', [s.id, b.data.product_id]);
+    return { ok: true };
+  });
+
+  // ---- platform admin: confirm UPI payments
+  const adminOnly = async (req: any, reply: any) => {
+    const u = (await db.query<any>('select platform_role, is_platform_admin from users where id=$1', [req.userId])).rows[0];
+    if (!(u?.platform_role === 'owner' || (!u?.platform_role && u?.is_platform_admin))) { reply.code(403).send({ error: 'platform_owner_required' }); return false; }
+    return true;
+  };
+  app.get('/v1/admin/lite/payments', async (req, reply) => {
+    if (!(await adminOnly(req, reply))) return;
+    const status = (req.query as any)?.status;
+    const rows = (await db.query<any>(`select lp.id, lp.upi_ref, lp.amount_paise, lp.status, lp.created_at, lp.decided_at, s.name as store_name, s.slug, s.whatsapp_number
+      from lite_payments lp join stores s on s.id=lp.store_id ${['pending', 'approved', 'rejected'].includes(status) ? 'where lp.status=$1' : ''} order by lp.created_at desc limit 200`,
+      ['pending', 'approved', 'rejected'].includes(status) ? [status] : [])).rows;
+    return { payments: rows };
+  });
+  app.post('/v1/admin/lite/payments/:id/:action', async (req, reply) => {
+    if (!(await adminOnly(req, reply))) return;
+    const { id, action } = req.params as any;
+    if (action !== 'approve' && action !== 'reject') return reply.code(404).send({ error: 'not_found' });
+    const out = await db.transaction(async (tx) => {
+      const p = (await tx.query<any>("update lite_payments set status=$2, decided_at=now(), decided_by=$3 where id=$1 and status='pending' returning store_id, upi_ref, amount_paise", [id, action === 'approve' ? 'approved' : 'rejected', (req as any).userId])).rows[0];
+      if (!p) return null;
+      if (action === 'approve') {
+        const sub = (await tx.query<any>('select id, renews_at from subscriptions where store_id=$1', [p.store_id])).rows[0];
+        const base = sub.renews_at && new Date(sub.renews_at) > new Date() ? new Date(sub.renews_at) : new Date();
+        const end = new Date(base.getTime() + LITE_PAID_DAYS * 86400000);
+        await tx.query("update subscriptions set status='active', renews_at=$2, grace_until=null where id=$1", [sub.id, end]);
+        await tx.query("insert into billing_invoices(id,store_id,subscription_id,kind,amount_paise,status,period_start,period_end,note,paid_at) values($1,$2,$3,'charge',$4,'paid',$5,$6,$7,now())",
+          [randomUUID(), p.store_id, sub.id, p.amount_paise, base, end, 'Lite, UPI ref ' + p.upi_ref]);
+      }
+      return p;
+    });
+    if (!out) return reply.code(409).send({ error: 'not_pending' });
+    await audit(out.store_id, (req as any).userId, 'lite.payment.' + action, 'lite_payment', id, {});
+    return { ok: true };
+  });
+
+  // ---- public storefront for Lite stores (runs before the full-store handlers)
+  const page = (reply: any, code: number, title: string, body: string, extra = '') => reply.code(code).header('content-type', 'text/html; charset=utf-8').header('cache-control', 'no-cache').send(
+`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>${extra}
+<style>
+:root{--ink:#121212;--mut:#6b6b6b;--line:#e6e6e6;--bg:#fff;--btn:#25a244}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:inherit;text-decoration:none}.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+header{border-bottom:1px solid var(--line)}header .wrap{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.logo{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#f1f1f1;flex:none;display:flex;align-items:center;justify-content:center;font-weight:600}
+h1{font-size:20px;margin:0;font-weight:600;letter-spacing:-.01em}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px 12px;padding:18px 0 40px}@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr);gap:28px 18px}}
+.card{display:block;min-width:0}.im{aspect-ratio:4/5;background:#f3f3f3;border-radius:4px;overflow:hidden;position:relative}.im img{width:100%;height:100%;object-fit:cover;display:block}
+.ph{display:flex;align-items:center;justify-content:center;height:100%;font-size:40px;color:#aaa}.t{margin-top:8px;font-size:15px;overflow-wrap:anywhere}.pr{font-size:15px;color:var(--ink)}.was{color:var(--mut);text-decoration:line-through;margin-right:6px}
+.tag{position:absolute;left:8px;top:8px;background:#fff;border:1px solid var(--line);border-radius:20px;font-size:12px;padding:2px 10px}
+.search{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:6px;font:inherit;margin-top:16px}
+.pdp{display:grid;gap:20px;padding:16px 0 40px}@media(min-width:760px){.pdp{grid-template-columns:1.1fr 1fr;gap:40px}}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;-webkit-overflow-scrolling:touch}.gal .s{flex:0 0 100%;scroll-snap-align:center;aspect-ratio:4/5;background:#f3f3f3;border-radius:4px;overflow:hidden}.gal img{width:100%;height:100%;object-fit:cover;display:block}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}.opts button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 16px;font:inherit;cursor:pointer;min-height:40px}.opts button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.qty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:6px;margin-top:8px}.qty button{width:44px;height:44px;border:0;background:none;font-size:20px;cursor:pointer}.qty span{min-width:36px;text-align:center}
+.btn{display:block;width:100%;border:0;border-radius:6px;background:var(--btn);color:#fff;padding:14px;font:600 16px system-ui;cursor:pointer;margin-top:18px;min-height:48px}.btn[disabled]{background:#bbb;cursor:not-allowed}
+.sec{background:#fff;color:var(--ink);border:1px solid var(--ink);margin-top:10px}.mut{color:var(--mut)}.err{color:#b00020;font-size:14px;min-height:20px;margin-top:8px}
+.crumb{font-size:14px;color:var(--mut);padding-top:14px}.empty{text-align:center;padding:70px 16px}footer{border-top:1px solid var(--line);padding:18px 0;color:var(--mut);font-size:13px;text-align:center}
+</style></head><body>${body}</body></html>`);
+
+  const loadLite = async (slug: string) => (await db.query<any>("select id,slug,name,logo_url,whatsapp_number,status from stores where slug=$1 and lite", [slug])).rows[0];
+  const head = (s: any) => `<header><div class="wrap"><a href="/s/${esc(s.slug)}" style="display:flex;align-items:center;gap:12px">${s.logo_url ? `<img class="logo" src="${esc(imgOf(s.logo_url, 120))}" alt="${esc(s.name)} logo" width="44" height="44">` : `<span class="logo" aria-hidden="true">${esc(s.name.slice(0, 1).toUpperCase())}</span>`}<h1>${esc(s.name)}</h1></a></div></header>`;
+  const closed = async (reply: any, s: any) => {
+    const sub = await refreshStatus(db, await subOf(db, s.id));
+    if (sub?.status !== 'expired' && s.status === 'published') return false;
+    page(reply, 200, s.name, `${head(s)}<div class="wrap empty"><h2>This store is temporarily unavailable</h2><p class="mut">Please check back soon.</p></div>`, '<meta name="robots" content="noindex">');
+    return true;
+  };
+
+  app.addHook('preHandler', async (req, reply) => {
+    const m = /^\/s\/([^/?]+)(\/[^?]*)?(\?.*)?$/.exec(req.url);
+    if (!m || req.method !== 'GET') return;
+    const s = await loadLite(decodeURIComponent(m[1]));
+    if (!s) return;
+    const rest = (m[2] ?? '').replace(/\/+$/, '');
+    if (rest === '/sitemap.xml') return;
+    if (await closed(reply, s)) return reply;
+    if (rest === '') {
+      const rows = (await db.query<any>(`select p.id,p.title,p.price_paise,p.compare_at_paise,p.sold_out,
+        (select url from product_images i where i.product_id=p.id order by position,created_at limit 1) as image_url
+        from products p where p.store_id=$1 and p.status='active' order by p.created_at desc limit 50`, [s.id])).rows;
+      const cards = rows.map((p) => `<a class="card" href="/s/${esc(s.slug)}/p/${esc(p.id)}" data-t="${esc(p.title.toLowerCase())}"><div class="im">${p.image_url ? `<img src="${esc(imgOf(p.image_url, 500))}" alt="${esc(p.title)}" loading="lazy" width="500" height="625">` : `<div class="ph">${esc(p.title.slice(0, 1).toUpperCase())}</div>`}${p.sold_out ? '<span class="tag">Sold out</span>' : ''}</div><div class="t">${esc(p.title)}</div><div class="pr">${p.compare_at_paise ? `<span class="was">${rs(Number(p.compare_at_paise))}</span>` : ''}${rs(Number(p.price_paise))}</div></a>`).join('');
+      const body = `${head(s)}<main class="wrap">${rows.length > 12 ? '<input class="search" id="q" type="search" placeholder="Search products" aria-label="Search products">' : ''}${rows.length ? `<div class="grid" id="g">${cards}</div>` : '<div class="empty"><p class="mut">No products yet. Please check back soon.</p></div>'}</main>
+<footer><div class="wrap">Tap a product, then order on WhatsApp.</div></footer>${rows.length > 12 ? `<script>(function(){var q=document.getElementById('q'),c=[].slice.call(document.querySelectorAll('#g .card'));q.addEventListener('input',function(){var v=q.value.toLowerCase().trim();c.forEach(function(a){a.style.display=!v||a.getAttribute('data-t').indexOf(v)>=0?'':'none'})})})();</script>` : ''}`;
+      page(reply, 200, s.name, body, `<meta property="og:title" content="${esc(s.name)}">${s.logo_url ? `<meta property="og:image" content="${esc(imgOf(s.logo_url, 600))}">` : ''}`);
+      return reply;
+    }
+    const pm = /^\/p\/([^/]+)$/.exec(rest);
+    if (pm) {
+      const p = (await db.query<any>("select id,title,price_paise,compare_at_paise,description,sold_out,lite_options from products where id=$1 and store_id=$2 and status='active'", [decodeURIComponent(pm[1]), s.id])).rows[0];
+      if (!p) { page(reply, 404, 'Not found', `${head(s)}<div class="wrap empty"><h2>Product not found</h2><p><a href="/s/${esc(s.slug)}" style="text-decoration:underline">Back to the store</a></p></div>`); return reply; }
+      const imgs = (await db.query<any>('select url from product_images where product_id=$1 order by position,created_at', [p.id])).rows.map((x) => x.url as string);
+      const opts: string[] = Array.isArray(p.lite_options) ? p.lite_options : [];
+      const num = String(s.whatsapp_number).replace(/\D/g, '').slice(-10);
+      const wa = /^[6-9]\d{9}$/.test(num) ? '91' + num : '';
+      const gallery = imgs.length ? `<div class="gal" aria-label="Product photos">${imgs.map((u, i) => `<div class="s"><img src="${esc(imgOf(u, 900))}" alt="${esc(p.title)} photo ${i + 1}"${i ? ' loading="lazy"' : ''} width="900" height="1125"></div>`).join('')}</div>` : `<div class="im" style="aspect-ratio:4/5"><div class="ph" style="font-size:64px">${esc(p.title.slice(0, 1).toUpperCase())}</div></div>`;
+      const cfg = { wa, store: s.name, title: p.title, price: rs(Number(p.price_paise)), id: p.id, slug: s.slug, needOpt: opts.length > 0, url: '' };
+      const body = `${head(s)}<main class="wrap"><div class="crumb"><a href="/s/${esc(s.slug)}">Home</a> / ${esc(p.title)}</div><div class="pdp"><div>${gallery}</div><div>
+<h1 style="font-size:24px;line-height:1.25;font-weight:500;margin:0 0 8px;overflow-wrap:anywhere">${esc(p.title)}</h1>
+<div style="font-size:18px">${p.compare_at_paise ? `<span class="was">${rs(Number(p.compare_at_paise))}</span>` : ''}${rs(Number(p.price_paise))}</div>
+${opts.length ? `<div style="margin-top:18px"><div>Option: <span class="mut" id="sel">choose one</span></div><div class="opts" role="group" aria-label="Options">${opts.map((o) => `<button type="button" aria-pressed="false" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>` : ''}
+<div style="margin-top:16px">Quantity<div class="qty"><button type="button" id="qm" aria-label="Decrease">&minus;</button><span id="qv">1</span><button type="button" id="qp" aria-label="Increase">+</button></div></div>
+<div class="err" id="msg" role="status" aria-live="polite"></div>
+${wa ? `<button type="button" class="btn" id="wa"${p.sold_out ? ' disabled' : ''}>${p.sold_out ? 'Sold out' : 'Order on WhatsApp'}</button>` : '<p class="mut">Ordering is not set up for this store yet.</p>'}
+<button type="button" class="btn sec" id="shr">Share</button>
+${p.description ? `<div style="margin-top:20px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.description)}</div>` : ''}
+</div></div></main>
+<script>(function(){var C=${JSON.stringify(cfg).replace(/</g, '\\u003c')};var o='',q=1,sel=document.getElementById('sel'),msg=document.getElementById('msg');
+document.querySelectorAll('.opts button').forEach(function(b){b.addEventListener('click',function(){o=b.getAttribute('data-o');document.querySelectorAll('.opts button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});sel.textContent=o;msg.textContent=''})});
+var qv=document.getElementById('qv');document.getElementById('qm').onclick=function(){if(q>1)qv.textContent=--q};document.getElementById('qp').onclick=function(){if(q<20)qv.textContent=++q};
+var w=document.getElementById('wa');if(w)w.addEventListener('click',function(){if(C.needOpt&&!o){msg.textContent='Please choose an option first.';return}
+var t='Hi, I would like to order from '+C.store+':\\n'+C.title+(o?'\\nOption: '+o:'')+'\\nQuantity: '+q+'\\nPrice: '+C.price+' each\\n'+location.href;
+try{navigator.sendBeacon('/public/'+encodeURIComponent(C.slug)+'/lite-click',new Blob([JSON.stringify({product_id:C.id})],{type:'application/json'}))}catch(e){}
+window.location.href='https://wa.me/'+C.wa+'?text='+encodeURIComponent(t)});
+document.getElementById('shr').onclick=function(){if(navigator.share){navigator.share({title:C.title,url:location.href}).catch(function(){})}else if(navigator.clipboard){navigator.clipboard.writeText(location.href);msg.style.color='#222';msg.textContent='Link copied'}};})();</script>`;
+      page(reply, 200, `${p.title} | ${s.name}`, body, `<meta property="og:title" content="${esc(p.title)}">${imgs[0] ? `<meta property="og:image" content="${esc(imgOf(imgs[0], 900))}">` : ''}`);
+      return reply;
+    }
+    // cart, checkout, orders, shop and the rest do not exist on Lite: go to the catalogue
+    return reply.redirect(`/s/${encodeURIComponent(s.slug)}`);
+  });
+}

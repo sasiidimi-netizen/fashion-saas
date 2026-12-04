@@ -12,6 +12,7 @@ import { registerOrders } from './orders.js';
 import { registerReports } from './reports.js';
 import { registerStaff } from './staff.js';
 import { registerBilling } from './billing.js';
+import { registerLite } from './lite.js';
 import { registerAdmin } from './admin.js';
 import { registerNotifications } from './notifications.js';
 import { registerSettings } from './settings.js';
@@ -132,7 +133,7 @@ export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?
   });
 
   app.get('/v1/stores/:storeId', async (req) => {
-    const r = await db.query('select id,slug,name,status,currency,shipping_flat_paise,cod_enabled,cod_fee_paise,business_category,operating_model,pickup_address,pickup_confirmed,wizard_progress,contact_phone,policy_returns,policy_shipping from stores where id=$1', [(req.params as any).storeId]);
+    const r = await db.query('select id,slug,name,status,lite,currency,shipping_flat_paise,cod_enabled,cod_fee_paise,business_category,operating_model,pickup_address,pickup_confirmed,wizard_progress,contact_phone,policy_returns,policy_shipping from stores where id=$1', [(req.params as any).storeId]);
     return r.rows[0];
   });
 
@@ -142,6 +143,7 @@ export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?
     return { entries: r.rows };
   });
 
+  registerLite(app, db, audit);
   registerCatalog(app, db, audit);
   const provider = testProvider(opts.paymentSecret ?? process.env.PAYMENT_WEBHOOK_SECRET ?? opts.jwtSecret + ':testpay');
   registerOrders(app, db, audit, provider);

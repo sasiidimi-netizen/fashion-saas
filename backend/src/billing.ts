@@ -15,15 +15,20 @@ export const EXPIRY_POLICY = `If a renewal payment fails, the store keeps full a
 
 const READONLY_MSG = { error: 'subscription_readonly', policy: EXPIRY_POLICY };
 
-async function subOf(db: Db, storeId: string) {
+export async function subOf(db: Db, storeId: string) {
   return (await db.query<any>(
     `select s.*, p.code as plan_code, p.name as plan_name, p.price_paise, p.entitlements
      from subscriptions s join plans p on p.id=s.plan_id where s.store_id=$1`, [storeId])).rows[0];
 }
 
 // Lazily move a subscription forward: grace period over -> expired (read-only).
-async function refreshStatus(db: Db, sub: any) {
+export async function refreshStatus(db: Db, sub: any) {
   if (sub.status === 'grace' && sub.grace_until && new Date(sub.grace_until) <= new Date()) {
+    await db.query("update subscriptions set status='expired' where id=$1", [sub.id]);
+    sub.status = 'expired';
+  }
+  // Lite: trial or paid month ran out -> read-only until the platform admin marks a UPI payment received.
+  if (sub.plan_code === 'lite' && sub.status === 'active' && sub.renews_at && new Date(sub.renews_at) <= new Date()) {
     await db.query("update subscriptions set status='expired' where id=$1", [sub.id]);
     sub.status = 'expired';
   }
@@ -70,7 +75,7 @@ export function registerBilling(app: FastifyInstance, db: Db, audit: Audit, opts
       // entitlement limits (plan data, changeable without redeploy)
       const e = sub.entitlements as any;
       if (req.method === 'POST' && /\/products\/?$/.test(req.url) && e.max_products != null) {
-        const c = (await db.query<any>('select count(*)::int as n from products where store_id=$1', [sid])).rows[0].n;
+        const c = (await db.query<any>("select count(*)::int as n from products where store_id=$1 and (status<>'archived' or $2::boolean=false)", [sid, sub.plan_code === 'lite'])).rows[0].n;
         if (c >= e.max_products) return reply.code(402).send({ error: 'plan_limit', limit: 'max_products', max: e.max_products, plan: sub.plan_code });
       }
       if (req.method === 'POST' && /\/staff\/invites\/?$/.test(req.url) && e.max_staff != null) {
@@ -96,7 +101,7 @@ export function registerBilling(app: FastifyInstance, db: Db, audit: Audit, opts
   });
 
   app.get(`${P}/plans`, async () => ({
-    plans: (await db.query<any>('select code, name, price_paise, entitlements, sort from plans where active order by sort, price_paise')).rows,
+    plans: (await db.query<any>('select code, name, price_paise, entitlements, sort from plans where active and code<>\'lite\' order by sort, price_paise')).rows,
   }));
 
   // Preview the exact effect of a plan change without committing it (for the confirm sheet).
@@ -105,7 +110,7 @@ export function registerBilling(app: FastifyInstance, db: Db, audit: Audit, opts
     const q = z.object({ plan_code: z.string() }).safeParse(req.query);
     if (!q.success) return reply.code(400).send({ error: 'invalid' });
     const sub = await subOf(db, sid);
-    const plan = (await db.query<any>('select * from plans where code=$1 and active', [q.data.plan_code])).rows[0];
+    const plan = (await db.query<any>("select * from plans where code=$1 and active and code<>'lite'", [q.data.plan_code])).rows[0];
     if (!plan) return reply.code(404).send({ error: 'plan_not_found' });
     if (plan.id === sub.plan_id) return reply.code(409).send({ error: 'already_on_plan' });
     const isUpgrade = plan.price_paise > sub.price_paise;
@@ -129,7 +134,7 @@ export function registerBilling(app: FastifyInstance, db: Db, audit: Audit, opts
     if (!b.success) return reply.code(400).send({ error: 'invalid' });
     const sub = await subOf(db, sid);
     if (sub.status === 'expired' && b.data.plan_code === sub.plan_code) return reply.code(409).send({ error: 'pay_balance_first' });
-    const plan = (await db.query<any>('select * from plans where code=$1 and active', [b.data.plan_code])).rows[0];
+    const plan = (await db.query<any>("select * from plans where code=$1 and active and code<>'lite'", [b.data.plan_code])).rows[0];
     if (!plan) return reply.code(404).send({ error: 'plan_not_found' });
     if (plan.id === sub.plan_id) return reply.code(409).send({ error: 'already_on_plan' });
 

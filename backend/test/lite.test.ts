@@ -1,0 +1,106 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { seed } from './seed.js';
+
+const png = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
+
+test('Lite: signup, guard, products, storefront, taps, trial expiry and manual UPI payment', async () => {
+  const { app, db } = await seed(); // full store 'mundakkal' by another user
+  const reg = async (e: string) => ({ authorization: 'Bearer ' + (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: e, password: 'correct-horse-9' } })).json().access_token });
+  const h = await reg('lite@x.com');
+  const post = (u: string, payload: unknown, hh = h) => app.inject({ method: 'POST', url: u, headers: hh, payload: payload as any });
+
+  // creation: validated, one store per account
+  assert.equal((await post('/v1/lite/stores', { name: 'A', whatsapp: '9876543210' })).statusCode, 400);
+  assert.equal((await post('/v1/lite/stores', { name: 'Kalpetta Threads', whatsapp: '12345' })).statusCode, 400);
+  const c = await post('/v1/lite/stores', { name: 'Kalpetta <b>Threads</b>', whatsapp: '9876543210' });
+  assert.equal(c.statusCode, 201); const st = c.json();
+  assert.equal((await post('/v1/lite/stores', { name: 'Second one', whatsapp: '9876543210' })).statusCode, 409);
+  const det = (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}`, headers: h })).json();
+  assert.equal(det.lite, true);
+  const ov = (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite`, headers: h })).json();
+  assert.equal(ov.plan.state, 'trial'); assert.equal(ov.plan.days_left, 7); assert.equal(ov.plan.price_paise, 5900);
+
+  // guard: full-store features do not exist for Lite
+  for (const u of ['orders', 'coupons', 'staff', 'settings', 'notifications', 'returns', 'customers']) {
+    const rr = await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/${u}`, headers: h }); assert.equal(rr.statusCode, 403, u + ' ' + rr.statusCode);
+  }
+  assert.equal((await post(`/v1/stores/${st.id}/billing/change-plan`, { plan_code: 'growth' })).statusCode, 403);
+
+  // products
+  const base = `/v1/stores/${st.id}/lite/products`;
+  assert.equal((await post(base, { title: 'Tee', price_paise: 0 })).statusCode, 400);
+  assert.equal((await post(base, { title: 'Tee', price_paise: 50000, compare_at_paise: 100 })).statusCode, 400);
+  const p1 = (await post(base, { title: 'Cotton <script>x</script> Tee', price_paise: 49900, compare_at_paise: 69900, options: ['S', 'M', 'L'], description: 'Soft.\nLine two' })).json();
+  const p2 = (await post(base, { title: 'Sold Tee', price_paise: 30000, sold_out: true })).json();
+  await db.query("insert into product_images(id,store_id,product_id,provider,public_id,url,position) values('im1',$1,$2,'t','im1','https://img.test/image/upload/a.jpg',0)", [st.id, p1.id]);
+  await db.query("update stores set logo_url='https://img.test/image/upload/logo.jpg' where id=$1", [st.id]);
+  const list = (await app.inject({ method: 'GET', url: base, headers: h })).json();
+  assert.equal(list.products.length, 2); assert.equal(list.products.find((x: any) => x.id === p1.id).image_count, 1);
+  assert.equal((await app.inject({ method: 'PATCH', url: `${base}/${p1.id}`, headers: h, payload: { price_paise: 45000 } })).statusCode, 200);
+  // image cap 4 (reached before any upload happens)
+  await db.query("insert into product_images(id,store_id,product_id,provider,public_id,url,position) select 'x'||g,$1,$2,'t','x'||g,'https://img.test/image/upload/b.jpg',g from generate_series(1,3) g", [st.id, p1.id]);
+  const up = await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/products/${p1.id}/images`, headers: { ...h, 'content-type': 'image/png' }, payload: png });
+  assert.equal(up.statusCode, 422);
+
+  // storefront
+  const get = async (u: string) => app.inject({ method: 'GET', url: `/s/${st.slug}${u}` });
+  const home = await get('');
+  assert.equal(home.statusCode, 200);
+  assert.ok(home.body.includes('Sold out') && home.body.includes('Rs 450'), 'home shows price and sold out');
+  assert.ok(!/<script>x<\/script>|<b>Threads/.test(home.body), 'escaped');
+  assert.ok(!/cart|checkout/i.test(home.body.replace(/<style>[\s\S]*?<\/style>/, '')), 'no cart or checkout on Lite');
+  for (const u of ['/cart', '/checkout', '/shop', '/order/abc']) { const r = await get(u); assert.equal(r.statusCode, 302, u); assert.equal(r.headers.location, `/s/${st.slug}`); }
+  const pdp = await get(`/p/${p1.id}`);
+  assert.equal(pdp.statusCode, 200);
+  assert.ok(pdp.body.includes('"wa":"919876543210"') && pdp.body.includes('Order on WhatsApp') && pdp.body.includes('data-o="M"'), pdp.body.slice(-1800));
+  for (const m of pdp.body.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)) new Function(m[1]);
+  assert.ok((await get(`/p/${p2.id}`)).body.includes('disabled'), 'sold out disabled');
+  assert.equal((await get('/p/nope')).statusCode, 404);
+
+  // taps
+  const tap = (pid: string) => app.inject({ method: 'POST', url: `/public/${st.slug}/lite-click`, payload: { product_id: pid } });
+  assert.equal((await tap(p1.id)).statusCode, 200); assert.equal((await tap(p1.id)).statusCode, 200);
+  assert.equal((await tap('zzz')).statusCode, 404);
+  assert.equal((await app.inject({ method: 'POST', url: `/public/mundakkal/lite-click`, payload: { product_id: p1.id } })).statusCode, 404, 'full store has no taps');
+  const ov2 = (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite`, headers: h })).json();
+  assert.equal(ov2.taps_7d, 2);
+
+  // product cap 50
+  for (let i = 0; i < 48; i++) assert.equal((await post(base, { title: 'P' + i, price_paise: 1000 })).statusCode, 201);
+  assert.equal((await post(base, { title: 'One too many', price_paise: 1000 })).statusCode, 402);
+
+  // trial ends -> read-only, storefront unavailable
+  await db.query("update subscriptions set renews_at=now()-interval '1 hour' where store_id=$1", [st.id]);
+  assert.ok((await get('')).body.includes('temporarily unavailable'));
+  assert.equal((await post(base, { title: 'X', price_paise: 1000 })).statusCode, 402);
+  assert.equal((await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite`, headers: h })).json().plan.state, 'expired');
+
+  // manual UPI: submit reference, admin confirms
+  const pay = `/v1/stores/${st.id}/billing/lite-payments`;
+  assert.equal((await post(pay, { upi_ref: 'bad' })).statusCode, 400);
+  const sub = await post(pay, { upi_ref: '412345678901' }); assert.equal(sub.statusCode, 201);
+  assert.equal((await post(pay, { upi_ref: '412345678901' })).statusCode, 409, 'reference reused');
+  // seller cannot approve; non-admin forbidden
+  assert.equal((await app.inject({ method: 'POST', url: `/v1/admin/lite/payments/${sub.json().id}/approve`, headers: h })).statusCode, 403);
+  const ah = await reg('boss@x.com');
+  await db.query("update users set is_platform_admin=true where email='boss@x.com'");
+  const pend = (await app.inject({ method: 'GET', url: '/v1/admin/lite/payments?status=pending', headers: ah })).json();
+  assert.equal(pend.payments.length, 1); assert.equal(pend.payments[0].upi_ref, '412345678901');
+  assert.equal((await app.inject({ method: 'POST', url: `/v1/admin/lite/payments/${sub.json().id}/approve`, headers: ah })).statusCode, 200);
+  assert.equal((await app.inject({ method: 'POST', url: `/v1/admin/lite/payments/${sub.json().id}/approve`, headers: ah })).statusCode, 409, 'double approve');
+  const ov3 = (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite`, headers: h })).json();
+  assert.equal(ov3.plan.state, 'active'); assert.ok(ov3.plan.days_left >= 29 && ov3.plan.days_left <= 30);
+  assert.ok(!(await get('')).body.includes('temporarily unavailable'));
+  assert.equal((await post(base, { title: 'Back', price_paise: 1000 })).statusCode, 402, 'still 50 of 50 cap, not read-only');
+  await app.inject({ method: 'DELETE', url: `${base}/${p2.id}`, headers: h });
+  assert.equal((await post(base, { title: 'Back', price_paise: 1000 })).statusCode, 201);
+  // paying early stacks on the remaining days, rejected refs change nothing
+  const s2 = await post(pay, { upi_ref: 'ABCD1234EFGH' });
+  await app.inject({ method: 'POST', url: `/v1/admin/lite/payments/${s2.json().id}/reject`, headers: ah });
+  assert.equal((await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite`, headers: h })).json().plan.days_left <= 30, true);
+
+  // full store untouched
+  const full = await app.inject({ method: 'GET', url: '/s/mundakkal/cart' });
+  assert.equal(full.statusCode, 200);
+});
