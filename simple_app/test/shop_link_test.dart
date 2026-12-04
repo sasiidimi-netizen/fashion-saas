@@ -135,6 +135,8 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Anu Mathew'), findsOneWidget);
     expect(find.text('2 x Cotton Kurta (M, Blue)'), findsOneWidget);
+    expect(find.textContaining('Unconfirmed request'), findsOneWidget);
+    expect(find.text('Requests (1)'), findsOneWidget);
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/2_orders.png'));
     await t.tap(find.text('Confirm order'));
     await t.pumpAndSettle();

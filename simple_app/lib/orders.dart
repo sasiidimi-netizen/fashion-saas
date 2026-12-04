@@ -90,6 +90,18 @@ class _OrdersTabState extends State<OrdersTab> {
         ]),
         const SizedBox(height: 8),
         for (final i in items) Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(itemLine(i), style: const TextStyle(fontSize: 16))),
+        if (g == 'new') ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(12)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.hourglass_empty_rounded, size: 18, color: Color(0xFF664D03)),
+              const SizedBox(width: 8),
+              Expanded(child: Text('${t('unconfb')}. ${t('unconf')}', style: const TextStyle(fontSize: 14, color: Color(0xFF664D03)))),
+            ]),
+          ),
+        ],
         const SizedBox(height: 6),
         Text(isDel ? '${t('delivery')}${(o['zone_name'] ?? '') != '' ? ', ${o['zone_name']}' : ''}' : t('pickup'), style: const TextStyle(color: mut, fontSize: 15)),
         if (isDel && '${o['address'] ?? ''}'.isNotEmpty) Text('${o['address']}', style: const TextStyle(color: mut, fontSize: 15)),
