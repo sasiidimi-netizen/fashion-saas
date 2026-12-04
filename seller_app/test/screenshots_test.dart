@@ -8,6 +8,7 @@ import 'package:seller_app/screens/create_store.dart';
 import 'package:seller_app/screens/orders.dart';
 import 'package:seller_app/screens/products.dart';
 import 'package:seller_app/theme.dart';
+import 'package:seller_app/screens/theme_editor.dart';
 import 'fakes.dart';
 
 Future<void> shot(WidgetTester t, Widget home, String name) async {
@@ -53,5 +54,10 @@ void main() {
     final api = fakeApi();
     final ctx = Ctx(api, {'id': 's1', 'name': 'Mundakkal Threads', 'slug': 'mundakkal', 'status': 'published', 'role': 'owner'}, () async {}, (i, {ordersFilter}) {}, () async {});
     await shot(t, ProductScreen(ctx, 'p1'), '08_product_detail');
+  });
+  testWidgets('home sections editor', (t) async {
+    final api = fakeApi();
+    final ctx = Ctx(api, {'id': 's1', 'name': 'Mundakkal Threads', 'slug': 'mundakkal', 'status': 'published', 'role': 'owner'}, () async {}, (i, {ordersFilter}) {}, () async {});
+    await shot(t, HomeSectionsScreen(ctx), '11_home_sections');
   });
 }

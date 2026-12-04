@@ -68,6 +68,21 @@ Api fakeApi({bool empty = false, bool signedIn = true}) {
       return j({'theme_id': 'dawn','tagline': 'Handloom from Wayanad', 'brand_color': '#7A1F3D', 'hero_url': fakeImage(), 'logo_url': fakeImage(), 'contact_phone': '9876543210', 'contact_email': 'hi@mundakkal.in', 'instagram': 'mundakkal.threads', 'address': 'Kalpetta, Wayanad', 'policy_shipping': '', 'policy_returns': 'Exchange within 7 days.', 'policy_privacy': '', 'policy_terms': '',
         'size_guide': [{'size': 'S', 'chest_cm': 90, 'length_cm': 105}, {'size': 'M', 'chest_cm': 96, 'length_cm': 107}]});
     }
+    if (p == '/v1/stores/s1/sections') {
+      if (req.method == 'PUT') return j({'ok': true, 'sections': jsonDecode(req.body)['sections']});
+      return j({'sections': [
+        {'id': 's1', 'type': 'hero_banner', 'enabled': true, 'settings': {'heading': '', 'subtext': '', 'image_url': null, 'button_label': 'Shop now', 'button_link': '/shop'}},
+        {'id': 's2', 'type': 'categories', 'enabled': true, 'settings': {}},
+        {'id': 's3', 'type': 'featured_products', 'enabled': true, 'settings': {'heading': 'New arrivals', 'count': 8}},
+        {'id': 's4', 'type': 'about', 'enabled': true, 'settings': {'show_read_more': true}}],
+        'types': [
+          {'type': 'hero_banner', 'name': 'Image banner', 'blurb': 'Large photo or colour block with a heading and button.'},
+          {'type': 'categories', 'name': 'Category list', 'blurb': 'Pill links to each category.'},
+          {'type': 'featured_products', 'name': 'Featured products', 'blurb': 'Grid of your latest products.'},
+          {'type': 'about', 'name': 'About the store', 'blurb': 'Your About text with a read-more link.'},
+          {'type': 'rich_text', 'name': 'Rich text', 'blurb': 'A heading and a paragraph of free text.'},
+          {'type': 'image_with_text', 'name': 'Image with text', 'blurb': 'Photo beside a heading, text and optional button.'}]});
+    }
     if (p == '/v1/stores/s1/returns') return j({'returns': [
       {'id': 'r1', 'number': 2, 'kind': 'exchange', 'status': 'requested', 'reason': 'size_too_small', 'order_number': 1042, 'customer_name': 'Asha K', 'item_count': 1},
       {'id': 'r2', 'number': 1, 'kind': 'return', 'status': 'approved', 'reason': 'defective', 'order_number': 1038, 'customer_name': 'Meera P', 'item_count': 2}]});

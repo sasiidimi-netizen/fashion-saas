@@ -5,6 +5,7 @@ import '../api.dart';
 import '../theme.dart';
 import '../ui.dart';
 import 'shell.dart';
+import 'theme_editor.dart';
 
 const _swatches = ['#245B4A', '#1F4E79', '#7A1F3D', '#5B3A8C', '#8A4B1F', '#2F6F73', '#B03A2E', '#17211D'];
 Color _hex(String h) => Color(int.parse('FF${h.substring(1)}', radix: 16));
@@ -21,9 +22,6 @@ class _BrandingState extends State<BrandingScreen> {
   Map<String, dynamic>? b;
   String? loadErr, color, uploading, themeId;
   List<Map<String, dynamic>> themes = [];
-  // 5.9: homepage section order
-  List<String> layout = ['hero', 'categories', 'new_arrivals', 'about'];
-  static const _layoutLabels = {'hero': 'Cover photo and headline', 'categories': 'Category shortcuts', 'new_arrivals': 'New arrivals', 'about': 'About the store'};
   bool busy = false;
   final t = <String, TextEditingController>{};
   final sizes = <Map<String, TextEditingController>>[];
@@ -40,8 +38,6 @@ class _BrandingState extends State<BrandingScreen> {
       color = j['brand_color'] as String?;
       themeId = j['theme_id'] as String? ?? 'dawn';
       try { themes = [for (final x in (await widget.ctx.api.call('GET', '/v1/themes') as List)) Map<String, dynamic>.from(x as Map)]; } catch (_) {}
-      final hl = (j['home_layout'] as List?)?.map((x) => '$x').where((x) => _layoutLabels.containsKey(x)).toList();
-      if (hl != null && hl.isNotEmpty) layout = [...hl, ...layout.where((x) => !hl.contains(x))];
       for (final r in (j['size_guide'] as List? ?? [])) { sizes.add({for (final d in _dims) d: TextEditingController(text: r[d] == null ? '' : '${r[d]}')}); }
       if (mounted) setState(() => b = j);
     } catch (e) { if (mounted) setState(() => loadErr = friendly(e)); }
@@ -83,7 +79,7 @@ class _BrandingState extends State<BrandingScreen> {
       guide.add(row);
     }
     setState(() => busy = true);
-    final body = {for (final k in _text) k: t[k]!.text.trim(), 'brand_color': color, 'size_guide': guide, 'home_layout': layout, 'theme_id': themeId};
+    final body = {for (final k in _text) k: t[k]!.text.trim(), 'brand_color': color, 'size_guide': guide, 'theme_id': themeId};
     final r = await guard(context, () => widget.ctx.api.call('PATCH', '${widget.ctx.base}/branding', body));
     if (!mounted) return;
     setState(() => busy = false);
@@ -171,17 +167,15 @@ class _BrandingState extends State<BrandingScreen> {
         ]))),
         OutlinedButton.icon(onPressed: sizes.length >= 20 ? null : () => setState(() => sizes.add({for (final d in _dims) d: TextEditingController()})), icon: const Icon(Icons.add_rounded), label: const Text('Add size')),
         const SectionTitle('Homepage sections'),
-        const Text('Choose the order shoppers see on your home page.', style: T.caption),
+        const Text('Arrange and edit the sections on your home page: banner, products, text blocks and more.', style: T.caption),
         const SizedBox(height: T.s8),
-        AppCard(padding: EdgeInsets.zero, child: Column(children: [
-          for (var i = 0; i < layout.length; i++) Container(
-            decoration: BoxDecoration(border: i < layout.length - 1 ? const Border(bottom: BorderSide(color: T.border)) : null),
-            child: Padding(padding: const EdgeInsets.symmetric(horizontal: T.s12, vertical: 4), child: Row(children: [
-              Expanded(child: Text(_layoutLabels[layout[i]]!, style: T.bodySmall)),
-              IconButton(tooltip: 'Move up', visualDensity: VisualDensity.compact, onPressed: i == 0 ? null : () => setState(() { final x = layout.removeAt(i); layout.insert(i - 1, x); }), icon: const Icon(Icons.arrow_upward_rounded, size: 18)),
-              IconButton(tooltip: 'Move down', visualDensity: VisualDensity.compact, onPressed: i == layout.length - 1 ? null : () => setState(() { final x = layout.removeAt(i); layout.insert(i + 1, x); }), icon: const Icon(Icons.arrow_downward_rounded, size: 18)),
-            ]))),
-        ])),
+        AppCard(padding: EdgeInsets.zero, child: ListTile(
+          leading: const Icon(Icons.dashboard_customize_outlined),
+          title: const Text('Edit homepage sections', style: T.bodyStrong),
+          subtitle: const Text('Reorder, add, hide and configure sections', style: T.caption),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HomeSectionsScreen(widget.ctx))),
+        )),
         const SectionTitle('About page'),
         _field('about', 'About your store', lines: 3, helper: 'Shown on the public About page. Leave blank for a standard line.'),
         const SectionTitle('Policies'),
