@@ -153,3 +153,42 @@ test('Lite orders: COD checkout stores the order, WhatsApp text, seller board, t
   await db.query("update subscriptions set renews_at=now()-interval '1 day', status='active' where store_id=$1", [st.id]);
   assert.equal((await o(good, 'key-99999999')).statusCode, 403);
 });
+
+test('Lite setup: settings, categories, zones with fee, hours, public catalogue JSON, dashboard, customers', async () => {
+  const { app } = await seed();
+  const h = { authorization: 'Bearer ' + (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: 'ls@x.com', password: 'correct-horse-9' } })).json().access_token };
+  const call = (m: string, u: string, payload?: unknown, hh: any = h, extra: any = {}) => app.inject({ method: m as any, url: u, headers: { ...hh, ...extra }, payload: payload as any });
+  const st = (await call('POST', '/v1/lite/stores', { name: 'Setup Shop', whatsapp: '9876543210' })).json(); const B = `/v1/stores/${st.id}/lite`;
+  assert.equal((await call('PATCH', `${B}/settings`, { brand_color: 'red' })).statusCode, 400);
+  assert.equal((await call('PATCH', `${B}/settings`, { pickup: false, delivery: false })).statusCode, 400);
+  const days = Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, { closed: false, open: '00:00', close: '23:59' }]));
+  const set = await call('PATCH', `${B}/settings`, { brand_color: '#aa3300', tagline: 'Fresh kurtas', pay_note: 'Pay cash on delivery', hours: days });
+  assert.equal(set.statusCode, 200); assert.equal(set.json().brand_color, '#aa3300');
+  assert.equal((await call('PATCH', `${B}/settings`, { hours: { mon: { closed: false, open: '9', close: 'x' } } })).statusCode, 400);
+  const cat = (await call('POST', `${B}/categories`, { name: 'Kurtas' })).json();
+  assert.equal((await call('POST', `${B}/categories`, { name: 'kurtas' })).statusCode, 409);
+  const zone = (await call('POST', `${B}/zones`, { name: 'Town', fee_paise: 4000 })).json();
+  const pr = (await call('POST', `${B}/products`, { title: 'Linen', price_paise: 100000, category_id: cat.id })).json();
+  const other = (await call('POST', `${B}/products`, { title: 'Bad cat', price_paise: 100, category_id: 'nope' })).json();
+  const pub = (await call('GET', `/public/${st.slug}/lite-store`, undefined, {})).json();
+  assert.equal(pub.store.color, '#aa3300'); assert.equal(pub.store.status.open, true); assert.equal(pub.categories.length, 1); assert.equal(pub.zones[0].fee_paise, 4000);
+  assert.equal(pub.products.find((x: any) => x.id === pr.id).category_id, cat.id); assert.equal(pub.products.find((x: any) => x.id === other.id).category_id, null);
+  // delivery needs a zone when zones exist, fee is added server side
+  const ord = (b: any, k: string) => call('POST', `/public/${st.slug}/lite-orders`, b, {}, { 'idempotency-key': k });
+  const base = { items: [{ product_id: pr.id, qty: 1 }], customer: { name: 'Ravi', phone: '9000000002' }, method: 'delivery', address: '5 Hill Road, Kalpetta' };
+  assert.equal((await ord(base, 'zz-key-00001')).statusCode, 422);
+  const ok = await ord({ ...base, zone_id: zone.id }, 'zz-key-00002'); assert.equal(ok.statusCode, 201); assert.equal(ok.json().total_paise, 104000); assert.match(ok.json().whatsapp_text, /Delivery \(Town\)/);
+  assert.equal((await ord({ ...base, method: 'pickup', address: '' }, 'zz-key-00003')).json().total_paise, 100000);
+  await call('PATCH', `${B}/settings`, { pickup: false });
+  assert.equal((await ord({ ...base, method: 'pickup', address: '' }, 'zz-key-00004')).statusCode, 422);
+  // closed hours reported
+  const closed = { ...days, mon: { closed: true, open: '09:00', close: '10:00' }, tue: { closed: true, open: '09:00', close: '10:00' }, wed: { closed: true, open: '09:00', close: '10:00' }, thu: { closed: true, open: '09:00', close: '10:00' }, fri: { closed: true, open: '09:00', close: '10:00' }, sat: { closed: true, open: '09:00', close: '10:00' }, sun: { closed: true, open: '09:00', close: '10:00' } };
+  await call('PATCH', `${B}/settings`, { hours: closed });
+  assert.equal((await call('GET', `/public/${st.slug}/lite-store`, undefined, {})).json().store.status.open, false);
+  const dash = (await call('GET', `${B}/dashboard`)).json();
+  assert.equal(dash.total_orders, 2); assert.equal(dash.week.total_paise, 204000); assert.equal(dash.trend.length, 7); assert.equal(dash.top_products[0].title, 'Linen');
+  assert.equal(dash.checklist.find((c: any) => c.key === 'zones').done, true);
+  const cu = (await call('GET', `${B}/customers`)).json().customers; assert.equal(cu.length, 1); assert.equal(cu[0].orders, 2);
+  assert.equal((await call('DELETE', `${B}/categories/${cat.id}`)).statusCode, 200);
+  assert.equal((await call('GET', `/public/${st.slug}/lite-store`, undefined, {})).json().products.find((x: any) => x.id === pr.id).category_id, null);
+});

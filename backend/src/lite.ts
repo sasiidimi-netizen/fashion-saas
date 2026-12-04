@@ -35,11 +35,12 @@ const productSchema = z.object({
   description: z.string().max(1000).default(''),
   options: optionsSchema.default([]),
   sold_out: z.boolean().default(false),
+  category_id: z.string().max(60).nullable().optional(),
 });
 
 const patchSchema = z.object({
   title: z.string().trim().min(1).max(100).optional(), price_paise: money.optional(), compare_at_paise: money.nullable().optional(),
-  description: z.string().max(1000).optional(), options: optionsSchema.optional(), sold_out: z.boolean().optional(),
+  description: z.string().max(1000).optional(), options: optionsSchema.optional(), sold_out: z.boolean().optional(), category_id: z.string().max(60).nullable().optional(),
 });
 const rs = (paise: number) => 'Rs ' + (paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 const slugify = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 28);
@@ -133,7 +134,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
   });
 
   // ---- products (one call carries options and sold-out; photos go through the normal image route)
-  const prodRow = `p.id,p.title,p.price_paise,p.compare_at_paise,p.description,p.sold_out,p.lite_options as options,p.created_at,
+  const prodRow = `p.id,p.title,p.price_paise,p.compare_at_paise,p.description,p.sold_out,p.lite_options as options,p.lite_category_id as category_id,p.created_at,
     (select url from product_images i where i.product_id=p.id order by position,created_at limit 1) as image_url,
     (select count(*)::int from product_images i where i.product_id=p.id) as image_count,
     (select coalesce(sum(n),0)::int from lite_clicks c where c.product_id=p.id and c.day>current_date-7) as taps_7d`;
@@ -149,8 +150,8 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     const d = b.data;
     if (d.compare_at_paise != null && d.compare_at_paise < d.price_paise) return reply.code(400).send({ error: 'compare_at_below_price' });
     const id = randomUUID();
-    await db.query("insert into products(id,store_id,title,description,price_paise,compare_at_paise,status,sold_out,lite_options) values($1,$2,$3,$4,$5,$6,'active',$7,$8)",
-      [id, sid, d.title, d.description, d.price_paise, d.compare_at_paise ?? null, d.sold_out, JSON.stringify(d.options)]);
+    await db.query("insert into products(id,store_id,title,description,price_paise,compare_at_paise,status,sold_out,lite_options,lite_category_id) values($1,$2,$3,$4,$5,$6,'active',$7,$8,$9)",
+      [id, sid, d.title, d.description, d.price_paise, d.compare_at_paise ?? null, d.sold_out, JSON.stringify(d.options), await catOk(sid, d.category_id)]);
     await audit(sid, r.userId, 'lite.product.create', 'product', id, {});
     return reply.code(201).send({ id });
   });
@@ -165,8 +166,8 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     const cmp = d.compare_at_paise === undefined ? (cur.compare_at_paise == null ? null : Number(cur.compare_at_paise)) : d.compare_at_paise;
     if (cmp != null && cmp < price) return reply.code(400).send({ error: 'compare_at_below_price' });
     await db.query(`update products set title=coalesce($3,title), description=coalesce($4,description), price_paise=$5, compare_at_paise=$6,
-      sold_out=coalesce($7,sold_out), lite_options=coalesce($8::jsonb,lite_options), version=version+1 where id=$1 and store_id=$2`,
-      [id, sid, d.title ?? null, d.description ?? null, price, cmp, d.sold_out ?? null, d.options ? JSON.stringify(d.options) : null]);
+      sold_out=coalesce($7,sold_out), lite_options=coalesce($8::jsonb,lite_options), lite_category_id=case when $9::boolean then $10 else lite_category_id end, version=version+1 where id=$1 and store_id=$2`,
+      [id, sid, d.title ?? null, d.description ?? null, price, cmp, d.sold_out ?? null, d.options ? JSON.stringify(d.options) : null, d.category_id !== undefined, d.category_id === undefined ? null : await catOk(sid, d.category_id)]);
     await audit(sid, r.userId, 'lite.product.update', 'product', id, {});
     return { ok: true };
   });
@@ -192,11 +193,148 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
 
   const loadLite = async (slug: string) => (await db.query<any>("select id,slug,name,logo_url,whatsapp_number,status from stores where slug=$1 and lite", [slug])).rows[0];
 
+
+  const catOk = async (sid: string, cid: string | null | undefined) => {
+    if (!cid) return null;
+    const r = await db.query('select 1 from lite_categories where id=$1 and store_id=$2', [cid, sid]);
+    return r.rows.length ? cid : null;
+  };
+  const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+  const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+  const hoursSchema = z.object(Object.fromEntries(DAYS.map((d) => [d, z.object({ closed: z.boolean(), open: hhmm, close: hhmm })]))).nullable();
+  const settingsOut = async (sid: string) => {
+    const s = (await db.query<any>('select name,whatsapp_number,brand_color,lite_tagline,lite_pay_note,lite_pickup,lite_delivery,lite_hours,logo_url,hero_url from stores where id=$1', [sid])).rows[0];
+    const zones = (await db.query<any>('select id,name,fee_paise from lite_zones where store_id=$1 order by created_at', [sid])).rows;
+    const cats = (await db.query<any>('select id,name,position from lite_categories where store_id=$1 order by position,created_at', [sid])).rows;
+    return { name: s.name, whatsapp: s.whatsapp_number, brand_color: s.brand_color, tagline: s.lite_tagline, pay_note: s.lite_pay_note, pickup: s.lite_pickup, delivery: s.lite_delivery, hours: s.lite_hours, logo_url: s.logo_url, hero_url: s.hero_url, zones: zones.map((z) => ({ ...z, fee_paise: Number(z.fee_paise) })), categories: cats };
+  };
+  app.get('/v1/stores/:storeId/lite/settings', async (req) => settingsOut((req.params as any).storeId));
+  app.patch('/v1/stores/:storeId/lite/settings', async (req, reply) => {
+    const sid = (req.params as any).storeId; const r = req as any;
+    if (!['owner', 'manager'].includes(r.role)) return reply.code(403).send({ error: 'forbidden' });
+    const b = z.object({ name: z.string().trim().min(2).max(60).optional(), whatsapp: phone10.optional(), brand_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+      tagline: z.string().trim().max(120).optional(), pay_note: z.string().trim().max(200).optional(), pickup: z.boolean().optional(), delivery: z.boolean().optional(), hours: hoursSchema.optional() }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
+    const d = b.data;
+    if (d.pickup === false && d.delivery === false) return reply.code(400).send({ error: 'need_one_order_type' });
+    const cur = (await db.query<any>('select lite_pickup p, lite_delivery d from stores where id=$1', [sid])).rows[0];
+    if ((d.pickup ?? cur.p) === false && (d.delivery ?? cur.d) === false) return reply.code(400).send({ error: 'need_one_order_type' });
+    await db.query(`update stores set name=coalesce($2,name), whatsapp_number=coalesce($3,whatsapp_number), brand_color=coalesce($4,brand_color), lite_tagline=coalesce($5,lite_tagline),
+      lite_pay_note=coalesce($6,lite_pay_note), lite_pickup=coalesce($7,lite_pickup), lite_delivery=coalesce($8,lite_delivery),
+      lite_hours=case when $9::boolean then $10::jsonb else lite_hours end where id=$1`,
+      [sid, d.name ?? null, d.whatsapp ?? null, d.brand_color ?? null, d.tagline ?? null, d.pay_note ?? null, d.pickup ?? null, d.delivery ?? null, d.hours !== undefined, d.hours === undefined ? null : JSON.stringify(d.hours)]);
+    await audit(sid, r.userId, 'lite.settings', 'store', sid, {});
+    return settingsOut(sid);
+  });
+  app.post('/v1/stores/:storeId/lite/categories', async (req, reply) => {
+    const sid = (req.params as any).storeId;
+    const b = z.object({ name: z.string().trim().min(1).max(40) }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid' });
+    const n = Number((await db.query<any>('select count(*) c from lite_categories where store_id=$1', [sid])).rows[0].c);
+    if (n >= 12) return reply.code(422).send({ error: 'too_many_categories', max: 12 });
+    if ((await db.query('select 1 from lite_categories where store_id=$1 and lower(name)=lower($2)', [sid, b.data.name])).rows.length) return reply.code(409).send({ error: 'exists' });
+    const id = randomUUID();
+    await db.query('insert into lite_categories(id,store_id,name,position) values($1,$2,$3,$4)', [id, sid, b.data.name, n]);
+    return reply.code(201).send({ id, name: b.data.name });
+  });
+  app.patch('/v1/stores/:storeId/lite/categories/:cid', async (req, reply) => {
+    const sid = (req.params as any).storeId;
+    const b = z.object({ name: z.string().trim().min(1).max(40) }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid' });
+    const r = await db.query('update lite_categories set name=$3 where id=$1 and store_id=$2 returning id', [(req.params as any).cid, sid, b.data.name]);
+    return r.rows.length ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+  });
+  app.delete('/v1/stores/:storeId/lite/categories/:cid', async (req, reply) => {
+    const sid = (req.params as any).storeId; const cid = (req.params as any).cid;
+    await db.query('update products set lite_category_id=null where lite_category_id=$1 and store_id=$2', [cid, sid]);
+    const r = await db.query('delete from lite_categories where id=$1 and store_id=$2 returning id', [cid, sid]);
+    return r.rows.length ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+  });
+  const zoneSchema = z.object({ name: z.string().trim().min(1).max(40), fee_paise: z.number().int().min(0).max(1_000_000) });
+  app.post('/v1/stores/:storeId/lite/zones', async (req, reply) => {
+    const sid = (req.params as any).storeId;
+    const b = zoneSchema.safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid' });
+    if (Number((await db.query<any>('select count(*) c from lite_zones where store_id=$1', [sid])).rows[0].c) >= 10) return reply.code(422).send({ error: 'too_many_zones', max: 10 });
+    const id = randomUUID();
+    await db.query('insert into lite_zones(id,store_id,name,fee_paise) values($1,$2,$3,$4)', [id, sid, b.data.name, b.data.fee_paise]);
+    return reply.code(201).send({ id });
+  });
+  app.patch('/v1/stores/:storeId/lite/zones/:zid', async (req, reply) => {
+    const b = zoneSchema.partial().safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid' });
+    const r = await db.query('update lite_zones set name=coalesce($3,name), fee_paise=coalesce($4,fee_paise) where id=$1 and store_id=$2 returning id', [(req.params as any).zid, (req.params as any).storeId, b.data.name ?? null, b.data.fee_paise ?? null]);
+    return r.rows.length ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+  });
+  app.delete('/v1/stores/:storeId/lite/zones/:zid', async (req, reply) => {
+    const r = await db.query('delete from lite_zones where id=$1 and store_id=$2 returning id', [(req.params as any).zid, (req.params as any).storeId]);
+    return r.rows.length ? { ok: true } : reply.code(404).send({ error: 'not_found' });
+  });
+
+  // ---- customers: built from stored orders (no separate table)
+  app.get('/v1/stores/:storeId/lite/customers', async (req) => {
+    const rows = (await db.query<any>(`select customer_phone as phone, (array_agg(customer_name order by created_at desc))[1] as name, count(*)::int orders,
+      coalesce(sum(total_paise) filter (where status<>'cancelled'),0) total, max(created_at) last_order from lite_orders where store_id=$1 group by customer_phone order by max(created_at) desc limit 500`, [(req.params as any).storeId])).rows;
+    return { customers: rows.map((x) => ({ ...x, total_paise: Number(x.total) })) };
+  });
+
+  // ---- dashboard numbers + start-selling checklist
+  app.get('/v1/stores/:storeId/lite/dashboard', async (req) => {
+    const sid = (req.params as any).storeId;
+    const one = async (q: string) => (await db.query<any>(q, [sid])).rows[0];
+    const wk = await one("select coalesce(sum(total_paise) filter (where status<>'cancelled'),0) t, count(*)::int n from lite_orders where store_id=$1 and created_at > now()-interval '7 days'");
+    const day = await one("select coalesce(sum(total_paise) filter (where status<>'cancelled'),0) t, count(*)::int n from lite_orders where store_id=$1 and created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'");
+    const tot = await one('select count(*)::int n from lite_orders where store_id=$1');
+    const trend = (await db.query<any>("select to_char(d::date,'YYYY-MM-DD') as day, (select count(*) from lite_orders o where o.store_id=$1 and (o.created_at at time zone 'Asia/Kolkata')::date=d::date)::int as n from generate_series((now() at time zone 'Asia/Kolkata')::date-6,(now() at time zone 'Asia/Kolkata')::date,interval '1 day') d", [sid])).rows;
+    const top = (await db.query<any>("select (i->>'title') title, sum((i->>'qty')::int)::int qty from lite_orders o, jsonb_array_elements(o.items) i where o.store_id=$1 and o.status<>'cancelled' group by 1 order by 2 desc limit 5", [sid])).rows;
+    const recent = (await db.query<any>('select id,number,customer_name,total_paise,status,created_at from lite_orders where store_id=$1 order by created_at desc limit 5', [sid])).rows;
+    const st = await one('select logo_url,hero_url,lite_hours,lite_pay_note from stores where id=$1');
+    const prods = Number((await one("select count(*) c from products where store_id=$1 and status='active'")).c);
+    const zones = Number((await one('select count(*) c from lite_zones where store_id=$1')).c);
+    const shared = Number((await one('select count(*) c from lite_clicks where store_id=$1')).c) > 0 || tot.n > 0;
+    return { week: { total_paise: Number(wk.t), orders: wk.n }, today: { total_paise: Number(day.t), orders: day.n }, total_orders: tot.n, trend, top_products: top,
+      recent: recent.map((r) => ({ ...r, total_paise: Number(r.total_paise) })),
+      checklist: [
+        { key: 'products', done: prods > 0 }, { key: 'brand', done: !!st.logo_url && !!st.hero_url }, { key: 'payments', done: !!st.lite_pay_note },
+        { key: 'zones', done: zones > 0 }, { key: 'share', done: shared }, { key: 'hours', done: !!st.lite_hours, optional: true }] };
+  });
+
+
+  // ---- public catalogue JSON for the Lite storefront page (one call: store, categories, products, zones, hours)
+  const openNow = (hours: any) => {
+    if (!hours) return { set: false, open: true };
+    const ist = new Date(Date.now() + 5.5 * 3600000);
+    const day = DAYS[(ist.getUTCDay() + 6) % 7]; const h = hours[day];
+    const mins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+    const t = (x: string) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3));
+    const open = !!h && !h.closed && (t(h.open) <= t(h.close) ? mins >= t(h.open) && mins < t(h.close) : mins >= t(h.open) || mins < t(h.close));
+    return { set: true, open, today: h ?? null };
+  };
+  app.get('/public/:slug/lite-store', async (req, reply) => {
+    const s = (await db.query<any>("select id,slug,name,logo_url,hero_url,brand_color,whatsapp_number,status,lite_tagline,lite_pay_note,lite_pickup,lite_delivery,lite_hours from stores where slug=$1 and lite", [(req.params as any).slug])).rows[0];
+    if (!s) return reply.code(404).send({ error: 'not_found' });
+    const sub = await refreshStatus(db, await subOf(db, s.id));
+    if (sub?.status === 'expired' || s.status !== 'published') return reply.code(403).send({ error: 'store_unavailable' });
+    const cats = (await db.query<any>('select id,name from lite_categories where store_id=$1 order by position,created_at', [s.id])).rows;
+    const zones = (await db.query<any>('select id,name,fee_paise from lite_zones where store_id=$1 order by created_at', [s.id])).rows;
+    const prods = (await db.query<any>(`select p.id,p.title,p.description,p.price_paise,p.compare_at_paise,p.sold_out,p.lite_options as options,p.lite_category_id as category_id,
+      (select coalesce(json_agg(i.url order by i.position,i.created_at),'[]'::json) from product_images i where i.product_id=p.id) as images
+      from products p where p.store_id=$1 and p.status='active' order by p.created_at desc limit 50`, [s.id])).rows;
+    reply.header('cache-control', 'no-cache');
+    return {
+      store: { name: s.name, slug: s.slug, logo: s.logo_url ? imgOf(s.logo_url, 160) : null, hero: s.hero_url ? imgOf(s.hero_url, 1400) : null, color: s.brand_color || '#1b6b4f', tagline: s.lite_tagline, pay_note: s.lite_pay_note,
+        pickup: s.lite_pickup, delivery: s.lite_delivery, whatsapp: waNum(s.whatsapp_number), hours: s.lite_hours, status: openNow(s.lite_hours) },
+      categories: cats, zones: zones.map((z) => ({ ...z, fee_paise: Number(z.fee_paise) })),
+      products: prods.map((p) => ({ id: p.id, title: p.title, description: p.description, price_paise: Number(p.price_paise), compare_at_paise: p.compare_at_paise == null ? null : Number(p.compare_at_paise), sold_out: p.sold_out, options: p.options, category_id: p.category_id,
+        images: (p.images as string[]).map((u) => ({ thumb: imgOf(u, 500), full: imgOf(u, 900) })) })),
+    };
+  });
+
   // ---- Lite orders: cash on delivery, stored, then the customer sends the order text on WhatsApp
   const waNum = (n: any) => { const d = String(n ?? '').replace(/\D/g, '').slice(-10); return /^[6-9]\d{9}$/.test(d) ? '91' + d : ''; };
-  const orderText = (storeName: string, o: { number: number; name: string; phone: string; method: string; address: string; note: string; items: any[]; total: number }) =>
+  const orderText = (storeName: string, o: { number: number; name: string; phone: string; method: string; address: string; note: string; items: any[]; total: number; fee?: number; zone?: string; pay?: string }) =>
     [`New order #${o.number} for ${storeName}`, '', ...o.items.map((i) => `${i.qty} x ${i.title}${i.option ? ' (' + i.option + ')' : ''} - ${rs(i.unit_price_paise * i.qty)}`), '',
-      `Total: ${rs(o.total)} (cash on ${o.method === 'delivery' ? 'delivery' : 'pickup'})`, `Name: ${o.name}`, `Phone: ${o.phone}`,
+      ...(o.fee ? [`Delivery (${o.zone}): ${rs(o.fee)}`] : []), `Total: ${rs(o.total)} (cash on ${o.method === 'delivery' ? 'delivery' : 'pickup'})`, `Name: ${o.name}`, `Phone: ${o.phone}`,
       o.method === 'delivery' ? `Address: ${o.address}` : 'Pickup from the store', ...(o.note ? [`Note: ${o.note}`] : [])].join('\n');
   const orderItems = z.array(z.object({ product_id: z.string().max(60), qty: z.number().int().min(1).max(20), option: z.string().max(20).optional() })).min(1).max(30);
   app.post('/public/:slug/lite-orders', async (req, reply) => {
@@ -206,6 +344,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
       items: orderItems,
       customer: z.object({ name: z.string().trim().min(1).max(80), phone: phone10 }),
       method: z.enum(['pickup', 'delivery']),
+      zone_id: z.string().max(60).optional(),
       address: z.string().trim().max(300).default(''),
       note: z.string().trim().max(300).default(''),
     }).safeParse(req.body);
@@ -216,9 +355,19 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     const sub = await refreshStatus(db, await subOf(db, s.id));
     if (sub?.status === 'expired' || s.status !== 'published') return reply.code(403).send({ error: 'store_unavailable' });
     const d = b.data;
+    const full = (await db.query<any>('select lite_pickup,lite_delivery from stores where id=$1', [s.id])).rows[0];
+    if ((d.method === 'pickup' && !full.lite_pickup) || (d.method === 'delivery' && !full.lite_delivery)) return reply.code(422).send({ error: 'order_type_unavailable' });
+    let zone: any = null;
+    if (d.method === 'delivery') {
+      const nz = Number((await db.query<any>('select count(*) c from lite_zones where store_id=$1', [s.id])).rows[0].c);
+      if (nz) {
+        zone = (await db.query<any>('select id,name,fee_paise from lite_zones where id=$1 and store_id=$2', [d.zone_id ?? '', s.id])).rows[0];
+        if (!zone) return reply.code(422).send({ error: 'zone_required' });
+      }
+    }
     try {
       const out = await db.transaction(async (tx) => {
-        const prior = (await tx.query<any>('select id,number,items,total_paise,status from lite_orders where store_id=$1 and idempotency_key=$2', [s.id, key])).rows[0];
+        const prior = (await tx.query<any>('select id,number,items,total_paise,status,delivery_fee_paise,zone_name from lite_orders where store_id=$1 and idempotency_key=$2', [s.id, key])).rows[0];
         if (prior) return { replay: true, row: prior };
         const items: any[] = [];
         for (const it of d.items) {
@@ -229,22 +378,23 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
           if (opts.length && !(it.option && opts.includes(it.option))) throw Object.assign(new Error('x'), { http: 422, body: { error: 'option_required', product_id: p.id, title: p.title } });
           items.push({ product_id: p.id, title: p.title, option: opts.length ? it.option : undefined, qty: it.qty, unit_price_paise: Number(p.price_paise) });
         }
-        const total = items.reduce((a, i) => a + i.unit_price_paise * i.qty, 0);
+        const fee = zone ? Number(zone.fee_paise) : 0;
+        const total = items.reduce((a, i) => a + i.unit_price_paise * i.qty, 0) + fee;
         const seq = (await tx.query<any>('update stores set lite_order_seq=lite_order_seq+1 where id=$1 returning lite_order_seq', [s.id])).rows[0].lite_order_seq;
         const id = randomUUID();
-        await tx.query('insert into lite_orders(id,store_id,number,idempotency_key,customer_name,customer_phone,method,address,note,items,total_paise) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',
-          [id, s.id, seq, key, d.customer.name, d.customer.phone, d.method, d.method === 'delivery' ? d.address : '', d.note, JSON.stringify(items), total]);
-        return { replay: false, row: { id, number: seq, items, total_paise: total, status: 'new' } };
+        await tx.query('insert into lite_orders(id,store_id,number,idempotency_key,customer_name,customer_phone,method,address,note,items,total_paise,zone_name,delivery_fee_paise) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',
+          [id, s.id, seq, key, d.customer.name, d.customer.phone, d.method, d.method === 'delivery' ? d.address : '', d.note, JSON.stringify(items), total, zone?.name ?? '', fee]);
+        return { replay: false, row: { id, number: seq, items, total_paise: total, status: 'new', delivery_fee_paise: fee, zone_name: zone?.name ?? '' } };
       });
       const o = out.row; const items = o.items as any[];
-      const text = orderText(s.name, { number: o.number, name: d.customer.name, phone: d.customer.phone, method: d.method, address: d.address, note: d.note, items, total: Number(o.total_paise) });
+      const text = orderText(s.name, { number: o.number, name: d.customer.name, phone: d.customer.phone, method: d.method, address: d.address, note: d.note, items, total: Number(o.total_paise), fee: Number(o.delivery_fee_paise ?? 0), zone: o.zone_name });
       const wa = waNum(s.whatsapp_number);
       if (!out.replay) await notify(db, s.id, 'new_order', `New order #${o.number}`, `${d.customer.name} · ${rs(Number(o.total_paise))}`, 'lite_order', o.id);
       return reply.code(out.replay ? 200 : 201).send({ id: o.id, number: o.number, status: o.status, total_paise: Number(o.total_paise), replay: out.replay, whatsapp_text: text, whatsapp_url: wa ? `https://wa.me/${wa}?text=${encodeURIComponent(text)}` : null });
     } catch (e: any) { if (e?.http) return reply.code(e.http).send(e.body); throw e; }
   });
 
-  const orderOut = (r: any) => ({ id: r.id, number: r.number, customer_name: r.customer_name, customer_phone: r.customer_phone, method: r.method, address: r.address, note: r.note, items: r.items, total_paise: Number(r.total_paise), status: r.status, created_at: r.created_at, updated_at: r.updated_at });
+  const orderOut = (r: any) => ({ id: r.id, number: r.number, customer_name: r.customer_name, customer_phone: r.customer_phone, method: r.method, address: r.address, zone_name: r.zone_name, delivery_fee_paise: Number(r.delivery_fee_paise), note: r.note, items: r.items, total_paise: Number(r.total_paise), status: r.status, created_at: r.created_at, updated_at: r.updated_at });
   app.get('/v1/stores/:storeId/lite/orders', async (req) => {
     const sid = (req.params as any).storeId; const st = (req.query as any)?.status;
     const ok = (WA_ORDER_STATUS as readonly string[]).includes(st);
