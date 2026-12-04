@@ -19,6 +19,7 @@ class ProductsTab extends StatefulWidget {
 class _ProductsState extends State<ProductsTab> {
   String filter = 'all';
   String sort = 'newest';
+  bool grid = true;
   final search = TextEditingController();
   List items = [];
   bool loading = true;
@@ -52,6 +53,36 @@ class _ProductsState extends State<ProductsTab> {
   }
 
   void toggleSel(String id) => setState(() { sel.contains(id) ? sel.remove(id) : sel.add(id); });
+
+  /// Grid tile: square photo with soft placeholder, title, tabular price, stock pill.
+  Widget _gridTile(Map p, bool selecting, void Function(Map) open) {
+    final id = '${p['id']}';
+    final a = (p['available'] ?? 0) as int, vc = (p['variant_count'] ?? 0) as int;
+    final url = p['image_url'] as String?;
+    final small = url == null ? null : url.replaceFirst('/image/upload/', '/image/upload/c_fill,w_540,h_540,f_auto,q_auto/');
+    final ph = Container(color: T.surfaceSoft, child: Center(child: Icon(Icons.checkroom_outlined, size: 40, color: T.ink.withValues(alpha: 0.4))));
+    return AppCard(padding: EdgeInsets.zero, onTap: () => open(p), onLongPress: () => toggleSel(id),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Stack(children: [
+            AspectRatio(aspectRatio: 1, child: SizedBox.expand(child: url == null ? ph : Image(image: photoProvider(small!), fit: BoxFit.cover,
+                loadingBuilder: (c, w, pr) => pr == null ? w : ph, errorBuilder: (c, e, s) => ph))),
+            if (selecting) Positioned(top: 8, right: 8, child: CircleAvatar(radius: 12, backgroundColor: T.surface,
+                child: Icon(sel.contains(id) ? Icons.check_circle_rounded : Icons.circle_outlined, size: 20, color: sel.contains(id) ? T.ink : T.muted)))
+            else if (p['featured'] == true) const Positioned(top: 8, right: 8, child: CircleAvatar(radius: 12, backgroundColor: T.surface,
+                child: Icon(Icons.star_rounded, size: 16, color: T.warning))),
+          ]),
+          Padding(padding: const EdgeInsets.fromLTRB(10, 8, 10, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${p['title']}', style: T.cardTitle.copyWith(fontSize: 14), maxLines: 1, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 2),
+            Text(rupees(int.parse('${p['price_paise']}')), style: T.bodyStrong),
+            const SizedBox(height: 6),
+            if (p['status'] != 'active') Pill(p['status'] == 'draft' ? 'Draft' : 'Archived', tone: Tone.neutral, icon: p['status'] == 'draft' ? Icons.edit_outlined : Icons.archive_outlined)
+            else if (vc == 0) const Pill('No sizes', tone: Tone.warning, icon: Icons.straighten_rounded)
+            else if (a <= 0) const Pill('Out of stock', tone: Tone.error, icon: Icons.remove_shopping_cart_outlined)
+            else Pill('$a in stock', tone: a <= 5 ? Tone.warning : Tone.neutral, icon: a <= 5 ? Icons.warning_amber_rounded : Icons.inventory_2_outlined),
+          ])),
+        ]));
+  }
 
   // 5.5: multi-select bulk actions with an explicit preview of what will change.
   Future<void> bulkSheet() async {
@@ -127,6 +158,7 @@ class _ProductsState extends State<ProductsTab> {
                 final done = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => ImportCsvScreen(c)));
                 if (done == true) { setState(() => loading = true); load(); }
               }),
+              IconButton(tooltip: grid ? 'Show as list' : 'Show as grid', icon: Icon(grid ? Icons.view_agenda_outlined : Icons.grid_view_rounded), onPressed: () => setState(() => grid = !grid)),
               PopupMenuButton<String>(tooltip: 'Sort', icon: const Icon(Icons.sort_rounded), initialValue: sort, onSelected: (v) { setState(() { sort = v; loading = true; }); load(); },
                   itemBuilder: (_) => [for (final x in sorts) PopupMenuItem(value: x[0], child: Row(children: [Icon(sort == x[0] ? Icons.radio_button_checked : Icons.radio_button_off, size: 18, color: sort == x[0] ? T.primary : T.muted), const SizedBox(width: 10), Text(x[1])]))]),
             ]),
@@ -146,43 +178,56 @@ class _ProductsState extends State<ProductsTab> {
                 ? ListView(children: [SizedBox(height: 420, child: items.isEmpty && filter == 'all' && search.text.isEmpty
                     ? EmptyState(icon: Icons.checkroom_outlined, title: 'Add your first product', body: 'Add a photo, a price and your sizes. Then publish your store to start selling.', cta: 'Add product', onCta: add)
                     : const EmptyState(icon: Icons.search_off_rounded, title: 'No products found', body: 'Try another filter or search.'))])
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(T.inset, T.s8, T.inset, 96), itemCount: list.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: T.s8),
-                    itemBuilder: (_, i) {
-                      final p = list[i] as Map;
+                : LayoutBuilder(builder: (_, cons) {
+                    final useGrid = grid && cons.maxWidth + T.inset * 2 >= 360;
+                    void open(Map p) async {
                       final id = '${p['id']}';
-                      final a = (p['available'] ?? 0) as int, vc = (p['variant_count'] ?? 0) as int;
-                      return AppCard(padding: const EdgeInsets.all(T.s12),
-                          onTap: () async {
-                            if (selecting) { toggleSel(id); return; }
-                            await Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(c, id))); load();
-                          },
-                          onLongPress: () => toggleSel(id),
-                          child: Row(children: [
-                            if (selecting) Padding(padding: const EdgeInsets.only(right: T.s8), child: Icon(sel.contains(id) ? Icons.check_circle_rounded : Icons.circle_outlined, color: sel.contains(id) ? T.primary : T.muted)),
-                            PhotoThumb(p['image_url'] as String?, size: 64),
-                            const SizedBox(width: T.s12),
-                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Row(children: [
-                                Expanded(child: Text('${p['title']}', style: T.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                                if (p['featured'] == true) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.star_rounded, size: 16, color: T.warning)),
-                              ]),
-                              const SizedBox(height: 2),
-                              Text(rupees(int.parse('${p['price_paise']}')), style: T.body),
-                              const SizedBox(height: 6),
-                              Wrap(spacing: 6, runSpacing: 4, children: [
-                                p['status'] == 'active' ? const Pill('Active', tone: Tone.success, icon: Icons.check_rounded) : p['status'] == 'draft' ? const Pill('Draft', tone: Tone.neutral, icon: Icons.edit_outlined) : const Pill('Archived', tone: Tone.neutral, icon: Icons.archive_outlined),
-                                if (vc == 0) const Pill('No sizes', tone: Tone.warning, icon: Icons.straighten_rounded)
-                                else if (a <= 0) const Pill('Out of stock', tone: Tone.error, icon: Icons.remove_shopping_cart_outlined)
-                                else Pill('$a in stock', tone: a <= 5 ? Tone.warning : Tone.neutral, icon: a <= 5 ? Icons.warning_amber_rounded : Icons.inventory_2_outlined),
-                              ]),
-                              const SizedBox(height: 4),
-                              Text('$vc variant${vc == 1 ? '' : 's'}  ·  Updated ${shortDate('${p['updated_at']}')}', style: T.caption),
-                            ])),
-                            const Icon(Icons.chevron_right_rounded, color: T.muted),
-                          ]));
-                    }))),
+                      if (selecting) { toggleSel(id); return; }
+                      await Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(c, id))); load();
+                    }
+                    if (useGrid) {
+                      return GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(T.inset, T.s8, T.inset, 96),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: T.s12, crossAxisSpacing: T.s12, childAspectRatio: 0.63),
+                        itemCount: list.length,
+                        itemBuilder: (_, i) => _gridTile(list[i] as Map, selecting, open),
+                      );
+                    }
+                    return ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(T.inset, T.s8, T.inset, 96), itemCount: list.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: T.s8),
+                      itemBuilder: (_, i) {
+                        final p = list[i] as Map;
+                        final id = '${p['id']}';
+                        final a = (p['available'] ?? 0) as int, vc = (p['variant_count'] ?? 0) as int;
+                        return AppCard(padding: const EdgeInsets.all(T.s12),
+                            onTap: () => open(p),
+                            onLongPress: () => toggleSel(id),
+                            child: Row(children: [
+                              if (selecting) Padding(padding: const EdgeInsets.only(right: T.s8), child: Icon(sel.contains(id) ? Icons.check_circle_rounded : Icons.circle_outlined, color: sel.contains(id) ? T.primary : T.muted)),
+                              PhotoThumb(p['image_url'] as String?, size: 64),
+                              const SizedBox(width: T.s12),
+                              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Row(children: [
+                                  Expanded(child: Text('${p['title']}', style: T.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                                  if (p['featured'] == true) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.star_rounded, size: 16, color: T.warning)),
+                                ]),
+                                const SizedBox(height: 2),
+                                Text(rupees(int.parse('${p['price_paise']}')), style: T.body),
+                                const SizedBox(height: 6),
+                                Wrap(spacing: 6, runSpacing: 4, children: [
+                                  p['status'] == 'active' ? const Pill('Active', tone: Tone.success, icon: Icons.check_rounded) : p['status'] == 'draft' ? const Pill('Draft', tone: Tone.neutral, icon: Icons.edit_outlined) : const Pill('Archived', tone: Tone.neutral, icon: Icons.archive_outlined),
+                                  if (vc == 0) const Pill('No sizes', tone: Tone.warning, icon: Icons.straighten_rounded)
+                                  else if (a <= 0) const Pill('Out of stock', tone: Tone.error, icon: Icons.remove_shopping_cart_outlined)
+                                  else Pill('$a in stock', tone: a <= 5 ? Tone.warning : Tone.neutral, icon: a <= 5 ? Icons.warning_amber_rounded : Icons.inventory_2_outlined),
+                                ]),
+                                const SizedBox(height: 4),
+                                Text('$vc variant${vc == 1 ? '' : 's'}  ·  Updated ${shortDate('${p['updated_at']}')}', style: T.caption),
+                              ])),
+                              const Icon(Icons.chevron_right_rounded, color: T.muted),
+                            ]));
+                      });
+                  }))),
       ]),
     );
   }
@@ -494,15 +539,15 @@ class _ProductState extends State<ProductScreen> {
           Text(rupees(int.parse('${d['price_paise']}')), style: T.section.copyWith(fontWeight: FontWeight.w500)),
           if ((d['description'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: T.s8), child: Text('${d['description']}', style: T.bodySmall)),
           const SectionTitle('Photos'),
-          SizedBox(height: 112, child: ListView(scrollDirection: Axis.horizontal, children: [
+          SizedBox(height: 148, child: ListView(scrollDirection: Axis.horizontal, children: [
             for (var i = 0; i < images.length; i++) Padding(padding: const EdgeInsets.only(right: T.s8), child: GestureDetector(
               onTap: () => imageActions(images[i] as Map, i),
               child: Stack(children: [
-                PhotoThumb(images[i]['url'] as String, size: 112, radius: 14),
+                PhotoThumb(images[i]['url'] as String, size: 148, radius: T.rThumb),
                 if (i == 0) const Positioned(left: 6, top: 6, child: Pill('Main', tone: Tone.primary, icon: Icons.star_rounded)),
               ]))),
-            if (images.length < 10) InkWell(onTap: uploading ? null : photoSheet, borderRadius: BorderRadius.circular(14), child: Container(width: 112, height: 112,
-              decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: T.border)),
+            if (images.length < 10) InkWell(onTap: uploading ? null : photoSheet, borderRadius: BorderRadius.circular(T.rThumb), child: Container(width: 148, height: 148,
+              decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(T.rThumb), border: Border.all(color: T.line)),
               child: uploading ? const Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.4, color: T.primary)))
                   : const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.add_a_photo_outlined, color: T.primary), SizedBox(height: 6), Text('Add photo', style: T.caption)]))),
           ])),

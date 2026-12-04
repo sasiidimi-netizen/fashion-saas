@@ -87,20 +87,68 @@ class _ShellState extends State<AppShell> {
     ];
     return Scaffold(
       body: IndexedStack(index: tab, children: pages),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: T.border))),
-        child: NavigationBar(
-          selectedIndex: tab,
-          onDestinationSelected: (i) => setState(() => tab = i),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long_rounded), label: 'Orders'),
-            NavigationDestination(icon: Icon(Icons.checkroom_outlined), selectedIcon: Icon(Icons.checkroom_rounded), label: 'Products'),
-            NavigationDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront_rounded), label: 'Store'),
-            NavigationDestination(icon: Icon(Icons.menu_rounded), selectedIcon: Icon(Icons.menu_rounded), label: 'More'),
-          ],
+      bottomNavigationBar: _NavBar(tab: tab, onSelect: (i) => setState(() => tab = i)),
+    );
+  }
+}
+
+/// Five-destination bar: hairline top border, ink icons, a short lime marker
+/// above the selected item (the Studio Signal signature), 11 px labels.
+class _NavBar extends StatelessWidget {
+  const _NavBar({required this.tab, required this.onSelect});
+  final int tab;
+  final ValueChanged<int> onSelect;
+
+  static const _items = [
+    (Icons.home_outlined, Icons.home_rounded, 'Home'),
+    (Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Orders'),
+    (Icons.checkroom_outlined, Icons.checkroom_rounded, 'Products'),
+    (Icons.storefront_outlined, Icons.storefront_rounded, 'Store'),
+    (Icons.menu_rounded, Icons.menu_rounded, 'More'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: const BoxDecoration(color: T.surface, border: Border(top: BorderSide(color: T.line))),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 62,
+            child: Row(children: [
+              for (var i = 0; i < _items.length; i++)
+                Expanded(child: _NavItem(
+                  icon: _items[i].$1, selectedIcon: _items[i].$2, label: _items[i].$3,
+                  selected: tab == i, onTap: () => onSelect(i),
+                )),
+            ]),
+          ),
         ),
-      ),
+      );
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({required this.icon, required this.selectedIcon, required this.label, required this.selected, required this.onTap});
+  final IconData icon, selectedIcon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? T.ink : T.muted;
+    return InkWell(
+      onTap: onTap,
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Container(
+          width: 22, height: 3,
+          decoration: BoxDecoration(color: selected ? T.signal : Colors.transparent, borderRadius: BorderRadius.circular(2)),
+        ),
+        const SizedBox(height: 5),
+        Icon(selected ? selectedIcon : icon, size: 24, color: color),
+        const SizedBox(height: 3),
+        Text(label, style: TextStyle(fontFamily: T.family, fontSize: 11, height: 1.2,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500, color: color)),
+      ]),
     );
   }
 }

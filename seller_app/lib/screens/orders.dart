@@ -12,14 +12,15 @@ const _next = {
 const _verb = {'confirmed': 'Confirm order', 'packed': 'Mark as packed', 'shipped': 'Mark as shipped', 'delivered': 'Mark as delivered', 'cancelled': 'Cancel order'};
 
 class OrderRow extends StatelessWidget {
-  const OrderRow(this.o, {super.key, required this.onTap});
+  const OrderRow(this.o, {super.key, required this.onTap, this.pad = true});
   final Map o;
   final VoidCallback onTap;
+  final bool pad;
   @override
   Widget build(BuildContext context) {
     final n = (o['item_count'] ?? 0) as int;
     return InkWell(onTap: onTap, child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: T.s16, vertical: T.s12),
+      padding: EdgeInsets.symmetric(horizontal: pad ? T.s16 : 0, vertical: T.s12),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         PhotoThumb(o['image_url'] as String?, size: 48, icon: Icons.receipt_long_outlined),
         const SizedBox(width: T.s12),
@@ -155,12 +156,12 @@ class _OrdersState extends State<OrdersTab> {
                           if (c.published) { await Clipboard.setData(ClipboardData(text: c.publicUrl)); if (context.mounted) toast(context, 'Store link copied'); } else { c.goTab(3); }
                         }))])
                 : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(T.inset, T.s8, T.inset, T.s24), itemCount: orders.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: T.s8),
-                    itemBuilder: (_, i) => AppCard(padding: EdgeInsets.zero, child: OrderRow(orders[i] as Map, onTap: () async {
+                    padding: const EdgeInsets.fromLTRB(T.inset, 0, T.inset, T.s24), itemCount: orders.length,
+                    separatorBuilder: (_, __) => const Divider(),
+                    itemBuilder: (_, i) => OrderRow(orders[i] as Map, pad: false, onTap: () async {
                       await Navigator.push(context, MaterialPageRoute(builder: (_) => OrderScreen(c, orders[i]['id'])));
                       load();
-                    })))),
+                    }))),
       );
 }
 
@@ -225,9 +226,13 @@ class _OrderState extends State<OrderScreen> {
       appBar: AppBar(title: Text('Order #${d['number']}')),
       body: SafeArea(child: Column(children: [
         Expanded(child: RefreshIndicator(color: T.primary, onRefresh: load, child: ListView(padding: const EdgeInsets.fromLTRB(T.inset, T.s4, T.inset, T.s24), children: [
-          Row(children: [fulfilmentPill(status), const SizedBox(width: 6), paymentPill('${d['payment_method']}', '${d['payment_status']}')]),
-          const SizedBox(height: T.s8),
-          Text(shortDate('${d['created_at']}'), style: T.bodySmall),
+          AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [fulfilmentPill(status), const SizedBox(width: 6), paymentPill('${d['payment_method']}', '${d['payment_status']}')]),
+            const SizedBox(height: T.s12),
+            Text(rupees(int.parse('${d['total_paise']}')), style: T.metric.copyWith(fontSize: 28)),
+            const SizedBox(height: 2),
+            Text(shortDate('${d['created_at']}'), style: T.bodySmall),
+          ])),
           const SectionTitle('Customer'),
           AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${d['customer_name']}', style: T.bodyStrong),

@@ -6,6 +6,7 @@ import 'shell.dart';
 import 'products.dart';
 import 'orders.dart';
 import 'notifications.dart';
+import 'dart:ui' show FontFeature;
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -125,13 +126,10 @@ class _HomeState extends State<HomeTab> {
       if (!(setup['published'] as bool) || (setup['active_products'] as int) == 0)
         _action(Icons.rocket_launch_outlined, Tone.primary, (setup['active_products'] as int) == 0 ? 'Add your first product' : 'Publish your store', (setup['active_products'] as int) == 0 ? 'Customers need something to buy' : 'Your store is still a draft', () => c.goTab((setup['active_products'] as int) == 0 ? 2 : 3)),
     ];
+    final orders = m['orders'] as int;
+    final aov = orders > 0 ? (((m['net_paise'] as int) / orders) / 100).round() * 100 : 0;
     return [
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: MetricTile(label: 'Net sales', value: rupees(m['net_paise'] as int), hint: (m['refunds_paise'] as int) > 0 ? 'After ${rupees(m['refunds_paise'] as int)} refunds' : null,
-            info: 'Money actually captured: paid online orders, plus cash-on-delivery orders once delivered, minus refunds. Unpaid and cancelled orders are not counted.')),
-        const SizedBox(width: T.s12),
-        Expanded(child: MetricTile(label: 'Orders', value: '${m['orders']}', info: 'Orders placed in this period, not counting cancelled ones.')),
-      ]),
+      _hero(m, orders, aov),
       if ((d['top_products'] as List? ?? []).isNotEmpty) ...[const SectionTitle('Top products'),
         AppCard(padding: EdgeInsets.zero, child: Column(children: [
           for (var i = 0; i < (d['top_products'] as List).length; i++) ...[
@@ -174,6 +172,43 @@ class _HomeState extends State<HomeTab> {
         })]])),
     ];
   }
+
+  /// Dark ink hero: the one focal point of the dashboard. Overline label,
+  /// big tabular net-sales figure, supporting stats, lime progress marker.
+  Widget _hero(Map m, int orders, int aov) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(T.s20),
+        decoration: BoxDecoration(color: T.ink, borderRadius: BorderRadius.circular(T.rHero)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text('NET SALES', style: T.heroOverline)),
+            Tooltip(message: 'Money actually captured: paid online orders, plus cash-on-delivery orders once delivered, minus refunds. Unpaid and cancelled orders are not counted.',
+                triggerMode: TooltipTriggerMode.tap, showDuration: const Duration(seconds: 5),
+                child: const Padding(padding: EdgeInsets.all(4), child: Icon(Icons.info_outline_rounded, size: 16, color: Color(0xFFAFB3AC)))),
+          ]),
+          const SizedBox(height: T.s8),
+          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
+              child: Text(rupees(m['net_paise'] as int), style: T.heroMetric)),
+          if ((m['refunds_paise'] as int) > 0) Padding(padding: const EdgeInsets.only(top: 4),
+              child: Text('After ${rupees(m['refunds_paise'] as int)} refunds', style: T.heroBody)),
+          const SizedBox(height: T.s16),
+          Container(height: 3, width: 44, decoration: BoxDecoration(color: T.signal, borderRadius: BorderRadius.circular(2))),
+          const SizedBox(height: T.s16),
+          Row(children: [
+            Expanded(child: _heroStat('Orders', '$orders', 'Not counting cancelled')),
+            Container(width: 1, height: 36, color: const Color(0x33FFFFFF)),
+            Expanded(child: Padding(padding: const EdgeInsets.only(left: T.s16),
+                child: _heroStat('Avg order', orders > 0 ? rupees(aov) : '—', 'Per order this period'))),
+          ]),
+        ]),
+      );
+
+  Widget _heroStat(String label, String value, String hint) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: T.heroBody),
+        const SizedBox(height: 2),
+        Text(value, style: const TextStyle(fontFamily: T.family, fontSize: 20, height: 1.2, color: Color(0xFFFAF9F4), fontWeight: FontWeight.w700, letterSpacing: -0.2, fontFeatures: [FontFeature.tabularFigures()])),
+        Text(hint, style: T.heroBody.copyWith(fontSize: 11)),
+      ]);
 
   Widget _action(IconData icon, Tone tone, String title, String sub, VoidCallback onTap) => InkWell(onTap: onTap, child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: T.s16, vertical: T.s12),

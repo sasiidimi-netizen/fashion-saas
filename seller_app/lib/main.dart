@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'api.dart';
 import 'screens/auth.dart';
@@ -34,6 +35,14 @@ bool isDevAddress(String url) {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Edge-to-edge: the canvas runs behind the system bars; bars stay transparent.
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.dark,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarIconBrightness: Brightness.dark,
+  ));
   const s = FlutterSecureStorage();
   var base = await s.read(key: 'base') ?? defaultBase;
   if (isDevAddress(base)) {
@@ -53,6 +62,14 @@ class SellerApp extends StatelessWidget {
         title: 'Seller',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
-        home: api.signedIn ? AppShell(api) : LoginScreen(api),
+        home: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: const SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.dark,
+            systemNavigationBarColor: Colors.transparent,
+            systemNavigationBarIconBrightness: Brightness.dark,
+          ),
+          child: api.signedIn ? AppShell(api) : LoginScreen(api),
+        ),
       );
 }
