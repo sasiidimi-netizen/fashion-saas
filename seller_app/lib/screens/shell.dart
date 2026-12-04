@@ -9,6 +9,7 @@ import 'products.dart';
 import 'store_tab.dart';
 import 'more.dart';
 import 'create_store.dart';
+import 'lite.dart';
 
 /// What every tab needs: the API, the active store and ways to switch tabs or refresh.
 class Ctx {
@@ -76,7 +77,9 @@ class _ShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     if (loading) return const Scaffold(body: Center(child: CircularProgressIndicator(color: T.primary)));
     if (loadErr != null) return Scaffold(body: SafeArea(child: ErrorState(loadErr!, onRetry: load)));
+    if (creating && store == null) return ChooseModeScreen(api, onDone: load, onLogout: logout);
     if (creating) return CreateStoreScreen(api, onDone: load, onLogout: logout, existing: store);
+    if (store!['lite'] == true) return LiteShell(api, store!, logout: logout, reload: load);
     final ctx = Ctx(api, store!, load, goTab, logout);
     final pages = <Widget>[
       HomeTab(ctx),

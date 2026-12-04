@@ -42,6 +42,19 @@ const patchSchema = z.object({
 const rs = (paise: number) => 'Rs ' + (paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 const slugify = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 28);
 
+
+/** The single place that turns a confirmed payment into 30 more days. Manual UPI approval calls it today;
+ *  a payment gateway webhook (Razorpay etc.) can call it later with its own note, nothing else changes. */
+export async function activateLite(tx: { query: Db['query'] }, storeId: string, amountPaise: number, note: string) {
+  const sub = (await tx.query<any>('select id, renews_at from subscriptions where store_id=$1', [storeId])).rows[0];
+  const base = sub.renews_at && new Date(sub.renews_at) > new Date() ? new Date(sub.renews_at) : new Date();
+  const end = new Date(base.getTime() + LITE_PAID_DAYS * 86400000);
+  await tx.query("update subscriptions set status='active', renews_at=$2, grace_until=null where id=$1", [sub.id, end]);
+  await tx.query("insert into billing_invoices(id,store_id,subscription_id,kind,amount_paise,status,period_start,period_end,note,paid_at) values($1,$2,$3,'charge',$4,'paid',$5,$6,$7,now())",
+    [randomUUID(), storeId, sub.id, amountPaise, base, end, note]);
+  return end;
+}
+
 export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
   const isLite = async (storeId: string) => (await db.query<any>('select lite from stores where id=$1', [storeId])).rows[0]?.lite === true;
   const imgOf = (url: string, w: number) => { const m = (app as any).media; return m?.derive ? m.derive(url, w) : url; };
@@ -196,14 +209,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     const out = await db.transaction(async (tx) => {
       const p = (await tx.query<any>("update lite_payments set status=$2, decided_at=now(), decided_by=$3 where id=$1 and status='pending' returning store_id, upi_ref, amount_paise", [id, action === 'approve' ? 'approved' : 'rejected', (req as any).userId])).rows[0];
       if (!p) return null;
-      if (action === 'approve') {
-        const sub = (await tx.query<any>('select id, renews_at from subscriptions where store_id=$1', [p.store_id])).rows[0];
-        const base = sub.renews_at && new Date(sub.renews_at) > new Date() ? new Date(sub.renews_at) : new Date();
-        const end = new Date(base.getTime() + LITE_PAID_DAYS * 86400000);
-        await tx.query("update subscriptions set status='active', renews_at=$2, grace_until=null where id=$1", [sub.id, end]);
-        await tx.query("insert into billing_invoices(id,store_id,subscription_id,kind,amount_paise,status,period_start,period_end,note,paid_at) values($1,$2,$3,'charge',$4,'paid',$5,$6,$7,now())",
-          [randomUUID(), p.store_id, sub.id, p.amount_paise, base, end, 'Lite, UPI ref ' + p.upi_ref]);
-      }
+      if (action === 'approve') await activateLite(tx, p.store_id, p.amount_paise, 'Lite, UPI ref ' + p.upi_ref);
       return p;
     });
     if (!out) return reply.code(409).send({ error: 'not_pending' });
