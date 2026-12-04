@@ -22,6 +22,7 @@ import { registerCoupons } from './coupons.js';
 import { registerReturns } from './returns.js';
 import { registerBranding } from './branding.js';
 import { registerPages } from './pages.js';
+import { registerPublicReviews, registerReviews } from './reviews.js';
 import { registerStorefront } from './storefront.js';
 import { registerPayments, testProvider } from './payments.js';
 import { RateLimiter, defaultRules, rateLimitHook } from './ratelimit.js';
@@ -144,6 +145,8 @@ export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?
   const provider = testProvider(opts.paymentSecret ?? process.env.PAYMENT_WEBHOOK_SECRET ?? opts.jwtSecret + ':testpay');
   registerOrders(app, db, audit, provider);
   registerPages(app, db, audit);
+  registerReviews(app, db, audit);
+  registerPublicReviews(app, db);
   registerBranding(app, db, audit);
   registerReturns(app, db, audit, provider);
   registerCoupons(app, db, audit);

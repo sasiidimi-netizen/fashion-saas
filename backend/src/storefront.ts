@@ -4,6 +4,9 @@ import { themeById, themeCss } from './themes.js';
 import { CSS_V2 } from './storefront_v2.js';
 import { sectionsFor, type Section } from './sections.js';
 
+// Star rating row (values only; unicode stars, no third-party assets).
+const stars = (n: number, label?: string) => `<span class="stars"${label ? ` aria-label="${esc(label)}"` : ' aria-hidden="true"'}>${[1, 2, 3, 4, 5].map((i) => `<span class="${i <= Math.round(n) ? 'on' : 'off'}">★</span>`).join('')}</span>`;
+
 // Server-rendered customer storefront (spec section 6). Plain HTML + a small amount of progressive JS.
 // Every value that reaches HTML goes through esc(). Prices and stock come from the database.
 
@@ -39,6 +42,8 @@ h2.sec{font-size:22px;letter-spacing:-.01em;margin:32px 0 14px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .chip{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:14px}
 .chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.stars{font-size:14px;letter-spacing:2px;color:var(--ink)}.stars .off{color:var(--line)}
+.rev{border-top:1px solid var(--line);padding:14px 0}.rev .who{font-weight:600;font-size:14px;margin-top:4px}.rev .when{font-size:12px;color:var(--mut);margin-top:4px}
 .rt{max-width:640px;margin:0 auto;text-align:center;padding:8px 0}.rt p{color:var(--mut)}
 .iwt{display:grid;gap:20px;align-items:center;margin:28px 0}
 @media(min-width:720px){.iwt{grid-template-columns:1fr 1fr;gap:40px}}
@@ -408,6 +413,9 @@ ${ps.length ? `<div class="grid" style="margin-top:16px">${ps.map((p: any) => ca
       order by rp.position limit 8`, [p.id])).rows;
     const data = p.variants.map((v) => ({ id: v.id, size: v.size, colour: v.colour, price: Number(v.price_paise), avail: Number(v.avail) }));
     const v2 = themeById(s.theme_id).id !== 'classic';
+    // Approved reviews + average (Phase 5); submissions are moderated in the app.
+    const revAgg = (await db.query<any>("select count(*)::int n, coalesce(avg(rating),0)::float avg from reviews where product_id=$1 and status='approved'", [p.id])).rows[0] ?? { n: 0, avg: 0 };
+    const revs = revAgg.n ? (await db.query<any>("select author,rating,body,created_at from reviews where product_id=$1 and status='approved' order by created_at desc limit 50", [p.id])).rows : [];
     const gallery = p.images.length
       ? `${v2 ? '<div class="galw">' : ''}<div class="gal" id="gal" tabindex="0" aria-label="Product photos">${p.images.map((u, i) => `<div class="s" id="g${i}"><img src="${esc(img(u, 900))}" alt="${esc(p.title)} photo ${i + 1}"${i ? ' loading="lazy"' : ''} width="900" height="1125"></div>`).join('')}</div>${v2 && p.images.length > 1 ? `<div class="galnav"><button type="button" id="gprev" aria-label="Previous photo">&#8249;</button><span id="galn">1 / ${p.images.length}</span><button type="button" id="gnext" aria-label="Next photo">&#8250;</button></div>` : ''}${v2 ? '</div>' : ''}
 ${p.images.length > 1 ? `<div class="thumbs">${p.images.map((u, i) => `<a href="#g${i}" aria-label="Photo ${i + 1}"><img src="${esc(img(u, 120))}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}`
@@ -426,10 +434,18 @@ ${s.serviceable_pincodes?.length ? `<div style="margin:14px 0"><label for="pinch
 <details><summary>Shipping and payment</summary><p>Shipping ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'is free'}.${s.cod_enabled ? ` Cash on delivery available${Number(s.cod_fee_paise) ? ` (${rs(s.cod_fee_paise)} fee)` : ''}.` : ''} <a href="${base}/policy/shipping" style="text-decoration:underline">Full policy</a></p></details>
 <details><summary>Returns and exchanges</summary><p><a href="${base}/policy/returns" style="text-decoration:underline">Read the returns and exchange policy</a></p></details></div>
 </div></div>
+<div class="revs" id="reviews"><h2 class="sec" style="margin-top:40px">Reviews${revAgg.n ? ` ${stars(revAgg.avg, `Average ${revAgg.avg} out of 5 stars`)} <span class="mut" style="font-size:14px;font-weight:400">${revAgg.avg.toFixed(1)} · ${revAgg.n} review${revAgg.n === 1 ? '' : 's'}</span>` : ''}</h2>
+${revs.length ? revs.map((r: any) => `<div class="rev">${stars(r.rating, `${r.rating} out of 5 stars`)}<div class="who">${esc(r.author)}</div>${r.body ? `<p style="margin:6px 0 0">${esc(r.body).replace(/\n/g, '<br>')}</p>` : ''}<div class="when">${new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</div></div>`).join('') : '<p class="mut">No reviews yet. Bought this? Share your experience.</p>'}
+<div class="box" id="rvf" style="margin-top:18px"><div style="font-weight:600;margin-bottom:10px">Write a review</div>
+<label for="rv-name">Your name</label><input id="rv-name" maxlength="60" autocomplete="name" style="margin:6px 0 12px">
+<label for="rv-rating">Rating</label><select id="rv-rating" style="margin:6px 0 12px">${[5, 4, 3, 2, 1].map((i) => `<option value="${i}">${'★'.repeat(i)}${'☆'.repeat(5 - i)}</option>`).join('')}</select>
+<label for="rv-body">Review (optional)</label><textarea id="rv-body" rows="3" maxlength="2000" style="margin:6px 0 12px"></textarea>
+<input type="text" id="rv-web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+<button class="btn" id="rv-go">Submit review</button> <span id="rv-msg" role="status" style="font-size:14px;margin-left:8px"></span></div></div>
 ${related.length ? `<h2 style="font-size:20px;margin:34px 0 12px">You may also like</h2><div class="grid">${related.map((r: any) => `<a class="card" href="${base}/p/${encodeURIComponent(r.id)}"><div class="ph${r.image_url ? '' : ' none'}">${r.image_url ? `<img src="${esc(img(r.image_url, 480))}" alt="${esc(r.title)}" loading="lazy" width="480" height="600">` : esc(r.title.slice(0, 1).toUpperCase())}</div><div class="cb"><div class="t">${esc(r.title)}</div><div><span class="price">${rs(r.price_paise)}</span></div></div></a>`).join('')}</div>` : ''}
 </div>`;
     const buybar = v2 ? '' : `<div class="buy"><button class="btn sec" id="add"${out ? ' disabled' : ''}>Add to cart</button><button class="btn" id="now"${out ? ' disabled' : ''}>${out ? 'Sold out' : 'Buy now'}</button></div>`;
-    const script = `(function(){var V=${JSON.stringify(data).replace(/</g, '\\u003c')},PINS=${JSON.stringify(s.serviceable_pincodes ?? [])},sel={colour:'',size:''},q=1,KEY='cart:'+SLUG;
+    const script = `(function(){var V=${JSON.stringify(data).replace(/</g, '\\u003c')},PID=${JSON.stringify(p.id)},PINS=${JSON.stringify(s.serviceable_pincodes ?? [])},sel={colour:'',size:''},q=1,KEY='cart:'+SLUG;
 var $=function(i){return document.getElementById(i)},bt=[].slice.call(document.querySelectorAll('.opt'));
 var esc=function(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 function ok(c,sz){return V.some(function(v){return (!c||v.colour===c)&&(!sz||v.size===sz)&&v.avail>0})}
@@ -445,8 +461,10 @@ if(v.avail<1){$('msg').textContent='This option is sold out.';return}var c={};tr
 var n=0;for(var k in c)n+=c[k];$('cc').textContent=n;if(go)location.href='/s/'+SLUG+'/cart';else{$('msg').style.color='#1E7B4F';$('msg').textContent='Added to cart';setTimeout(function(){$('msg').textContent='';$('msg').style.color=''},2000)}}
 $('add').onclick=function(){add(false)};$('now').onclick=function(){add(true)};
 ${sizes.length + colours.length === 0 ? "var only=V[0];if(only){sel.colour=only.colour;sel.size=only.size}" : ''}
+var rvg=document.getElementById('rv-go');if(rvg){rvg.onclick=function(){var nm=document.getElementById('rv-name').value.trim(),rt=Number(document.getElementById('rv-rating').value),bd=document.getElementById('rv-body').value.trim(),wb=document.getElementById('rv-web').value;var m=document.getElementById('rv-msg');if(!nm){m.textContent='Add your name.';m.style.color='#B3261E';return}rvg.disabled=true;fetch('/public/'+SLUG+'/reviews',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({product_id:PID,author:nm,rating:rt,body:bd,website:wb})}).then(function(r){document.getElementById('rvf').innerHTML=r.ok?'<p style="margin:4px 0">Thank you! Your review will appear here after the store approves it.</p>':'<p class="err">Something went wrong. Please try again.</p>'}).catch(function(){rvg.disabled=false;m.textContent='Network error. Try again.';m.style.color='#B3261E'})}}
 if(V.length===1){sel.colour=V[0].colour;sel.size=V[0].size}paint();${v2 ? `var gal=document.getElementById('gal'),gn=document.getElementById('galn');if(gal&&gn){gal.addEventListener('scroll',function(){gn.textContent=(Math.round(gal.scrollLeft/gal.clientWidth)+1)+' / '+gal.children.length});var gp=document.getElementById('gprev'),gx=document.getElementById('gnext');if(gp){gp.onclick=function(){gal.scrollBy({left:-gal.clientWidth,behavior:'smooth'})}}if(gx){gx.onclick=function(){gal.scrollBy({left:gal.clientWidth,behavior:'smooth'})}}}var sh=document.getElementById('shr');if(sh){sh.onclick=function(){if(navigator.clipboard){navigator.clipboard.writeText(location.href);sh.textContent='Link copied';setTimeout(function(){sh.textContent='Share'},1500)}}}` : ''}})()`;
-    const ld = { '@context': 'https://schema.org', '@type': 'Product', name: p.title, description: p.description || undefined, image: p.images.map((u) => img(u, 900)), offers: { '@type': 'Offer', priceCurrency: 'INR', price: (minPrice(p) / 100).toFixed(2), availability: out ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock' } };
+    const ld: Record<string, unknown> = { '@context': 'https://schema.org', '@type': 'Product', name: p.title, description: p.description || undefined, image: p.images.map((u) => img(u, 900)), offers: { '@type': 'Offer', priceCurrency: 'INR', price: (minPrice(p) / 100).toFixed(2), availability: out ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock' } };
+    if (revAgg.n) ld.aggregateRating = { '@type': 'AggregateRating', ratingValue: revAgg.avg.toFixed(1), reviewCount: revAgg.n };
     return html(reply, 200, layout(s, { title: p.seo_title || `${p.title} | ${s.name}`, desc: (p.seo_description || p.short_description || p.description || `${p.title} at ${s.name}`).slice(0, 160), canonical: `${base}/p/${encodeURIComponent(p.id)}`, ld, body, buybar, script, image: ogImg(req, p.images[0]) }));
   });
 
