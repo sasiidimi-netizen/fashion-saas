@@ -541,6 +541,8 @@ Q=j;$('go').disabled=(j.out_of_stock||[]).length>0;if(j.coupon){$('cm').innerHTM
 $('sum').innerHTML=j.lines.map(function(l){return '<div class="row"><span>'+esc(l.title)+' × '+l.qty+'</span><span>'+rs(l.unit_price_paise*l.qty)+'</span></div>'}).join('')+(j.discount_paise?'<div class="row"><span>Discount'+(j.coupon?' ('+esc(j.coupon.code)+')':'')+'</span><span>-'+rs(j.discount_paise)+'</span></div>':'')+'<div class="row"><span>Shipping</span><span>'+(j.shipping_paise?rs(j.shipping_paise):'Free')+'</span></div>'+(j.fee_paise?'<div class="row"><span>Cash on delivery fee</span><span>'+rs(j.fee_paise)+'</span></div>':'')+'<div class="row tot"><span>Total</span><span>'+rs(j.total_paise)+'</span></div>'}
 $('ca').onclick=function(){var v=$('cc').value.trim().toUpperCase();if(!v){return}CODE=v;sessionStorage.setItem('coupon:'+SLUG,v);$('cm').textContent='';quote()};
 pm();quote();
+var capT=0;function capture(){var ph=$('phone').value.replace(/\\s/g,'');if(!/^[6-9]\\d{9}$/.test(ph))return;clearTimeout(capT);capT=setTimeout(function(){fetch('/public/'+SLUG+'/checkout-capture',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({phone:ph,name:$('name').value.trim(),items:items()})}).catch(function(){})},400)}
+['phone','name'].forEach(function(k){$(k).addEventListener('blur',capture)});
 var idem=sessionStorage.getItem('idem')||('o-'+Date.now()+'-'+Math.random().toString(36).slice(2,10));sessionStorage.setItem('idem',idem);
 function bad(k,m){$('e-'+k).textContent=m;return 1}
 $('f').onsubmit=async function(e){e.preventDefault();['name','phone','email','l1','city','pin','state'].forEach(function(k){$('e-'+k).textContent=''});$('top').textContent='';var n=0;

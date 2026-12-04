@@ -23,6 +23,7 @@ import { registerReturns } from './returns.js';
 import { registerBranding } from './branding.js';
 import { registerPages } from './pages.js';
 import { registerPublicReviews, registerReviews } from './reviews.js';
+import { registerDrafts } from './drafts.js';
 import { registerStorefront } from './storefront.js';
 import { registerPayments, testProvider } from './payments.js';
 import { RateLimiter, defaultRules, rateLimitHook } from './ratelimit.js';
@@ -147,6 +148,7 @@ export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?
   registerPages(app, db, audit);
   registerReviews(app, db, audit);
   registerPublicReviews(app, db);
+  registerDrafts(app, db, audit);
   registerBranding(app, db, audit);
   registerReturns(app, db, audit, provider);
   registerCoupons(app, db, audit);
