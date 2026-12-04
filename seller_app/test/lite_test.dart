@@ -151,6 +151,16 @@ void main() {
   });
   testWidgets('Choose screen shows both options', (t) async {
     await show(t, ChooseModeScreen(liteApi(), onDone: () {}, onLogout: () {}), 360, 'lite_choose');
-    expect(find.text('Lite'), findsOneWidget); expect(find.text('Full store'), findsOneWidget);
+    expect(find.text('Light'), findsOneWidget); expect(find.textContaining('WhatsApp Order'), findsOneWidget); expect(find.text('Pro'), findsOneWidget); expect(find.text('Full store'), findsNothing);
+    expect(find.textContaining('7 days free'), findsOneWidget); expect(find.textContaining('price to be announced'), findsOneWidget);
+    await t.tap(find.text('Pro')); await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Choose your plan'), findsNothing); // went into the full store wizard
+    await t.pumpWidget(const SizedBox());
+  });
+  testWidgets('Choosing Lite opens Lite setup', (t) async {
+    await show(t, ChooseModeScreen(liteApi(), onDone: () {}, onLogout: () {}), 360);
+    await t.tap(find.text('Light')); await t.pump(const Duration(milliseconds: 400));
+    expect(find.textContaining('WhatsApp number'), findsWidgets);
+    await t.pumpWidget(const SizedBox());
   });
 }

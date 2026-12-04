@@ -185,11 +185,11 @@ String friendly(Object e) {
       case 'already_completed': return 'This draft already became an order.';
       case 'store_not_published': return 'Publish the store before creating orders.';
       case 'compare_at_below_price': return 'The original price must be higher than the selling price.';
-      case 'not_in_lite_plan': return 'This is not part of the Lite plan.';
+      case 'not_in_lite_plan': return 'This is not part of the Light plan.';
       case 'reference_already_used': return 'That reference number was already sent.';
       case 'too_many_pending': return 'You already have payments waiting for confirmation.';
       case 'already_has_store': return 'This account already has a store.';
-      case 'subscription_readonly': return 'Your store is paused. Pay for the Lite plan in Account to continue.';
+      case 'subscription_readonly': return 'Your store is paused. Pay for the Light plan in Account to continue.';
       case 'plan_limit': return 'Your plan limit is reached. Upgrade to add more.';
       case 'has_children': return 'Remove or move the items inside it first.';
       case 'has_products': return 'Move its products to another category first.';

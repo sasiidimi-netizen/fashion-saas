@@ -11,7 +11,7 @@ import '../ui.dart';
 import 'create_store.dart';
 import 'lite2.dart';
 
-/// First screen for a brand new account: pick the simple Lite store or the full store.
+/// First screen for a brand new account: pick the Lite plan (WhatsApp orders) or the Pro plan (full store).
 class ChooseModeScreen extends StatefulWidget {
   const ChooseModeScreen(this.api, {super.key, required this.onDone, required this.onLogout});
   final Api api;
@@ -40,10 +40,10 @@ class _ChooseState extends State<ChooseModeScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Start your store'), actions: [TextButton(onPressed: widget.onLogout, child: const Text('Log out'))]),
       body: SafeArea(child: ListView(padding: const EdgeInsets.all(T.inset), children: [
-        const Text('Which one fits you?', style: T.section), const SizedBox(height: T.s16),
-        card('lite', 'Lite', 'Rs 59 per month, 7 days free', 'Add products, share one link. Customers send their order to your WhatsApp. No checkout, no payments to set up.', Icons.chat_rounded),
+        const Text('Choose your plan', style: T.section), const SizedBox(height: T.s16),
+        card('lite', 'Light', 'WhatsApp Order  ·  Rs 59 per month, 7 days free', 'Add products, share one link. Customers send their order to your WhatsApp. No checkout, no payments to set up.', Icons.chat_rounded),
         const SizedBox(height: T.s12),
-        card('full', 'Full store', 'Set up with the full wizard', 'Cart, checkout, payments, delivery, coupons, returns and more.', Icons.storefront_rounded),
+        card('full', 'Pro', 'Pro plan, price to be announced', 'The complete online store: cart, checkout, payments, delivery, coupons, returns, reports and more.', Icons.storefront_rounded),
       ])),
     );
   }
@@ -522,7 +522,7 @@ class _LiteAccountState extends State<LiteAccount> {
       const SizedBox(height: T.s12),
       AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Expanded(child: Text('Lite plan', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16))),
+          const Expanded(child: Text('Light plan', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16))),
           Pill(state == 'expired' ? 'Paused' : state == 'trial' ? 'Free trial' : 'Active', tone: state == 'expired' ? Tone.error : state == 'trial' ? Tone.warning : Tone.success),
         ]),
         const SizedBox(height: 4),
