@@ -137,6 +137,9 @@ body.v2 .feat{margin-top:48px}
 /* checkout */
 body.v2 .box{border-radius:var(--r)}
 
+/* homepage sections */
+body.v2 .iwt h2{font-weight:400;letter-spacing:.05em}
+
 /* footer */
 body.v2 footer{margin-top:72px;background:var(--canvas);padding:44px 0 40px;font-size:14px}
 body.v2 .fgrid{display:grid;gap:28px}

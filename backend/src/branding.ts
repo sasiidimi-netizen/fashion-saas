@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Db } from './db.js';
 import { THEMES } from './themes.js';
+import { SECTION_INFO, sectionsFor, sectionsSchema } from './sections.js';
 
 type Audit = (store: string | null, actor: string | null, action: string, entity: string, id: string | null, detail?: object) => Promise<unknown>;
 
@@ -39,5 +40,28 @@ export function registerBranding(app: FastifyInstance, db: Db, audit: Audit) {
     await db.query(`update stores set ${sets} where id=$${keys.length + 1}`, [...vals, r.params.storeId]); // keys come from the zod schema above, never from the client
     await audit(r.params.storeId, r.userId, 'store.branding', 'store', r.params.storeId, { fields: keys });
     return { ok: true };
+  });
+
+  // Homepage sections engine: the ordered, typed section list the theme editor in
+  // the seller app edits. GET returns the effective list (derived from legacy
+  // branding fields when nothing is saved yet) plus picker metadata.
+  app.get('/v1/stores/:storeId/sections', async (req) => {
+    const r = req as any;
+    const st = (await db.query<any>('select sections,home_layout from stores where id=$1', [r.params.storeId])).rows[0];
+    return { sections: sectionsFor(st ?? { sections: null, home_layout: null }), types: Object.entries(SECTION_INFO).map(([type, v]) => ({ type, ...v })) };
+  });
+  app.put('/v1/stores/:storeId/sections', async (req, reply) => {
+    const r = req as any;
+    if (!['owner', 'manager'].includes(r.role)) return reply.code(403).send({ error: 'forbidden' });
+    // IDs are server-generated when missing; every other field is validated strictly.
+    const raw = (req.body as any)?.sections;
+    if (!Array.isArray(raw)) return reply.code(400).send({ error: 'invalid' });
+    const withIds = raw.map((s: any, i: number) =>
+      ({ ...s, id: typeof s?.id === 'string' && s.id ? s.id : `sec-${i + 1}-${Math.random().toString(36).slice(2, 8)}` }));
+    const parsed = sectionsSchema.safeParse(withIds);
+    if (!parsed.success) return reply.code(400).send({ error: 'invalid', issues: parsed.error.issues });
+    await db.query('update stores set sections=$1 where id=$2', [JSON.stringify(parsed.data), r.params.storeId]);
+    await audit(r.params.storeId, r.userId, 'store.sections', 'store', r.params.storeId, { count: parsed.data.length });
+    return { ok: true, sections: parsed.data };
   });
 }

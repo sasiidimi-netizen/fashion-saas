@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Db } from './db.js';
 import { themeById, themeCss } from './themes.js';
 import { CSS_V2 } from './storefront_v2.js';
+import { sectionsFor, type Section } from './sections.js';
 
 // Server-rendered customer storefront (spec section 6). Plain HTML + a small amount of progressive JS.
 // Every value that reaches HTML goes through esc(). Prices and stock come from the database.
@@ -38,6 +39,11 @@ h2.sec{font-size:22px;letter-spacing:-.01em;margin:32px 0 14px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .chip{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:14px}
 .chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.rt{max-width:640px;margin:0 auto;text-align:center;padding:8px 0}.rt p{color:var(--mut)}
+.iwt{display:grid;gap:20px;align-items:center;margin:28px 0}
+@media(min-width:720px){.iwt{grid-template-columns:1fr 1fr;gap:40px}}
+.iwt .im{aspect-ratio:4/3;background:var(--tint);border-radius:var(--r);overflow:hidden}.iwt .im img{width:100%;height:100%;object-fit:cover}
+.iwt h2{margin:0 0 10px;font-size:22px;letter-spacing:-.01em}.iwt p{color:var(--mut);margin:0 0 16px}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
 @media(min-width:720px){.grid{grid-template-columns:repeat(3,1fr);gap:20px}}@media(min-width:1000px){.grid{grid-template-columns:repeat(4,1fr)}}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:block}
@@ -80,7 +86,7 @@ footer .cols{display:flex;gap:28px;flex-wrap:wrap;justify-content:space-between}
 .sf-hd{display:flex;align-items:center}
 `;
 
-type Store = { id: string; slug: string; about: string; status: string; theme_id: string; home_layout: string[]; serviceable_pincodes: string[]; name: string; shipping_flat_paise: string; cod_enabled: boolean; cod_fee_paise: string; tagline: string; brand_color: string | null; hero_url: string | null; logo_url: string | null; contact_phone: string; contact_email: string; instagram: string; address: string; policy_shipping: string; policy_returns: string; policy_privacy: string; policy_terms: string; announcement: string; size_guide: { size: string; chest_cm?: number; waist_cm?: number; hip_cm?: number; length_cm?: number; shoulder_cm?: number }[] };
+type Store = { id: string; slug: string; about: string; status: string; theme_id: string; home_layout: string[]; sections: unknown; serviceable_pincodes: string[]; name: string; shipping_flat_paise: string; cod_enabled: boolean; cod_fee_paise: string; tagline: string; brand_color: string | null; hero_url: string | null; logo_url: string | null; contact_phone: string; contact_email: string; instagram: string; address: string; policy_shipping: string; policy_returns: string; policy_privacy: string; policy_terms: string; announcement: string; size_guide: { size: string; chest_cm?: number; waist_cm?: number; hip_cm?: number; length_cm?: number; shoulder_cm?: number }[] };
 const mix = (hex: string, t: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + 255 * t).toString(16).padStart(2, '0')).join('');
 const lum = (hex: string) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 
@@ -89,7 +95,7 @@ export function registerStorefront(app: FastifyInstance, db: Db, opts: { simulat
 
   async function getStore(slug: string): Promise<Store | undefined> {
     await loadMaintenance();
-    return (await db.query<Store>("select about,id,slug,name,status,theme_id,home_layout,serviceable_pincodes,shipping_flat_paise,cod_enabled,cod_fee_paise,tagline,brand_color,hero_url,logo_url,contact_phone,contact_email,instagram,address,policy_shipping,policy_returns,policy_privacy,policy_terms,announcement,size_guide from stores where slug=$1 and status<>'draft'", [slug])).rows[0];
+    return (await db.query<Store>("select about,id,slug,name,status,theme_id,home_layout,sections,serviceable_pincodes,shipping_flat_paise,cod_enabled,cod_fee_paise,tagline,brand_color,hero_url,logo_url,contact_phone,contact_email,instagram,address,policy_shipping,policy_returns,policy_privacy,policy_terms,announcement,size_guide from stores where slug=$1 and status<>'draft'", [slug])).rows[0];
   }
 
   // 7.6: platform-wide incident/maintenance banner, set by the platform admin without a redeploy.
@@ -217,20 +223,41 @@ ${o.script ? `<script>${o.script}</script>` : ''}</body></html>`;
     const base = `/s/${encodeURIComponent(s.slug)}`;
     const ps = await products(s);
     const cats = (await db.query<any>('select c.id,c.name,c.slug,(select count(*) from products p where p.category_id=c.id and p.status=\'active\') n from categories c where c.store_id=$1 order by c.name', [s.id])).rows.filter((c) => Number(c.n) > 0);
-    // 5.9/6.1: the seller orders the homepage sections; unknown keys are ignored,
-    // and any section missing from the list is appended in the default order.
-    const sections: Record<string, string> = {
-      hero: themeById(s.theme_id).id !== 'classic'
-        ? (s.hero_url ? `<section class="hero img"><img src="${esc(img(s.hero_url, 1400))}" alt="" fetchpriority="high"><div class="wrap"><h1>${esc(s.name)}</h1>${s.tagline ? `<p>${esc(s.tagline)}</p>` : ''}<a class="btn ov" href="${base}/shop">Shop now</a></div></section>` : `<section class="hero"><div class="wrap"><h1>${esc(s.name)}</h1><p>${esc(s.tagline || 'Handpicked clothing, delivered to your door.')}</p><a class="btn" href="${base}/shop">Shop now</a></div></section>`)
-        : (s.hero_url ? `<section class="hero img"><img src="${esc(img(s.hero_url, 1400))}" alt="" fetchpriority="high"><div class="wrap"><h1>${esc(s.name)}</h1>${s.tagline ? `<p>${esc(s.tagline)}</p>` : ''}<a class="btn sand" href="${base}/shop">Shop now</a></div></section>` : `<section class="hero"><div class="wrap"><h1>${esc(s.name)}</h1><p>${esc(s.tagline || 'Handpicked clothing, delivered to your door.')}</p><a class="btn" href="${base}/shop">Shop now</a></div></section>`),
-      categories: cats.length ? `<div class="wrap"><div class="chips" aria-label="Categories">${cats.map((c) => `<a class="chip" href="${base}/shop?cat=${encodeURIComponent(c.slug)}">${esc(c.name)}</a>`).join('')}</div></div>` : '',
-      new_arrivals: ps.length ? `<div class="wrap"><h2 class="sec">New arrivals</h2><div class="grid">${ps.slice(0, 8).map((p) => card(s, p)).join('')}</div>${ps.length > 8 ? `<p style="text-align:center;margin-top:22px"><a class="btn sec" href="${base}/shop">View all ${ps.length} products</a></p>` : ''}</div>`
-        : '<div class="wrap"><div class="empty"><h2>New styles are on the way</h2><p class="mut">This store has not listed products yet. Please check back soon.</p></div></div>',
-      about: s.about ? `<div class="wrap"><h2 class="sec">About ${esc(s.name)}</h2><p class="mut" style="max-width:640px">${esc(s.about.split(/\n{2,}/)[0] ?? '')}</p><p><a class="btn sec" href="${base}/policy/about">Read more</a></p></div>` : '',
+    // 5.9/6.1 + sections engine: the homepage renders the store's ordered section
+    // list; stores without a saved list derive it losslessly from legacy fields.
+    const v2 = themeById(s.theme_id).id !== 'classic';
+    const heroBanner = (st: { heading?: string; subtext?: string; image_url?: string | null; button_label?: string; button_link?: string }) => {
+      const heading = st.heading || s.name;
+      const subtext = st.subtext || s.tagline; // empty-string setting means "use the store tagline"
+      const image = st.image_url ?? s.hero_url;
+      const label = st.button_label || 'Shop now';
+      const href = st.button_link && st.button_link !== '/shop' ? st.button_link : `${base}/shop`;
+      return image ? `<section class="hero img"><img src="${esc(img(image, 1400))}" alt="" fetchpriority="high"><div class="wrap"><h1>${esc(heading)}</h1>${subtext ? `<p>${esc(subtext)}</p>` : ''}<a class="btn ${v2 ? 'ov' : 'sand'}" href="${esc(href)}">${esc(label)}</a></div></section>`
+        : `<section class="hero"><div class="wrap"><h1>${esc(heading)}</h1><p>${esc(subtext || 'Handpicked clothing, delivered to your door.')}</p><a class="btn" href="${esc(href)}">${esc(label)}</a></div></section>`;
     };
-    const DEFAULT_ORDER = ['hero', 'categories', 'new_arrivals', 'about'];
-    const order = [...new Set([...(Array.isArray(s.home_layout) ? s.home_layout : []), ...DEFAULT_ORDER])].filter((k) => k in sections);
-    const body = order.map((k) => sections[k]!).join('\n');
+    const renderSection = (sec: Section): string => {
+      const st: any = sec.settings ?? {};
+      switch (sec.type) {
+        case 'hero_banner': return heroBanner(st);
+        case 'categories': return cats.length ? `<div class="wrap">${st.heading ? `<h2 class="sec">${esc(st.heading)}</h2>` : ''}<div class="chips" aria-label="Categories">${cats.map((c) => `<a class="chip" href="${base}/shop?cat=${encodeURIComponent(c.slug)}">${esc(c.name)}</a>`).join('')}</div></div>` : '';
+        case 'featured_products': {
+          const n = Math.min(Math.max(st.count ?? 8, 2), 24);
+          const heading = st.heading || 'New arrivals';
+          return ps.length ? `<div class="wrap"><h2 class="sec">${esc(heading)}</h2><div class="grid">${ps.slice(0, n).map((p) => card(s, p)).join('')}</div>${ps.length > n ? `<p style="text-align:center;margin-top:22px"><a class="btn sec" href="${base}/shop">View all ${ps.length} products</a></p>` : ''}</div>`
+            : `<div class="wrap"><h2 class="sec">${esc(heading)}</h2><div class="empty"><h2>New styles are on the way</h2><p class="mut">This store has not listed products yet. Please check back soon.</p></div></div>`;
+        }
+        case 'about': return s.about ? `<div class="wrap"><h2 class="sec">${esc(st.heading || `About ${s.name}`)}</h2><p class="mut" style="max-width:640px">${esc(s.about.split(/\n{2,}/)[0] ?? '')}</p>${st.show_read_more !== false ? `<p><a class="btn sec" href="${base}/policy/about">Read more</a></p>` : ''}</div>` : '';
+        case 'rich_text': return st.text || st.heading ? `<div class="wrap"><div class="rt">${st.heading ? `<h2 class="sec">${esc(st.heading)}</h2>` : ''}${st.text ? `<p class="mut">${esc(st.text).replace(/\n/g, '<br>')}</p>` : ''}</div></div>` : '';
+        case 'image_with_text': {
+          if (!st.text && !st.heading && !st.image_url) return '';
+          const im = `<div class="im">${st.image_url ? `<img src="${esc(img(st.image_url, 900))}" alt="" loading="lazy">` : ''}</div>`;
+          const tx = `<div>${st.heading ? `<h2>${esc(st.heading)}</h2>` : ''}${st.text ? `<p>${esc(st.text).replace(/\n/g, '<br>')}</p>` : ''}${st.button_label ? `<a class="btn sec" href="${esc(st.button_link && st.button_link !== '/shop' ? st.button_link : `${base}/shop`)}">${esc(st.button_label)}</a>` : ''}</div>`;
+          return `<div class="wrap"><div class="iwt">${st.layout === 'right' ? tx + im : im + tx}</div></div>`;
+        }
+        default: return '';
+      }
+    };
+    const body = sectionsFor(s).filter((sec) => sec.enabled !== false).map(renderSection).join('\n');
     return html(reply, 200, layout(s, { title: s.name, desc: `Shop ${s.name} online.`, canonical: base, body, image: ogImg(req, s.hero_url) }));
   });
 
