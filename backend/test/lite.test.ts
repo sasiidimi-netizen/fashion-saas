@@ -104,3 +104,52 @@ test('Lite: signup, guard, products, storefront, taps, trial expiry and manual U
   const full = await app.inject({ method: 'GET', url: '/s/mundakkal/cart' });
   assert.equal(full.statusCode, 200);
 });
+
+test('Lite orders: COD checkout stores the order, WhatsApp text, seller board, transitions, expiry, isolation', async () => {
+  const { app, db } = await seed();
+  const reg = async (e: string) => ({ authorization: 'Bearer ' + (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: e, password: 'correct-horse-9' } })).json().access_token });
+  const h = await reg('lo@x.com'); const h2 = await reg('lo2@x.com');
+  const post = (u: string, payload: unknown, hh: any = h, extra: any = {}) => app.inject({ method: 'POST', url: u, headers: { ...hh, ...extra }, payload: payload as any });
+  const st = (await post('/v1/lite/stores', { name: 'Order Shop', whatsapp: '9876543210' })).json();
+  const st2 = (await post('/v1/lite/stores', { name: 'Other Shop', whatsapp: '9876543211' }, h2)).json();
+  const base = `/v1/stores/${st.id}/lite/products`;
+  const a = (await post(base, { title: 'Tee', price_paise: 49900, options: ['S', 'M'] })).json();
+  const b = (await post(base, { title: 'Cap', price_paise: 10000 })).json();
+  const sold = (await post(base, { title: 'Gone', price_paise: 100, sold_out: true })).json();
+  const o = (body: any, key = 'key-12345678') => post(`/public/${st.slug}/lite-orders`, body, {}, { 'idempotency-key': key });
+  const good = { items: [{ product_id: a.id, qty: 2, option: 'M' }, { product_id: b.id, qty: 1 }], customer: { name: 'Anu', phone: '9000000001' }, method: 'delivery', address: '12 Main Road, Kalpetta', note: 'Call first' };
+
+  assert.equal((await post(`/public/${st.slug}/lite-orders`, good, {})).statusCode, 400); // no idempotency key
+  assert.equal((await o({ ...good, method: 'delivery', address: '' })).statusCode, 400);
+  assert.equal((await o({ ...good, items: [{ product_id: a.id, qty: 1 }] })).statusCode, 422); // option required
+  assert.equal((await o({ ...good, items: [{ product_id: sold.id, qty: 1 }] })).statusCode, 409);
+  assert.equal((await o({ ...good, items: [{ product_id: 'nope', qty: 1 }] })).statusCode, 422);
+  assert.equal((await o({ ...good, customer: { name: 'A', phone: '123' } })).statusCode, 400);
+  const r = await o(good); assert.equal(r.statusCode, 201); const ord = r.json();
+  assert.equal(ord.number, 1); assert.equal(ord.total_paise, 109800);
+  assert.match(ord.whatsapp_text, /2 x Tee \(M\)/); assert.match(ord.whatsapp_text, /Address: 12 Main Road/); assert.match(ord.whatsapp_url, /^https:\/\/wa\.me\/919876543210\?text=/);
+  const rep = await o(good); assert.equal(rep.statusCode, 200); assert.equal(rep.json().replay, true); assert.equal(rep.json().id, ord.id);
+  assert.equal((await o(good, 'key-87654321')).json().number, 2);
+  // a price sent by the client is ignored: server prices only
+  assert.equal((await o({ ...good, price: 1, total_paise: 1 }, 'key-00000003')).json().total_paise, 109800);
+
+  // seller board
+  const list = (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/orders`, headers: h })).json();
+  assert.equal(list.orders.length, 3); assert.equal(list.counts.new, 3); assert.equal(list.today.orders, 3);
+  // other seller cannot see or touch it
+  assert.ok([403, 404].includes((await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/orders`, headers: h2 })).statusCode));
+  assert.ok([403, 404].includes((await app.inject({ method: 'GET', url: `/v1/stores/${st2.id}/lite/orders`, headers: h })).statusCode));
+  const S = (id: string, status: string) => post(`/v1/stores/${st.id}/lite/orders/${id}/status`, { status });
+  assert.equal((await S(ord.id, 'delivered')).statusCode, 409);
+  assert.equal((await S(ord.id, 'confirmed')).statusCode, 200);
+  assert.equal((await S(ord.id, 'delivered')).statusCode, 200);
+  assert.equal((await S(ord.id, 'cancelled')).statusCode, 409);
+  const one = (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/orders/${ord.id}`, headers: h })).json(); assert.equal(one.status, 'delivered'); assert.equal(one.items.length, 2);
+  // the seller got a notification row (in-app)
+  assert.ok(Number((await db.query("select count(*) c from notifications where store_id=$1 and kind='new_order'", [st.id])).rows[0].c) >= 1);
+  // full-store order endpoints still closed for Lite
+  assert.equal((await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/orders`, headers: h })).statusCode, 403);
+  // expired plan: no new orders
+  await db.query("update subscriptions set renews_at=now()-interval '1 day', status='active' where store_id=$1", [st.id]);
+  assert.equal((await o(good, 'key-99999999')).statusCode, 403);
+});

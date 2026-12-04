@@ -4,6 +4,7 @@ import { randomUUID, randomBytes } from 'node:crypto';
 import type { Db } from './db.js';
 import { esc } from './storefront.js';
 import { refreshStatus, subOf } from './billing.js';
+import { notify } from './notifications.js';
 
 type Audit = (store: string | null, actor: string | null, action: string, entity: string, id: string | null, detail?: object) => Promise<unknown>;
 
@@ -22,6 +23,7 @@ const ALLOWED = [
   /^\/v1\/stores\/[^/]+\/billing\/?$/,
   /^\/v1\/stores\/[^/]+\/billing\/lite-payments\/?$/,
 ];
+const WA_ORDER_STATUS = ['new', 'confirmed', 'delivered', 'cancelled'] as const;
 
 const phone10 = z.string().regex(/^[6-9]\d{9}$/, 'ten digit Indian mobile number');
 const money = z.number().int().min(1).max(100_000_000);
@@ -188,6 +190,88 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     return { ok: true };
   });
 
+  const loadLite = async (slug: string) => (await db.query<any>("select id,slug,name,logo_url,whatsapp_number,status from stores where slug=$1 and lite", [slug])).rows[0];
+
+  // ---- Lite orders: cash on delivery, stored, then the customer sends the order text on WhatsApp
+  const waNum = (n: any) => { const d = String(n ?? '').replace(/\D/g, '').slice(-10); return /^[6-9]\d{9}$/.test(d) ? '91' + d : ''; };
+  const orderText = (storeName: string, o: { number: number; name: string; phone: string; method: string; address: string; note: string; items: any[]; total: number }) =>
+    [`New order #${o.number} for ${storeName}`, '', ...o.items.map((i) => `${i.qty} x ${i.title}${i.option ? ' (' + i.option + ')' : ''} - ${rs(i.unit_price_paise * i.qty)}`), '',
+      `Total: ${rs(o.total)} (cash on ${o.method === 'delivery' ? 'delivery' : 'pickup'})`, `Name: ${o.name}`, `Phone: ${o.phone}`,
+      o.method === 'delivery' ? `Address: ${o.address}` : 'Pickup from the store', ...(o.note ? [`Note: ${o.note}`] : [])].join('\n');
+  const orderItems = z.array(z.object({ product_id: z.string().max(60), qty: z.number().int().min(1).max(20), option: z.string().max(20).optional() })).min(1).max(30);
+  app.post('/public/:slug/lite-orders', async (req, reply) => {
+    const key = req.headers['idempotency-key'];
+    if (typeof key !== 'string' || key.length < 8 || key.length > 80) return reply.code(400).send({ error: 'idempotency_key_required' });
+    const b = z.object({
+      items: orderItems,
+      customer: z.object({ name: z.string().trim().min(1).max(80), phone: phone10 }),
+      method: z.enum(['pickup', 'delivery']),
+      address: z.string().trim().max(300).default(''),
+      note: z.string().trim().max(300).default(''),
+    }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
+    if (b.data.method === 'delivery' && b.data.address.length < 6) return reply.code(400).send({ error: 'address_required' });
+    const s = await loadLite((req.params as any).slug);
+    if (!s) return reply.code(404).send({ error: 'not_found' });
+    const sub = await refreshStatus(db, await subOf(db, s.id));
+    if (sub?.status === 'expired' || s.status !== 'published') return reply.code(403).send({ error: 'store_unavailable' });
+    const d = b.data;
+    try {
+      const out = await db.transaction(async (tx) => {
+        const prior = (await tx.query<any>('select id,number,items,total_paise,status from lite_orders where store_id=$1 and idempotency_key=$2', [s.id, key])).rows[0];
+        if (prior) return { replay: true, row: prior };
+        const items: any[] = [];
+        for (const it of d.items) {
+          const p = (await tx.query<any>("select id,title,price_paise,sold_out,lite_options from products where id=$1 and store_id=$2 and status='active'", [it.product_id, s.id])).rows[0];
+          if (!p) throw Object.assign(new Error('x'), { http: 422, body: { error: 'product_unavailable', product_id: it.product_id } });
+          if (p.sold_out) throw Object.assign(new Error('x'), { http: 409, body: { error: 'sold_out', product_id: p.id, title: p.title } });
+          const opts: string[] = Array.isArray(p.lite_options) ? p.lite_options : [];
+          if (opts.length && !(it.option && opts.includes(it.option))) throw Object.assign(new Error('x'), { http: 422, body: { error: 'option_required', product_id: p.id, title: p.title } });
+          items.push({ product_id: p.id, title: p.title, option: opts.length ? it.option : undefined, qty: it.qty, unit_price_paise: Number(p.price_paise) });
+        }
+        const total = items.reduce((a, i) => a + i.unit_price_paise * i.qty, 0);
+        const seq = (await tx.query<any>('update stores set lite_order_seq=lite_order_seq+1 where id=$1 returning lite_order_seq', [s.id])).rows[0].lite_order_seq;
+        const id = randomUUID();
+        await tx.query('insert into lite_orders(id,store_id,number,idempotency_key,customer_name,customer_phone,method,address,note,items,total_paise) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',
+          [id, s.id, seq, key, d.customer.name, d.customer.phone, d.method, d.method === 'delivery' ? d.address : '', d.note, JSON.stringify(items), total]);
+        return { replay: false, row: { id, number: seq, items, total_paise: total, status: 'new' } };
+      });
+      const o = out.row; const items = o.items as any[];
+      const text = orderText(s.name, { number: o.number, name: d.customer.name, phone: d.customer.phone, method: d.method, address: d.address, note: d.note, items, total: Number(o.total_paise) });
+      const wa = waNum(s.whatsapp_number);
+      if (!out.replay) await notify(db, s.id, 'new_order', `New order #${o.number}`, `${d.customer.name} · ${rs(Number(o.total_paise))}`, 'lite_order', o.id);
+      return reply.code(out.replay ? 200 : 201).send({ id: o.id, number: o.number, status: o.status, total_paise: Number(o.total_paise), replay: out.replay, whatsapp_text: text, whatsapp_url: wa ? `https://wa.me/${wa}?text=${encodeURIComponent(text)}` : null });
+    } catch (e: any) { if (e?.http) return reply.code(e.http).send(e.body); throw e; }
+  });
+
+  const orderOut = (r: any) => ({ id: r.id, number: r.number, customer_name: r.customer_name, customer_phone: r.customer_phone, method: r.method, address: r.address, note: r.note, items: r.items, total_paise: Number(r.total_paise), status: r.status, created_at: r.created_at, updated_at: r.updated_at });
+  app.get('/v1/stores/:storeId/lite/orders', async (req) => {
+    const sid = (req.params as any).storeId; const st = (req.query as any)?.status;
+    const ok = (WA_ORDER_STATUS as readonly string[]).includes(st);
+    const rows = (await db.query<any>(`select * from lite_orders where store_id=$1 ${ok ? 'and status=$2' : ''} order by created_at desc limit 200`, ok ? [sid, st] : [sid])).rows;
+    const c = (await db.query<any>("select status, count(*)::int n, coalesce(sum(total_paise),0) t from lite_orders where store_id=$1 group by status", [sid])).rows;
+    const cnt: any = { new: 0, confirmed: 0, delivered: 0, cancelled: 0 }; c.forEach((x) => { cnt[x.status] = x.n; });
+    const today = (await db.query<any>("select count(*)::int n, coalesce(sum(total_paise) filter (where status<>'cancelled'),0) t from lite_orders where store_id=$1 and created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'", [sid])).rows[0];
+    return { orders: rows.map(orderOut), counts: cnt, today: { orders: today.n, total_paise: Number(today.t) } };
+  });
+  app.get('/v1/stores/:storeId/lite/orders/:oid', async (req, reply) => {
+    const r = (await db.query<any>('select * from lite_orders where id=$1 and store_id=$2', [(req.params as any).oid, (req.params as any).storeId])).rows[0];
+    if (!r) return reply.code(404).send({ error: 'not_found' });
+    return orderOut(r);
+  });
+  const FLOW: Record<string, string[]> = { new: ['confirmed', 'cancelled'], confirmed: ['delivered', 'cancelled'], delivered: [], cancelled: [] };
+  app.post('/v1/stores/:storeId/lite/orders/:oid/status', async (req, reply) => {
+    const sid = (req.params as any).storeId; const oid = (req.params as any).oid;
+    const b = z.object({ status: z.enum(WA_ORDER_STATUS) }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid' });
+    const cur = (await db.query<any>('select status from lite_orders where id=$1 and store_id=$2', [oid, sid])).rows[0];
+    if (!cur) return reply.code(404).send({ error: 'not_found' });
+    if (!FLOW[cur.status].includes(b.data.status)) return reply.code(409).send({ error: 'bad_transition', from: cur.status, to: b.data.status });
+    await db.query('update lite_orders set status=$3, updated_at=now() where id=$1 and store_id=$2', [oid, sid, b.data.status]);
+    await audit(sid, (req as any).userId, 'lite.order.' + b.data.status, 'lite_order', oid, {});
+    return { ok: true, status: b.data.status };
+  });
+
   // ---- platform admin: confirm UPI payments
   const adminOnly = async (req: any, reply: any) => {
     const u = (await db.query<any>('select platform_role, is_platform_admin from users where id=$1', [req.userId])).rows[0];
@@ -241,7 +325,6 @@ h1{font-size:20px;margin:0;font-weight:600;letter-spacing:-.01em}
 .crumb{font-size:14px;color:var(--mut);padding-top:14px}.empty{text-align:center;padding:70px 16px}footer{border-top:1px solid var(--line);padding:18px 0;color:var(--mut);font-size:13px;text-align:center}
 </style></head><body>${body}</body></html>`);
 
-  const loadLite = async (slug: string) => (await db.query<any>("select id,slug,name,logo_url,whatsapp_number,status from stores where slug=$1 and lite", [slug])).rows[0];
   const head = (s: any) => `<header><div class="wrap"><a href="/s/${esc(s.slug)}" style="display:flex;align-items:center;gap:12px">${s.logo_url ? `<img class="logo" src="${esc(imgOf(s.logo_url, 120))}" alt="${esc(s.name)} logo" width="44" height="44">` : `<span class="logo" aria-hidden="true">${esc(s.name.slice(0, 1).toUpperCase())}</span>`}<h1>${esc(s.name)}</h1></a></div></header>`;
   const closed = async (reply: any, s: any) => {
     const sub = await refreshStatus(db, await subOf(db, s.id));
