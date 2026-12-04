@@ -1,8 +1,8 @@
 import puppeteer from 'puppeteer-core';
 import { seed } from './seed.js';
 const { app, st, h, kurta, db } = await seed();
-await app.listen({ port: 3151, host: '127.0.0.1' });
-const B = 'http://127.0.0.1:3151/s/mundakkal';
+await app.listen({ port: 3154, host: '127.0.0.1' });
+const B = 'http://127.0.0.1:3154/s/mundakkal';
 const vids = (await db.query<any>('select id,product_id from variants where store_id=$1 order by id', [st.id])).rows;
 const prods = (await db.query<any>("select id from products where store_id=$1 and status='active'", [st.id])).rows;
 await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/pages`, headers: h, payload: { title: 'Our Story', body: 'Hand woven.\n\nIn Wayanad.' } });

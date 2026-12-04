@@ -28,7 +28,7 @@ a{color:inherit;text-decoration:none}img{max-width:100%;display:block}
 .brand{display:flex;align-items:center;font-weight:700;font-size:18px;letter-spacing:-.01em;color:var(--pri)}
 .nav{display:flex;gap:18px;align-items:center;font-size:15px}.nav a{color:var(--mut)}.nav a:hover{color:var(--ink)}
 .cartbtn{position:relative;display:inline-flex;align-items:center;gap:6px;color:var(--ink)!important;font-weight:600;min-height:44px}
-@media(max-width:380px){.top .wrap{gap:8px}.top .nav{gap:10px;min-width:0}.top .brand{min-width:0;font-size:16px}.top .sf-ds input{width:84px!important;min-width:0}}
+@media(max-width:380px){.top .wrap{gap:8px}.top .nav{gap:10px;min-width:0}.top .brand{min-width:0;font-size:16px}.top .sf-hd{display:none}}
 body:not(.v2) h1,body:not(.v2) h2,body:not(.v2) .desc,body:not(.v2) p,body:not(.v2) a.chip{overflow-wrap:anywhere}
 .badge{background:var(--pri);color:#fff;border-radius:99px;font-size:12px;min-width:20px;height:20px;line-height:20px;text-align:center;padding:0 6px}
 .hero{background:var(--tint);border-bottom:1px solid var(--line)}
