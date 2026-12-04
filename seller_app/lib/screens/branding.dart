@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../api.dart';
@@ -13,6 +14,19 @@ const _swatches = ['#245B4A', '#1F4E79', '#7A1F3D', '#5B3A8C', '#8A4B1F', '#2F6F
 Color _hex(String h) => Color(int.parse('FF${h.substring(1)}', radix: 16));
 
 /// Storefront look and details: logo, hero photo, colour, contact, policies and the size guide (spec section 6).
+/// Gentle hint only, never blocks the upload: tall photos and phone screenshots crop badly on the cover.
+String? brandPhotoHint(String kind, int w, int h) {
+  if (w <= 0 || h <= 0) return null;
+  final r = w / h;
+  if (kind == 'hero') {
+    if (r < 0.62) return 'This looks like a phone screenshot. A clean wide photo looks better as the cover.';
+    if (r < 0.95) return 'This photo is tall, so the top and bottom may be cut on the cover. A wide photo fits best.';
+  } else if (r < 0.8 || r > 1.25) {
+    return 'The logo is shown as a circle, so a square picture looks best.';
+  }
+  return null;
+}
+
 class BrandingScreen extends StatefulWidget {
   const BrandingScreen(this.ctx, {super.key});
   final Ctx ctx;
@@ -45,14 +59,18 @@ class _BrandingState extends State<BrandingScreen> {
     } catch (e) { if (mounted) setState(() => loadErr = friendly(e)); }
   }
 
+  String? photoHint;
+
   Future<void> pick(String kind) async {
     try {
       final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: kind == 'hero' ? 2000 : 600, imageQuality: 85);
       if (f == null) return;
       final Uint8List bytes = await f.readAsBytes();
+      String? hint;
+      try { final codec = await ui.instantiateImageCodec(bytes); final im = (await codec.getNextFrame()).image; hint = brandPhotoHint(kind, im.width, im.height); im.dispose(); codec.dispose(); } catch (_) {}
       setState(() => uploading = kind);
       final r = await widget.ctx.api.upload('${widget.ctx.base}/brand-image?kind=$kind', bytes, 'image/jpeg');
-      setState(() => b = {...?b, '${kind}_url': (r as Map)['url']});
+      setState(() { b = {...?b, '${kind}_url': (r as Map)['url']}; photoHint = hint == null ? (photoHint != null && photoHint!.startsWith('$kind|') ? null : photoHint) : '$kind|$hint'; });
       if (mounted) toast(context, kind == 'hero' ? 'Cover photo updated' : 'Logo updated');
     } catch (e) { if (mounted) toast(context, friendly(e)); }
     if (mounted) setState(() => uploading = null);
@@ -96,7 +114,9 @@ class _BrandingState extends State<BrandingScreen> {
           : Image(image: photoProvider(url), fit: BoxFit.cover, errorBuilder: (c, e, s) => Container(color: T.tint)))),
       const SizedBox(width: T.s12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: T.bodyStrong), Text(hint, style: T.caption), const SizedBox(height: T.s8),
+        Text(title, style: T.bodyStrong), Text(hint, style: T.caption),
+        if (photoHint != null && photoHint!.startsWith('$kind|')) Padding(padding: const EdgeInsets.only(top: 4), child: Text(photoHint!.substring(kind.length + 1), style: T.caption.copyWith(color: T.warning))),
+        const SizedBox(height: T.s8),
         Wrap(spacing: T.s8, children: [
           OutlinedButton(onPressed: uploading != null ? null : () => pick(kind), child: Text(uploading == kind ? 'Uploading...' : url == null ? 'Add photo' : 'Change')),
           if (url != null) TextButton(onPressed: () => removeImage(kind), child: const Text('Remove')),
