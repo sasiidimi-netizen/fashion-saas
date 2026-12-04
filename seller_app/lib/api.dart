@@ -174,6 +174,36 @@ String friendly(Object e) {
       case 'not_paid': return 'This order has no paid online payment to refund.';
       case 'exceeds_paid': return 'That is more than is left to refund.';
       case 'already_refunded': return 'This order is already fully refunded.';
+      case 'not_found': return 'That item no longer exists. Go back and refresh.';
+      case 'unauthorized': return 'Your session ended. Please sign in again.';
+      case 'rate_limited': return 'Too many tries. Wait a moment and try again.';
+      case 'out_of_stock': return 'An item just ran out of stock.';
+      case 'unavailable': return 'An item is no longer available.';
+      case 'cod_disabled': return 'Cash on delivery is turned off. Choose another payment method.';
+      case 'delivery_unavailable': return 'This store does not deliver to that PIN code.';
+      case 'online_unavailable': return 'Online payment is not set up yet.';
+      case 'already_completed': return 'This draft already became an order.';
+      case 'store_not_published': return 'Publish the store before creating orders.';
+      case 'compare_at_below_price': return 'The original price must be higher than the selling price.';
+      case 'plan_limit': return 'Your plan limit is reached. Upgrade to add more.';
+      case 'has_children': return 'Remove or move the items inside it first.';
+      case 'has_products': return 'Move its products to another category first.';
+      case 'max_depth': return 'Categories can only go one level deep.';
+      case 'already_member': return 'That person is already on your team.';
+      case 'invite_expired': return 'That invite has expired.';
+      case 'owner_immutable': return 'The owner role cannot be changed.';
+      case 'duplicate_sku': return 'That SKU is already used.';
+      case 'invalid_phone': return 'Enter a valid 10-digit mobile number.';
+      case 'invalid_email': return 'Enter a valid email address.';
+      case 'empty_file': return 'That file is empty.';
+      case 'too_many_rows': return 'That file has too many rows. Split it and try again.';
+      case 'qty_too_high': return 'That quantity is more than allowed.';
+      case 'pay_balance_first': return 'Pay your outstanding balance first.';
+      case 'ticket_closed': return 'This ticket is closed.';
+      case 'returns_off': return 'Returns are turned off in settings.';
+      case 'exchanges_off': return 'Exchanges are turned off in settings.';
+      case 'not_returnable': return 'This item cannot be returned.';
+      case 'exchange_out_of_stock': return 'The replacement size is out of stock.';
     }
     return 'Request failed (${e.code}).';
   }

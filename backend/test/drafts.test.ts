@@ -51,3 +51,19 @@ test('draft orders: validate, list, complete into a real order, delete', async (
   assert.equal((await app.inject({ method: 'DELETE', url: `${D}/${d2.id}`, headers: { authorization: 'Bearer ' + o } })).statusCode, 404);
   assert.equal((await app.inject({ method: 'DELETE', url: `${D}/${d2.id}`, headers: h })).statusCode, 200);
 });
+
+test('draft orders: paused store and COD off give clear errors, nothing created', async () => {
+  const { app, db, st, h, kurta } = await seed();
+  const v = (await db.query<any>("select id from variants where product_id=$1 and on_hand>0 order by id limit 1", [kurta.id])).rows[0].id;
+  const D = `/v1/stores/${st.id}/draft-orders`;
+  const body = { customer: { name: 'Ravi', phone: '9123456780' }, address: { line1: '5 Temple St', city: 'Kalpetta', state: 'Kerala', pincode: '673121' }, items: [{ variant_id: v, qty: 1 }] };
+  const d = (await app.inject({ method: 'POST', url: D, headers: h, payload: body })).json();
+  await db.query("update stores set cod_enabled=false where id=$1", [st.id]);
+  const r1 = await app.inject({ method: 'POST', url: `${D}/${d.id}/complete`, headers: h });
+  assert.equal(r1.statusCode, 422); assert.equal(r1.json().error, 'cod_disabled');
+  await db.query("update stores set cod_enabled=true, status='draft' where id=$1", [st.id]);
+  const r2 = await app.inject({ method: 'POST', url: `${D}/${d.id}/complete`, headers: h });
+  assert.equal(r2.json().error, 'store_not_published');
+  assert.equal((await db.query<any>('select count(*)::int n from orders')).rows[0].n, 0);
+  assert.equal((await app.inject({ method: 'GET', url: `${D}/${d.id}`, headers: h })).json().status, 'open');
+});

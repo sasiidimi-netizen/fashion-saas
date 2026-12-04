@@ -82,7 +82,7 @@ class _AnalyticsState extends State<AnalyticsScreen> {
                   Container(width: 1, height: 36, color: const Color(0x33FFFFFF)),
                   Expanded(child: Padding(padding: const EdgeInsets.only(left: T.s16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('Average order', style: T.heroBody), const SizedBox(height: 2),
-                    Text(o['average_order_value_paise'] == null ? '-' : _rs(o['average_order_value_paise']), style: T.heroMetric.copyWith(fontSize: 20)),
+                    FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(o['average_order_value_paise'] == null ? '-' : _rs(o['average_order_value_paise']), style: T.heroMetric.copyWith(fontSize: 20))),
                   ]))),
                 ]),
               ]),

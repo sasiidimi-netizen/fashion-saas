@@ -104,7 +104,7 @@ class _TeamState extends State<TeamScreen> {
             ? FloatingActionButton.extended(onPressed: _inviteSheet, icon: const Icon(Icons.person_add_alt_rounded), label: const Text('Invite')) : null,
         body: members == null
             ? (err != null ? ErrorState(err!, onRetry: load) : const ListSkeleton())
-            : RefreshIndicator(color: T.primary, onRefresh: load, child: ListView(padding: const EdgeInsets.fromLTRB(T.inset, T.s8, T.inset, T.s24), children: [
+            : RefreshIndicator(color: T.primary, onRefresh: load, child: ListView(padding: const EdgeInsets.fromLTRB(T.inset, T.s8, T.inset, 96), children: [
                 const SectionTitle('Members'),
                 AppCard(padding: EdgeInsets.zero, child: Column(children: [
                   for (var i = 0; i < members!.length; i++) ...[

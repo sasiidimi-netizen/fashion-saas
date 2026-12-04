@@ -122,7 +122,7 @@ class _HomeState extends State<HomeTab> {
       if (newOrders > 0) _action(Icons.fiber_new_rounded, Tone.info, '$newOrders new ${newOrders == 1 ? 'order' : 'orders'}', 'Confirm or cancel', () => c.goTab(1, ordersFilter: 'new')),
       if (failed > 0) _action(Icons.error_outline_rounded, Tone.error, '$failed failed ${failed == 1 ? 'payment' : 'payments'}', 'In the last 7 days', () => c.goTab(1, ordersFilter: 'all')),
       for (final l in low.take(3)) _action(Icons.inventory_2_outlined, Tone.warning, '${l['title']}', '${[l['size'], l['colour']].where((x) => '$x'.isNotEmpty).join(' / ')}: ${(l['available'] as int) <= 0 ? 'out of stock' : '${l['available']} left'}',
-          () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(c, l['product_id'])))),
+          () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(c, l['product_id']))).then((_) { if (mounted) load(); })),
       if (!(setup['published'] as bool) || (setup['active_products'] as int) == 0)
         _action(Icons.rocket_launch_outlined, Tone.primary, (setup['active_products'] as int) == 0 ? 'Add your first product' : 'Publish your store', (setup['active_products'] as int) == 0 ? 'Customers need something to buy' : 'Your store is still a draft', () => c.goTab((setup['active_products'] as int) == 0 ? 2 : 3)),
     ];

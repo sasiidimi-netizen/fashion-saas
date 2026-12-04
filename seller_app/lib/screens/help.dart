@@ -59,10 +59,9 @@ class _HelpState extends State<HelpScreen> {
                   ),
                 ],
               const Divider(height: 1),
-              Padding(padding: const EdgeInsets.all(T.s12), child: Row(children: [
-                Expanded(child: OutlinedButton.icon(onPressed: () async { final made = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => NewTicketScreen(widget.ctx))); if (made == true) load(); }, icon: const Icon(Icons.add, size: 18), label: const Text('New ticket'))),
-                const SizedBox(width: T.s12),
-                Expanded(child: OutlinedButton.icon(onPressed: () async { final made = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => ReportProblemScreen(widget.ctx))); if (made == true) load(); }, icon: const Icon(Icons.report_outlined, size: 18), label: const Text('Report a problem'))),
+              Padding(padding: const EdgeInsets.all(T.s12), child: Wrap(spacing: T.s12, runSpacing: T.s8, alignment: WrapAlignment.center, children: [
+                OutlinedButton.icon(onPressed: () async { final made = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => NewTicketScreen(widget.ctx))); if (made == true) load(); }, icon: const Icon(Icons.add, size: 18), label: const Text('New ticket')),
+                OutlinedButton.icon(onPressed: () async { final made = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => ReportProblemScreen(widget.ctx))); if (made == true) load(); }, icon: const Icon(Icons.report_outlined, size: 18), label: const Text('Report a problem')),
               ])),
             ])),
           ])));

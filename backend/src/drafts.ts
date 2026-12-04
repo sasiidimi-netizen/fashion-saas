@@ -104,8 +104,9 @@ export function registerDrafts(app: FastifyInstance, db: Db, audit: Audit) {
   app.post(D + '/:did/complete', async (req, reply) => {
     const r = req as any;
     if (!['owner', 'manager'].includes(r.role)) return reply.code(403).send({ error: 'forbidden' });
-    const d = (await db.query<any>('select d.*, s.slug from draft_orders d join stores s on s.id=d.store_id where d.id=$1 and d.store_id=$2', [r.params.did, r.params.storeId])).rows[0];
+    const d = (await db.query<any>('select d.*, s.slug, s.status as store_status from draft_orders d join stores s on s.id=d.store_id where d.id=$1 and d.store_id=$2', [r.params.did, r.params.storeId])).rows[0];
     if (!d) return reply.code(404).send({ error: 'not_found' });
+    if (d.store_status !== 'published') return reply.code(409).send({ error: 'store_not_published' });
     if (d.status === 'completed') return reply.code(409).send({ error: 'already_completed', order_id: d.order_id });
     const res = await app.inject({ method: 'POST', url: `/public/${encodeURIComponent(d.slug)}/orders`, headers: { 'idempotency-key': 'draft-' + d.id, 'content-type': 'application/json' },
       payload: { items: d.items, payment_method: d.payment_method, customer: d.customer, address: d.address } });

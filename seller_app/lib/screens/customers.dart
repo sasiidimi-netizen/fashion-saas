@@ -130,7 +130,7 @@ class _CustomerDetailState extends State<CustomerDetail> {
         AppCard(padding: EdgeInsets.zero, child: Column(children: [
           for (final (i, o) in (p['orders'] as List).indexed) ...[
             if (i > 0) const Divider(),
-            InkWell(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderScreen(c, o['id']))), child: Padding(padding: const EdgeInsets.all(T.s16), child: Row(children: [
+            InkWell(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderScreen(c, o['id']))).then((_) { if (mounted) load(); }), child: Padding(padding: const EdgeInsets.all(T.s16), child: Row(children: [
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Order #${o['number']}', style: T.bodyStrong), Text(_date(o['created_at']), style: T.caption)])),
               fulfilmentPill('${o['status']}'), const SizedBox(width: T.s8), Text(_rs(o['total_paise']), style: T.bodyStrong),
             ]))),
