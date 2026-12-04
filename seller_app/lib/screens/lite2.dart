@@ -1,0 +1,487 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../api.dart';
+import '../theme.dart';
+import '../ui.dart';
+
+String rs(num paise) => 'Rs ${(paise / 100).toStringAsFixed(paise % 100 == 0 ? 0 : 2)}';
+const swatchesAll = [0xFF1B6B4F, 0xFFC62828, 0xFFAD1457, 0xFF6A1B9A, 0xFF4527A0, 0xFF1565C0, 0xFF00796B, 0xFF2E7D32, 0xFF827717, 0xFFE65100, 0xFF5D4037, 0xFF263238];
+String hexOf(int v) => '#${(v & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+/// Home: week sales, today numbers, top products, 7 day trend, recent orders, start-selling checklist.
+class LiteHome extends StatefulWidget {
+  const LiteHome(this.api, this.base, this.ov, this.go, {super.key});
+  final Api api;
+  final String base;
+  final Map ov;
+  final void Function(int tab, [String? sub]) go;
+  @override
+  State<LiteHome> createState() => _LiteHomeState();
+}
+
+class _LiteHomeState extends State<LiteHome> {
+  Map? d;
+  String? err;
+  @override
+  void initState() { super.initState(); load(); }
+  Future<void> load() async {
+    try { final j = await widget.api.call('GET', '${widget.base}/lite/dashboard') as Map; if (mounted) setState(() { d = j; err = null; }); }
+    catch (e) { if (mounted) setState(() => err = friendly(e)); }
+  }
+
+  static const _labels = {
+    'products': ['Add your products', 'Photos, price and sizes', 2],
+    'brand': ['Add your logo and cover', 'Makes your store look real', 4],
+    'payments': ['Say how customers pay', 'A short payment note', 5],
+    'zones': ['Set delivery areas', 'Name and fee per area', 5],
+    'share': ['Share your store link', 'Send it on WhatsApp', 3],
+    'hours': ['Opening hours', 'Optional', 5],
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    if (err != null && d == null) return ErrorState(err!, onRetry: load);
+    if (d == null) return const Center(child: CircularProgressIndicator(color: T.primary));
+    final x = d!, name = '${(widget.ov['store'] as Map)['name']}';
+    final trend = (x['trend'] as List).map((e) => (e['n'] as num).toInt()).toList();
+    final mx = trend.fold<int>(1, (a, b) => b > a ? b : a);
+    final list = (x['checklist'] as List);
+    final left = list.where((c) => c['done'] != true).toList();
+    return RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(T.inset), children: [
+      Text('Hello, $name', style: T.title), const SizedBox(height: T.s12),
+      _planBanner(widget.ov),
+      Container(padding: const EdgeInsets.all(T.s20), decoration: BoxDecoration(color: T.ink, borderRadius: BorderRadius.circular(T.rHero)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('SALES THIS WEEK', style: T.heroOverline), const SizedBox(height: 4),
+          Text(rs(x['week']['total_paise'] as num), style: T.heroMetric),
+          Text('${x['week']['orders']} orders in the last 7 days', style: T.heroBody),
+        ])),
+      const SizedBox(height: T.s12),
+      Row(children: [
+        Expanded(child: MetricTile(label: 'Sales today', value: rs(x['today']['total_paise'] as num))),
+        const SizedBox(width: T.s12),
+        Expanded(child: MetricTile(label: 'Orders today', value: '${x['today']['orders']}')),
+      ]),
+      const SizedBox(height: T.s12),
+      MetricTile(label: 'All orders', value: '${x['total_orders']}'),
+      if (left.isNotEmpty) ...[
+        const SizedBox(height: T.s20),
+        Text('Start selling (${list.length - left.length} of ${list.length} done)', style: T.section), const SizedBox(height: T.s8),
+        AppCard(child: Column(children: [for (final c in list) _check(c as Map)])),
+      ],
+      const SizedBox(height: T.s20), const Text('Orders, last 7 days', style: T.section), const SizedBox(height: T.s8),
+      AppCard(child: SizedBox(height: 90, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        for (final n in trend) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+            Text('$n', style: T.caption), const SizedBox(height: 2),
+            Container(height: 6 + 54.0 * n / mx, decoration: BoxDecoration(color: n == 0 ? T.surfaceSoft : T.ink, borderRadius: BorderRadius.circular(5))),
+          ]))),
+      ]))),
+      const SizedBox(height: T.s20), const Text('Best sellers', style: T.section), const SizedBox(height: T.s8),
+      if ((x['top_products'] as List).isEmpty) const Text('Your best sellers appear after the first orders.', style: T.bodySmall)
+      else AppCard(child: Column(children: [for (final p in x['top_products'] as List) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text('${p['title']}'), trailing: Text('${p['qty']} sold', style: T.bodySmall))])),
+      const SizedBox(height: T.s20),
+      Row(children: [const Expanded(child: Text('Recent orders', style: T.section)), TextButton(onPressed: () => widget.go(1), child: const Text('See all'))]),
+      if ((x['recent'] as List).isEmpty) const Text('No orders yet. Share your link to get the first one.', style: T.bodySmall)
+      else for (final o in x['recent'] as List) _orderRow(o as Map, () => widget.go(1)),
+    ]));
+  }
+
+  Widget _check(Map c) {
+    final m = _labels[c['key']]!;
+    final done = c['done'] == true;
+    return ListTile(dense: true, contentPadding: EdgeInsets.zero,
+      leading: Icon(done ? Icons.check_circle_rounded : Icons.radio_button_unchecked, color: done ? T.success : T.mutedLight),
+      title: Text('${m[0]}', style: TextStyle(decoration: done ? TextDecoration.lineThrough : null, fontWeight: FontWeight.w600)),
+      subtitle: Text('${m[1]}${c['optional'] == true ? ' (optional)' : ''}', style: T.bodySmall),
+      trailing: done ? null : const Icon(Icons.chevron_right), onTap: done ? null : () => widget.go(m[2] as int, c['key'] as String));
+  }
+}
+
+Widget _planBanner(Map o) {
+  final p = o['plan'] as Map;
+  final st = '${p['state']}';
+  if (st == 'active' && (p['days_left'] as num) > 5) return const SizedBox.shrink();
+  final expired = st == 'expired';
+  final text = expired ? 'Your store is paused. Pay Rs 59 in More > Plan to turn it back on.'
+      : st == 'trial' ? 'Free trial: ${p['days_left']} day${p['days_left'] == 1 ? '' : 's'} left.' : 'Renews in ${p['days_left']} days.';
+  return Container(width: double.infinity, margin: const EdgeInsets.only(bottom: T.s12), padding: const EdgeInsets.all(T.s12),
+      decoration: BoxDecoration(color: expired ? T.errorSoft : T.warningSoft, borderRadius: BorderRadius.circular(12)),
+      child: Text(text, style: TextStyle(color: expired ? T.error : T.warning, fontWeight: FontWeight.w600)));
+}
+
+Widget _statusPill(String s) {
+  final c = {'new': T.infoSoft, 'confirmed': T.warningSoft, 'delivered': T.successSoft, 'cancelled': T.errorSoft}[s] ?? T.surfaceSoft;
+  return Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(20)),
+      child: Text(s[0].toUpperCase() + s.substring(1), style: T.label));
+}
+
+Widget _orderRow(Map o, VoidCallback tap) => Padding(padding: const EdgeInsets.only(bottom: T.s8), child: AppCard(child: InkWell(onTap: tap, child: Row(children: [
+  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text('#${o['number']}  ${o['customer_name']}', style: T.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+    Text(shortDate('${o['created_at']}'), style: T.caption)])),
+  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(rs(o['total_paise'] as num), style: T.bodyStrong), const SizedBox(height: 4), _statusPill('${o['status']}')]),
+]))));
+
+/// Orders board: tabs by status, detail sheet with call, WhatsApp and status buttons. Refreshes itself every 30 seconds.
+class LiteOrders extends StatefulWidget {
+  const LiteOrders(this.api, this.base, {super.key, this.onCount});
+  final Api api;
+  final String base;
+  final void Function(int newCount)? onCount;
+  @override
+  State<LiteOrders> createState() => _LiteOrdersState();
+}
+
+class _LiteOrdersState extends State<LiteOrders> {
+  List? orders;
+  Map counts = {};
+  String st = 'new';
+  String? err;
+  Timer? tm;
+  @override
+  void initState() { super.initState(); load(); tm = Timer.periodic(const Duration(seconds: 30), (_) => load()); }
+  @override
+  void dispose() { tm?.cancel(); super.dispose(); }
+  Future<void> load() async {
+    try {
+      final j = await widget.api.call('GET', '${widget.base}/lite/orders') as Map;
+      if (!mounted) return;
+      setState(() { orders = j['orders'] as List; counts = j['counts'] as Map; err = null; });
+      widget.onCount?.call((counts['new'] as num? ?? 0).toInt());
+    } catch (e) { if (mounted) setState(() => err = friendly(e)); }
+  }
+
+  Future<void> open(Map o) async {
+    final changed = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => _OrderSheet(widget.api, widget.base, o));
+    if (changed == true) load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (err != null && orders == null) return ErrorState(err!, onRetry: load);
+    if (orders == null) return const ListSkeleton();
+    final shown = orders!.where((o) => o['status'] == st).toList();
+    return Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(T.inset, T.s16, T.inset, T.s8), child: Align(alignment: Alignment.centerLeft, child: Text('Orders', style: T.title))),
+      SizedBox(height: 48, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: T.inset), children: [
+        for (final s in ['new', 'confirmed', 'delivered', 'cancelled']) Padding(padding: const EdgeInsets.only(right: 8),
+          child: ChoiceChip(label: Text('${s[0].toUpperCase()}${s.substring(1)} (${counts[s] ?? 0})'), selected: st == s, onSelected: (_) => setState(() => st = s))),
+      ])),
+      Expanded(child: RefreshIndicator(onRefresh: load, child: shown.isEmpty
+        ? ListView(children: [Padding(padding: const EdgeInsets.all(T.s40), child: Center(child: Text(st == 'new' ? 'No new orders. Share your link to get orders.' : 'Nothing here.', style: T.bodySmall, textAlign: TextAlign.center)))])
+        : ListView(padding: const EdgeInsets.all(T.inset), children: [for (final o in shown) _orderRow(o as Map, () => open(o))]))),
+    ]);
+  }
+}
+
+class _OrderSheet extends StatefulWidget {
+  const _OrderSheet(this.api, this.base, this.o);
+  final Api api;
+  final String base;
+  final Map o;
+  @override
+  State<_OrderSheet> createState() => _OrderSheetState();
+}
+
+class _OrderSheetState extends State<_OrderSheet> {
+  bool busy = false;
+  Future<void> setStatus(String s) async {
+    setState(() => busy = true);
+    try { await widget.api.call('POST', '${widget.base}/lite/orders/${widget.o['id']}/status', {'status': s}); if (mounted) Navigator.pop(context, true); }
+    catch (e) { if (mounted) { setState(() => busy = false); toast(context, friendly(e)); } }
+  }
+  @override
+  Widget build(BuildContext context) {
+    final o = widget.o, st = '${o['status']}', phone = '${o['customer_phone']}';
+    final next = {'new': ['confirmed'], 'confirmed': ['delivered']}[st] ?? [];
+    return SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(T.inset, 0, T.inset, T.s20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [Expanded(child: Text('Order #${o['number']}', style: T.section)), _statusPill(st)]),
+      const SizedBox(height: T.s12),
+      for (final i in o['items'] as List) Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Row(children: [
+        Expanded(child: Text('${i['qty']} x ${i['title']}${i['option'] != null ? ' (${i['option']})' : ''}')), Text(rs((i['unit_price_paise'] as num) * (i['qty'] as num)))])),
+      if ((o['delivery_fee_paise'] as num) > 0) Row(children: [Expanded(child: Text('Delivery (${o['zone_name']})')), Text(rs(o['delivery_fee_paise'] as num))]),
+      const Divider(), Row(children: [const Expanded(child: Text('Total, cash', style: T.bodyStrong)), Text(rs(o['total_paise'] as num), style: T.bodyStrong)]),
+      const SizedBox(height: T.s12),
+      Text('${o['customer_name']}  +91 $phone', style: T.bodyStrong),
+      Text(o['method'] == 'delivery' ? 'Delivery: ${o['address']}' : 'Pickup from the store', style: T.bodySmall),
+      if ('${o['note']}'.isNotEmpty) Text('Note: ${o['note']}', style: T.bodySmall),
+      const SizedBox(height: T.s16),
+      Row(children: [
+        Expanded(child: OutlinedButton.icon(onPressed: () => launchUrl(Uri.parse('tel:+91$phone')), icon: const Icon(Icons.call_outlined), label: const Text('Call'))),
+        const SizedBox(width: 8),
+        Expanded(child: OutlinedButton.icon(onPressed: () => launchUrl(Uri.parse('https://wa.me/91$phone?text=${Uri.encodeComponent('Hi ${o['customer_name']}, about your order #${o['number']}')}'), mode: LaunchMode.externalApplication), icon: const Icon(Icons.chat_outlined), label: const Text('WhatsApp'))),
+      ]),
+      const SizedBox(height: T.s12),
+      for (final s in next) FilledButton(onPressed: busy ? null : () => setStatus(s), child: Text(s == 'confirmed' ? 'Confirm order' : 'Mark delivered')),
+      if (st == 'new' || st == 'confirmed') TextButton(onPressed: busy ? null : () async {
+        if (await confirmSheet(context, title: 'Cancel this order?', body: 'The customer will not be told automatically. Message them on WhatsApp.', confirm: 'Cancel order', destructive: true)) setStatus('cancelled');
+      }, child: const Text('Cancel order', style: TextStyle(color: T.error))),
+    ])));
+  }
+}
+
+/// More: customers, store design, settings, share, plan.
+class LiteMore extends StatelessWidget {
+  const LiteMore(this.api, this.base, this.open, {super.key});
+  final Api api;
+  final String base;
+  final void Function(String) open;
+  @override
+  Widget build(BuildContext context) {
+    Widget row(IconData i, String t, String s, String k) => ListTile(leading: Icon(i), title: Text(t, style: T.bodyStrong), subtitle: Text(s, style: T.bodySmall), trailing: const Icon(Icons.chevron_right), onTap: () => open(k));
+    return ListView(padding: const EdgeInsets.all(T.inset), children: [
+      const Text('More', style: T.title), const SizedBox(height: T.s8),
+      row(Icons.people_outline, 'Customers', 'Everyone who ordered', 'customers'),
+      row(Icons.palette_outlined, 'Store design', 'Colour, logo and cover', 'design'),
+      row(Icons.tune_rounded, 'Settings', 'Order types, delivery areas, hours, categories', 'settings'),
+      row(Icons.ios_share_rounded, 'Share store', 'Link and QR code', 'share'),
+      row(Icons.workspace_premium_outlined, 'Plan and payment', 'Trial, Rs 59 a month, UPI', 'account'),
+    ]);
+  }
+}
+
+class LiteCustomers extends StatelessWidget {
+  const LiteCustomers(this.api, this.base, {super.key});
+  final Api api;
+  final String base;
+  @override
+  Widget build(BuildContext context) => FutureBuilder(future: api.call('GET', '$base/lite/customers'), builder: (c, s) {
+    if (s.hasError) return Scaffold(appBar: AppBar(title: const Text('Customers')), body: ErrorState(friendly(s.error!), onRetry: () {}));
+    final list = s.hasData ? (s.data as Map)['customers'] as List : [];
+    return Scaffold(appBar: AppBar(title: const Text('Customers')), body: !s.hasData ? const Center(child: CircularProgressIndicator(color: T.primary))
+      : list.isEmpty ? const Center(child: Text('Customers appear after the first order.', style: T.bodySmall))
+      : ListView(padding: const EdgeInsets.all(T.inset), children: [for (final x in list) Padding(padding: const EdgeInsets.only(bottom: T.s8), child: AppCard(child: Row(children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${x['name']}', style: T.bodyStrong), Text('+91 ${x['phone']}  ·  ${x['orders']} order${x['orders'] == 1 ? '' : 's'}', style: T.bodySmall)])),
+        Text(rs(x['total_paise'] as num), style: T.bodyStrong),
+        IconButton(icon: const Icon(Icons.chat_outlined), tooltip: 'WhatsApp', onPressed: () => launchUrl(Uri.parse('https://wa.me/91${x['phone']}'), mode: LaunchMode.externalApplication)),
+      ])))]));
+  });
+}
+
+/// Store design: brand colour (12 swatches), logo, cover, tagline.
+class LiteDesign extends StatefulWidget {
+  const LiteDesign(this.api, this.base, {super.key});
+  final Api api;
+  final String base;
+  @override
+  State<LiteDesign> createState() => _LiteDesignState();
+}
+
+class _LiteDesignState extends State<LiteDesign> {
+  Map? s;
+  String color = '#1B6B4F';
+  final tag = TextEditingController(), name = TextEditingController();
+  bool busy = false;
+  @override
+  void initState() { super.initState(); load(); }
+  Future<void> load() async {
+    try {
+      final j = await widget.api.call('GET', '${widget.base}/lite/settings') as Map;
+      if (mounted) setState(() { s = j; color = '${j['brand_color'] ?? '#1B6B4F'}'.toUpperCase(); tag.text = '${j['tagline'] ?? ''}'; name.text = '${j['name']}'; });
+    } catch (e) { if (mounted) toast(context, friendly(e)); }
+  }
+  Future<void> pick(String kind) async {
+    try {
+      final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: kind == 'hero' ? 1600 : 600, imageQuality: 85);
+      if (f == null) return;
+      setState(() => busy = true);
+      await widget.api.upload('${widget.base}/brand-image?kind=$kind', await f.readAsBytes(), 'image/jpeg');
+      await load();
+    } catch (e) { if (mounted) toast(context, friendly(e)); }
+    if (mounted) setState(() => busy = false);
+  }
+  Future<void> save() async {
+    setState(() => busy = true);
+    try { await widget.api.call('PATCH', '${widget.base}/lite/settings', {'name': name.text.trim(), 'brand_color': color, 'tagline': tag.text.trim()}); if (mounted) { toast(context, 'Saved'); Navigator.pop(context, true); } }
+    catch (e) { if (mounted) { setState(() => busy = false); toast(context, friendly(e)); } }
+  }
+  @override
+  Widget build(BuildContext context) {
+    if (s == null) return Scaffold(appBar: AppBar(title: const Text('Store design')), body: const Center(child: CircularProgressIndicator(color: T.primary)));
+    return FormPage(title: 'Store design', action: FilledButton(onPressed: busy ? null : save, child: const Text('Save')), children: [
+      TextField(controller: name, decoration: const InputDecoration(labelText: 'Store name')), const SizedBox(height: T.s12),
+      TextField(controller: tag, maxLength: 120, decoration: const InputDecoration(labelText: 'Tagline (optional)')),
+      const SizedBox(height: T.s12), const Text('Brand colour', style: T.label), const SizedBox(height: T.s8),
+      Wrap(spacing: 10, runSpacing: 10, children: [for (final v in swatchesAll) GestureDetector(onTap: () => setState(() => color = hexOf(v)),
+        child: Container(width: 40, height: 40, decoration: BoxDecoration(color: Color(v), shape: BoxShape.circle, border: Border.all(color: color == hexOf(v) ? T.ink : Colors.transparent, width: 3)),
+          child: color == hexOf(v) ? const Icon(Icons.check, color: Colors.white, size: 20) : null))]),
+      const SizedBox(height: T.s20), const Text('Logo and cover', style: T.label), const SizedBox(height: T.s8),
+      Row(children: [
+        _imgBox(s!['logo_url'], 72, 72, 40), const SizedBox(width: 12),
+        OutlinedButton(onPressed: busy ? null : () => pick('logo'), child: Text(s!['logo_url'] == null ? 'Add logo' : 'Change logo')),
+      ]),
+      const SizedBox(height: T.s12),
+      _imgBox(s!['hero_url'], double.infinity, 120, 16), const SizedBox(height: 8),
+      OutlinedButton(onPressed: busy ? null : () => pick('hero'), child: Text(s!['hero_url'] == null ? 'Add cover photo' : 'Change cover photo')),
+    ]);
+  }
+  Widget _imgBox(dynamic url, double w, double h, double r) => ClipRRect(borderRadius: BorderRadius.circular(r), child: Container(width: w, height: h, color: T.surfaceSoft,
+      child: url == null ? const Icon(Icons.image_outlined, color: T.muted) : Image.network('$url', fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.image_outlined, color: T.muted))));
+}
+
+/// Settings: WhatsApp number, order types, payment note, delivery areas, opening hours, categories.
+class LiteSettings extends StatefulWidget {
+  const LiteSettings(this.api, this.base, {super.key, this.focus});
+  final Api api;
+  final String base;
+  final String? focus;
+  @override
+  State<LiteSettings> createState() => _LiteSettingsState();
+}
+
+const _days = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
+
+class _LiteSettingsState extends State<LiteSettings> {
+  Map? s;
+  final wa = TextEditingController(), pay = TextEditingController();
+  bool pickup = true, delivery = true, useHours = false, busy = false;
+  Map<String, Map> hours = {for (final d in _days) d[0]: {'closed': d[0] == 'sun', 'open': '09:00', 'close': '21:00'}};
+  @override
+  void initState() { super.initState(); load(); }
+  Future<void> load() async {
+    try {
+      final j = await widget.api.call('GET', '${widget.base}/lite/settings') as Map;
+      if (!mounted) return;
+      setState(() {
+        s = j; wa.text = '${j['whatsapp'] ?? ''}'; pay.text = '${j['pay_note'] ?? ''}'; pickup = j['pickup'] == true; delivery = j['delivery'] == true;
+        if (j['hours'] != null) { useHours = true; hours = {for (final d in _days) d[0]: Map.from((j['hours'] as Map)[d[0]] as Map)}; }
+      });
+    } catch (e) { if (mounted) toast(context, friendly(e)); }
+  }
+  Future<void> save() async {
+    final p = wa.text.replaceAll(RegExp(r'\D'), '');
+    final ten = p.length > 10 ? p.substring(p.length - 10) : p;
+    if (!RegExp(r'^[6-9]\d{9}$').hasMatch(ten)) return toast(context, 'Enter a 10-digit WhatsApp number.');
+    if (!pickup && !delivery) return toast(context, 'Keep at least one: delivery or pickup.');
+    setState(() => busy = true);
+    try {
+      await widget.api.call('PATCH', '${widget.base}/lite/settings', {'whatsapp': ten, 'pay_note': pay.text.trim(), 'pickup': pickup, 'delivery': delivery, 'hours': useHours ? hours : null});
+      if (mounted) { toast(context, 'Saved'); Navigator.pop(context, true); }
+    } catch (e) { if (mounted) { setState(() => busy = false); toast(context, friendly(e)); } }
+  }
+  Future<String?> ask(String title, {String initial = '', bool number = false}) async {
+    final c = TextEditingController(text: initial);
+    return showDialog<String>(context: context, builder: (_) => AlertDialog(title: Text(title), content: TextField(controller: c, autofocus: true, keyboardType: number ? TextInputType.number : TextInputType.text),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')), TextButton(onPressed: () => Navigator.pop(context, c.text.trim()), child: const Text('Save'))]));
+  }
+  Future<void> addCat() async { final n = await ask('Category name'); if (n == null || n.isEmpty) return; await _do(() => widget.api.call('POST', '${widget.base}/lite/categories', {'name': n})); }
+  Future<void> addZone() async {
+    final n = await ask('Area name, like Kalpetta town'); if (n == null || n.isEmpty) return;
+    final f = await ask('Delivery fee in rupees (0 for free)', number: true); if (f == null) return;
+    await _do(() => widget.api.call('POST', '${widget.base}/lite/zones', {'name': n, 'fee_paise': (int.tryParse(f) ?? 0) * 100}));
+  }
+  Future<void> _do(Future Function() f) async { try { await f(); await load(); } catch (e) { if (mounted) toast(context, friendly(e)); } }
+  Future<void> time(String d, String k) async {
+    final cur = '${hours[d]![k]}'.split(':');
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: int.parse(cur[0]), minute: int.parse(cur[1])));
+    if (t != null) setState(() => hours[d]![k] = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}');
+  }
+  @override
+  Widget build(BuildContext context) {
+    if (s == null) return Scaffold(appBar: AppBar(title: const Text('Settings')), body: const Center(child: CircularProgressIndicator(color: T.primary)));
+    return FormPage(title: 'Settings', action: FilledButton(onPressed: busy ? null : save, child: const Text('Save settings')), children: [
+      TextField(controller: wa, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'WhatsApp number', prefixText: '+91 ')),
+      const SizedBox(height: T.s16), const Text('How customers can get orders', style: T.label),
+      SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Home delivery'), value: delivery, onChanged: (v) => setState(() => delivery = v)),
+      SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Pickup from your shop'), value: pickup, onChanged: (v) => setState(() => pickup = v)),
+      const SizedBox(height: T.s8),
+      TextField(controller: pay, maxLength: 200, decoration: const InputDecoration(labelText: 'Payment note', helperText: 'Customers pay cash. Add a line like "UPI also accepted, ask on WhatsApp".')),
+      const SizedBox(height: T.s12), Row(children: [const Expanded(child: Text('Delivery areas', style: T.label)), TextButton(onPressed: addZone, child: const Text('Add'))]),
+      if ((s!['zones'] as List).isEmpty) const Text('No areas. Delivery is free everywhere. Add areas to charge a fee.', style: T.bodySmall),
+      for (final z in s!['zones'] as List) ListTile(contentPadding: EdgeInsets.zero, title: Text('${z['name']}'), subtitle: Text((z['fee_paise'] as num) > 0 ? rs(z['fee_paise'] as num) : 'Free'),
+        trailing: IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Remove', onPressed: () => _do(() => widget.api.call('DELETE', '${widget.base}/lite/zones/${z['id']}')))),
+      const SizedBox(height: T.s12), Row(children: [const Expanded(child: Text('Categories', style: T.label)), TextButton(onPressed: addCat, child: const Text('Add'))]),
+      if ((s!['categories'] as List).isEmpty) const Text('No categories. Add some to group your products.', style: T.bodySmall),
+      for (final c in s!['categories'] as List) ListTile(contentPadding: EdgeInsets.zero, title: Text('${c['name']}'),
+        trailing: IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Remove', onPressed: () => _do(() => widget.api.call('DELETE', '${widget.base}/lite/categories/${c['id']}')))),
+      const SizedBox(height: T.s12),
+      SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Show opening hours', style: T.label), value: useHours, onChanged: (v) => setState(() => useHours = v)),
+      if (useHours) for (final d in _days) Row(children: [
+        SizedBox(width: 64, child: Text(d[1], maxLines: 1, overflow: TextOverflow.ellipsis)),
+        Switch(value: hours[d[0]]!['closed'] != true, onChanged: (v) => setState(() => hours[d[0]]!['closed'] = !v)),
+        if (hours[d[0]]!['closed'] == true) const Text('Closed', style: T.bodySmall)
+        else ...[TextButton(onPressed: () => time(d[0], 'open'), child: Text('${hours[d[0]]!['open']}')), const Text('to'), TextButton(onPressed: () => time(d[0], 'close'), child: Text('${hours[d[0]]!['close']}'))],
+      ]),
+    ]);
+  }
+}
+
+/// Setup steps 2 to 4 after the store is created: first product, order types, payment note, then "store is ready".
+class LiteWizard extends StatefulWidget {
+  const LiteWizard(this.api, this.storeId, this.slug, {super.key, required this.finish});
+  final Api api;
+  final String storeId, slug;
+  final VoidCallback finish;
+  @override
+  State<LiteWizard> createState() => _LiteWizardState();
+}
+
+class _LiteWizardState extends State<LiteWizard> {
+  int step = 0;
+  bool busy = false, pickup = true, delivery = true;
+  String? err;
+  final pn = TextEditingController(), pp = TextEditingController(), pay = TextEditingController();
+  String get base => '/v1/stores/${widget.storeId}';
+  static const names = ['Your first product', 'How customers get orders', 'Payment', 'Ready'];
+
+  Future<void> next({bool skip = false}) async {
+    setState(() { busy = true; err = null; });
+    try {
+      if (step == 0 && !skip && (pn.text.trim().isNotEmpty || pp.text.trim().isNotEmpty)) {
+        final pr = parseRupees(pp.text);
+        if (pn.text.trim().isEmpty || pr == null || pr < 100) { setState(() { busy = false; err = 'Enter a name and a price like 499, or skip this step.'; }); return; }
+        await widget.api.call('POST', '$base/lite/products', {'title': pn.text.trim(), 'price_paise': pr, 'description': '', 'options': <String>[], 'sold_out': false});
+      }
+      if (step == 1 && !skip) {
+        if (!pickup && !delivery) { setState(() { busy = false; err = 'Keep at least one option on.'; }); return; }
+        await widget.api.call('PATCH', '$base/lite/settings', {'pickup': pickup, 'delivery': delivery});
+      }
+      if (step == 2 && !skip && pay.text.trim().isNotEmpty) await widget.api.call('PATCH', '$base/lite/settings', {'pay_note': pay.text.trim()});
+      setState(() { busy = false; step++; });
+    } catch (e) { setState(() { busy = false; err = friendly(e); }); }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final url = '${widget.api.baseUrl}/s/${widget.slug}';
+    Widget body;
+    if (step == 0) {
+      body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Add one product now. You can add photos and sizes later in Products.', style: T.bodySmall), const SizedBox(height: T.s16),
+        TextField(controller: pn, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'Product name')), const SizedBox(height: T.s12),
+        TextField(controller: pp, onChanged: (_) => setState(() {}), keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Price', prefixText: '₹ ')),
+        const SizedBox(height: T.s16), const Text('PREVIEW', style: T.overline), const SizedBox(height: 6),
+        AppCard(child: Row(children: [Container(width: 56, height: 56, decoration: BoxDecoration(color: T.surfaceSoft, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.checkroom_outlined, color: T.muted)), const SizedBox(width: 12),
+          Expanded(child: Text(pn.text.trim().isEmpty ? 'Type the name to see it here' : pn.text.trim(), style: T.bodyStrong)), Text(parseRupees(pp.text) == null ? '' : rs(parseRupees(pp.text)!), style: T.bodyStrong)])),
+      ]);
+    } else if (step == 1) {
+      body = Column(children: [
+        SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Home delivery'), subtitle: const Text('The product comes to the customer'), value: delivery, onChanged: (v) => setState(() => delivery = v)),
+        SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Pickup'), subtitle: const Text('The customer collects at your shop'), value: pickup, onChanged: (v) => setState(() => pickup = v)),
+      ]);
+    } else if (step == 2) {
+      body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Customers pay cash on delivery or pickup. Add a short note if you like.', style: T.bodySmall), const SizedBox(height: T.s12),
+        TextField(controller: pay, maxLength: 200, decoration: const InputDecoration(labelText: 'Payment note (optional)', hintText: 'UPI also accepted, ask on WhatsApp')),
+      ]);
+    } else {
+      body = Column(children: [
+        const SizedBox(height: T.s24), const Icon(Icons.celebration_outlined, size: 56), const SizedBox(height: T.s12),
+        const Text('Your store is ready', style: T.title), const SizedBox(height: T.s8),
+        Text(url, style: T.bodyStrong, textAlign: TextAlign.center), const SizedBox(height: T.s20),
+        FilledButton.icon(onPressed: () => launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent('Shop with us: $url')}'), mode: LaunchMode.externalApplication), icon: const Icon(Icons.chat_outlined), label: const Text('Share on WhatsApp')),
+        const SizedBox(height: T.s8),
+        OutlinedButton(onPressed: widget.finish, child: const Text('Go to my dashboard')),
+      ]);
+    }
+    return Scaffold(appBar: AppBar(title: Text('Step ${step + 2} of 5: ${names[step]}'), automaticallyImplyLeading: false), body: SafeArea(child: ListView(padding: const EdgeInsets.all(T.inset), children: [
+      LinearProgressIndicator(value: (step + 2) / 5, color: T.ink, backgroundColor: T.surfaceSoft), const SizedBox(height: T.s20),
+      body,
+      if (err != null) Padding(padding: const EdgeInsets.only(top: T.s12), child: Text(err!, style: const TextStyle(color: T.error))),
+      if (step < 3) ...[const SizedBox(height: T.s20), FilledButton(onPressed: busy ? null : () => next(), child: Text(step == 2 ? 'Finish' : 'Continue')), TextButton(onPressed: busy ? null : () => next(skip: true), child: const Text('Skip for now'))],
+    ])));
+  }
+}

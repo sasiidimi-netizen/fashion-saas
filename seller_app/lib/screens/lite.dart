@@ -9,6 +9,7 @@ import '../api.dart';
 import '../theme.dart';
 import '../ui.dart';
 import 'create_store.dart';
+import 'lite2.dart';
 
 /// First screen for a brand new account: pick the simple Lite store or the full store.
 class ChooseModeScreen extends StatefulWidget {
@@ -60,6 +61,7 @@ class LiteSetupScreen extends StatefulWidget {
 class _SetupState extends State<LiteSetupScreen> {
   final name = TextEditingController(), wa = TextEditingController();
   Uint8List? logo;
+  int colorIx = 0;
   bool busy = false;
   String? err;
 
@@ -78,16 +80,18 @@ class _SetupState extends State<LiteSetupScreen> {
     setState(() { busy = true; err = null; });
     try {
       final s = await widget.api.call('POST', '/v1/lite/stores', {'name': n, 'whatsapp': ten}) as Map;
+      try { await widget.api.call('PATCH', '/v1/stores/${s['id']}/lite/settings', {'brand_color': hexOf(swatchesAll[colorIx])}); } catch (_) {}
       if (logo != null) {
         try { await widget.api.upload('/v1/stores/${s['id']}/brand-image?kind=logo', logo!, 'image/jpeg'); } catch (_) {}
       }
-      widget.onDone();
+      if (!mounted) return;
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => LiteWizard(widget.api, '${s['id']}', '${s['slug']}', finish: () { Navigator.of(context).popUntil((r) => r.isFirst); widget.onDone(); })));
     } catch (e) { setState(() { busy = false; err = friendly(e); }); }
   }
 
   @override
   Widget build(BuildContext context) => FormPage(
-        title: 'Your Lite store',
+        title: 'Step 1 of 5: Your store',
         actions: [TextButton(onPressed: busy ? null : widget.onBack, child: const Text('Back'))],
         action: FilledButton(onPressed: busy ? null : go, child: Text(busy ? 'Creating...' : 'Create my store')),
         children: [
@@ -102,6 +106,8 @@ class _SetupState extends State<LiteSetupScreen> {
             const SizedBox(width: T.s16),
             OutlinedButton(onPressed: busy ? null : pickLogo, child: Text(logo == null ? 'Add logo (optional)' : 'Change logo')),
           ]),
+          const SizedBox(height: T.s20), const Text('Brand colour', style: T.label), const SizedBox(height: T.s8),
+          Wrap(spacing: 10, runSpacing: 10, children: [for (var i = 0; i < swatchesAll.length; i++) GestureDetector(onTap: () => setState(() => colorIx = i), child: Container(width: 36, height: 36, decoration: BoxDecoration(color: Color(swatchesAll[i]), shape: BoxShape.circle, border: Border.all(color: colorIx == i ? T.ink : Colors.transparent, width: 3)), child: colorIx == i ? const Icon(Icons.check, color: Colors.white, size: 18) : null))]),
           if (err != null) Padding(padding: const EdgeInsets.only(top: T.s16), child: Text(err!, style: const TextStyle(color: T.error))),
           const SizedBox(height: T.s16),
           const Text('7 days free, then Rs 59 per month.', style: T.bodySmall),
@@ -120,7 +126,7 @@ class LiteShell extends StatefulWidget {
 }
 
 class _LiteShellState extends State<LiteShell> {
-  int tab = 0;
+  int tab = 0, newOrders = 0;
   Map? ov;
   String? loadErr;
   String get base => '/v1/stores/${widget.store['id']}';
@@ -135,25 +141,49 @@ class _LiteShellState extends State<LiteShell> {
     } catch (e) { if (mounted) setState(() => loadErr = friendly(e)); }
   }
 
+  String get url => '${widget.api.baseUrl}/s/${(ov!['store'] as Map)['slug']}';
+
+  Future<void> push(Widget w) async { await Navigator.push(context, MaterialPageRoute(builder: (_) => w)); load(); }
+
+  /// 0 home, 1 orders, 2 products, 3 more; 3 to 6 below open a screen.
+  void go(int t, [String? sub]) {
+    if (t == 3 && sub == 'share') { push(Scaffold(appBar: AppBar(title: const Text('Share store')), body: LiteShare(url, ov!))); }
+    else if (t == 4) { push(LiteDesign(widget.api, base)); }
+    else if (t == 5) { push(LiteSettings(widget.api, base, focus: sub)); }
+    else if (t == 3) { setState(() => tab = 3); }
+    else { setState(() => tab = t); }
+  }
+
+  void more(String k) {
+    switch (k) {
+      case 'customers': push(LiteCustomers(widget.api, base)); break;
+      case 'design': push(LiteDesign(widget.api, base)); break;
+      case 'settings': push(LiteSettings(widget.api, base)); break;
+      case 'share': push(Scaffold(appBar: AppBar(title: const Text('Share store')), body: LiteShare(url, ov!))); break;
+      case 'account': push(Scaffold(appBar: AppBar(title: const Text('Plan and payment')), body: LiteAccount(widget.api, base, ov!, load, widget.logout))); break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (loadErr != null && ov == null) return Scaffold(body: SafeArea(child: ErrorState(loadErr!, onRetry: load)));
     if (ov == null) return const Scaffold(body: Center(child: CircularProgressIndicator(color: T.primary)));
     final o = ov!;
-    final url = '${widget.api.baseUrl}/s/${(o['store'] as Map)['slug']}';
     final pages = [
+      LiteHome(widget.api, base, o, go),
+      LiteOrders(widget.api, base, onCount: (n) { if (n != newOrders) setState(() => newOrders = n); }),
       LiteProducts(widget.api, base, o, load),
-      LiteShare(url, o),
-      LiteAccount(widget.api, base, o, load, widget.logout),
+      LiteMore(widget.api, base, more),
     ];
     return Scaffold(
-      body: SafeArea(child: pages[tab]),
+      body: SafeArea(child: IndexedStack(index: tab, children: pages)),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab, onDestinationSelected: (i) => setState(() => tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.checkroom_outlined), selectedIcon: Icon(Icons.checkroom_rounded), label: 'Products'),
-          NavigationDestination(icon: Icon(Icons.ios_share_outlined), selectedIcon: Icon(Icons.ios_share_rounded), label: 'Share'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person_rounded), label: 'Account'),
+        destinations: [
+          const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
+          NavigationDestination(icon: Badge(isLabelVisible: newOrders > 0, label: Text('$newOrders'), child: const Icon(Icons.receipt_long_outlined)), selectedIcon: const Icon(Icons.receipt_long_rounded), label: 'Orders'),
+          const NavigationDestination(icon: Icon(Icons.checkroom_outlined), selectedIcon: Icon(Icons.checkroom_rounded), label: 'Products'),
+          const NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view_rounded), label: 'More'),
         ],
       ),
     );
@@ -249,7 +279,8 @@ class LiteProductForm extends StatefulWidget {
 class _LiteFormState extends State<LiteProductForm> {
   final title = TextEditingController(), price = TextEditingController(), cmp = TextEditingController(), desc = TextEditingController(), opts = TextEditingController();
   bool soldOut = false, busy = false;
-  String? err;
+  String? err, catId;
+  List cats = [];
   final List<Uint8List> newPhotos = [];
   List existing = [];
   String? get pid => widget.p?['id'] as String?;
@@ -265,8 +296,14 @@ class _LiteFormState extends State<LiteProductForm> {
       desc.text = '${p['description'] ?? ''}';
       opts.text = ((p['options'] as List?) ?? []).join(', ');
       soldOut = p['sold_out'] == true;
+      catId = p['category_id'] as String?;
       loadImages();
     }
+    loadCats();
+  }
+
+  Future<void> loadCats() async {
+    try { final j = await widget.api.call('GET', '${widget.base}/lite/settings') as Map; if (mounted) setState(() { cats = j['categories'] as List; if (catId != null && !cats.any((c) => c['id'] == catId)) catId = null; }); } catch (_) {}
   }
 
   String _rs(dynamic paise) { final v = (paise as num).toInt(); return v % 100 == 0 ? '${v ~/ 100}' : (v / 100).toStringAsFixed(2); }
@@ -302,7 +339,7 @@ class _LiteFormState extends State<LiteProductForm> {
     if (cmp.text.trim().isNotEmpty && (cp == null || cp < pr)) return setState(() => err = 'The original price must be higher than the price.');
     final o = opts.text.split(',').map((x) => x.trim()).where((x) => x.isNotEmpty).toList();
     setState(() { busy = true; err = null; });
-    final body = {'title': t, 'price_paise': pr, 'compare_at_paise': cp, 'description': desc.text.trim(), 'options': o, 'sold_out': soldOut};
+    final body = {'title': t, 'price_paise': pr, 'compare_at_paise': cp, 'description': desc.text.trim(), 'options': o, 'sold_out': soldOut, 'category_id': catId};
     try {
       String id = pid ?? '';
       if (pid == null) { id = ((await widget.api.call('POST', '${widget.base}/lite/products', body)) as Map)['id'] as String; }
@@ -345,6 +382,7 @@ class _LiteFormState extends State<LiteProductForm> {
             Expanded(child: TextField(controller: cmp, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Original price', prefixText: '₹ ', helperText: 'Optional'))),
           ]),
           const SizedBox(height: T.s12),
+          if (cats.isNotEmpty) ...[DropdownButtonFormField<String?>(initialValue: catId, decoration: const InputDecoration(labelText: 'Category'), items: [const DropdownMenuItem<String?>(value: null, child: Text('No category')), for (final c in cats) DropdownMenuItem<String?>(value: c['id'] as String, child: Text('${c['name']}'))], onChanged: (v) => setState(() => catId = v)), const SizedBox(height: T.s12)],
           TextField(controller: opts, decoration: const InputDecoration(labelText: 'Sizes or options', helperText: 'Optional, separate with commas: S, M, L')),
           const SizedBox(height: T.s12),
           TextField(controller: desc, maxLines: 4, maxLength: 1000, decoration: const InputDecoration(labelText: 'Description (optional)')),
