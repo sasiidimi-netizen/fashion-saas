@@ -59,29 +59,48 @@ class _AnalyticsState extends State<AnalyticsScreen> {
         Builder(builder: (_) {
           final def = o['definitions'] as Map;
           return Column(children: [
-            Row(children: [
-              Expanded(child: MetricTile(label: 'Net sales', value: _rs(o['net_sales_paise']), info: '${def['net_sales']}')),
-              const SizedBox(width: T.s12),
-              Expanded(child: MetricTile(label: 'Orders', value: '${o['orders']}', info: '${def['orders']}', hint: '${o['cancelled']} cancelled')),
-            ]),
+            Container(
+              width: double.infinity, padding: const EdgeInsets.all(T.s20),
+              decoration: BoxDecoration(color: T.ink, borderRadius: BorderRadius.circular(T.rHero)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  const Expanded(child: Text('NET SALES', style: T.heroOverline)),
+                  Tooltip(message: '${def['net_sales']}', triggerMode: TooltipTriggerMode.tap, showDuration: const Duration(seconds: 5),
+                      child: const Padding(padding: EdgeInsets.all(4), child: Icon(Icons.info_outline_rounded, size: 16, color: Color(0xFFAFB3AC)))),
+                ]),
+                const SizedBox(height: T.s8),
+                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(_rs(o['net_sales_paise']), style: T.heroMetric)),
+                const SizedBox(height: T.s16),
+                Container(height: 3, width: 44, decoration: BoxDecoration(color: T.signal, borderRadius: BorderRadius.circular(2))),
+                const SizedBox(height: T.s16),
+                Row(children: [
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Orders', style: T.heroBody), const SizedBox(height: 2),
+                    Text('${o['orders']}', style: T.heroMetric.copyWith(fontSize: 20)),
+                    Text('${o['cancelled']} cancelled', style: T.heroBody.copyWith(fontSize: 11)),
+                  ])),
+                  Container(width: 1, height: 36, color: const Color(0x33FFFFFF)),
+                  Expanded(child: Padding(padding: const EdgeInsets.only(left: T.s16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Average order', style: T.heroBody), const SizedBox(height: 2),
+                    Text(o['average_order_value_paise'] == null ? '-' : _rs(o['average_order_value_paise']), style: T.heroMetric.copyWith(fontSize: 20)),
+                  ]))),
+                ]),
+              ]),
+            ),
             const SizedBox(height: T.s12),
             Row(children: [
               Expanded(child: MetricTile(label: 'Order value', value: _rs(o['gross_order_value_paise']), info: '${def['gross_order_value']}')),
               const SizedBox(width: T.s12),
-              Expanded(child: MetricTile(label: 'Average order', value: o['average_order_value_paise'] == null ? '-' : _rs(o['average_order_value_paise']), info: '${def['average_order_value']}')),
-            ]),
-            const SizedBox(height: T.s12),
-            Row(children: [
               Expanded(child: MetricTile(label: 'Money received', value: _rs(o['captured_revenue_paise']), info: '${def['captured_revenue']}')),
-              const SizedBox(width: T.s12),
-              Expanded(child: MetricTile(label: 'Refunds', value: _rs(o['refunds_paise']), info: '${def['refunds']}')),
             ]),
             const SizedBox(height: T.s12),
             Row(children: [
-              Expanded(child: MetricTile(label: 'Discounts given', value: _rs(o['discounts_paise']), info: '${def['discounts']}')),
+              Expanded(child: MetricTile(label: 'Refunds', value: _rs(o['refunds_paise']), info: '${def['refunds']}')),
               const SizedBox(width: T.s12),
-              Expanded(child: MetricTile(label: 'Returns', value: o['return_rate_per_100_orders'] == null ? '-' : '${o['return_rate_per_100_orders']}%', info: '${def['return_rate']}', hint: '${o['return_requests']} requests')),
+              Expanded(child: MetricTile(label: 'Discounts given', value: _rs(o['discounts_paise']), info: '${def['discounts']}')),
             ]),
+            const SizedBox(height: T.s12),
+            MetricTile(label: 'Returns', value: o['return_rate_per_100_orders'] == null ? '-' : '${o['return_rate_per_100_orders']}%', info: '${def['return_rate']}', hint: '${o['return_requests']} requests'),
           ]);
         }),
         if ((o['daily'] as List).isNotEmpty) ...[const SectionTitle('Orders by day'), AppCard(child: _bars(o['daily'] as List))],

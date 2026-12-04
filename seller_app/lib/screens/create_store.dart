@@ -159,7 +159,7 @@ class _CreateState extends State<CreateStoreScreen> {
             child: busy ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: T.signalInk)) : Text(step == 7 ? 'Finish' : 'Save and continue')),
         children: [
           Row(children: [for (var i = 0; i < 8; i++) Expanded(child: Container(height: 4, margin: EdgeInsets.only(right: i < 7 ? 4 : 0),
-              decoration: BoxDecoration(color: i <= step ? T.primary : T.border, borderRadius: BorderRadius.circular(2))))]),
+              decoration: BoxDecoration(color: i <= step ? T.signal : T.surfaceSoft, borderRadius: BorderRadius.circular(2))))]),
           const SizedBox(height: T.s12),
           Text('Step ${step + 1} of 8 · saved as you go', style: T.caption),
           const SizedBox(height: T.s4),
