@@ -1,0 +1,22 @@
+import puppeteer from 'puppeteer-core';
+import { seed } from './seed.js';
+const { app, st, h } = await seed();
+await app.listen({ port: 3114, host: '127.0.0.1' });
+const B = 'http://127.0.0.1:3114/s/mundakkal';
+await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/pages`, headers: h, payload: { title: 'Our Story', body: 'Mundakkal Threads began in a single-room loom house in Kalpetta, Wayanad.\n\nEvery piece is woven by hand, in small batches, from cotton sourced within Kerala.' } });
+await app.inject({ method: 'PUT', url: `/v1/stores/${st.id}/menus`, headers: h, payload: { header: [{ label: 'Shop', url: '/shop' }, { label: 'Collections', url: '/collections' }, { label: 'Our story', url: '/pages/our-story' }, { label: 'Contact', url: '/policy/contact' }], footer: [{ label: 'All products', url: '/shop' }, { label: 'Our story', url: '/pages/our-story' }, { label: 'Shipping', url: '/policy/shipping' }, { label: 'Returns', url: '/policy/returns' }] } });
+const br = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'], headless: true });
+const errs: string[] = [];
+const pg = await br.newPage();
+pg.on('pageerror', (e: any) => errs.push(String(e.message)));
+await pg.setViewport({ width: 390, height: 844, isMobile: true, deviceScaleFactor: 2 });
+await pg.goto(B + '/pages/our-story', { waitUntil: 'networkidle0' });
+await new Promise((r) => setTimeout(r, 400));
+await pg.screenshot({ path: '/downloads/shots/v2_custom_page.png', fullPage: true });
+// Drawer with the custom header menu.
+await pg.goto(B, { waitUntil: 'networkidle0' });
+await pg.click('#hmenu');
+await new Promise((r) => setTimeout(r, 500));
+await pg.screenshot({ path: '/downloads/shots/v2_drawer_menu.png' });
+console.log('page errors:', JSON.stringify(errs));
+await br.close(); await app.close(); process.exit(0);

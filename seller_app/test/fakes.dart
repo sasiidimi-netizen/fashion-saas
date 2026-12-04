@@ -83,6 +83,17 @@ Api fakeApi({bool empty = false, bool signedIn = true}) {
           {'type': 'rich_text', 'name': 'Rich text', 'blurb': 'A heading and a paragraph of free text.'},
           {'type': 'image_with_text', 'name': 'Image with text', 'blurb': 'Photo beside a heading, text and optional button.'}]});
     }
+    if (p == '/v1/stores/s1/pages') {
+      if (req.method == 'POST') { final b = jsonDecode(req.body); return j({'id': 'pg9', 'title': b['title'], 'handle': 'new-page', 'body': b['body'] ?? '', 'published': b['published'] ?? true}, 201); }
+      return j({'pages': [
+        {'id': 'pg1', 'title': 'Our Story', 'handle': 'our-story', 'body': 'We weave in Wayanad.\n\nEvery piece is hand-made.', 'published': true, 'sort': 0},
+        {'id': 'pg2', 'title': 'Size and Care', 'handle': 'size-and-care', 'body': 'Wash cold.', 'published': false, 'sort': 1}]});
+    }
+    if (p.startsWith('/v1/stores/s1/pages/')) return j({'ok': true});
+    if (p == '/v1/stores/s1/menus') {
+      if (req.method == 'PUT') return j({'ok': true});
+      return j({'header': [{'label': 'Shop', 'url': '/shop'}, {'label': 'Our story', 'url': '/pages/our-story'}], 'footer': []});
+    }
     if (p == '/v1/stores/s1/returns') return j({'returns': [
       {'id': 'r1', 'number': 2, 'kind': 'exchange', 'status': 'requested', 'reason': 'size_too_small', 'order_number': 1042, 'customer_name': 'Asha K', 'item_count': 1},
       {'id': 'r2', 'number': 1, 'kind': 'return', 'status': 'approved', 'reason': 'defective', 'order_number': 1038, 'customer_name': 'Meera P', 'item_count': 2}]});

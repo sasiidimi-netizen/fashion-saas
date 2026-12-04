@@ -15,6 +15,8 @@ import 'settings_hub.dart';
 import 'inventory.dart';
 import 'categories.dart';
 import 'help.dart';
+import 'pages.dart';
+import 'menus.dart';
 
 class MoreTab extends StatelessWidget {
   const MoreTab(this.ctx, {super.key});
@@ -54,6 +56,8 @@ class MoreTab extends StatelessWidget {
           ])),
           _group('Store', [
             _item(Icons.palette_outlined, 'Storefront', 'Logo, cover photo, colour, contact, policies, size guide', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BrandingScreen(ctx)))),
+            _item(Icons.article_outlined, 'Pages', 'Your own content pages', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PagesScreen(ctx)))),
+            _item(Icons.link_rounded, 'Menus', 'Header and footer links', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MenusScreen(ctx)))),
             _item(Icons.local_shipping_outlined, 'Shipping and payments', 'Shipping charge and cash on delivery', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsScreen(ctx)))),
             _item(Icons.workspace_premium_outlined, 'Subscription', 'Plan, billing history and invoices', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SubscriptionScreen(ctx)))),
           ]),

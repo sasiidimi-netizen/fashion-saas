@@ -41,6 +41,7 @@ void main() {
     await t.tap(find.text('More').last); await t.pump(const Duration(milliseconds: 400));
     await t.tap(find.text('Storefront')); await snap('branding');
     await t.tap(find.byTooltip('Back').last); await t.pump(const Duration(milliseconds: 400));
+    await t.scrollUntilVisible(find.text('Returns and exchanges'), 120, scrollable: find.byType(Scrollable).first);
     await t.tap(find.text('Returns and exchanges')); await snap('returns');
     await t.tap(find.textContaining('Exchange #2')); await snap('return_detail');
     await t.pumpWidget(MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: buildTheme(), home: CouponsScreen(api2)));

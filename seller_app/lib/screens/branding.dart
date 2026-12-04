@@ -6,6 +6,8 @@ import '../theme.dart';
 import '../ui.dart';
 import 'shell.dart';
 import 'theme_editor.dart';
+import 'pages.dart';
+import 'menus.dart';
 
 const _swatches = ['#245B4A', '#1F4E79', '#7A1F3D', '#5B3A8C', '#8A4B1F', '#2F6F73', '#B03A2E', '#17211D'];
 Color _hex(String h) => Color(int.parse('FF${h.substring(1)}', radix: 16));
@@ -169,13 +171,28 @@ class _BrandingState extends State<BrandingScreen> {
         const SectionTitle('Homepage sections'),
         const Text('Arrange and edit the sections on your home page: banner, products, text blocks and more.', style: T.caption),
         const SizedBox(height: T.s8),
-        AppCard(padding: EdgeInsets.zero, child: ListTile(
-          leading: const Icon(Icons.dashboard_customize_outlined),
-          title: const Text('Edit homepage sections', style: T.bodyStrong),
-          subtitle: const Text('Reorder, add, hide and configure sections', style: T.caption),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HomeSectionsScreen(widget.ctx))),
-        )),
+        AppCard(padding: EdgeInsets.zero, child: Column(children: [
+          ListTile(
+            leading: const Icon(Icons.dashboard_customize_outlined),
+            title: const Text('Edit homepage sections', style: T.bodyStrong),
+            subtitle: const Text('Reorder, add, hide and configure sections', style: T.caption),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HomeSectionsScreen(widget.ctx)))),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.article_outlined),
+            title: const Text('Pages', style: T.bodyStrong),
+            subtitle: const Text('Your own content pages, like "Our story"', style: T.caption),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PagesScreen(widget.ctx)))),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.link_rounded),
+            title: const Text('Menus', style: T.bodyStrong),
+            subtitle: const Text('Header and footer links', style: T.caption),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MenusScreen(widget.ctx)))),
+        ])),
         const SectionTitle('About page'),
         _field('about', 'About your store', lines: 3, helper: 'Shown on the public About page. Leave blank for a standard line.'),
         const SectionTitle('Policies'),
