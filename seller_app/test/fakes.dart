@@ -90,6 +90,25 @@ Api fakeApi({bool empty = false, bool signedIn = true}) {
         {'id': 'pg2', 'title': 'Size and Care', 'handle': 'size-and-care', 'body': 'Wash cold.', 'published': false, 'sort': 1}]});
     }
     if (p.startsWith('/v1/stores/s1/pages/')) return j({'ok': true});
+    if (p.startsWith('/v1/stores/s1/reviews')) {
+      if (req.method == 'PATCH') return j({'ok': true});
+      return j({'counts': {'pending': 2, 'approved': 5, 'rejected': 1}, 'reviews': [
+        {'id': 'rv1', 'product_id': 'p1', 'product_title': 'Handloom Cotton Kurta', 'author': 'Anjali', 'rating': 5, 'body': 'Lovely fabric, fits well.', 'status': 'pending', 'created_at': '2026-12-03T10:00:00Z'},
+        {'id': 'rv2', 'product_id': 'p1', 'product_title': 'Handloom Cotton Kurta', 'author': 'Divya', 'rating': 3, 'body': '', 'status': 'pending', 'created_at': '2026-12-02T08:00:00Z'}]});
+    }
+    if (p.startsWith('/v1/stores/s1/abandoned-checkouts')) {
+      if (req.method == 'DELETE') return j({'ok': true});
+      return j({'checkouts': [
+        {'id': 'ck1', 'phone': '9876543210', 'name': 'Meera P', 'email': null, 'started_at': '2026-12-03T09:00:00Z', 'last_seen_at': '2026-12-03T09:10:00Z', 'subtotal_paise': 259800, 'lines': [{'variant_id': 'v1', 'title': 'Handloom Cotton Kurta', 'variant': 'S / Black', 'qty': 2, 'unit_price_paise': 129900}]}]});
+    }
+    if (p.startsWith('/v1/stores/s1/draft-orders')) {
+      if (req.method == 'POST' && p.endsWith('/complete')) return j({'ok': true, 'order_id': 'o9', 'number': 1051});
+      if (req.method == 'POST') return j({'id': 'dr9'}, 201);
+      if (req.method == 'DELETE') return j({'ok': true});
+      return j({'drafts': [
+        {'id': 'dr1', 'status': 'open', 'customer': {'name': 'Ravi N', 'phone': '9123456780'}, 'address': {'line1': '5 Temple St', 'city': 'Kalpetta', 'state': 'Kerala', 'pincode': '673121'}, 'payment_method': 'cod', 'note': '', 'order_id': null, 'created_at': '2026-12-03T10:00:00Z', 'subtotal_paise': 129900, 'lines': [{'variant_id': 'v1', 'title': 'Handloom Cotton Kurta', 'variant': 'S / Black', 'qty': 1, 'unit_price_paise': 129900}]},
+        {'id': 'dr2', 'status': 'completed', 'customer': {'name': 'Sita R', 'phone': '9988776655'}, 'address': {'line1': '9 Hill Rd', 'city': 'Mananthavady', 'state': 'Kerala', 'pincode': '670645'}, 'payment_method': 'online', 'note': '', 'order_id': 'o8', 'created_at': '2026-12-01T10:00:00Z', 'subtotal_paise': 459900, 'lines': [{'variant_id': 'v7', 'title': 'Kasavu Border Saree', 'variant': 'Free / Ivory', 'qty': 1, 'unit_price_paise': 459900}]}]});
+    }
     if (p == '/v1/stores/s1/menus') {
       if (req.method == 'PUT') return j({'ok': true});
       return j({'header': [{'label': 'Shop', 'url': '/shop'}, {'label': 'Our story', 'url': '/pages/our-story'}], 'footer': []});

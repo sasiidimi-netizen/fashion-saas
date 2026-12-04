@@ -5,7 +5,7 @@ import { CSS_V2 } from './storefront_v2.js';
 import { sectionsFor, type Section } from './sections.js';
 
 // Star rating row (values only; unicode stars, no third-party assets).
-const stars = (n: number, label?: string) => `<span class="stars"${label ? ` aria-label="${esc(label)}"` : ' aria-hidden="true"'}>${[1, 2, 3, 4, 5].map((i) => `<span class="${i <= Math.round(n) ? 'on' : 'off'}">★</span>`).join('')}</span>`;
+const stars = (n: number, label?: string) => `<span class="stars"${label ? ` aria-label="${esc(label)}"` : ' aria-hidden="true"'}>${[1, 2, 3, 4, 5].map((i) => `<span class="${i <= Math.round(n) ? 'on' : 'sf'}">★</span>`).join('')}</span>`;
 
 // Server-rendered customer storefront (spec section 6). Plain HTML + a small amount of progressive JS.
 // Every value that reaches HTML goes through esc(). Prices and stock come from the database.
@@ -42,7 +42,7 @@ h2.sec{font-size:22px;letter-spacing:-.01em;margin:32px 0 14px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .chip{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:14px}
 .chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
-.stars{font-size:14px;letter-spacing:2px;color:var(--ink)}.stars .off{color:var(--line)}
+.stars{font-size:14px;letter-spacing:2px;color:var(--ink)}.stars .sf{color:#C9CFCB}
 .rev{border-top:1px solid var(--line);padding:14px 0}.rev .who{font-weight:600;font-size:14px;margin-top:4px}.rev .when{font-size:12px;color:var(--mut);margin-top:4px}
 .rt{max-width:640px;margin:0 auto;text-align:center;padding:8px 0}.rt p{color:var(--mut)}
 .iwt{display:grid;gap:20px;align-items:center;margin:28px 0}

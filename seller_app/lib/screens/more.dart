@@ -16,6 +16,9 @@ import 'inventory.dart';
 import 'categories.dart';
 import 'help.dart';
 import 'pages.dart';
+import 'reviews.dart';
+import 'abandoned.dart';
+import 'drafts.dart';
 import 'menus.dart';
 
 class MoreTab extends StatelessWidget {
@@ -57,6 +60,9 @@ class MoreTab extends StatelessWidget {
           _group('Store', [
             _item(Icons.palette_outlined, 'Storefront', 'Logo, cover photo, colour, contact, policies, size guide', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BrandingScreen(ctx)))),
             _item(Icons.article_outlined, 'Pages', 'Your own content pages', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PagesScreen(ctx)))),
+            _item(Icons.star_outline_rounded, 'Reviews', 'Approve what shoppers say about products', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReviewsScreen(ctx)))),
+            _item(Icons.edit_note_rounded, 'Draft orders', 'Create orders for phone and chat sales', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DraftsScreen(ctx)))),
+            _item(Icons.shopping_cart_checkout_rounded, 'Abandoned checkouts', 'Shoppers who left before ordering', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AbandonedScreen(ctx)))),
             _item(Icons.link_rounded, 'Menus', 'Header and footer links', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MenusScreen(ctx)))),
             _item(Icons.local_shipping_outlined, 'Shipping and payments', 'Shipping charge and cash on delivery', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsScreen(ctx)))),
             _item(Icons.workspace_premium_outlined, 'Subscription', 'Plan, billing history and invoices', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SubscriptionScreen(ctx)))),

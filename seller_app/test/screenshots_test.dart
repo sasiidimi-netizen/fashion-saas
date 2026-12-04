@@ -11,6 +11,9 @@ import 'package:seller_app/theme.dart';
 import 'package:seller_app/screens/theme_editor.dart';
 import 'package:seller_app/screens/pages.dart';
 import 'package:seller_app/screens/menus.dart';
+import 'package:seller_app/screens/reviews.dart';
+import 'package:seller_app/screens/abandoned.dart';
+import 'package:seller_app/screens/drafts.dart';
 import 'fakes.dart';
 
 Future<void> shot(WidgetTester t, Widget home, String name) async {
@@ -67,5 +70,12 @@ void main() {
     final ctx = Ctx(api, {'id': 's1', 'name': 'Mundakkal Threads', 'slug': 'mundakkal', 'status': 'published', 'role': 'owner'}, () async {}, (i, {ordersFilter}) {}, () async {});
     await shot(t, PagesScreen(ctx), '12_pages');
     await shot(t, MenusScreen(ctx), '13_menus');
+  });
+  testWidgets('reviews, drafts, abandoned', (t) async {
+    final api = fakeApi();
+    final ctx = Ctx(api, {'id': 's1', 'name': 'Mundakkal Threads', 'slug': 'mundakkal', 'status': 'published', 'role': 'owner'}, () async {}, (i, {ordersFilter}) {}, () async {});
+    await shot(t, ReviewsScreen(ctx), '14_reviews');
+    await shot(t, DraftsScreen(ctx), '15_drafts');
+    await shot(t, AbandonedScreen(ctx), '16_abandoned');
   });
 }
