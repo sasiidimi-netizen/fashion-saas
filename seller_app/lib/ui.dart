@@ -212,11 +212,11 @@ Future<bool> confirmSheet(BuildContext c, {required String title, required Strin
       padding: const EdgeInsets.fromLTRB(T.inset, 0, T.inset, T.s20),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(title, style: T.section), const SizedBox(height: T.s8), Text(body, style: T.bodySmall), const SizedBox(height: T.s24),
-        FilledButton(
-          style: destructive ? FilledButton.styleFrom(backgroundColor: T.error) : null,
-          onPressed: () => Navigator.pop(x, true), child: Text(confirm)),
+        SizedBox(width: double.infinity, child: FilledButton(
+          style: destructive ? FilledButton.styleFrom(backgroundColor: T.error, foregroundColor: T.surface) : null,
+          onPressed: () => Navigator.pop(x, true), child: Text(confirm))),
         const SizedBox(height: T.s8),
-        OutlinedButton(onPressed: () => Navigator.pop(x, false), child: Text(cancel)),
+        SizedBox(width: double.infinity, child: OutlinedButton(onPressed: () => Navigator.pop(x, false), child: Text(cancel))),
       ]),
     ),
   );
