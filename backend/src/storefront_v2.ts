@@ -3,7 +3,7 @@
 // Structure only - no third-party assets, names or logos.
 
 export const CSS_V2 = `
-body.v2{font-size:15px;line-height:1.6;letter-spacing:.04em;background:var(--canvas)}
+body.v2{overflow-wrap:anywhere;font-size:15px;line-height:1.6;letter-spacing:.04em;background:var(--canvas)}
 body.v2 .wrap{max-width:1200px;padding:0 15px}
 @media(min-width:750px){body.v2 .wrap{padding:0 50px}}
 body.v2 h1{font-size:30px;line-height:1.1;letter-spacing:.06em;font-weight:400}
