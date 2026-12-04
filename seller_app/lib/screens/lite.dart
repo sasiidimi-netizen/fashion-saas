@@ -148,7 +148,7 @@ class _LiteShellState extends State<LiteShell> {
   /// 0 home, 1 orders, 2 products, 3 more; 3 to 6 below open a screen.
   void go(int t, [String? sub]) {
     if (t == 4) { push(LiteDesign(widget.api, base)); }
-    else if (t == 5) { push(LiteSettings(widget.api, base, focus: sub)); }
+    else if (t == 5) { push(LiteSettings(widget.api, base, section: sub == 'payments' ? 'payments' : sub == 'zones' ? 'zones' : sub == 'hours' ? 'hours' : null)); }
     else if (t == 3) { setState(() => tab = 3); }
     else { setState(() => tab = t); }
   }
@@ -157,7 +157,7 @@ class _LiteShellState extends State<LiteShell> {
     switch (k) {
       case 'customers': push(LiteCustomers(widget.api, base)); break;
       case 'design': push(LiteDesign(widget.api, base)); break;
-      case 'settings': push(LiteSettings(widget.api, base)); break;
+      case 'settings': push(LiteSettingsHub(widget.api, base, account: () => more('account'), logout: widget.logout)); break;
       case 'share': push(Scaffold(appBar: AppBar(title: const Text('Share store')), body: LiteShare(url, ov!))); break;
       case 'account': push(Scaffold(appBar: AppBar(title: const Text('Plan and payment')), body: LiteAccount(widget.api, base, ov!, load, widget.logout))); break;
     }

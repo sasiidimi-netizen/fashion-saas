@@ -65,7 +65,7 @@ void main() {
       expect(find.textContaining('Start selling (2 of 6 done)'), findsOneWidget);
       expect(find.textContaining('Free trial'), findsWidgets);
       await t.tap(find.text('Orders').last); await t.pump(const Duration(milliseconds: 500));
-      expect(find.text('New (1)'), findsOneWidget); expect(find.textContaining('Anu Mathew'), findsOneWidget);
+      expect(find.text('New (1)'), findsOneWidget); expect(find.text('Search orders'), findsOneWidget); expect(find.textContaining('Anu Mathew'), findsOneWidget);
       if (w == 360) {
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/lite_orders_360.png'));
         await t.tap(find.textContaining('Anu Mathew')); for (var i = 0; i < 10; i++) { await t.pump(const Duration(milliseconds: 100)); }
@@ -102,8 +102,10 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
   testWidgets('Settings and Store design screens render at 320px', (t) async {
-    await show(t, LiteSettings(liteApi(), '/v1/stores/s1'), 320, 'lite_settings_320');
-    expect(find.text('Kalpetta town'), findsOneWidget); expect(find.text('Kurtas'), findsOneWidget);
+    await show(t, LiteSettingsHub(liteApi(), '/v1/stores/s1', account: () {}, logout: () async {}), 320, 'lite_settings_hub_320');
+    expect(find.text('Delivery areas'), findsOneWidget); expect(find.text('Log out'), findsOneWidget);
+    await show(t, LiteSettings(liteApi(), '/v1/stores/s1', section: 'zones'), 320, 'lite_settings_zones_320');
+    expect(find.text('Kalpetta town'), findsOneWidget);
     await show(t, LiteDesign(liteApi(), '/v1/stores/s1'), 320, 'lite_design_320');
     expect(find.text('Brand colour'), findsOneWidget);
   });

@@ -137,7 +137,7 @@ class LiteOrders extends StatefulWidget {
 class _LiteOrdersState extends State<LiteOrders> {
   List? orders;
   Map counts = {};
-  String st = 'new';
+  String st = 'new', q = '';
   String? err;
   Timer? tm;
   @override
@@ -162,15 +162,16 @@ class _LiteOrdersState extends State<LiteOrders> {
   Widget build(BuildContext context) {
     if (err != null && orders == null) return ErrorState(err!, onRetry: load);
     if (orders == null) return const ListSkeleton();
-    final shown = orders!.where((o) => o['status'] == st).toList();
+    final ql = q.trim().toLowerCase();
+    final shown = orders!.where((o) => ql.isEmpty ? o['status'] == st : '#${o['number']} ${o['customer_name']} ${o['customer_phone']}'.toLowerCase().contains(ql)).toList();
     return Column(children: [
-      Padding(padding: const EdgeInsets.fromLTRB(T.inset, T.s16, T.inset, T.s8), child: Align(alignment: Alignment.centerLeft, child: Text('Orders', style: T.title))),
+      Padding(padding: const EdgeInsets.fromLTRB(T.inset, T.s12, T.inset, T.s8), child: TextField(onChanged: (v) => setState(() => q = v), decoration: const InputDecoration(hintText: 'Search orders', prefixIcon: Icon(Icons.search), isDense: true))),
       SizedBox(height: 48, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: T.inset), children: [
         for (final s in ['new', 'confirmed', 'delivered', 'cancelled']) Padding(padding: const EdgeInsets.only(right: 8),
           child: ChoiceChip(label: Text('${s[0].toUpperCase()}${s.substring(1)} (${counts[s] ?? 0})'), selected: st == s, onSelected: (_) => setState(() => st = s))),
       ])),
       Expanded(child: RefreshIndicator(onRefresh: load, child: shown.isEmpty
-        ? ListView(children: [Padding(padding: const EdgeInsets.all(T.s40), child: Center(child: Text(st == 'new' ? 'No new orders. Share your link to get orders.' : 'Nothing here.', style: T.bodySmall, textAlign: TextAlign.center)))])
+        ? ListView(children: [Padding(padding: const EdgeInsets.all(T.s40), child: Center(child: Text(ql.isNotEmpty ? 'No orders match.' : st == 'new' ? 'No new orders. Share your link to get orders.' : 'Nothing here.', style: T.bodySmall, textAlign: TextAlign.center)))])
         : ListView(padding: const EdgeInsets.all(T.inset), children: [for (final o in shown) _orderRow(o as Map, () => open(o))]))),
     ]);
   }
@@ -323,10 +324,11 @@ class _LiteDesignState extends State<LiteDesign> {
 
 /// Settings: WhatsApp number, order types, payment note, delivery areas, opening hours, categories.
 class LiteSettings extends StatefulWidget {
-  const LiteSettings(this.api, this.base, {super.key, this.focus});
+  const LiteSettings(this.api, this.base, {super.key, this.focus, this.section});
   final Api api;
   final String base;
   final String? focus;
+  final String? section; // general, payments, zones, types, hours, categories; null shows all
   @override
   State<LiteSettings> createState() => _LiteSettingsState();
 }
@@ -381,30 +383,73 @@ class _LiteSettingsState extends State<LiteSettings> {
   @override
   Widget build(BuildContext context) {
     if (s == null) return Scaffold(appBar: AppBar(title: const Text('Settings')), body: const Center(child: CircularProgressIndicator(color: T.primary)));
-    return FormPage(title: 'Settings', action: FilledButton(onPressed: busy ? null : save, child: const Text('Save settings')), children: [
-      TextField(controller: wa, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'WhatsApp number', prefixText: '+91 ')),
-      const SizedBox(height: T.s16), const Text('How customers can get orders', style: T.label),
-      SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Home delivery'), value: delivery, onChanged: (v) => setState(() => delivery = v)),
-      SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Pickup from your shop'), value: pickup, onChanged: (v) => setState(() => pickup = v)),
-      const SizedBox(height: T.s8),
-      TextField(controller: pay, maxLength: 200, decoration: const InputDecoration(labelText: 'Payment note', helperText: 'Customers pay cash. Add a line like "UPI also accepted, ask on WhatsApp".')),
-      const SizedBox(height: T.s12), Row(children: [const Expanded(child: Text('Delivery areas', style: T.label)), TextButton(onPressed: addZone, child: const Text('Add'))]),
-      if ((s!['zones'] as List).isEmpty) const Text('No areas. Delivery is free everywhere. Add areas to charge a fee.', style: T.bodySmall),
-      for (final z in s!['zones'] as List) ListTile(contentPadding: EdgeInsets.zero, title: Text('${z['name']}'), subtitle: Text((z['fee_paise'] as num) > 0 ? rs(z['fee_paise'] as num) : 'Free'),
-        trailing: IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Remove', onPressed: () => _do(() => widget.api.call('DELETE', '${widget.base}/lite/zones/${z['id']}')))),
-      const SizedBox(height: T.s12), Row(children: [const Expanded(child: Text('Categories', style: T.label)), TextButton(onPressed: addCat, child: const Text('Add'))]),
-      if ((s!['categories'] as List).isEmpty) const Text('No categories. Add some to group your products.', style: T.bodySmall),
-      for (final c in s!['categories'] as List) ListTile(contentPadding: EdgeInsets.zero, title: Text('${c['name']}'),
-        trailing: IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Remove', onPressed: () => _do(() => widget.api.call('DELETE', '${widget.base}/lite/categories/${c['id']}')))),
-      const SizedBox(height: T.s12),
-      SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Show opening hours', style: T.label), value: useHours, onChanged: (v) => setState(() => useHours = v)),
-      if (useHours) for (final d in _days) Row(children: [
-        SizedBox(width: 64, child: Text(d[1], maxLines: 1, overflow: TextOverflow.ellipsis)),
-        Switch(value: hours[d[0]]!['closed'] != true, onChanged: (v) => setState(() => hours[d[0]]!['closed'] = !v)),
-        if (hours[d[0]]!['closed'] == true) const Text('Closed', style: T.bodySmall)
-        else ...[TextButton(onPressed: () => time(d[0], 'open'), child: Text('${hours[d[0]]!['open']}')), const Text('to'), TextButton(onPressed: () => time(d[0], 'close'), child: Text('${hours[d[0]]!['close']}'))],
-      ]),
+    final sec = widget.section;
+    bool on(String k) => sec == null || sec == k;
+    const titles = {'general': 'General', 'payments': 'Payment methods', 'zones': 'Delivery areas', 'types': 'Service types', 'hours': 'Opening hours', 'categories': 'Categories'};
+    return FormPage(title: titles[sec] ?? 'Settings', action: FilledButton(onPressed: busy ? null : save, child: const Text('Save')), children: [
+      if (on('general')) TextField(controller: wa, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'WhatsApp number', prefixText: '+91 ', helperText: 'Orders open in this WhatsApp chat.')),
+      if (on('types')) ...[
+        const SizedBox(height: T.s16), const Text('How customers can get orders', style: T.label),
+        SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Home delivery'), value: delivery, onChanged: (v) => setState(() => delivery = v)),
+        SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Pickup from your shop'), value: pickup, onChanged: (v) => setState(() => pickup = v)),
+      ],
+      if (on('payments')) ...[const SizedBox(height: T.s8),
+        TextField(controller: pay, maxLength: 200, decoration: const InputDecoration(labelText: 'Payment note', helperText: 'Customers pay cash. Add a line like "UPI also accepted, ask on WhatsApp".'))],
+      if (on('zones')) ...[
+        const SizedBox(height: T.s12), Row(children: [const Expanded(child: Text('Delivery areas', style: T.label)), TextButton(onPressed: addZone, child: const Text('Add'))]),
+        if ((s!['zones'] as List).isEmpty) const Text('No areas. Delivery is free everywhere. Add areas to charge a fee.', style: T.bodySmall),
+        for (final z in s!['zones'] as List) ListTile(contentPadding: EdgeInsets.zero, title: Text('${z['name']}'), subtitle: Text((z['fee_paise'] as num) > 0 ? rs(z['fee_paise'] as num) : 'Free'),
+          trailing: IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Remove', onPressed: () => _do(() => widget.api.call('DELETE', '${widget.base}/lite/zones/${z['id']}')))),
+      ],
+      if (on('categories')) ...[
+        const SizedBox(height: T.s12), Row(children: [const Expanded(child: Text('Categories', style: T.label)), TextButton(onPressed: addCat, child: const Text('Add'))]),
+        if ((s!['categories'] as List).isEmpty) const Text('No categories. Add some to group your products.', style: T.bodySmall),
+        for (final c in s!['categories'] as List) ListTile(contentPadding: EdgeInsets.zero, title: Text('${c['name']}'),
+          trailing: IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Remove', onPressed: () => _do(() => widget.api.call('DELETE', '${widget.base}/lite/categories/${c['id']}')))),
+      ],
+      if (on('hours')) ...[
+        const SizedBox(height: T.s12),
+        SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Show opening hours', style: T.label), value: useHours, onChanged: (v) => setState(() => useHours = v)),
+        if (useHours) for (final d in _days) Row(children: [
+          SizedBox(width: 64, child: Text(d[1], maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Switch(value: hours[d[0]]!['closed'] != true, onChanged: (v) => setState(() => hours[d[0]]!['closed'] = !v)),
+          if (hours[d[0]]!['closed'] == true) const Text('Closed', style: T.bodySmall)
+          else ...[TextButton(onPressed: () => time(d[0], 'open'), child: Text('${hours[d[0]]!['open']}')), const Text('to'), TextButton(onPressed: () => time(d[0], 'close'), child: Text('${hours[d[0]]!['close']}'))],
+        ]),
+      ],
     ]);
+  }
+}
+
+/// Settings hub: one grouped list, like a phone settings page. Each row opens one focused screen.
+class LiteSettingsHub extends StatelessWidget {
+  const LiteSettingsHub(this.api, this.base, {super.key, required this.account, required this.logout});
+  final Api api;
+  final String base;
+  final VoidCallback account;
+  final Future<void> Function() logout;
+  @override
+  Widget build(BuildContext context) {
+    Widget row(IconData i, String t, String sub, VoidCallback tap, {Color? color}) => ListTile(
+      leading: Container(width: 40, height: 40, decoration: BoxDecoration(color: T.surfaceSoft, borderRadius: BorderRadius.circular(12)), child: Icon(i, color: color ?? T.ink, size: 22)),
+      title: Text(t, style: T.bodyStrong.copyWith(color: color)), subtitle: sub.isEmpty ? null : Text(sub, style: T.bodySmall), trailing: color == null ? const Icon(Icons.chevron_right) : null, onTap: tap);
+    void open(String k) => Navigator.push(context, MaterialPageRoute(builder: (_) => LiteSettings(api, base, section: k)));
+    Widget group(String h, List<Widget> c) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(padding: const EdgeInsets.fromLTRB(4, T.s16, 0, T.s8), child: Text(h, style: T.overline)), AppCard(padding: EdgeInsets.zero, child: Column(children: c))]);
+    return Scaffold(appBar: AppBar(title: const Text('Settings')), body: ListView(padding: const EdgeInsets.all(T.inset), children: [
+      group('STORE', [
+        row(Icons.storefront_outlined, 'General', 'WhatsApp number', () => open('general')),
+        row(Icons.payments_outlined, 'Payment methods', 'Note shown at checkout', () => open('payments')),
+        row(Icons.pedal_bike_outlined, 'Delivery areas', 'Fee per area', () => open('zones')),
+        row(Icons.receipt_long_outlined, 'Service types', 'Delivery and pickup', () => open('types')),
+        row(Icons.schedule_outlined, 'Opening hours', 'When you take orders', () => open('hours')),
+        row(Icons.category_outlined, 'Categories', 'Group your products', () => open('categories')),
+      ]),
+      group('ACCOUNT', [
+        row(Icons.workspace_premium_outlined, 'Plan and payment', 'Trial, Rs 59 a month, UPI', account),
+        row(Icons.logout_rounded, 'Log out', '', () async { if (await confirmSheet(context, title: 'Log out?', body: 'You will need to sign in again to manage your store.', confirm: 'Log out', cancel: 'Stay signed in')) await logout(); }, color: T.error),
+      ]),
+    ]));
   }
 }
 
