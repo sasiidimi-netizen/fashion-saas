@@ -132,9 +132,15 @@ test('Lite orders: COD checkout stores the order, WhatsApp text, seller board, t
   // a price sent by the client is ignored: server prices only
   assert.equal((await o({ ...good, price: 1, total_paise: 1 }, 'key-00000003')).json().total_paise, 109800);
 
+  // colours: required when the product has them, shown in the WhatsApp text
+  const col = (await post(base, { title: 'Dress', price_paise: 100000, options: ['M'], colors: ['Red', 'Blue'] })).json();
+  assert.equal((await o({ ...good, items: [{ product_id: col.id, qty: 1, option: 'M' }] }, 'key-colour-001')).statusCode, 422);
+  assert.equal((await o({ ...good, items: [{ product_id: col.id, qty: 1, option: 'M', color: 'Green' }] }, 'key-colour-002')).statusCode, 422);
+  const cr = await o({ ...good, items: [{ product_id: col.id, qty: 2, option: 'M', color: 'Blue' }] }, 'key-colour-003');
+  assert.equal(cr.statusCode, 201); assert.match(cr.json().whatsapp_text, /2 x Dress \(M, Blue\)/);
   // seller board
   const list = (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/orders`, headers: h })).json();
-  assert.equal(list.orders.length, 3); assert.equal(list.counts.new, 3); assert.equal(list.today.orders, 3);
+  assert.equal(list.orders.length, 4); assert.equal(list.counts.new, 4); assert.equal(list.today.orders, 4);
   // other seller cannot see or touch it
   assert.ok([403, 404].includes((await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/orders`, headers: h2 })).statusCode));
   assert.ok([403, 404].includes((await app.inject({ method: 'GET', url: `/v1/stores/${st2.id}/lite/orders`, headers: h })).statusCode));
@@ -176,6 +182,7 @@ test('Lite setup: settings, categories, zones with fee, hours, public catalogue 
   assert.equal(set.json().font, 'modern');
   assert.equal((await call('PATCH', `${B}/settings`, { font: 'comic' })).statusCode, 400);
   assert.equal((await call('PATCH', `${B}/settings`, { font: 'classic' })).json().font, 'classic');
+  assert.equal((await call('PATCH', `${B}/settings`, { about: 'Family run since 1998' })).json().about, 'Family run since 1998');
   assert.equal((await call('PATCH', `${B}/settings`, { hours: { mon: { closed: false, open: '9', close: 'x' } } })).statusCode, 400);
   const cat = (await call('POST', `${B}/categories`, { name: 'Kurtas' })).json();
   assert.equal((await call('POST', `${B}/categories`, { name: 'kurtas' })).statusCode, 409);
