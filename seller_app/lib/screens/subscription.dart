@@ -95,20 +95,29 @@ class _SubState extends State<SubscriptionScreen> {
                 ? 'A renewal payment failed. Full access continues until ${_date(sub['grace_until'])}. Pay the failed invoice below to keep going.'
                 : 'The store is read-only until billing is fixed. Everything is still visible and nothing has been deleted.', style: T.bodySmall)),
           ])),
-        AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(child: Text('${plan['name']}', style: T.title)),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: _statusColor(status).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-                child: Text(_statusText(status), style: T.caption.copyWith(color: _statusColor(status), fontWeight: FontWeight.w600))),
+        Container(
+          width: double.infinity, padding: const EdgeInsets.all(T.s20),
+          decoration: BoxDecoration(color: T.ink, borderRadius: BorderRadius.circular(T.rHero)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text('CURRENT PLAN', style: T.heroOverline)),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: _statusColor(status).withValues(alpha: 0.18), borderRadius: BorderRadius.circular(T.rChip)),
+                  child: Text(_statusText(status), style: T.caption.copyWith(color: const Color(0xFFFAF9F4), fontWeight: FontWeight.w700))),
+            ]),
+            const SizedBox(height: T.s8),
+            Text('${plan['name']}', style: T.heroMetric.copyWith(fontSize: 26)),
+            const SizedBox(height: 2),
+            Text('${_rs(plan['price_paise'])} per month', style: T.heroBody),
+            if (sub['renews_at'] != null) Text('Renews on ${_date(sub['renews_at'])}', style: T.heroBody.copyWith(fontSize: 12)),
+            if (sub['cancelled_at'] != null) Text('Cancelled on ${_date(sub['cancelled_at'])} · access until ${_date(sub['renews_at'])}', style: T.heroBody.copyWith(fontSize: 12)),
+            const SizedBox(height: T.s16),
+            Container(height: 3, width: 44, decoration: BoxDecoration(color: T.signal, borderRadius: BorderRadius.circular(2))),
+            const SizedBox(height: T.s12),
+            Text('Included', style: T.heroBody.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 2),
+            Text('Up to ${ent['max_products'] ?? '—'} products · ${ent['max_staff'] ?? '—'} team members · ${ent['analytics'] ?? 'basic'} analytics', style: T.heroBody),
           ]),
-          const SizedBox(height: T.s4),
-          Text('${_rs(plan['price_paise'])} per month', style: T.bodyStrong),
-          if (sub['renews_at'] != null) Text('Renews on ${_date(sub['renews_at'])}', style: T.caption),
-          if (sub['cancelled_at'] != null) Text('Cancelled on ${_date(sub['cancelled_at'])} · access until ${_date(sub['renews_at'])}', style: T.caption),
-          const SizedBox(height: T.s12),
-          Text('Included:', style: T.bodyStrong),
-          Text('Up to ${ent['max_products'] ?? '—'} products · ${ent['max_staff'] ?? '—'} team members · ${ent['analytics'] ?? 'basic'} analytics', style: T.bodySmall),
-        ])),
+        ),
         const SectionTitle('Plans'),
         for (final p in (plans!['plans'] as List).cast<Map>()) ...[
           AppCard(child: Row(children: [
