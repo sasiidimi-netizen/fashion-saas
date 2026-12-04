@@ -5,7 +5,7 @@ const get = (app: any, url: string) => app.inject({ method: 'GET', url });
 test('storefront pages render server-side with real data, filters and no empty states', async () => {
   const { app, db, st, h, kurta } = await seed();
   const home = await get(app, '/s/mundakkal'); assert.equal(home.statusCode, 200);
-  assert.match(home.body, /Mundakkal Threads/); assert.match(home.body, /Handloom Cotton Kurta/); assert.match(home.body, /₹1,299/); assert.match(home.body, /Sold out/); assert.match(home.body, /24% off/);
+  assert.match(home.body, /Mundakkal Threads/); assert.match(home.body, /Handloom Cotton Kurta/); assert.match(home.body, /₹1,299/); assert.match(home.body, /Sold out/); assert.match(home.body, />Sale</);
   const shop = await get(app, '/s/mundakkal/shop?cat=kurtas&sort=plh'); assert.match(shop.body, /2 products/); assert.ok(!/Kasavu/.test(shop.body));
   assert.ok(shop.body.indexOf('Printed Palazzo') < shop.body.indexOf('Handloom Cotton'));
   const f = await get(app, '/s/mundakkal/shop?size=L'); assert.match(f.body, /No products match/); assert.match(f.body, /Clear all/);
@@ -142,11 +142,11 @@ test('publish window, featured ordering, sale-window gating, related section and
   // sale window gating: kurta compare_at 1699 but window not started -> no discount shown; past window -> discount shows
   await db.query("update products set compare_at_start = now() + interval '1 day', compare_at_end = now() + interval '3 days' where id=$1", [kurta.id]);
   const home1 = await get(app, '/s/mundakkal');
-  assert.ok(!/24% off/.test(home1.body), 'no sale badge before window');
+  assert.ok(!/>Sale</.test(home1.body), "no sale badge before window");
   await db.query("update products set compare_at_start = now() - interval '1 day', compare_at_end = now() + interval '3 days' where id=$1", [kurta.id]);
-  assert.match((await get(app, '/s/mundakkal')).body, /24% off/);
+  assert.match((await get(app, '/s/mundakkal')).body, />Sale</);
   const pdp1 = await get(app, `/s/mundakkal/p/${kurta.id}`);
-  assert.match(pdp1.body, /24% off/);
+  assert.match(pdp1.body, />Sale</);
   // related products: link saree to kurta, expect 'You may also like' on kurta PDP
   const saree = (await db.query<any>("select id from products where title='Kasavu Border Saree'")).rows[0];
   await db.query("insert into related_products(store_id,product_id,related_id) values($1,$2,$3)", [st.id, kurta.id, saree.id]);

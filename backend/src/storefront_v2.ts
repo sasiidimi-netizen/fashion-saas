@@ -6,9 +6,9 @@ export const CSS_V2 = `
 body.v2{font-size:15px;line-height:1.6;letter-spacing:.04em;background:var(--canvas)}
 body.v2 .wrap{max-width:1200px;padding:0 15px}
 @media(min-width:750px){body.v2 .wrap{padding:0 50px}}
-body.v2 h1{font-size:30px;line-height:1.1;letter-spacing:.06em;font-weight:500}
+body.v2 h1{font-size:30px;line-height:1.1;letter-spacing:.06em;font-weight:400}
 @media(min-width:750px){body.v2 h1{font-size:40px}}
-body.v2 h2.sec{font-size:20px;letter-spacing:.05em;line-height:1.15;margin:48px 0 20px;font-weight:500}
+body.v2 h2.sec{font-size:20px;letter-spacing:.05em;line-height:1.15;margin:48px 0 20px;font-weight:400}
 @media(min-width:750px){body.v2 h2.sec{font-size:24px}}
 
 /* header: mobile = menu left, centered brand, cart right; desktop = brand left, links, search+cart right */
@@ -58,6 +58,7 @@ body.v2 .hero p{margin:0 auto 26px;max-width:520px}
 body.v2 .hero.img{min-height:min(130vw,540px);align-items:center;justify-content:center;text-align:center;display:flex}
 body.v2 .hero.img:after{background:linear-gradient(0deg,rgba(0,0,0,.38),rgba(0,0,0,.38))}
 body.v2 .hero.img .wrap{padding:40px 15px}
+body.v2 .hero.img h1,body.v2 .hero.img p{color:#fff}
 body.v2 .hero.img .btn.ov{background:transparent;border:1.5px solid #fff;color:#fff}
 @media(min-width:750px){body.v2 .hero.img{min-height:520px}}
 
@@ -76,39 +77,44 @@ body.v2 .ph{border-radius:var(--r);background:var(--tint)}
 body.v2 .tag{top:auto;bottom:10px;left:10px;border-radius:40px;background:var(--sand);padding:4px 12px;font-size:12px}
 body.v2 .tag.out{background:#757575}
 body.v2 .cb{padding:12px 2px 0}
-body.v2 .cb .t{font-size:15px;font-weight:400;letter-spacing:.03em;min-height:0;-webkit-line-clamp:2}
-body.v2 .was{margin-left:0;margin-right:8px;font-size:14px}
-body.v2 .price{font-weight:600}
+body.v2 .cb .t{font-size:14px;font-weight:400;letter-spacing:.03em;min-height:0;-webkit-line-clamp:2}
+body.v2 .prices .was{display:block;font-size:14px}
+body.v2 .was{font-size:14px}
+body.v2 .price{font-weight:400}
+body.v2 .pdp .price{font-weight:400}
 body.v2 .off{color:var(--sand)}
+body.v2 .pdesc{line-height:1.7}
 
 /* collection header + facets + pagination */
 body.v2 .chead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:18px 0 4px}
 body.v2 .chead h1{margin:0}
 body.v2 .flt{border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;padding:0;margin:14px 0 22px;background:transparent}
-body.v2 .flt summary{min-height:52px;list-style:none;letter-spacing:.05em;font-size:14px}
+body.v2 .flt{border:0;margin:0}
+body.v2 .frow{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:14px 0 22px;padding-right:2px}
+body.v2 .frow>.mut{flex:0 0 auto;font-size:14px}
+body.v2 .flt summary{min-height:52px;list-style:none;letter-spacing:.05em;font-size:14px;display:flex;align-items:center;gap:6px}
 body.v2 .flt summary::-webkit-details-marker{display:none}
-body.v2 .flt summary:after{content:'+';margin-left:auto;font-size:18px;color:var(--mut)}
-body.v2 .flt[open] summary:after{content:'\\2212'}
 body.v2 .pgn{display:flex;gap:8px;justify-content:center;margin:34px 0 8px}
 body.v2 .pgn a,body.v2 .pgn span{display:inline-flex;align-items:center;justify-content:center;min-width:42px;height:42px;border-radius:var(--r);font-size:14px;color:var(--ink)}
-body.v2 .pgn span.cur{background:var(--pri);color:#fff}
+body.v2 .pgn span.cur{text-decoration:underline;text-underline-offset:4px}
 
 /* product page */
 @media(min-width:750px){body.v2 .pdp{grid-template-columns:1.05fr 1fr;gap:48px}}
 body.v2 .gal{border-radius:var(--r)}
 body.v2 .gal .s{aspect-ratio:1}
 body.v2 .galw{position:relative}
-body.v2 .galn{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.92);color:var(--ink);border-radius:40px;padding:3px 12px;font-size:12px;letter-spacing:.05em}
+body.v2 .galnav{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:10px;color:var(--mut);font-size:13px;letter-spacing:.05em}
+body.v2 .galnav button{border:0;background:none;color:var(--ink);font-size:16px;cursor:pointer;padding:4px 10px}
 body.v2 .thumbs a{border-radius:var(--r)}
 body.v2 .opt{border-radius:40px;min-height:44px;font-size:14px}
 body.v2 .opt[aria-pressed=true]{background:var(--pri);color:#fff;border-color:var(--pri);box-shadow:none}
 body.v2 .qty{border-radius:40px}
 body.v2 .qty button{width:44px;height:44px}
 body.v2 .buy{position:static;border:0;padding:0;background:none;flex-direction:column;margin-top:20px}
-body.v2 .pol details summary{list-style:none;justify-content:space-between;display:flex}
+body.v2 .pol details summary{list-style:none;justify-content:space-between;display:flex;align-items:center;font-weight:400}
 body.v2 .pol details summary::-webkit-details-marker{display:none}
-body.v2 .pol details summary:after{content:'+';color:var(--mut)}
-body.v2 .pol details[open] summary:after{content:'\\2212'}
+body.v2 .pol details summary:after{content:'';border:solid var(--mut);border-width:0 1.5px 1.5px 0;padding:3px;transform:rotate(45deg);margin-right:4px;transition:transform .15s}
+body.v2 .pol details[open] summary:after{transform:rotate(-135deg)}
 body.v2 .share{margin-top:14px;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
 body.v2 .share button{border:0;background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit;padding:0}
 
