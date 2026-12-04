@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { Db } from './db.js';
 import { themeById, themeCss } from './themes.js';
+import { CSS_V2 } from './storefront_v2.js';
 
 // Server-rendered customer storefront (spec section 6). Plain HTML + a small amount of progressive JS.
 // Every value that reaches HTML goes through esc(). Prices and stock come from the database.
@@ -76,6 +77,7 @@ footer{margin-top:56px;background:var(--surface);border-top:1px solid var(--line
 footer .cols{display:flex;gap:28px;flex-wrap:wrap;justify-content:space-between}footer a{display:block;padding:6px 0}footer b{color:var(--ink)}
 .crumb{font-size:14px;color:var(--mut);padding:14px 0 0}.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px;z-index:99}
 :focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+.sf-hd{display:flex;align-items:center}
 `;
 
 type Store = { id: string; slug: string; about: string; status: string; theme_id: string; home_layout: string[]; serviceable_pincodes: string[]; name: string; shipping_flat_paise: string; cod_enabled: boolean; cod_fee_paise: string; tagline: string; brand_color: string | null; hero_url: string | null; logo_url: string | null; contact_phone: string; contact_email: string; instagram: string; address: string; policy_shipping: string; policy_returns: string; policy_privacy: string; policy_terms: string; announcement: string; size_guide: { size: string; chest_cm?: number; waist_cm?: number; hip_cm?: number; length_cm?: number; shoulder_cm?: number }[] };
@@ -118,26 +120,45 @@ ${s.instagram ? `<a class="btn sec" href="https://instagram.com/${esc(s.instagra
   };
 
   const theme = (s: Store | null) => (s?.brand_color && (1.05 / (lum(s.brand_color) + 0.05)) >= 4.5 ? s.brand_color : '#245B4A');
+  const ICONS = {
+    bag: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
+    search: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>',
+    menu: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>',
+    trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2m-8 0 1 13h8l1-13"/></svg>',
+  };
   function layout(s: Store | null, o: { title: string; desc?: string; body: string; canonical?: string; ld?: object; noindex?: boolean; script?: string; buybar?: string; image?: string }) {
     const name = s ? s.name : 'Store';
     const base = s ? `/s/${encodeURIComponent(s.slug)}` : '';
+    const th = themeById(s?.theme_id);
+    const v2 = th.id !== 'classic';
+    const searchForm = (cls: string) => `<form method="get" action="${base}/shop" role="search" class="sf-${cls}"><input type="search" name="q" placeholder="Search" aria-label="Search products" style="width:110px;min-height:36px;padding:6px 10px;border:1px solid var(--border);border-radius:999px;font-size:14px"></form>`;
+    const headerV2 = s ? `${maintenanceMsg ? `<div style="background:#b3261e;color:#fff;text-align:center;font-size:13px;padding:8px 16px">${esc(maintenanceMsg)}</div>` : ''}
+${s.announcement ? `<div class="annc">${esc(s.announcement)}</div>` : ''}
+<header class="top"><div class="wrap"><button class="hmenu" id="hmenu" aria-label="Open menu" aria-controls="drawer">${ICONS.menu}</button><a class="brand" href="${base}">${s.logo_url ? `<img src="${esc(img(s.logo_url, 96))}" alt="" width="32" height="32" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-right:8px">` : ''}${esc(name)}</a>
+<nav class="nav" aria-label="Main"><a class="nl" href="${base}/shop">Shop</a><a class="nl" href="${base}/collections">Collections</a><a class="nl" href="${base}/policy/about">About</a><a class="nl" href="${base}/policy/contact">Contact</a>${searchForm('ds')}<button class="iconbtn" id="hsearch" aria-label="Search" aria-controls="sbar">${ICONS.search}</button><a class="iconbtn" href="${base}/cart" aria-label="Cart">${ICONS.bag}<span class="badge" id="cc">0</span></a></nav></div></header>
+<div class="sbar" id="sbar"><div class="wrap">${searchForm('ms')}</div></div>
+<div class="scrim" id="scrim"></div><div class="drawer" id="drawer" aria-label="Menu">${searchForm('dm')}<a href="${base}">Home</a><a href="${base}/shop">Shop</a><a href="${base}/collections">Collections</a><a href="${base}/policy/about">About</a><a href="${base}/policy/contact">Contact</a></div>` : '';
+    const footerV2 = s ? `<footer><div class="wrap"><div class="fgrid"><div><div class="ft">${esc(s.name)}</div><div class="mut">Shipping ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'free'}${s.cod_enabled ? ' · Cash on delivery available' : ''}</div>${s.address ? `<div class="mut">${esc(s.address)}</div>` : ''}${s.contact_phone ? `<a href="tel:+91${esc(s.contact_phone)}">+91 ${esc(s.contact_phone)}</a>` : ''}${s.contact_email ? `<a href="mailto:${esc(s.contact_email)}">${esc(s.contact_email)}</a>` : ''}${s.instagram ? `<a href="https://instagram.com/${esc(s.instagram)}" rel="noopener">Instagram @${esc(s.instagram)}</a>` : ''}</div>
+<div><div class="ft">Quick links</div><a href="${base}/shop">All products</a><a href="${base}/collections">Collections</a><a href="${base}/policy/shipping">Shipping</a><a href="${base}/policy/returns">Returns and exchanges</a></div>
+<div><div class="ft">Info</div><a href="${base}/policy/about">About us</a><a href="${base}/policy/contact">Contact</a><a href="${base}/policy/privacy">Privacy</a><a href="${base}/policy/terms">Terms</a></div></div><div class="copy">© ${new Date().getFullYear()} ${esc(s.name)}</div></div></footer>` : '';
+    const drawerScript = v2 && s ? `(function(){var m=document.getElementById('hmenu'),d=document.getElementById('drawer'),c=document.getElementById('scrim');function t(o){d.classList.toggle('open',o);c.classList.toggle('open',o)}if(m){m.onclick=function(){t(!d.classList.contains('open'))};c.onclick=function(){t(false)}}var hs=document.getElementById('hsearch'),sb=document.getElementById('sbar');if(hs&&sb){hs.onclick=function(){sb.classList.toggle('open');var i=sb.querySelector('input');if(i&&sb.classList.contains('open'))i.focus()}}})();` : '';
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(o.title)}</title>${o.desc ? `<meta name="description" content="${esc(o.desc)}">` : ''}${o.noindex ? '<meta name="robots" content="noindex">' : ''}
 ${o.canonical ? `<link rel="canonical" href="${esc(o.canonical)}">` : ''}<meta property="og:title" content="${esc(o.title)}"><meta property="og:type" content="website">${o.desc ? `<meta property="og:description" content="${esc(o.desc)}">` : ''}${o.image ? `<meta property="og:image" content="${esc(o.image)}">` : ''}
 <link rel="icon" href="${s?.logo_url ? esc(img(s.logo_url, 64)) : '/static/favicon.svg'}" type="${s?.logo_url ? 'image/png' : 'image/svg+xml'}">
 <meta name="theme-color" content="${esc(theme(s))}"><link rel="stylesheet" href="/static/store.css">${s ? `<style>${themeCss(themeById(s.theme_id))}</style>` : ''}
-${s && theme(s) !== '#245B4A' ? `<style>:root{--pri:${theme(s)};--tint:${mix(theme(s), 0.9)}}</style>` : ''}${o.ld ? `<script type="application/ld+json">${JSON.stringify(o.ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body>
+${s && theme(s) !== '#245B4A' ? `<style>:root{--pri:${theme(s)};--tint:${mix(theme(s), 0.9)}}</style>` : ''}${v2 ? `<style>${CSS_V2}</style>` : ''}${o.ld ? `<script type="application/ld+json">${JSON.stringify(o.ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body${v2 ? ` class="v2 t-${th.id}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top"><div class="wrap"><a class="brand" href="${base}">${s?.logo_url ? `<img src="${esc(img(s.logo_url, 96))}" alt="" width="32" height="32" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-right:8px">` : ''}${esc(name)}</a>
-<nav class="nav" aria-label="Main">${s ? `<form method="get" action="${base}/shop" role="search" style="display:flex;align-items:center"><input type="search" name="q" placeholder="Search" aria-label="Search products" style="width:110px;min-height:36px;padding:6px 10px;border:1px solid var(--border);border-radius:999px;font-size:14px"></form>` : ''}<a href="${base}/shop">Shop</a><a class="cartbtn" href="${base}/cart" aria-label="Cart">Cart <span class="badge" id="cc">0</span></a></nav></div></header>
+${v2 ? headerV2 : `<header class="top"><div class="wrap"><a class="brand" href="${base}">${s?.logo_url ? `<img src="${esc(img(s.logo_url, 96))}" alt="" width="32" height="32" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-right:8px">` : ''}${esc(name)}</a>
+<nav class="nav" aria-label="Main">${s ? searchForm('hd') : ''}<a href="${base}/shop">Shop</a><a class="cartbtn" href="${base}/cart" aria-label="Cart">Cart <span class="badge" id="cc">0</span></a></nav></div></header>
 ${maintenanceMsg ? `<div style="background:#b3261e;color:#fff;text-align:center;font-size:13px;padding:8px 16px">${esc(maintenanceMsg)}</div>` : ''}
-${s?.announcement ? `<div style="background:var(--pri);color:#fff;text-align:center;font-size:13px;padding:8px 16px">${esc(s.announcement)}</div>` : ''}
+${s?.announcement ? `<div style="background:var(--pri);color:#fff;text-align:center;font-size:13px;padding:8px 16px">${esc(s.announcement)}</div>` : ''}`}
 <main id="main">${o.body}</main>
-${s ? `<footer><div class="wrap"><div class="cols"><div><b>${esc(s.name)}</b><div>Shipping ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'free'}${s.cod_enabled ? ' · Cash on delivery available' : ''}</div>${s.address ? `<div>${esc(s.address)}</div>` : ''}${s.contact_phone ? `<a href="tel:+91${esc(s.contact_phone)}">+91 ${esc(s.contact_phone)}</a>` : ''}${s.contact_email ? `<a href="mailto:${esc(s.contact_email)}">${esc(s.contact_email)}</a>` : ''}${s.instagram ? `<a href="https://instagram.com/${esc(s.instagram)}" rel="noopener">Instagram @${esc(s.instagram)}</a>` : ''}</div>
+${v2 ? footerV2 : (s ? `<footer><div class="wrap"><div class="cols"><div><b>${esc(s.name)}</b><div>Shipping ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'free'}${s.cod_enabled ? ' · Cash on delivery available' : ''}</div>${s.address ? `<div>${esc(s.address)}</div>` : ''}${s.contact_phone ? `<a href="tel:+91${esc(s.contact_phone)}">+91 ${esc(s.contact_phone)}</a>` : ''}${s.contact_email ? `<a href="mailto:${esc(s.contact_email)}">${esc(s.contact_email)}</a>` : ''}${s.instagram ? `<a href="https://instagram.com/${esc(s.instagram)}" rel="noopener">Instagram @${esc(s.instagram)}</a>` : ''}</div>
 <div><a href="${base}/shop">All products</a><a href="${base}/policy/shipping">Shipping</a><a href="${base}/policy/returns">Returns and exchanges</a></div>
-<div><a href="${base}/policy/about">About us</a><a href="${base}/policy/contact">Contact</a><a href="${base}/policy/privacy">Privacy</a><a href="${base}/policy/terms">Terms</a></div></div></div></footer>` : ''}
+<div><a href="${base}/policy/about">About us</a><a href="${base}/policy/contact">Contact</a><a href="${base}/policy/privacy">Privacy</a><a href="${base}/policy/terms">Terms</a></div></div></div></footer>` : '')}
 ${o.buybar ?? ''}
-<script>window.SLUG=${JSON.stringify(s?.slug ?? '')};window.RS=function(p){var n=p/100;return '₹'+n.toLocaleString('en-IN',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})};(function(){try{var c=JSON.parse(localStorage.getItem('cart:'+window.SLUG)||'{}');var n=0;for(var k in c)n+=c[k];document.getElementById('cc').textContent=n}catch(e){}})()</script>
+<script>window.SLUG=${JSON.stringify(s?.slug ?? '')};${drawerScript}window.RS=function(p){var n=p/100;return '₹'+n.toLocaleString('en-IN',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})};(function(){try{var c=JSON.parse(localStorage.getItem('cart:'+window.SLUG)||'{}');var n=0;for(var k in c)n+=c[k];document.getElementById('cc').textContent=n}catch(e){}})()</script>
 ${o.script ? `<script>${o.script}</script>` : ''}</body></html>`;
   }
 
@@ -176,8 +197,13 @@ ${o.script ? `<script>${o.script}</script>` : ''}</body></html>`;
 
   function card(s: Store, p: P) {
     const out = !inStock(p), d = pct(p);
+    const v2 = themeById(s.theme_id).id !== 'classic';
+    const ranged = new Set(p.variants.map((v) => Number(v.price_paise))).size > 1;
+    const priceRow = v2
+      ? `<div>${d ? `<span class="was">${rs(p.compare_at_paise!)}</span>` : ''}<span class="price">${ranged ? 'From ' : ''}${rs(minPrice(p))}</span></div>`
+      : `<div><span class="price">${rs(p.price_paise)}</span>${d ? `<span class="was">${rs(p.compare_at_paise!)}</span>` : ''}</div>`;
     return `<a class="card" href="/s/${encodeURIComponent(s.slug)}/p/${encodeURIComponent(p.id)}"><div class="ph${p.images[0] ? '' : ' none'}">${p.images[0] ? `<img src="${esc(img(p.images[0], 480))}" alt="${esc(p.title)}" loading="lazy" width="480" height="600">` : esc(p.title.slice(0, 1).toUpperCase())}${out ? '<span class="tag out">Sold out</span>' : d ? `<span class="tag">${d}% off</span>` : ''}</div>
-<div class="cb"><div class="t">${esc(p.title)}</div><div><span class="price">${rs(p.price_paise)}</span>${d ? `<span class="was">${rs(p.compare_at_paise!)}</span>` : ''}</div></div></a>`;
+<div class="cb"><div class="t">${esc(p.title)}</div>${priceRow}</div></a>`;
   }
 
   // ---- Home
@@ -192,7 +218,9 @@ ${o.script ? `<script>${o.script}</script>` : ''}</body></html>`;
     // 5.9/6.1: the seller orders the homepage sections; unknown keys are ignored,
     // and any section missing from the list is appended in the default order.
     const sections: Record<string, string> = {
-      hero: s.hero_url ? `<section class="hero img"><img src="${esc(img(s.hero_url, 1400))}" alt="" fetchpriority="high"><div class="wrap"><h1>${esc(s.name)}</h1>${s.tagline ? `<p>${esc(s.tagline)}</p>` : ''}<a class="btn sand" href="${base}/shop">Shop now</a></div></section>` : `<section class="hero"><div class="wrap"><h1>${esc(s.name)}</h1><p>${esc(s.tagline || 'Handpicked clothing, delivered to your door.')}</p><a class="btn" href="${base}/shop">Shop now</a></div></section>`,
+      hero: themeById(s.theme_id).id !== 'classic'
+        ? (s.hero_url ? `<section class="hero img"><img src="${esc(img(s.hero_url, 1400))}" alt="" fetchpriority="high"><div class="wrap"><h1>${esc(s.name)}</h1>${s.tagline ? `<p>${esc(s.tagline)}</p>` : ''}<a class="btn ov" href="${base}/shop">Shop now</a></div></section>` : `<section class="hero"><div class="wrap"><h1>${esc(s.name)}</h1><p>${esc(s.tagline || 'Handpicked clothing, delivered to your door.')}</p><a class="btn" href="${base}/shop">Shop now</a></div></section>`)
+        : (s.hero_url ? `<section class="hero img"><img src="${esc(img(s.hero_url, 1400))}" alt="" fetchpriority="high"><div class="wrap"><h1>${esc(s.name)}</h1>${s.tagline ? `<p>${esc(s.tagline)}</p>` : ''}<a class="btn sand" href="${base}/shop">Shop now</a></div></section>` : `<section class="hero"><div class="wrap"><h1>${esc(s.name)}</h1><p>${esc(s.tagline || 'Handpicked clothing, delivered to your door.')}</p><a class="btn" href="${base}/shop">Shop now</a></div></section>`),
       categories: cats.length ? `<div class="wrap"><div class="chips" aria-label="Categories">${cats.map((c) => `<a class="chip" href="${base}/shop?cat=${encodeURIComponent(c.slug)}">${esc(c.name)}</a>`).join('')}</div></div>` : '',
       new_arrivals: ps.length ? `<div class="wrap"><h2 class="sec">New arrivals</h2><div class="grid">${ps.slice(0, 8).map((p) => card(s, p)).join('')}</div>${ps.length > 8 ? `<p style="text-align:center;margin-top:22px"><a class="btn sec" href="${base}/shop">View all ${ps.length} products</a></p>` : ''}</div>`
         : '<div class="wrap"><div class="empty"><h2>New styles are on the way</h2><p class="mut">This store has not listed products yet. Please check back soon.</p></div></div>',
@@ -245,8 +273,20 @@ ${o.script ? `<script>${o.script}</script>` : ''}</body></html>`;
     if (term) active.push({ k: 'q', label: `Search: ${(q.q ?? '').trim().slice(0, 40)}` });
     const without = (k: string) => { const u = new URLSearchParams(); for (const [kk, vv] of Object.entries(q)) if (kk !== k && vv) u.set(kk, String(vv)); const t = u.toString(); return `${base}/shop${t ? '?' + t : ''}`; };
     const opt = (v: string, cur: string | undefined, label = v) => `<option value="${esc(v)}"${cur === v ? ' selected' : ''}>${esc(label)}</option>`;
+    const v2 = themeById(s.theme_id).id !== 'classic';
+    // v2: Dawn-style numbered pagination (24 per page); classic keeps one long grid.
+    const PAGE = 24;
+    const pages = Math.ceil(list.length / PAGE);
+    const page = Math.max(1, Math.min(pages || 1, parseInt(q.page ?? '1', 10) || 1));
+    const shown = v2 ? list.slice((page - 1) * PAGE, page * PAGE) : list;
+    const pageHref = (n: number) => { const u = new URLSearchParams(); for (const [kk, vv] of Object.entries(q)) if (kk !== 'page' && vv) u.set(kk, String(vv)); u.set('page', String(n)); return `${base}/shop?${u}`; };
+    const pgn = v2 && pages > 1 ? `<nav class="pgn" aria-label="Pagination">${Array.from({ length: pages }, (_, i) => i + 1).map((n) => n === page ? `<span class="cur" aria-current="page">${n}</span>` : `<a href="${pageHref(n)}">${n}</a>`).join('')}</nav>` : '';
+    const countHtml = `<div class="mut">${list.length} ${list.length === 1 ? 'product' : 'products'}</div>`;
+    const headHtml = v2
+      ? `<div class="chead"><h1>${term ? `Results for "${esc((q.q ?? '').trim().slice(0, 40))}"` : esc(cat ? cat.name : 'All products')}</h1>${countHtml}</div>`
+      : `<h1 style="margin:10px 0 0;font-size:28px;letter-spacing:-.01em">${term ? `Results for "${esc((q.q ?? '').trim().slice(0, 40))}"` : esc(cat ? cat.name : 'All products')}</h1>${countHtml}`;
     const body = `<div class="wrap"><div class="crumb"><a href="${base}">Home</a> / Shop${cat ? ` / ${esc(cat.name)}` : ''}</div>
-<h1 style="margin:10px 0 0;font-size:28px;letter-spacing:-.01em">${term ? `Results for "${esc((q.q ?? '').trim().slice(0, 40))}"` : esc(cat ? cat.name : 'All products')}</h1><div class="mut">${list.length} ${list.length === 1 ? 'product' : 'products'}</div>
+${headHtml}
 ${cats.length ? `<div class="chips"><a class="chip${cat ? '' : ' on'}" href="${without('cat')}">All</a>${cats.map((c) => `<a class="chip${cat?.id === c.id ? ' on' : ''}" href="${base}/shop?cat=${encodeURIComponent(c.slug)}">${esc(c.name)}</a>`).join('')}</div>` : ''}
 <details class="flt"${active.some((a) => a.k !== 'cat') ? ' open' : ''}><summary>Filter and sort</summary><form method="get" action="${base}/shop">
 ${cat ? `<input type="hidden" name="cat" value="${esc(cat.slug)}">` : ''}${term ? `<input type="hidden" name="q" value="${esc((q.q ?? '').trim().slice(0, 80))}">` : ''}
@@ -257,7 +297,7 @@ ${colours.length ? `<label for="colour">Colour</label><select id="colour" name="
 <label style="display:flex;gap:10px;align-items:center"><input style="width:22px;min-height:22px" type="checkbox" name="avail" value="1"${q.avail === '1' ? ' checked' : ''}> In stock only</label>
 <button class="btn block" style="margin-top:12px">Apply</button></form></details>
 ${active.length ? `<div class="chips">${active.map((a) => `<a class="chip on" href="${without(a.k)}" aria-label="Remove filter ${esc(a.label)}">${esc(a.label)} ✕</a>`).join('')}<a class="chip" href="${base}/shop">Clear all</a></div>` : ''}
-${list.length ? `<div class="grid">${list.map((p) => card(s, p)).join('')}</div>` : `<div class="empty"><h2>No products match</h2><p class="mut">Try removing a filter.</p>${active.length ? `<a class="btn sec" href="${base}/shop">Clear all filters</a>` : ''}</div>`}</div>`;
+${list.length ? `<div class="grid">${shown.map((p) => card(s, p)).join('')}</div>${pgn}` : `<div class="empty"><h2>No products match</h2><p class="mut">Try removing a filter.</p>${active.length ? `<a class="btn sec" href="${base}/shop">Clear all filters</a>` : ''}</div>`}</div>`;
     return html(reply, 200, layout(s, { title: `${cat ? cat.name : 'Shop'} | ${s.name}`, desc: `Browse ${cat ? cat.name : 'all products'} at ${s.name}.`, canonical: `${base}/shop${cat ? '?cat=' + encodeURIComponent(cat.slug) : ''}`, body, noindex: active.some((a) => a.k !== 'cat') || !!term }));
   });
 
@@ -323,8 +363,9 @@ ${ps.length ? `<div class="grid" style="margin-top:16px">${ps.map((p: any) => ca
       where rp.product_id=$1 and p.status='active' and (p.publish_at is null or p.publish_at<=now()) and (p.unpublish_at is null or p.unpublish_at>now())
       order by rp.position limit 8`, [p.id])).rows;
     const data = p.variants.map((v) => ({ id: v.id, size: v.size, colour: v.colour, price: Number(v.price_paise), avail: Number(v.avail) }));
+    const v2 = themeById(s.theme_id).id !== 'classic';
     const gallery = p.images.length
-      ? `<div class="gal" id="gal" tabindex="0" aria-label="Product photos">${p.images.map((u, i) => `<div class="s" id="g${i}"><img src="${esc(img(u, 900))}" alt="${esc(p.title)} photo ${i + 1}"${i ? ' loading="lazy"' : ''} width="900" height="1125"></div>`).join('')}</div>
+      ? `${v2 ? '<div class="galw">' : ''}<div class="gal" id="gal" tabindex="0" aria-label="Product photos">${p.images.map((u, i) => `<div class="s" id="g${i}"><img src="${esc(img(u, 900))}" alt="${esc(p.title)} photo ${i + 1}"${i ? ' loading="lazy"' : ''} width="900" height="1125"></div>`).join('')}</div>${v2 && p.images.length > 1 ? `<div class="galn" id="galn">1 / ${p.images.length}</div>` : ''}${v2 ? '</div>' : ''}
 ${p.images.length > 1 ? `<div class="thumbs">${p.images.map((u, i) => `<a href="#g${i}" aria-label="Photo ${i + 1}"><img src="${esc(img(u, 120))}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}`
       : `<div class="ph none" style="border-radius:12px;font-size:64px">${esc(p.title.slice(0, 1).toUpperCase())}</div>`;
     const optBtns = (label: string, key: string, vals: string[]) => vals.length ? `<div style="margin-top:18px"><div style="font-weight:600;margin-bottom:8px">${label}: <span class="mut" id="sel-${key}"></span></div><div class="opts" role="group" aria-label="${label}">${vals.map((x) => `<button type="button" class="opt" data-${key}="${esc(x)}" aria-pressed="false">${esc(x)}</button>`).join('')}</div></div>` : '';
@@ -335,6 +376,7 @@ ${p.brand ? `<div class="mut" style="font-size:13px;text-transform:uppercase;let
 ${optBtns('Colour', 'colour', colours)}${optBtns('Size', 'size', sizes)}
 <div id="msg" class="err" role="status" aria-live="polite"></div><div id="stk" class="mut" style="font-size:14px;margin-top:6px"></div>
 ${s.size_guide.length ? sizeGuide(s) : ''}<div style="margin-top:16px"><div style="font-weight:600;margin-bottom:8px">Quantity</div><div class="qty"><button type="button" id="qm" aria-label="Decrease">−</button><span id="qv">1</span><button type="button" id="qp" aria-label="Increase">+</button></div></div>
+${v2 ? `<div class="buy"><button class="btn sec" id="add"${out ? ' disabled' : ''}>Add to cart</button><button class="btn" id="now"${out ? ' disabled' : ''}>${out ? 'Sold out' : 'Buy it now'}</button></div><div class="share"><button type="button" id="shr">Share</button></div>` : ''}
 <div class="pol">${p.description ? `<details open><summary>Description</summary><p>${esc(p.description).replace(/\n/g, '<br>')}</p></details>` : ''}
 ${s.serviceable_pincodes?.length ? `<div style="margin:14px 0"><label for="pincheck" style="font-weight:600;font-size:14px">Check delivery to your PIN code</label><div style="display:flex;gap:8px;margin-top:6px"><input id="pincheck" inputmode="numeric" maxlength="6" placeholder="PIN code" style="max-width:140px"><button type="button" class="btn sec" id="pinbtn">Check</button></div><div id="pinmsg" role="status" style="margin-top:6px;font-size:14px"></div></div>` : ''}
 <details><summary>Shipping and payment</summary><p>Shipping ${Number(s.shipping_flat_paise) ? rs(s.shipping_flat_paise) : 'is free'}.${s.cod_enabled ? ` Cash on delivery available${Number(s.cod_fee_paise) ? ` (${rs(s.cod_fee_paise)} fee)` : ''}.` : ''} <a href="${base}/policy/shipping" style="text-decoration:underline">Full policy</a></p></details>
@@ -342,7 +384,7 @@ ${s.serviceable_pincodes?.length ? `<div style="margin:14px 0"><label for="pinch
 </div></div>
 ${related.length ? `<h2 style="font-size:20px;margin:34px 0 12px">You may also like</h2><div class="grid">${related.map((r: any) => `<a class="card" href="${base}/p/${encodeURIComponent(r.id)}"><div class="ph${r.image_url ? '' : ' none'}">${r.image_url ? `<img src="${esc(img(r.image_url, 480))}" alt="${esc(r.title)}" loading="lazy" width="480" height="600">` : esc(r.title.slice(0, 1).toUpperCase())}</div><div class="cb"><div class="t">${esc(r.title)}</div><div><span class="price">${rs(r.price_paise)}</span></div></div></a>`).join('')}</div>` : ''}
 </div>`;
-    const buybar = `<div class="buy"><button class="btn sec" id="add"${out ? ' disabled' : ''}>Add to cart</button><button class="btn" id="now"${out ? ' disabled' : ''}>${out ? 'Sold out' : 'Buy now'}</button></div>`;
+    const buybar = v2 ? '' : `<div class="buy"><button class="btn sec" id="add"${out ? ' disabled' : ''}>Add to cart</button><button class="btn" id="now"${out ? ' disabled' : ''}>${out ? 'Sold out' : 'Buy now'}</button></div>`;
     const script = `(function(){var V=${JSON.stringify(data).replace(/</g, '\\u003c')},PINS=${JSON.stringify(s.serviceable_pincodes ?? [])},sel={colour:'',size:''},q=1,KEY='cart:'+SLUG;
 var $=function(i){return document.getElementById(i)},bt=[].slice.call(document.querySelectorAll('.opt'));
 var esc=function(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
@@ -359,7 +401,7 @@ if(v.avail<1){$('msg').textContent='This option is sold out.';return}var c={};tr
 var n=0;for(var k in c)n+=c[k];$('cc').textContent=n;if(go)location.href='/s/'+SLUG+'/cart';else{$('msg').style.color='#1E7B4F';$('msg').textContent='Added to cart';setTimeout(function(){$('msg').textContent='';$('msg').style.color=''},2000)}}
 $('add').onclick=function(){add(false)};$('now').onclick=function(){add(true)};
 ${sizes.length + colours.length === 0 ? "var only=V[0];if(only){sel.colour=only.colour;sel.size=only.size}" : ''}
-if(V.length===1){sel.colour=V[0].colour;sel.size=V[0].size}paint()})()`;
+if(V.length===1){sel.colour=V[0].colour;sel.size=V[0].size}paint();${v2 ? `var gal=document.getElementById('gal'),gn=document.getElementById('galn');if(gal&&gn){gal.addEventListener('scroll',function(){gn.textContent=(Math.round(gal.scrollLeft/gal.clientWidth)+1)+' / '+gal.children.length})}var sh=document.getElementById('shr');if(sh){sh.onclick=function(){if(navigator.clipboard){navigator.clipboard.writeText(location.href);sh.textContent='Link copied';setTimeout(function(){sh.textContent='Share'},1500)}}}` : ''}})()`;
     const ld = { '@context': 'https://schema.org', '@type': 'Product', name: p.title, description: p.description || undefined, image: p.images.map((u) => img(u, 900)), offers: { '@type': 'Offer', priceCurrency: 'INR', price: (minPrice(p) / 100).toFixed(2), availability: out ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock' } };
     return html(reply, 200, layout(s, { title: p.seo_title || `${p.title} | ${s.name}`, desc: (p.seo_description || p.short_description || p.description || `${p.title} at ${s.name}`).slice(0, 160), canonical: `${base}/p/${encodeURIComponent(p.id)}`, ld, body, buybar, script, image: ogImg(req, p.images[0]) }));
   });
@@ -371,22 +413,28 @@ if(V.length===1){sel.colour=V[0].colour;sel.size=V[0].size}paint()})()`;
     if (s.status !== 'published') return pausedStore(reply, s);
     await track(s.id, 'cart_start');
     const base = `/s/${encodeURIComponent(s.slug)}`;
-    const body = `<div class="wrap" style="max-width:720px"><h1 style="font-size:26px;margin:20px 0 4px">Your cart</h1><div id="cart" aria-live="polite"><div class="mut" style="padding:30px 0">Loading cart…</div></div></div>`;
+    const v2 = themeById(s.theme_id).id !== 'classic';
+    const feat = v2 ? `<div id="cf" class="feat" style="display:none"><h2 class="sec">Featured products</h2><div class="grid">${(await products(s)).slice(0, 4).map((p) => card(s, p)).join('')}</div></div>` : '';
+    const body = v2
+      ? `<div class="wrap" style="max-width:820px"><div class="carthead"><h1>Your cart</h1><a href="${base}/shop">Continue shopping</a></div><div id="cart" aria-live="polite"><div class="mut" style="padding:30px 0">Loading cart…</div></div>${feat}</div>`
+      : `<div class="wrap" style="max-width:720px"><h1 style="font-size:26px;margin:20px 0 4px">Your cart</h1><div id="cart" aria-live="polite"><div class="mut" style="padding:30px 0">Loading cart…</div></div></div>`;
     const script = `(function(){var KEY='cart:'+SLUG,root=document.getElementById('cart');
 var rs=RS;
 var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 function get(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}function set(c){localStorage.setItem(KEY,JSON.stringify(c));var n=0;for(var k in c)n+=c[k];document.getElementById('cc').textContent=n}
-function empty(){root.innerHTML='<div class="empty"><h2>Your cart is empty</h2><p class="mut">Add something you like.</p><a class="btn" href="${base}/shop">Browse products</a></div>'}
+function empty(){root.innerHTML='<div class="empty"><h2>Your cart is empty</h2><p class="mut">Add something you like.</p><a class="btn" href="${base}/shop">${v2 ? 'Continue shopping' : 'Browse products'}</a></div>';var cf=document.getElementById('cf');if(cf)cf.style.display='block'}
 async function draw(){var c=get(),ids=Object.keys(c);if(!ids.length)return empty();
 var items=ids.map(function(id){return {variant_id:id,qty:c[id]}});
 var r=await fetch('/public/'+SLUG+'/quote',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items:items,payment_method:'online'})});var j=await r.json().catch(function(){return {}});
 if(r.status===422&&j.error==='cod_disabled'){r=await fetch('/public/'+SLUG+'/quote',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items:items})});j=await r.json().catch(function(){return {}})}
 if(!r.ok){root.innerHTML='<div class="box"><p class="err">Some items in your cart are no longer available.</p><button class="btn" id="clr">Clear cart</button></div>';document.getElementById('clr').onclick=function(){set({});empty()};return}
+var cf0=document.getElementById('cf');if(cf0)cf0.style.display='none';
 var oos={};(j.out_of_stock||[]).forEach(function(o){oos[o.variant_id]=o.available});var blocked=Object.keys(oos).length>0;
-root.innerHTML=j.lines.map(function(l){var a=oos[l.variant_id];return '<div class="line"><div style="flex:1"><div style="font-weight:600">'+esc(l.title)+'</div><div class="mut">'+rs(l.unit_price_paise)+' each</div>'+(a!==undefined?'<div class="err">'+(a>0?'Only '+a+' available':'Sold out')+'</div>':'')+
-'<div style="margin-top:8px;display:flex;gap:12px;align-items:center"><div class="qty"><button aria-label="Decrease" data-m="'+l.variant_id+'">−</button><span>'+l.qty+'</span><button aria-label="Increase" data-p="'+l.variant_id+'">+</button></div><button class="chip" data-r="'+l.variant_id+'">Remove</button></div></div><div style="font-weight:700">'+rs(l.unit_price_paise*l.qty)+'</div></div>'}).join('')+
-'<div class="box" style="margin-top:16px"><div class="row"><span>Subtotal</span><span>'+rs(j.subtotal_paise)+'</span></div><div class="row"><span>Shipping</span><span>'+(j.shipping_paise?rs(j.shipping_paise):'Free')+'</span></div><div class="mut" style="font-size:13px">Cash on delivery fee, if any, is shown at checkout.</div></div>'+
-'<a class="btn block" style="margin-top:16px'+(blocked?';opacity:.45;pointer-events:none':'')+'" href="${base}/checkout">Checkout</a>';
+root.innerHTML=${v2 ? `'<div class="cth"><span>PRODUCT</span><span>TOTAL</span></div>'+` : ''}j.lines.map(function(l){var a=oos[l.variant_id];return '<div class="line">${v2 ? `'+(l.image_url?'<div class="th"><img src="'+esc(l.image_url)+'" alt="" loading="lazy"></div>':'<div class="th"></div>')+` : ''}'<div style="flex:1"><div style="font-weight:600">'+esc(l.title)+'</div>${v2 ? `'+(l.variant?'<div class="mut" style="font-size:13px">'+esc(l.variant)+'</div>':'')+` : ''}'<div class="mut">'+rs(l.unit_price_paise)+' each</div>'+(a!==undefined?'<div class="err">'+(a>0?'Only '+a+' available':'Sold out')+'</div>':'')+
+'<div style="margin-top:8px;display:flex;gap:12px;align-items:center"><div class="qty"><button aria-label="Decrease" data-m="'+l.variant_id+'">−</button><span>'+l.qty+'</span><button aria-label="Increase" data-p="'+l.variant_id+'">+</button></div><button class="${v2 ? 'rm' : 'chip'}" data-r="'+l.variant_id+'" aria-label="Remove">${v2 ? ICONS.trash : 'Remove'}</button></div></div><div style="font-weight:700">'+rs(l.unit_price_paise*l.qty)+'</div></div>'}).join('')+
+${v2 ? `'<div class="csub"><div style="font-size:18px;font-weight:700">Subtotal &middot; '+rs(j.subtotal_paise)+'</div><div class="mut">Taxes, discounts and shipping calculated at checkout.</div></div>'+
+'<div class="cgo"><a class="btn"'+(blocked?' style="opacity:.45;pointer-events:none"':'')+' href="${base}/checkout">Check out</a></div>'` : `'<div class="box" style="margin-top:16px"><div class="row"><span>Subtotal</span><span>'+rs(j.subtotal_paise)+'</span></div><div class="row"><span>Shipping</span><span>'+(j.shipping_paise?rs(j.shipping_paise):'Free')+'</span></div><div class="mut" style="font-size:13px">Cash on delivery fee, if any, is shown at checkout.</div></div>'+
+'<a class="btn block" style="margin-top:16px'+(blocked?';opacity:.45;pointer-events:none':'')+'" href="${base}/checkout">Checkout</a>'`};
 root.onclick=function(e){var t=e.target,c=get();if(t.dataset.m){c[t.dataset.m]=Math.max(0,c[t.dataset.m]-1);if(!c[t.dataset.m])delete c[t.dataset.m]}else if(t.dataset.p){c[t.dataset.p]=Math.min(20,c[t.dataset.p]+1)}else if(t.dataset.r){delete c[t.dataset.r]}else return;set(c);draw()}}
 draw()})()`;
     return html(reply, 200, layout(s, { title: `Cart | ${s.name}`, body, script, noindex: true }));

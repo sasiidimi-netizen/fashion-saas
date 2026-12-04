@@ -31,6 +31,7 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
       seen.add(l.variant_id);
       const r = await tx.query<any>(
         `select v.id,v.sku,v.size,v.colour,coalesce(v.price_paise,p.price_paise) as price,p.id as product_id,p.category_id,p.title,(v.on_hand-v.reserved) as avail,
+        (select i.url from product_images i where i.product_id=p.id order by i.position,i.created_at limit 1) as image_url,
         (select coalesce(array_agg(cp.collection_id),'{}') from collection_products cp where cp.product_id=p.id) as collection_ids
          from variants v join products p on p.id=v.product_id where v.id=$1 and v.store_id=$2 and p.status='active'`, [l.variant_id, storeId]);
       const v = r.rows[0];
@@ -69,7 +70,7 @@ export function registerOrders(app: FastifyInstance, db: Db, audit: Audit, provi
       const short = lines.filter((l) => l.avail < l.qty).map((l) => ({ variant_id: l.id, available: Math.max(0, Number(l.avail)) }));
       let cp: any = null;
       try { cp = await resolveCoupon(db, s.id, b.data.coupon_code, lines, Number(s.shipping_flat_paise), b.data.phone); } catch (e) { couponFail(e); }
-      return { lines: lines.map((l) => ({ variant_id: l.id, title: l.title, qty: l.qty, unit_price_paise: l.price })), ...totals(s, lines, b.data.payment_method, cp?.discount ?? 0), coupon: cp ? { code: cp.coupon.code, kind: cp.coupon.kind, auto: !b.data.coupon_code } : null, out_of_stock: short };
+      return { lines: lines.map((l) => ({ variant_id: l.id, title: l.title, qty: l.qty, unit_price_paise: l.price, image_url: l.image_url ?? null, variant: [l.size, l.colour].filter(Boolean).join(' / ') })), ...totals(s, lines, b.data.payment_method, cp?.discount ?? 0), coupon: cp ? { code: cp.coupon.code, kind: cp.coupon.kind, auto: !b.data.coupon_code } : null, out_of_stock: short };
     } catch (e) { if (e instanceof Fail) return reply.code(e.code).send(e.body); throw e; }
   });
 
