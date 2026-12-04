@@ -14,7 +14,7 @@ body.v2 h2.sec{font-size:20px;letter-spacing:.05em;line-height:1.15;margin:48px 
 /* header: mobile = menu left, centered brand, cart right; desktop = brand left, links, search+cart right */
 body.v2 .top{background:var(--canvas);border-bottom:1px solid var(--line)}
 body.v2 .top .wrap{height:64px;gap:10px}
-body.v2 .brand{color:var(--ink);font-size:16px;font-weight:600;letter-spacing:.02em;flex:2 1 0;min-width:0;text-align:center;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.v2 .brand{display:block;line-height:44px;color:var(--ink);font-size:16px;font-weight:600;letter-spacing:.02em;flex:2 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.v2 .sf-ds,body.v2 .sf-dm,body.v2 .sf-hd{display:flex;align-items:center}
 body.v2 .sf-ds{display:none}
 body.v2 .hmenu{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin-left:-12px;border:0;background:none;cursor:pointer;color:var(--ink)}
@@ -104,7 +104,7 @@ body.v2 .gal{border-radius:var(--r)}
 body.v2 .gal .s{aspect-ratio:1}
 body.v2 .galw{position:relative}
 body.v2 .galnav{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:10px;color:var(--mut);font-size:13px;letter-spacing:.05em}
-body.v2 .galnav button{border:0;background:none;color:var(--ink);font-size:16px;cursor:pointer;padding:4px 10px}
+body.v2 .galnav button{border:0;background:none;color:var(--ink);font-size:20px;cursor:pointer;min-width:44px;min-height:44px}
 body.v2 .thumbs a{border-radius:var(--r)}
 body.v2 .opt{border-radius:40px;min-height:44px;font-size:14px}
 body.v2 .opt[aria-pressed=true]{background:var(--pri);color:#fff;border-color:var(--pri);box-shadow:none}
