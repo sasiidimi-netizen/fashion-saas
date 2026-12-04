@@ -1,0 +1,106 @@
+import 'package:material_ui/material_ui.dart';
+import 'api.dart';
+import 'auth.dart';
+import 'i18n.dart';
+import 'orders.dart';
+import 'products.dart';
+import 'settings.dart';
+import 'store.dart';
+import 'theme.dart';
+
+/// Everything the four tabs share about the signed-in shop.
+class Shop {
+  Shop(this.api, this.id, this.slug);
+  final Api api;
+  final String id, slug;
+  String get base => '/v1/stores/$id';
+  String get url => '${api.base}/s/$slug';
+  final ValueNotifier<int> orderBadge = ValueNotifier(0);
+}
+
+/// Loads the shop after sign in, then shows the tabs.
+class Gate extends StatefulWidget {
+  const Gate(this.api, {super.key});
+  final Api api;
+  @override
+  State<Gate> createState() => _GateState();
+}
+
+class _GateState extends State<Gate> {
+  Shop? shop;
+  String? err;
+  bool noShop = false;
+
+  @override
+  void initState() { super.initState(); load(); }
+
+  Future<void> load() async {
+    setState(() => err = null);
+    try {
+      final r = await widget.api.call('GET', '/v1/stores') as Map;
+      final list = r['stores'] as List;
+      if (list.isEmpty) { setState(() => noShop = true); return; }
+      final s = list.first as Map;
+      setState(() => shop = Shop(widget.api, s['id'] as String, s['slug'] as String));
+    } catch (e) {
+      if (e is ApiError && e.status == 401 && !widget.api.signedIn) {
+        if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => AuthScreen(widget.api)));
+        return;
+      }
+      if (mounted) setState(() => err = errText(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (noShop) return AuthScreen(widget.api, createOnly: true);
+    if (shop != null) return Tabs(shop!);
+    return Scaffold(
+      body: Center(
+        child: err == null
+            ? const CircularProgressIndicator(color: ink)
+            : Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(err!, textAlign: TextAlign.center), const SizedBox(height: 16), Big(t('retry'), load)])),
+      ),
+    );
+  }
+}
+
+class Tabs extends StatefulWidget {
+  const Tabs(this.shop, {super.key});
+  final Shop shop;
+  @override
+  State<Tabs> createState() => _TabsState();
+}
+
+class _TabsState extends State<Tabs> {
+  int ix = 0;
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.shop;
+    final pages = [StoreTab(s), ProductsTab(s), OrdersTab(s), SettingsTab(s)];
+    return ValueListenableBuilder<String>(
+      valueListenable: lang,
+      builder: (_, _, _) => Scaffold(
+        body: SafeArea(bottom: false, child: IndexedStack(index: ix, children: pages)),
+        bottomNavigationBar: NavigationBar(
+          height: 74,
+          backgroundColor: Colors.white,
+          indicatorColor: lime,
+          selectedIndex: ix,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          onDestinationSelected: (i) => setState(() => ix = i),
+          destinations: [
+            NavigationDestination(icon: const Icon(Icons.storefront_outlined, size: 26), selectedIcon: const Icon(Icons.storefront, size: 26), label: t('mystore')),
+            NavigationDestination(icon: const Icon(Icons.checkroom_outlined, size: 26), selectedIcon: const Icon(Icons.checkroom, size: 26), label: t('products')),
+            NavigationDestination(
+              icon: ValueListenableBuilder<int>(valueListenable: s.orderBadge, builder: (_, n, _) => Badge(isLabelVisible: n > 0, label: Text('$n'), child: const Icon(Icons.receipt_long_outlined, size: 26))),
+              selectedIcon: const Icon(Icons.receipt_long, size: 26),
+              label: t('orders'),
+            ),
+            NavigationDestination(icon: const Icon(Icons.settings_outlined, size: 26), selectedIcon: const Icon(Icons.settings, size: 26), label: t('settings')),
+          ],
+        ),
+      ),
+    );
+  }
+}

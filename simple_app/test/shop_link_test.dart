@@ -1,0 +1,255 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shop_link/api.dart';
+import 'package:shop_link/auth.dart';
+import 'package:shop_link/home.dart';
+import 'package:shop_link/i18n.dart';
+import 'package:shop_link/main.dart';
+import 'package:shop_link/theme.dart';
+
+final calls = <String>[];
+final bodies = <String, Object?>{};
+List orders = [];
+
+http.Response j(Object o, [int code = 200]) => http.Response(jsonEncode(o), code, headers: {'content-type': 'application/json'});
+
+Map order(String id, String status, {String method = 'delivery'}) => {
+      'id': id, 'number': 12, 'customer_name': id == 'o1' ? 'Anu Mathew' : 'Ravi', 'customer_phone': '9876543210', 'method': method, 'address': '12 Main Road', 'zone_name': 'Kalpetta town',
+      'delivery_fee_paise': 4000, 'note': 'After 5 pm please', 'status': status, 'total_paise': id == 'o1' ? 133700 : 29900,
+      'items': id == 'o1'
+          ? [{'title': 'Cotton Kurta', 'option': 'M', 'color': 'Blue', 'qty': 2, 'unit_price_paise': 49900}, {'title': 'Palazzo', 'qty': 1, 'unit_price_paise': 29900}]
+          : [{'title': 'Palazzo', 'option': 'L', 'qty': 1, 'unit_price_paise': 29900}],
+    };
+
+MockClient server({bool hasShop = true}) => MockClient((r) async {
+      final p = r.url.path;
+      calls.add('${r.method} $p');
+      if (r.body.isNotEmpty && r.headers['content-type'] == 'application/json') bodies['${r.method} $p'] = jsonDecode(r.body);
+      if (p == '/v1/auth/register' || p == '/v1/auth/login') return j({'access_token': 'a', 'refresh_token': 'r'});
+      if (p == '/v1/lite/stores') return j({'id': 's1', 'slug': 'kalpetta-threads-ab12'}, 201);
+      if (p == '/v1/stores') return j({'stores': hasShop ? [{'id': 's1', 'slug': 'kalpetta-threads-ab12', 'name': 'Kalpetta Threads'}] : []});
+      if (p == '/v1/stores/s1/lite') {
+        return j({'store': {'id': 's1', 'slug': 'kalpetta-threads-ab12', 'name': 'Kalpetta Threads', 'logo_url': null}, 'plan': {'state': 'trial', 'days_left': 6, 'price_paise': 5900}, 'pay': {'upi_id': 'shop@upi', 'payee': 'Shop Link'}, 'payments': []});
+      }
+      if (p == '/v1/stores/s1/lite/orders') return j({'orders': orders, 'counts': {}, 'today': {}});
+      if (p.startsWith('/v1/stores/s1/lite/orders/') && p.endsWith('/status')) {
+        final id = p.split('/')[6];
+        final st = (jsonDecode(r.body) as Map)['status'];
+        orders = [for (final o in orders) (o as Map)['id'] == id ? {...o, 'status': st} : o];
+        return j({'ok': true});
+      }
+      if (p == '/v1/stores/s1/lite/products' && r.method == 'GET') {
+        return j({'products': [
+          {'id': 'p1', 'title': 'Cotton Kurta', 'price_paise': 49900, 'sold_out': false, 'options': ['M', 'L'], 'colors': ['Blue'], 'thumb_url': null, 'category_id': null},
+          {'id': 'p2', 'title': 'Palazzo', 'price_paise': 29900, 'sold_out': true, 'options': [], 'colors': [], 'thumb_url': null, 'category_id': null},
+        ]});
+      }
+      if (p == '/v1/stores/s1/lite/products' && r.method == 'POST') return j({'id': 'p9'}, 201);
+      if (p == '/v1/stores/s1/lite/settings' && r.method == 'GET') {
+        return j({'name': 'Kalpetta Threads', 'whatsapp': '9876543210', 'brand_color': '#B3214F', 'tagline': '', 'about': '', 'delivery': true, 'pickup': true, 'zones': [{'id': 'z1', 'name': 'Delivery', 'fee_paise': 4000}], 'categories': [{'id': 'c1', 'name': 'Kurtis'}]});
+      }
+      if (p == '/v1/stores/s1/lite/settings' && r.method == 'PATCH') return j({'ok': true});
+      if (p.startsWith('/v1/stores/s1/lite/zones/')) return j({'ok': true});
+      return j({'error': 'not_found'}, 404);
+    });
+
+Future<void> loadFonts() async {
+  Future<void> reg(String fam, String path) async {
+    final f = File(path);
+    if (!f.existsSync()) return;
+    final l = FontLoader(fam)..addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+    await l.load();
+  }
+  await reg('Inter', 'assets/fonts/Inter-Regular.ttf');
+  await reg('Noto Sans Malayalam', '/usr/share/fonts/truetype/noto/NotoSansMalayalam-Regular.ttf');
+  await reg('Noto Sans', '/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf');
+  await reg('MaterialIcons', '/downloads/sdk/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+}
+
+Future<Api> signedApi({bool hasShop = true}) async {
+  final a = Api('https://x.test', client: server(hasShop: hasShop));
+  await a.write('access', 'a');
+  await a.write('refresh', 'r');
+  await a.restore();
+  return a;
+}
+
+Future<void> pumpApp(WidgetTester t, Widget w) async {
+  t.view.physicalSize = const Size(1080, 2160);
+  t.view.devicePixelRatio = 3;
+  addTearDown(t.view.reset);
+  await t.pumpWidget(RepaintBoundary(key: const Key('shot'), child: w));
+  await t.pumpAndSettle(const Duration(milliseconds: 200));
+}
+
+void main() {
+  setUpAll(() async { FlutterSecureStorage.setMockInitialValues({}); await loadFonts(); });
+  setUp(() { calls.clear(); bodies.clear(); lang.value = 'en'; orders = [order('o1', 'new'), order('o2', 'preparing')]; });
+
+  test('rupees and parseRupees', () {
+    expect(rupees(133700), 'Rs 1,337');
+    expect(rupees(2990050), 'Rs 29,900.50');
+    expect(parseRupees('1,299'), 129900);
+    expect(parseRupees('0'), isNull);
+    expect(parseRupees('abc'), isNull);
+  });
+
+  testWidgets('sign up: register then create shop with 10 digit number', (t) async {
+    final a = Api('https://x.test', client: server());
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: AuthScreen(a)));
+    await t.enterText(find.byType(TextField).at(0), 'Kalpetta Threads');
+    await t.enterText(find.byType(TextField).at(1), '98765 43210');
+    await t.enterText(find.byType(TextField).at(2), 'me@x.in');
+    await t.enterText(find.byType(TextField).at(3), 'password1');
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/1_signup.png'));
+    await t.tap(find.text('Create my shop'));
+    await t.pumpAndSettle();
+    expect(bodies['POST /v1/lite/stores'], {'name': 'Kalpetta Threads', 'whatsapp': '9876543210'});
+    expect(calls, contains('POST /v1/auth/register'));
+    expect(find.text('My Store'), findsWidgets);
+  });
+
+  testWidgets('sign up rejects a bad phone number without calling the server', (t) async {
+    final a = Api('https://x.test', client: server());
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: AuthScreen(a)));
+    await t.enterText(find.byType(TextField).at(0), 'Shop');
+    await t.enterText(find.byType(TextField).at(1), '12345');
+    await t.enterText(find.byType(TextField).at(2), 'me@x.in');
+    await t.enterText(find.byType(TextField).at(3), 'password1');
+    await t.tap(find.text('Create my shop'));
+    await t.pumpAndSettle();
+    expect(calls.where((c) => c.contains('register')), isEmpty);
+  });
+
+  testWidgets('four tabs and orders: confirm then done walks the allowed statuses', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    for (final l in ['My Store', 'Products', 'Orders', 'Settings']) { expect(find.text(l), findsWidgets); }
+    await t.tap(find.text('Orders').last);
+    await t.pumpAndSettle();
+    expect(find.text('Anu Mathew'), findsOneWidget);
+    expect(find.text('2 x Cotton Kurta (M, Blue)'), findsOneWidget);
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/2_orders.png'));
+    await t.tap(find.text('Confirm order'));
+    await t.pumpAndSettle();
+    expect(bodies['POST /v1/stores/s1/lite/orders/o1/status'], {'status': 'preparing'});
+    await t.tap(find.textContaining('Confirmed ('));
+    await t.pumpAndSettle();
+    expect(find.text('Mark done'), findsNWidgets(2));
+    await t.tap(find.text('Mark done').first);
+    await t.pumpAndSettle();
+    final statusCalls = calls.where((c) => c.contains('/status')).toList();
+    expect(statusCalls.length, 3);
+    expect(orders.where((o) => (o as Map)['status'] == 'delivered').length, 1);
+  });
+
+  testWidgets('orders: cancel', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Orders').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Cancel order'));
+    await t.pumpAndSettle();
+    expect(bodies['POST /v1/stores/s1/lite/orders/o1/status'], {'status': 'cancelled'});
+  });
+
+  testWidgets('products list shows sold out and add product sends sizes and colours', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    expect(find.text('Sold out'), findsOneWidget);
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/3_products.png'));
+    await t.tap(find.textContaining('Add product'));
+    await t.pumpAndSettle();
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/4_add_product.png'));
+    await t.enterText(find.byType(TextField).at(0), 'Linen Shirt');
+    await t.enterText(find.byType(TextField).at(1), '649');
+    await t.tap(find.text('M').first);
+    await t.tap(find.text('L').first);
+    await t.scrollUntilVisible(find.text('Red'), 300, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.text('Red'));
+    await t.scrollUntilVisible(find.text('Save'), 300, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    final b = bodies['POST /v1/stores/s1/lite/products'] as Map;
+    expect(b['title'], 'Linen Shirt');
+    expect(b['price_paise'], 64900);
+    expect(b['options'], ['M', 'L']);
+    expect(b['colors'], ['Red']);
+    expect(b['sold_out'], false);
+  });
+
+  testWidgets('add product rejects a bad price', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('Add product'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).at(0), 'Shirt');
+    await t.enterText(find.byType(TextField).at(1), 'abc');
+    await t.scrollUntilVisible(find.text('Save'), 300, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    expect(calls.where((c) => c == 'POST /v1/stores/s1/lite/products'), isEmpty);
+  });
+
+  testWidgets('my store shows link and share buttons', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    expect(find.textContaining('x.test/s/kalpetta-threads-ab12'), findsOneWidget);
+    expect(find.text('Share on WhatsApp'), findsOneWidget);
+    expect(find.text('Copy link'), findsOneWidget);
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5_store.png'));
+  });
+
+  testWidgets('settings saves delivery fee and switches language', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Settings').last);
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).at(2), '60');
+    await t.ensureVisible(find.text('Save').first);
+    await t.tap(find.text('Save').first);
+    await t.pumpAndSettle();
+    expect((bodies['PATCH /v1/stores/s1/lite/settings'] as Map)['delivery'], true);
+    expect(bodies['PATCH /v1/stores/s1/lite/zones/z1'], {'fee_paise': 6000});
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/6_settings.png'));
+  });
+
+  testWidgets('Malayalam mode changes the labels and persists the choice', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, ShopLinkApp(a));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Orders').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('മല').first);
+    await t.pumpAndSettle();
+    expect(find.text('ഓർഡറുകൾ'), findsWidgets);
+    expect(find.text('ഓർഡർ ഉറപ്പിക്കുക'), findsOneWidget);
+    expect(await a.read('lang'), 'ml');
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/7_orders_ml.png'));
+  });
+
+  test('every Malayalam string exists and no placeholder is left', () {
+    lang.value = 'ml';
+    for (final k in ['orders', 'products', 'mystore', 'settings', 'confirm', 'markdone', 'save', 'create']) {
+      expect(t(k), isNot(equals(k)));
+      expect(RegExp(r'[\u0D00-\u0D7F]').hasMatch(t(k)), isTrue);
+    }
+  });
+
+  testWidgets('no shop yet shows the create screen without email and password', (t) async {
+    final a = await signedApi(hasShop: false);
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    expect(find.text('Create my shop'), findsOneWidget);
+    expect(find.byType(TextField), findsNWidgets(2));
+  });
+}

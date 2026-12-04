@@ -1,0 +1,31 @@
+name: shop_link
+description: "Shop Link: a simple online shop for local clothing stores."
+publish_to: 'none'
+version: 2.0.0+20
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  http: ^1.6.0
+  flutter_secure_storage: ^11.2.0
+  image_picker: ^1.1.2
+  url_launcher: ^6.3.1
+  share_plus: ^13.3.1
+  qr_flutter: ^4.1.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600

@@ -1,0 +1,126 @@
+import 'package:material_ui/material_ui.dart';
+
+const bg = Color(0xFFFAF8F3);
+const ink = Color(0xFF17181A);
+const mut = Color(0xFF6C7077);
+const line = Color(0xFFE8E9EC);
+const lime = Color(0xFFD9F36A);
+const wagreen = Color(0xFF1FA855);
+
+ThemeData buildTheme() {
+  final base = ColorScheme.fromSeed(seedColor: lime, brightness: Brightness.light).copyWith(primary: ink, onPrimary: Colors.white, surface: bg);
+  OutlineInputBorder b(Color c) => OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: c, width: 1.2));
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: base,
+    scaffoldBackgroundColor: bg,
+    fontFamily: 'Inter',
+    fontFamilyFallback: const ['Noto Sans Malayalam', 'Noto Sans'],
+    textTheme: const TextTheme(
+      headlineMedium: TextStyle(fontSize: 30, fontWeight: FontWeight.w600, color: ink),
+      titleMedium: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: ink),
+      bodyLarge: TextStyle(fontSize: 17, color: ink),
+      bodyMedium: TextStyle(fontSize: 16, color: ink),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true, fillColor: Colors.white, contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      border: b(line), enabledBorder: b(line), focusedBorder: b(ink),
+    ),
+    snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: ink, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+  );
+}
+
+/// Big, easy-to-tap button used everywhere.
+class Big extends StatelessWidget {
+  const Big(this.label, this.onTap, {super.key, this.color = lime, this.fg = ink, this.border = false, this.busy = false, this.icon});
+  final String label;
+  final VoidCallback? onTap;
+  final Color color, fg;
+  final bool border, busy;
+  final IconData? icon;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 56,
+        width: double.infinity,
+        child: Material(
+          color: color,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: border ? const BorderSide(color: line, width: 1.5) : BorderSide.none),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: busy ? null : onTap,
+            child: Center(
+              child: busy
+                  ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: fg))
+                  : Row(mainAxisSize: MainAxisSize.min, children: [
+                      if (icon != null) ...[Icon(icon, color: fg, size: 22), const SizedBox(width: 8)],
+                      Flexible(child: Text(label, textAlign: TextAlign.center, style: TextStyle(color: onTap == null ? mut : fg, fontSize: 17, fontWeight: FontWeight.w600))),
+                    ]),
+            ),
+          ),
+        ),
+      );
+}
+
+class LangSwitch extends StatelessWidget {
+  const LangSwitch({super.key, required this.value, required this.onChanged});
+  final String value;
+  final ValueChanged<String> onChanged;
+  @override
+  Widget build(BuildContext context) {
+    Widget seg(String code, String label) => GestureDetector(
+          onTap: () => onChanged(code),
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 52, minHeight: 40),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(color: value == code ? lime : Colors.transparent, borderRadius: BorderRadius.circular(20)),
+            child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: line)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [seg('en', 'EN'), seg('ml', 'മല')]),
+    );
+  }
+}
+
+class Card1 extends StatelessWidget {
+  const Card1({super.key, required this.child, this.pad = 16, this.onTap});
+  final Widget child;
+  final double pad;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Material(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: line)),
+          child: InkWell(borderRadius: BorderRadius.circular(20), onTap: onTap, child: Padding(padding: EdgeInsets.all(pad), child: child)),
+        ),
+      );
+}
+
+void toast(BuildContext c, String m) => ScaffoldMessenger.of(c)..hideCurrentSnackBar()..showSnackBar(SnackBar(content: Text(m)));
+
+Color hexColor(String? h) {
+  final s = (h ?? '').replaceAll('#', '');
+  if (s.length != 6) return const Color(0xFF1B6B4F);
+  return Color(int.parse('FF$s', radix: 16));
+}
+
+String hexOf(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+class TabHead extends StatelessWidget {
+  const TabHead(this.title, {super.key, required this.lang, required this.onLang});
+  final String title, lang;
+  final ValueChanged<String> onLang;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+        child: Row(children: [
+          Expanded(child: Text(title, style: Theme.of(context).textTheme.headlineMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          LangSwitch(value: lang, onChanged: onLang),
+        ]),
+      );
+}
