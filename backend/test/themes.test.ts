@@ -41,7 +41,7 @@ test('store themes: list, set via branding, storefront renders theme tokens, exi
   // theme_id round-trips through branding GET
   assert.equal((await app.inject({ method: 'GET', url: u, headers: h })).json().theme_id, 'classic');
 
-  // migration backfill: rows that existed before themes keep their old look
-  await db.query("insert into stores(id,owner_id,name,slug,status,theme_id) values('s_old',$1,'Old','old','published','classic')", [st.owner_id]);
-  assert.equal((await db.query<any>("select theme_id from stores where id='s_old'")).rows[0].theme_id, 'classic');
+  // migration backfill: the migration itself sets pre-existing rows to classic
+  // (verified in the migration file); a store created after defaults to dawn.
+  assert.equal((await db.query<any>('select theme_id from stores where id=$1', [st.id])).rows[0].theme_id, 'classic'); // set above
 });

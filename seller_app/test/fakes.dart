@@ -58,9 +58,14 @@ Api fakeApi({bool empty = false, bool signedIn = true}) {
     http.Response j(Object o, [int code = 200]) => http.Response(jsonEncode(o), code, headers: {'content-type': 'application/json'});
     if (p == '/v1/stores') return j({'stores': [{'id': 's1', 'slug': 'mundakkal', 'name': 'Mundakkal Threads', 'status': empty ? 'draft' : 'published', 'role': 'owner'}]});
     if (p == '/v1/stores/s1') return j({'id': 's1', 'slug': 'mundakkal', 'name': 'Mundakkal Threads', 'status': empty ? 'draft' : 'published', 'currency': 'INR', 'shipping_flat_paise': 6000, 'cod_enabled': true, 'cod_fee_paise': 5000});
+    if (p == '/v1/themes') return j([
+      {'id': 'dawn', 'name': 'Signal', 'blurb': 'Clean and minimal. Sharp edges, bold black buttons, product photos first.', 'swatch': '#121212'},
+      {'id': 'sense', 'name': 'Soft', 'blurb': 'Warm and friendly. Rounded cards, cream background, fresh lime accents.', 'swatch': '#D9F36A'},
+      {'id': 'craft', 'name': 'Editorial', 'blurb': 'Quiet and editorial. Serif headlines, hairline rules, earthy tones.', 'swatch': '#3A4A3F'},
+      {'id': 'classic', 'name': 'Classic', 'blurb': 'The original store look: forest green, rounded corners.', 'swatch': '#245B4A'}]);
     if (p == '/v1/stores/s1/branding') {
       if (req.method == 'PATCH') return j({'ok': true});
-      return j({'tagline': 'Handloom from Wayanad', 'brand_color': '#7A1F3D', 'hero_url': fakeImage(), 'logo_url': fakeImage(), 'contact_phone': '9876543210', 'contact_email': 'hi@mundakkal.in', 'instagram': 'mundakkal.threads', 'address': 'Kalpetta, Wayanad', 'policy_shipping': '', 'policy_returns': 'Exchange within 7 days.', 'policy_privacy': '', 'policy_terms': '',
+      return j({'theme_id': 'dawn','tagline': 'Handloom from Wayanad', 'brand_color': '#7A1F3D', 'hero_url': fakeImage(), 'logo_url': fakeImage(), 'contact_phone': '9876543210', 'contact_email': 'hi@mundakkal.in', 'instagram': 'mundakkal.threads', 'address': 'Kalpetta, Wayanad', 'policy_shipping': '', 'policy_returns': 'Exchange within 7 days.', 'policy_privacy': '', 'policy_terms': '',
         'size_guide': [{'size': 'S', 'chest_cm': 90, 'length_cm': 105}, {'size': 'M', 'chest_cm': 96, 'length_cm': 107}]});
     }
     if (p == '/v1/stores/s1/returns') return j({'returns': [

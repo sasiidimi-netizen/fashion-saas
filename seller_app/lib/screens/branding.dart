@@ -19,7 +19,8 @@ class BrandingScreen extends StatefulWidget {
 
 class _BrandingState extends State<BrandingScreen> {
   Map<String, dynamic>? b;
-  String? loadErr, color, uploading;
+  String? loadErr, color, uploading, themeId;
+  List<Map<String, dynamic>> themes = [];
   // 5.9: homepage section order
   List<String> layout = ['hero', 'categories', 'new_arrivals', 'about'];
   static const _layoutLabels = {'hero': 'Cover photo and headline', 'categories': 'Category shortcuts', 'new_arrivals': 'New arrivals', 'about': 'About the store'};
@@ -37,6 +38,8 @@ class _BrandingState extends State<BrandingScreen> {
       final j = Map<String, dynamic>.from(await widget.ctx.api.call('GET', '${widget.ctx.base}/branding') as Map);
       for (final k in _text) { t[k] = TextEditingController(text: '${j[k] ?? ''}'); }
       color = j['brand_color'] as String?;
+      themeId = j['theme_id'] as String? ?? 'dawn';
+      try { themes = [for (final x in (await widget.ctx.api.call('GET', '/v1/themes') as List)) Map<String, dynamic>.from(x as Map)]; } catch (_) {}
       final hl = (j['home_layout'] as List?)?.map((x) => '$x').where((x) => _layoutLabels.containsKey(x)).toList();
       if (hl != null && hl.isNotEmpty) layout = [...hl, ...layout.where((x) => !hl.contains(x))];
       for (final r in (j['size_guide'] as List? ?? [])) { sizes.add({for (final d in _dims) d: TextEditingController(text: r[d] == null ? '' : '${r[d]}')}); }
@@ -80,7 +83,7 @@ class _BrandingState extends State<BrandingScreen> {
       guide.add(row);
     }
     setState(() => busy = true);
-    final body = {for (final k in _text) k: t[k]!.text.trim(), 'brand_color': color, 'size_guide': guide, 'home_layout': layout};
+    final body = {for (final k in _text) k: t[k]!.text.trim(), 'brand_color': color, 'size_guide': guide, 'home_layout': layout, 'theme_id': themeId};
     final r = await guard(context, () => widget.ctx.api.call('PATCH', '${widget.ctx.base}/branding', body));
     if (!mounted) return;
     setState(() => busy = false);
@@ -122,6 +125,21 @@ class _BrandingState extends State<BrandingScreen> {
         const SizedBox(height: T.s8),
         _photo('hero', 'Cover photo', 'Wide photo at the top of your home page.', w: 128, h: 80),
         const SectionTitle('Look'),
+        const Text('Store theme', style: T.bodyStrong),
+        const SizedBox(height: T.s4),
+        const Text('The overall style of your online store. Preview it with the store link after saving.', style: T.caption),
+        const SizedBox(height: T.s12),
+        for (final th in themes) Padding(padding: const EdgeInsets.only(bottom: T.s8), child: Semantics(label: 'Theme ${th['name']}', selected: themeId == th['id'], button: true, child: InkWell(
+          borderRadius: BorderRadius.circular(T.rCard),
+          onTap: () => setState(() => themeId = th['id'] as String),
+          child: Container(padding: const EdgeInsets.all(T.s12), decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(T.rCard), border: Border.all(color: themeId == th['id'] ? T.ink : T.border, width: themeId == th['id'] ? 2 : 1)),
+            child: Row(children: [
+              Container(width: 40, height: 40, decoration: BoxDecoration(color: _hex(th['swatch'] as String), borderRadius: BorderRadius.circular(10), border: Border.all(color: T.border))),
+              const SizedBox(width: T.s12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${th['name']}', style: T.bodyStrong), Text('${th['blurb']}', style: T.caption)])),
+              if (themeId == th['id']) const Icon(Icons.check_circle_rounded, color: T.ink),
+            ]))))),
+        const SizedBox(height: T.s8),
         _field('tagline', 'Tagline', max: 140, helper: 'One line under your store name.'),
         _field('announcement', 'Announcement', max: 200, helper: 'Optional banner at the top of every page, for sales or updates. Leave blank to hide.'),
         const Text('Brand colour', style: T.bodyStrong),
