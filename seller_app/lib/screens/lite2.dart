@@ -12,7 +12,9 @@ String hexOf(int v) => '#${(v & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUp
 
 /// Home: week sales, today numbers, top products, 7 day trend, recent orders, start-selling checklist.
 class LiteHome extends StatefulWidget {
-  const LiteHome(this.api, this.base, this.ov, this.go, {super.key});
+  const LiteHome(this.api, this.base, this.ov, this.go, {super.key, this.newOrders = 0, this.logout});
+  final int newOrders;
+  final Future<void> Function()? logout;
   final Api api;
   final String base;
   final Map ov;
@@ -33,11 +35,11 @@ class _LiteHomeState extends State<LiteHome> {
 
   static const _labels = {
     'products': ['Add your products', 'Photos, price and sizes', 2],
-    'brand': ['Add your logo and cover', 'Makes your store look real', 4],
-    'payments': ['Say how customers pay', 'A short payment note', 5],
-    'zones': ['Set delivery areas', 'Name and fee per area', 5],
+    'brand': ['Add your logo and cover', 'Makes your store look real', 6],
+    'payments': ['Say how customers pay', 'A short payment note', 7],
+    'zones': ['Set delivery areas', 'Name and fee per area', 7],
     'share': ['Share your store link', 'Send it on WhatsApp', 3],
-    'hours': ['Opening hours', 'Optional', 5],
+    'hours': ['Opening hours', 'Optional', 7],
   };
 
   @override
@@ -49,7 +51,28 @@ class _LiteHomeState extends State<LiteHome> {
     final mx = trend.fold<int>(1, (a, b) => b > a ? b : a);
     final list = (x['checklist'] as List);
     final left = list.where((c) => c['done'] != true).toList();
-    return RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(T.inset), children: [
+    final st = widget.ov['store'] as Map;
+    final h = DateTime.now().hour;
+    final greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+    final published = '${st['status']}' == 'published';
+    final nm = '${st['name']}';
+    return Scaffold(body: SafeArea(child: RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.fromLTRB(T.inset, T.s12, T.inset, T.s24), children: [
+      Row(children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(nm, style: T.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis), const SizedBox(height: 2),
+          Pill(published ? 'Live' : 'Paused', tone: published ? Tone.success : Tone.warning, icon: published ? Icons.circle : Icons.pause_circle_outline_rounded),
+        ])),
+        IconButton(tooltip: 'New orders', onPressed: () => widget.go(1), icon: Badge(isLabelVisible: widget.newOrders > 0, label: Text('${widget.newOrders}'), child: const Icon(Icons.notifications_outlined))),
+        PopupMenuButton<String>(tooltip: 'Account', offset: const Offset(0, 48), color: T.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(T.rInput)),
+          onSelected: (v) { if (v == 'out') widget.logout?.call(); },
+          itemBuilder: (_) => const [PopupMenuItem(value: 'out', child: Text('Log out'))],
+          child: Container(width: 40, height: 40, alignment: Alignment.center, decoration: const BoxDecoration(color: T.tint, shape: BoxShape.circle),
+            child: Text(nm.isEmpty ? 'S' : nm[0].toUpperCase(), style: const TextStyle(fontFamily: T.family, fontSize: 16, fontWeight: FontWeight.w700, color: T.ink)))),
+      ]),
+      const SizedBox(height: T.s16),
+      Text(greet, style: T.title),
+      const SizedBox(height: T.s16),
       _planBanner(widget.ov),
       Container(padding: const EdgeInsets.all(T.s20), decoration: BoxDecoration(color: T.ink, borderRadius: BorderRadius.circular(T.rHero)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -85,7 +108,7 @@ class _LiteHomeState extends State<LiteHome> {
       Row(children: [const Expanded(child: Text('Recent orders', style: T.section)), TextButton(onPressed: () => widget.go(1), child: const Text('See all'))]),
       if ((x['recent'] as List).isEmpty) const Text('No orders yet. Share your link to get the first one.', style: T.bodySmall)
       else for (final o in x['recent'] as List) _orderRow(o as Map, () => widget.go(1)),
-    ]));
+    ]))));
   }
 
   Widget _check(Map c) {
@@ -111,20 +134,38 @@ Widget _planBanner(Map o) {
       child: Text(text, style: TextStyle(color: expired ? T.error : T.warning, fontWeight: FontWeight.w600)));
 }
 
-Widget _statusPill(String s) {
-  final c = {'new': T.infoSoft, 'preparing': T.warningSoft, 'ready': T.infoSoft, 'on_the_way': T.surfaceSoft, 'delivered': T.successSoft, 'cancelled': T.errorSoft}[s] ?? T.surfaceSoft;
-  return Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(20)),
-      child: Text(_stLabel(s), style: T.label));
-}
+Widget _statusPill(String s) => switch (s) {
+      'new' => const Pill('New', tone: Tone.info, icon: Icons.fiber_new_rounded),
+      'preparing' => const Pill('Preparing', tone: Tone.warning, icon: Icons.autorenew_rounded),
+      'ready' => const Pill('Ready', tone: Tone.primary, icon: Icons.inventory_2_outlined),
+      'on_the_way' => const Pill('On the way', tone: Tone.primary, icon: Icons.local_shipping_outlined),
+      'delivered' => const Pill('Delivered', tone: Tone.success, icon: Icons.check_circle_outline_rounded),
+      'cancelled' => const Pill('Cancelled', tone: Tone.error, icon: Icons.cancel_outlined),
+      _ => Pill(s),
+    };
 
 String _stLabel(String s) => const {'new': 'New', 'preparing': 'Preparing', 'ready': 'Ready', 'on_the_way': 'On the way', 'delivered': 'Delivered', 'cancelled': 'Cancelled'}[s] ?? s;
 
-Widget _orderRow(Map o, VoidCallback tap) => Padding(padding: const EdgeInsets.only(bottom: T.s8), child: AppCard(child: InkWell(onTap: tap, child: Row(children: [
-  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text('#${o['number']}  ${o['customer_name']}', style: T.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
-    Text(shortDate('${o['created_at']}'), style: T.caption)])),
-  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(rs(o['total_paise'] as num), style: T.bodyStrong), const SizedBox(height: 4), _statusPill('${o['status']}')]),
-]))));
+Widget _orderRow(Map o, VoidCallback tap) {
+  final n = ((o['items'] as List?)?.length ?? 0);
+  final m = '${o['method'] ?? ''}';
+  return InkWell(onTap: tap, child: Padding(padding: const EdgeInsets.symmetric(horizontal: T.s16, vertical: T.s12), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const PhotoThumb(null, size: 48, icon: Icons.receipt_long_outlined),
+    const SizedBox(width: T.s12),
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [Text('#${o['number']}', style: T.bodyStrong), const SizedBox(width: 8), Expanded(child: Text('${o['customer_name']}', style: T.body, maxLines: 1, overflow: TextOverflow.ellipsis))]),
+      const SizedBox(height: 2),
+      Text('${shortDate('${o['created_at']}')}${n > 0 ? '  ·  $n ${n == 1 ? 'item' : 'items'}' : ''}', style: T.caption),
+      const SizedBox(height: T.s8),
+      Wrap(spacing: 6, runSpacing: 4, children: [
+        if (m == 'delivery') const Pill('Delivery', tone: Tone.neutral, icon: Icons.local_shipping_outlined) else if (m == 'pickup') const Pill('Pickup', tone: Tone.neutral, icon: Icons.storefront_outlined) else if (m == 'pos') const Pill('Counter', tone: Tone.neutral, icon: Icons.point_of_sale_outlined),
+        _statusPill('${o['status']}'),
+      ]),
+    ])),
+    const SizedBox(width: T.s8),
+    Text(rs(o['total_paise'] as num), style: T.bodyStrong),
+  ])));
+}
 
 /// Orders board: tabs by status, detail sheet with call, WhatsApp and status buttons. Refreshes itself every 30 seconds.
 class LiteOrders extends StatefulWidget {
@@ -139,8 +180,8 @@ class LiteOrders extends StatefulWidget {
 class _LiteOrdersState extends State<LiteOrders> {
   List? orders;
   Map counts = {};
-  String st = 'new', q = '';
-  bool board = false;
+  String st = 'all', q = '';
+  bool searching = false;
   String? err;
   Timer? tm;
   @override
@@ -163,56 +204,31 @@ class _LiteOrdersState extends State<LiteOrders> {
 
   @override
   Widget build(BuildContext context) {
-    if (err != null && orders == null) return ErrorState(err!, onRetry: load);
-    if (orders == null) return const ListSkeleton();
+    if (err != null && orders == null) return Scaffold(appBar: AppBar(title: Text('Orders', style: T.title), toolbarHeight: 60), body: ErrorState(err!, onRetry: load));
+    if (orders == null) return Scaffold(appBar: AppBar(title: Text('Orders', style: T.title), toolbarHeight: 60), body: const ListSkeleton());
     final ql = q.trim().toLowerCase();
     bool match(Map o) => '#${o['number']} ${o['customer_name']} ${o['customer_phone']}'.toLowerCase().contains(ql);
-    final shown = orders!.where((o) => ql.isEmpty ? o['status'] == st : match(o as Map)).toList();
-    const active = ['new', 'preparing', 'ready'];
-    return Scaffold(backgroundColor: Colors.transparent, floatingActionButton: FloatingActionButton(heroTag: null, tooltip: 'New order', onPressed: newOrder, child: const Icon(Icons.add_rounded)), body: Column(children: [
-      Padding(padding: const EdgeInsets.fromLTRB(T.inset, T.s12, T.inset, T.s8), child: Row(children: [
-        Expanded(child: TextField(onChanged: (v) => setState(() => q = v), decoration: const InputDecoration(hintText: 'Search orders', prefixIcon: Icon(Icons.search), isDense: true))),
-        IconButton(tooltip: board ? 'List view' : 'Board view', icon: Icon(board ? Icons.view_list_rounded : Icons.view_column_rounded), onPressed: () => setState(() => board = !board)),
-        IconButton(tooltip: 'History', icon: const Icon(Icons.history_rounded), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LiteOrderHistory(widget.api, widget.base)))),
-      ])),
-      if (!board || ql.isNotEmpty) SizedBox(height: 48, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: T.inset), children: [
-        for (final s in ['new', 'preparing', 'ready', 'delivered', 'cancelled']) Padding(padding: const EdgeInsets.only(right: 8),
-          child: ChoiceChip(label: Text('${_stLabel(s)} (${counts[s] ?? 0})'), selected: st == s, onSelected: (_) => setState(() => st = s))),
-      ])),
-      if (board && ql.isEmpty) Expanded(child: RefreshIndicator(onRefresh: load, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.all(T.inset), children: [
-        for (final c in active) Container(width: 270, margin: const EdgeInsets.only(right: 12), padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: T.surfaceSoft, borderRadius: BorderRadius.circular(16)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${_stLabel(c)} (${counts[c] ?? 0})', style: T.label), const SizedBox(height: 8),
-          Expanded(child: ListView(children: [
-            for (final o in orders!.where((o) => o['status'] == c)) _orderRow(o as Map, () => open(o)),
-            if ((counts[c] ?? 0) == 0) const Padding(padding: EdgeInsets.all(T.s16), child: Text('Nothing here', style: T.bodySmall)),
-          ])),
+    final shown = orders!.where((o) => ql.isEmpty ? (st == 'all' || o['status'] == st) : match(o as Map)).toList();
+    final total = counts.values.fold<num>(0, (a, b) => a + (b as num));
+    return Scaffold(
+      appBar: AppBar(title: Text('Orders', style: T.title), toolbarHeight: 60, actions: [IconButton(tooltip: 'Search', icon: Icon(searching ? Icons.close_rounded : Icons.search_rounded), onPressed: () => setState(() { searching = !searching; if (!searching) q = ''; }))]),
+      floatingActionButton: FloatingActionButton.extended(heroTag: null, onPressed: newOrder, icon: const Icon(Icons.add_rounded), label: const Text('New order')),
+      body: Column(children: [
+        if (searching) Padding(padding: const EdgeInsets.fromLTRB(T.inset, 0, T.inset, T.s8), child: TextField(autofocus: true, onChanged: (v) => setState(() => q = v), decoration: const InputDecoration(hintText: 'Search orders', prefixIcon: Icon(Icons.search_rounded, color: T.text2), contentPadding: EdgeInsets.symmetric(vertical: 12)))),
+        SizedBox(height: 48, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: T.inset, vertical: T.s4), children: [
+          for (final s in ['all', 'new', 'preparing', 'ready', 'delivered', 'cancelled']) Padding(padding: const EdgeInsets.only(right: T.s8),
+            child: ChoiceChip(label: Text(s == 'all' ? 'All ($total)' : '${_stLabel(s)} (${counts[s] ?? 0})'), selected: st == s, onSelected: (_) => setState(() => st = s))),
         ])),
-      ])))
-      else Expanded(child: RefreshIndicator(onRefresh: load, child: shown.isEmpty
-        ? ListView(children: [Padding(padding: const EdgeInsets.all(T.s40), child: Center(child: Text(ql.isNotEmpty ? 'No orders match.' : st == 'new' ? 'No new orders. Share your link to get orders.' : 'Nothing here.', style: T.bodySmall, textAlign: TextAlign.center)))])
-        : ListView(padding: const EdgeInsets.fromLTRB(T.inset, T.inset, T.inset, 90), children: [for (final o in shown) _orderRow(o as Map, () => open(o))]))),
-    ]));
+        Expanded(child: RefreshIndicator(onRefresh: load, child: shown.isEmpty
+          ? ListView(children: [Padding(padding: const EdgeInsets.all(T.s40), child: Center(child: Text(ql.isNotEmpty ? 'No orders match.' : st == 'new' || st == 'all' ? 'No orders yet. Share your link to get orders.' : 'Nothing here.', style: T.bodySmall, textAlign: TextAlign.center)))])
+          : ListView.separated(padding: const EdgeInsets.fromLTRB(0, T.s4, 0, 96), itemCount: shown.length, separatorBuilder: (_, __) => const Divider(height: 1, indent: T.s16, endIndent: T.s16), itemBuilder: (_, i) => _orderRow(shown[i] as Map, () => open(shown[i] as Map)))))
+      ]));
   }
 
   Future<void> newOrder() async {
     final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => LiteNewOrder(widget.api, widget.base)));
     if (ok == true) load();
   }
-}
-
-/// History: finished orders (delivered and cancelled), newest first.
-class LiteOrderHistory extends StatelessWidget {
-  const LiteOrderHistory(this.api, this.base, {super.key});
-  final Api api;
-  final String base;
-  @override
-  Widget build(BuildContext context) => FutureBuilder(future: api.call('GET', '$base/lite/orders'), builder: (c, s) {
-    if (s.hasError) return Scaffold(appBar: AppBar(title: const Text('History')), body: ErrorState(friendly(s.error!), onRetry: () {}));
-    final list = s.hasData ? ((s.data as Map)['orders'] as List).where((o) => o['status'] == 'delivered' || o['status'] == 'cancelled').toList() : [];
-    return Scaffold(appBar: AppBar(title: const Text('History')), body: !s.hasData ? const Center(child: CircularProgressIndicator(color: T.primary))
-      : list.isEmpty ? const Center(child: Text('Finished orders show up here.', style: T.bodySmall))
-      : ListView(padding: const EdgeInsets.all(T.inset), children: [for (final o in list) _orderRow(o as Map, () => showModalBottomSheet(context: c, isScrollControlled: true, showDragHandle: true, builder: (_) => _OrderSheet(api, base, o)))]));
-  });
 }
 
 /// Manual order from the seller: counter sale or phone order. Pick products, then create it or just record it.
@@ -327,23 +343,60 @@ class _OrderSheetState extends State<_OrderSheet> {
   }
 }
 
-/// More: customers, store design, settings, share, plan.
-class LiteMore extends StatelessWidget {
-  const LiteMore(this.api, this.base, this.open, {super.key});
-  final Api api;
-  final String base;
+/// More: same layout as the Pro More page, with a shorter list.
+class LiteMoreTab extends StatelessWidget {
+  const LiteMoreTab(this.ov, this.url, this.open, this.logout, {super.key});
+  final Map ov;
+  final String url;
   final void Function(String) open;
+  final Future<void> Function() logout;
+  Widget _item(IconData icon, String title, String sub, VoidCallback onTap) => InkWell(onTap: onTap, child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: T.s16, vertical: T.s12),
+        child: Row(children: [
+          Container(width: 40, height: 40, decoration: BoxDecoration(color: T.surfaceSoft, borderRadius: BorderRadius.circular(T.rChip)), child: Icon(icon, size: 20, color: T.ink)),
+          const SizedBox(width: T.s12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: T.bodyStrong), Text(sub, style: T.caption)])),
+          const Icon(Icons.chevron_right_rounded, color: T.muted),
+        ])));
+  Widget _group(String title, List<Widget> items) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(padding: const EdgeInsets.only(top: T.s24, bottom: T.s8), child: Text(title.toUpperCase(), style: T.overline)),
+        AppCard(padding: EdgeInsets.zero, child: Column(children: [for (var i = 0; i < items.length; i++) ...[if (i > 0) const Divider(), items[i]]])),
+      ]);
   @override
   Widget build(BuildContext context) {
-    Widget row(IconData i, String t, String s, String k) => ListTile(leading: Icon(i), title: Text(t, style: T.bodyStrong), subtitle: Text(s, style: T.bodySmall), trailing: const Icon(Icons.chevron_right), onTap: () => open(k));
-    return ListView(padding: const EdgeInsets.all(T.inset), children: [
-      const Text('More', style: T.title), const SizedBox(height: T.s8),
-      row(Icons.people_outline, 'Customers', 'Everyone who ordered', 'customers'),
-      row(Icons.palette_outlined, 'Store design', 'Colour, logo and cover', 'design'),
-      row(Icons.tune_rounded, 'Settings', 'Order types, delivery areas, hours, categories', 'settings'),
-      row(Icons.ios_share_rounded, 'Share store', 'Link and QR code', 'share'),
-      row(Icons.workspace_premium_outlined, 'Plan and payment', 'Trial, Rs 59 a month, UPI', 'account'),
-    ]);
+    final st = ov['store'] as Map;
+    final nm = '${st['name']}'.trim();
+    final live = '${st['status']}' == 'published';
+    return Scaffold(
+      appBar: AppBar(title: Text('More', style: T.title), toolbarHeight: 60),
+      body: ListView(padding: const EdgeInsets.fromLTRB(T.inset, T.s8, T.inset, T.s24), children: [
+        AppCard(child: Row(children: [
+          Container(width: 48, height: 48, alignment: Alignment.center, decoration: const BoxDecoration(color: T.ink, shape: BoxShape.circle),
+            child: Text((nm.isEmpty ? 'S' : nm[0]).toUpperCase(), style: const TextStyle(fontFamily: T.family, fontSize: 18, fontWeight: FontWeight.w700, color: T.surface))),
+          const SizedBox(width: T.s12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(nm, style: T.cardTitle, maxLines: 1, overflow: TextOverflow.ellipsis), const SizedBox(height: 2),
+            Text(url.replaceFirst('https://', '').replaceFirst('http://', ''), style: T.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ])),
+          Pill(live ? 'Live' : 'Paused', tone: live ? Tone.success : Tone.warning),
+        ])),
+        _group('Store', [
+          _item(Icons.palette_outlined, 'Store design', 'Logo, cover photo, colour and font', () => open('design')),
+          _item(Icons.tune_rounded, 'Settings', 'Order types, delivery areas, hours, categories', () => open('settings')),
+          _item(Icons.people_outline_rounded, 'Customers', 'People who ordered', () => open('customers')),
+        ]),
+        const SectionTitle('Account'),
+        AppCard(padding: EdgeInsets.zero, child: Column(children: [
+          _item(Icons.workspace_premium_outlined, 'Plan and payment', 'Trial, Rs 59 a month, UPI', () => open('account')),
+          const Divider(),
+          _item(Icons.logout_rounded, 'Log out', 'Sign out of this device', () async {
+            if (await confirmSheet(context, title: 'Log out?', body: 'You will need to sign in again to manage your store.', confirm: 'Log out', cancel: 'Stay signed in')) logout();
+          }),
+        ])),
+        const SizedBox(height: T.s24),
+        const Center(child: Text('Seller app 1.7.0  ·  Light plan', style: T.caption)),
+      ]),
+    );
   }
 }
 
@@ -406,28 +459,24 @@ class _LiteDesignState extends State<LiteDesign> {
   @override
   Widget build(BuildContext context) {
     if (s == null) return Scaffold(appBar: AppBar(title: const Text('Store design')), body: const Center(child: CircularProgressIndicator(color: T.primary)));
-    final brand = ListView(padding: const EdgeInsets.all(T.inset), children: [
+    return FormPage(title: 'Store design', action: FilledButton(onPressed: busy ? null : save, child: const Text('Save')), children: [
       TextField(controller: name, decoration: const InputDecoration(labelText: 'Store name')), const SizedBox(height: T.s12),
       TextField(controller: tag, maxLength: 120, decoration: const InputDecoration(labelText: 'Tagline (optional)')),
-      const SizedBox(height: T.s12), const Text('Logo', style: T.label), const SizedBox(height: T.s8),
-      Row(children: [_imgBox(s!['logo_url'], 72, 72, 40), const SizedBox(width: 12), OutlinedButton(onPressed: busy ? null : () => pick('logo'), child: Text(s!['logo_url'] == null ? 'Add logo' : 'Change logo'))]),
-      const SizedBox(height: T.s20), const Text('Brand colour', style: T.label), const SizedBox(height: T.s8),
+      const SizedBox(height: T.s12), const Text('Brand colour', style: T.label), const SizedBox(height: T.s8),
       Wrap(spacing: 10, runSpacing: 10, children: [for (final v in swatchesAll) GestureDetector(onTap: () => setState(() => color = hexOf(v)),
         child: Container(width: 40, height: 40, decoration: BoxDecoration(color: Color(v), shape: BoxShape.circle, border: Border.all(color: color == hexOf(v) ? T.ink : Colors.transparent, width: 3)),
           child: color == hexOf(v) ? const Icon(Icons.check, color: Colors.white, size: 20) : null))]),
       const SizedBox(height: T.s20), const Text('Font', style: T.label), const SizedBox(height: T.s8),
       Wrap(spacing: 8, runSpacing: 8, children: [for (final f in _fonts) ChoiceChip(label: Text(f[1]!), selected: font == f[0], onSelected: (_) => setState(() => font = f[0]!))]),
-    ]);
-    final cover = ListView(padding: const EdgeInsets.all(T.inset), children: [
-      const Text('Cover photo', style: T.label), const SizedBox(height: T.s8),
-      _imgBox(s!['hero_url'], double.infinity, 160, 16), const SizedBox(height: 8),
+      const SizedBox(height: T.s20), const Text('Logo and cover', style: T.label), const SizedBox(height: T.s8),
+      Row(children: [
+        _imgBox(s!['logo_url'], 72, 72, 40), const SizedBox(width: 12),
+        OutlinedButton(onPressed: busy ? null : () => pick('logo'), child: Text(s!['logo_url'] == null ? 'Add logo' : 'Change logo')),
+      ]),
+      const SizedBox(height: T.s12),
+      _imgBox(s!['hero_url'], double.infinity, 120, 16), const SizedBox(height: 8),
       OutlinedButton(onPressed: busy ? null : () => pick('hero'), child: Text(s!['hero_url'] == null ? 'Add cover photo' : 'Change cover photo')),
-      const SizedBox(height: T.s8), const Text('Shown at the top of your store page.', style: T.caption),
     ]);
-    return DefaultTabController(length: 2, child: Scaffold(
-      appBar: AppBar(title: const Text('Store design'), actions: [Padding(padding: const EdgeInsets.only(right: 12), child: FilledButton(onPressed: busy ? null : save, child: const Text('Save')))],
-        bottom: const TabBar(tabs: [Tab(text: 'Brand'), Tab(text: 'Cover')])),
-      body: TabBarView(children: [brand, cover])));
   }
   Widget _imgBox(dynamic url, double w, double h, double r) => ClipRRect(borderRadius: BorderRadius.circular(r), child: Container(width: w, height: h, color: T.surfaceSoft,
       child: url == null ? const Icon(Icons.image_outlined, color: T.muted) : Image.network('$url', fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.image_outlined, color: T.muted))));
@@ -546,7 +595,7 @@ class LiteSettingsHub extends StatelessWidget {
       title: Text(t, style: T.bodyStrong.copyWith(color: color)), subtitle: sub.isEmpty ? null : Text(sub, style: T.bodySmall), trailing: color == null ? const Icon(Icons.chevron_right) : null, onTap: tap);
     void open(String k) => Navigator.push(context, MaterialPageRoute(builder: (_) => LiteSettings(api, base, section: k)));
     Widget group(String h, List<Widget> c) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Padding(padding: const EdgeInsets.fromLTRB(4, T.s16, 0, T.s8), child: Text(h, style: T.overline)), AppCard(padding: EdgeInsets.zero, child: Column(children: c))]);
+      Padding(padding: const EdgeInsets.fromLTRB(4, T.s16, 0, T.s8), child: Text(h, style: T.overline)), AppCard(padding: EdgeInsets.zero, child: Column(children: [for (var i = 0; i < c.length; i++) ...[if (i > 0) const Divider(height: 1), c[i]]]))]);
     return Scaffold(appBar: AppBar(title: const Text('Settings')), body: ListView(padding: const EdgeInsets.all(T.inset), children: [
       group('STORE', [
         row(Icons.storefront_outlined, 'General', 'WhatsApp number', () => open('general')),

@@ -90,7 +90,7 @@ class MoreTab extends StatelessWidget {
             if (ok) ctx.logout();
           })),
           const SizedBox(height: T.s24),
-          const Center(child: Text('Seller app 1.6.0  ·  Pro plan', style: T.caption)),
+          const Center(child: Text('Seller app 1.7.0  ·  Pro plan', style: T.caption)),
         ]),
       );
 }

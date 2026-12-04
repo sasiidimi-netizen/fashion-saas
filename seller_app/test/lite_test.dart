@@ -60,21 +60,17 @@ void main() {
   for (final w in [320.0, 360.0, 412.0]) {
     testWidgets('Lite Home, Orders, Products, More render without overflow at ${w.toInt()}px', (t) async {
       await show(t, LiteShell(liteApi(), store, logout: () async {}, reload: () async {}), w, 'lite_home_${w.toInt()}');
-      expect(find.textContaining('SALES THIS WEEK'), findsOneWidget); expect(find.text('Kalpetta Threads'), findsOneWidget); expect(find.text('2/5'), findsOneWidget);
+      expect(find.textContaining('SALES THIS WEEK'), findsOneWidget); expect(find.text('Kalpetta Threads'), findsOneWidget);
       expect(find.text('Rs 4500'), findsOneWidget);
       expect(find.textContaining('Start selling (2 of 6 done)'), findsOneWidget);
       expect(find.textContaining('Free trial'), findsWidgets);
       await t.tap(find.text('Orders').last); await t.pump(const Duration(milliseconds: 500));
-      expect(find.text('New (1)'), findsOneWidget); expect(find.text('Search orders'), findsOneWidget); expect(find.textContaining('Anu Mathew'), findsOneWidget);
+      expect(find.text('All (2)'), findsOneWidget); expect(find.text('New (1)'), findsOneWidget); expect(find.textContaining('Anu Mathew'), findsOneWidget); expect(find.text('New order'), findsOneWidget);
       if (w == 360) {
-        await t.tap(find.byTooltip('Board view')); await t.pump(const Duration(milliseconds: 300));
-        expect(find.text('Preparing (1)'), findsOneWidget); expect(find.text('New (1)'), findsOneWidget);
-        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/lite_board_360.png'));
-        await t.tap(find.byTooltip('New order')); for (var i = 0; i < 8; i++) { await t.pump(const Duration(milliseconds: 150)); }
+        await t.tap(find.text('New order')); for (var i = 0; i < 8; i++) { await t.pump(const Duration(milliseconds: 150)); }
         expect(find.text('Create and complete'), findsOneWidget); expect(find.text('Counter sale'), findsOneWidget);
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/lite_neworder_360.png'));
         await t.pageBack(); await t.pump(const Duration(milliseconds: 400));
-        await t.tap(find.byTooltip('List view')); await t.pump(const Duration(milliseconds: 300));
       }
       if (w == 360) {
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/lite_orders_360.png'));
@@ -98,7 +94,7 @@ void main() {
   testWidgets('Products, More, Customers, Settings render at 360px', (t) async {
     await show(t, LiteShell(liteApi(), store, logout: () async {}, reload: () async {}), 360);
     await t.tap(find.text('Products').last); await t.pump(const Duration(milliseconds: 500));
-    expect(find.textContaining('Products (2/50)'), findsOneWidget);
+    expect(find.text('Add product'), findsOneWidget); expect(find.text('Palazzo'), findsOneWidget);
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/lite_products_360.png'));
     await t.tap(find.text('Share').last); for (var i = 0; i < 6; i++) { await t.pump(const Duration(milliseconds: 100)); }
     expect(find.textContaining('/s/kalpetta-threads-ab12'), findsWidgets);
