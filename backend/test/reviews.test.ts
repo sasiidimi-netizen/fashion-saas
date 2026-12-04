@@ -4,7 +4,7 @@ import { seed } from './seed.js';
 
 // Product reviews (Phase 5): moderated, honeypot-guarded, tenant-isolated.
 test('reviews: submit, moderate, display, validation, spam, tenancy', async () => {
-  const { app, st, h, kurta } = await seed();
+  const { app, st, h, kurta, db } = await seed();
   const pub = '/public/mundakkal/reviews', R = `/v1/stores/${st.id}/reviews`;
   const good = { product_id: kurta.id, author: 'Anjali', rating: 5, body: 'Lovely <b>fabric</b>' };
 
@@ -32,6 +32,11 @@ test('reviews: submit, moderate, display, validation, spam, tenancy', async () =
   assert.match(page, /5\.0 · 1 review/);
   assert.match(page, /&lt;b&gt;fabric&lt;\/b&gt;/);
   assert.match(page, /aggregateRating/);
+
+  // Classic-theme stores keep their exact look: no reviews block.
+  await db.query("update stores set theme_id='classic' where id=$1", [st.id]);
+  assert.ok(!(await app.inject({ method: 'GET', url: pdp })).body.includes('id="rv-go"'));
+  await db.query("update stores set theme_id='dawn' where id=$1", [st.id]);
 
   // Reject -> hidden again. Bad status 400, unknown id 404.
   await app.inject({ method: 'PATCH', url: `${R}/${rid}`, headers: h, payload: { status: 'rejected' } });
