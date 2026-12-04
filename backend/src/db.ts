@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export interface Queryable { query<T = any>(sql: string, params?: any[]): Promise<{ rows: T[] }>; }
+export interface Queryable { query<T = any>(sql: string, params?: any[]): Promise<{ rows: T[]; rowCount?: number | null }>; }
 export interface Db extends Queryable {
   exec(sql: string): Promise<unknown>;
   close(): Promise<void>;
