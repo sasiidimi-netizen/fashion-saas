@@ -156,7 +156,7 @@ function detail(m,id){var p=prod(id);if(!p){m.appendChild(el('div',{class:'empty
  var ul=el('ul',{class:'info'});li.forEach(function(x){ul.appendChild(el('li',{},[ic(x[0]),el('span',{text:x[1]})]))});info.appendChild(ul);
  if(p.description){info.appendChild(el('div',{class:'tab'},[el('span',{text:'Description'})]));info.appendChild(el('p',{class:'desc',text:p.description}))}
  m.appendChild(el('div',{class:'pd'},[gl,info]));
- var rel=S.products.filter(function(x){return x.id!==id&&x.category_id===p.category_id}).concat(S.products.filter(function(x){return x.id!==id&&x.category_id!==p.category_id})).slice(0,4);
+ var rel=S.products.filter(function(x){return x.id!==id&&x.category_id===p.category_id}).slice(0,4);
  if(rel.length){m.appendChild(el('div',{class:'sec'},[el('h2',{text:'You May Also Like'})]));m.appendChild(grid(rel))}
  var sb=$('sbar');sb.textContent='';sb.className='sbar'}
 function openSheet(w){drawCart();if(w==='menu')drawer();$('mask').className='mask on';$(w==='menu'?'menu':'cart').className='sheet'+(w==='menu'?' l':'')+' on';sheet=w}

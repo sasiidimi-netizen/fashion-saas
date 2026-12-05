@@ -100,6 +100,10 @@ test('Lite: signup, guard, products, storefront, taps, trial expiry and manual U
   await app.inject({ method: 'POST', url: `/v1/admin/lite/payments/${s2.json().id}/reject`, headers: ah });
   assert.equal((await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite`, headers: h })).json().plan.days_left <= 30, true);
 
+  // You May Also Like: same category only, never filled with other categories
+  const shopPage = (await get('')).body;
+  assert.match(shopPage, /You May Also Like/); assert.match(shopPage, /x\.category_id===p\.category_id/); assert.doesNotMatch(shopPage, /x\.category_id!==p\.category_id/);
+
   // full store untouched
   const full = await app.inject({ method: 'GET', url: '/s/mundakkal/cart' });
   assert.equal(full.statusCode, 200);
