@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 import 'package:shop_link/api.dart';
 import 'package:shop_link/auth.dart';
 import 'package:shop_link/home.dart';
@@ -28,6 +30,16 @@ Map order(String id, String status, {String method = 'delivery'}) => {
           ? [{'title': 'Cotton Kurta', 'option': 'M', 'color': 'Blue', 'qty': 2, 'unit_price_paise': 49900}, {'title': 'Palazzo', 'qty': 1, 'unit_price_paise': 29900}]
           : [{'title': 'Palazzo', 'option': 'L', 'qty': 1, 'unit_price_paise': 29900}],
     };
+
+class FakeLauncher extends UrlLauncherPlatform with MockPlatformInterfaceMixin {
+  final urls = <String>[];
+  @override
+  dynamic noSuchMethod(Invocation i) => null;
+  @override
+  Future<bool> canLaunch(String url) async => true;
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async { urls.add(url); return true; }
+}
 
 MockClient server({bool hasShop = true}) => MockClient((r) async {
       final p = r.url.path;
@@ -164,6 +176,41 @@ void main() {
     expect(orders.where((o) => (o as Map)['status'] == 'delivered').length, 1);
   });
 
+  final waMsgs = <String, String>{};
+  for (final c in [['new', 'Pending (', 'Ask to confirm'], ['preparing', 'Confirmed (', 'Send update on WhatsApp'], ['on_the_way', 'Shipped (', 'Send update on WhatsApp'], ['delivered', 'Delivered (', 'Send update on WhatsApp'], ['returned', 'Returned (', 'Send update on WhatsApp']]) {
+    testWidgets('WhatsApp message for ${c[0]}', (t) async {
+      final fl = FakeLauncher();
+      UrlLauncherPlatform.instance = fl;
+      orders = [{...order('o1', c[0]), 'confirm_url': 'https://fashion-saas.onrender.com/c/AbCdEf123456', 'courier': 'DTDC', 'tracking': 'D123456'}];
+      final a = await signedApi();
+      await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 2800);
+      await t.tap(find.text('Orders').last);
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.textContaining(c[1]).first);
+      await t.pumpAndSettle();
+      await t.tap(find.textContaining(c[1]).first);
+      await t.pumpAndSettle();
+      await t.tap(find.text(c[2]).first);
+      await t.pumpAndSettle();
+      expect(fl.urls.length, 1);
+      waMsgs[c[0]] = Uri.parse(fl.urls.single).queryParameters['text']!;
+    });
+  }
+
+  test('WhatsApp messages are clean, short, one fact per line, no emoji', () {
+    File('/tmp/wa_msgs.json').writeAsStringSync(jsonEncode(waMsgs));
+    final msgs = waMsgs;
+    for (final m in msgs.values) {
+      expect(m.startsWith('Hello Anu Mathew,\n\n'), true);
+      expect(RegExp(r'[\u{1F300}-\u{1FAFF}\u2600-\u27BF]', unicode: true).hasMatch(m), false);
+    }
+    expect(msgs['new'], contains('2 x Cotton Kurta (M, Blue)\n1 x Palazzo\nTotal: Rs 1,337'));
+    expect(msgs['new'], contains('Please confirm your order here:\nhttps://fashion-saas.onrender.com/c/AbCdEf123456'));
+    expect(msgs['on_the_way'], contains('Courier: DTDC\nTracking: D123456'));
+    expect(msgs['delivered'], contains('has been delivered.'));
+    expect(msgs['returned'], contains('has come back to us.'));
+  });
+
   testWidgets('orders: a shipped parcel can be marked returned (RTO) after a yes', (t) async {
     orders = [order('o1', 'on_the_way')];
     final a = await signedApi();
@@ -297,16 +344,28 @@ void main() {
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
     await t.tap(find.text('Settings').last);
     await t.pumpAndSettle();
-    await t.enterText(find.byType(TextField).at(2), '60');
-    await t.enterText(find.byType(TextField).at(3), '10');
-    await t.ensureVisible(find.text('Save').first);
-    await t.drag(find.byType(ListView).last, const Offset(0, -150));
+    expect(find.text('Save'), findsNothing); // no page-level Save button
+    await t.tap(find.text('Delivery fee'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Save').first);
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/6b_popup.png'));
+    await t.enterText(find.byKey(const Key('dlg_field')), '60');
+    await t.tap(find.byKey(const Key('dlg_save')));
     await t.pumpAndSettle();
-    expect((bodies['PATCH /v1/stores/s1/lite/settings'] as Map)['delivery'], true);
     expect(bodies['PATCH /v1/stores/s1/lite/zones/z1'], {'fee_paise': 6000});
+    await t.tap(find.text('Return days'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('dlg_field')), '10');
+    await t.tap(find.byKey(const Key('dlg_save')));
+    await t.pumpAndSettle();
     expect((bodies['PATCH /v1/stores/s1/lite/settings'] as Map)['returns'], '10 days return');
+    await t.tap(find.text('WhatsApp'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('dlg_field')), '123');
+    await t.tap(find.byKey(const Key('dlg_save')));
+    await t.pumpAndSettle();
+    expect(find.text('Please check what you typed.'), findsOneWidget); // bad number keeps the popup open
+    await t.tap(find.text('Cancel'));
+    await t.pumpAndSettle();
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/6_settings.png'));
   });
 

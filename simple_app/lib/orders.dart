@@ -125,19 +125,23 @@ class _OrdersTabState extends State<OrdersTab> {
   Future<void> sendUpdate(Map o) async {
     final link = '${o['confirm_url'] ?? ''}';
     final n = '${o['customer_name']}', no = '${o['number']}';
-    final shop = widget.shop.name.isEmpty ? 'us' : widget.shop.name;
-    final tail = link.isEmpty ? '' : '\nTrack your order: $link';
+    final shop = widget.shop.name.isEmpty ? '' : widget.shop.name;
+    final items = [for (final i in (o['items'] as List)) itemLine(i as Map)].join('\n');
+    final total = o['total_paise'] is num ? '\nTotal: ${rupees(o['total_paise'] as num)}' : '';
+    final track = link.isEmpty ? '' : '\n\nTrack your order:\n$link';
+    final sign = shop.isEmpty ? '' : '\n\n$shop';
     final String msg;
     switch ('${o['status']}') {
       case 'on_the_way':
         final c = '${o['courier'] ?? ''}', tr = '${o['tracking'] ?? ''}';
-        msg = 'Hello $n, your order #$no has been shipped${c.isEmpty ? '' : ' with $c'}${tr.isEmpty ? '' : ' (tracking: $tr)'}.$tail';
+        final det = [if (c.isNotEmpty) 'Courier: $c', if (tr.isNotEmpty) 'Tracking: $tr'].join('\n');
+        msg = 'Hello $n,\n\nYour order #$no has been shipped.${det.isEmpty ? '' : '\n\n$det'}$track$sign';
       case 'delivered':
-        msg = 'Hello $n, your order #$no is delivered. Thank you for shopping with $shop!$tail';
+        msg = 'Hello $n,\n\nYour order #$no has been delivered.\n\nThank you for shopping with ${shop.isEmpty ? 'us' : shop}.';
       case 'returned':
-        msg = 'Hello $n, your order #$no came back to the store. Please message us if you still want it.';
+        msg = 'Hello $n,\n\nYour order #$no has come back to us.\n\nIf you still want it, please message us and we will help.$sign';
       default:
-        msg = 'Hello $n, your order #$no is confirmed.$tail';
+        msg = 'Hello $n,\n\nYour order #$no is confirmed.\n\n$items$total$track$sign';
     }
     await launchUrl(Uri.parse('https://wa.me/91${tenOf(o)}?text=${Uri.encodeComponent(msg)}'), mode: LaunchMode.externalApplication);
   }
@@ -170,9 +174,11 @@ class _OrdersTabState extends State<OrdersTab> {
   Future<void> askConfirm(Map o) async {
     final p = '${o['customer_phone']}'.replaceAll(RegExp(r'\D'), '');
     final ten = p.length > 10 ? p.substring(p.length - 10) : p;
-    final lines = [for (final i in (o['items'] as List)) itemLine(i as Map)].join(', ');
+    final lines = [for (final i in (o['items'] as List)) itemLine(i as Map)].join('\n');
     final link = '${o['confirm_url'] ?? ''}';
-    final msg = 'Hello ${o['customer_name']}, we received your order #${o['number']} ($lines). Please tap this link to confirm it:\n$link';
+    final total = o['total_paise'] is num ? '\nTotal: ${rupees(o['total_paise'] as num)}' : '';
+    final shop = widget.shop.name.isEmpty ? '' : ' from ${widget.shop.name}';
+    final msg = 'Hello ${o['customer_name']},\n\nWe received your order #${o['number']}$shop.\n\n$lines$total\n\nPlease confirm your order here:\n$link\n\nThank you.';
     await launchUrl(Uri.parse('https://wa.me/91$ten?text=${Uri.encodeComponent(msg)}'), mode: LaunchMode.externalApplication);
   }
 
@@ -243,7 +249,7 @@ class _OrdersTabState extends State<OrdersTab> {
           const SizedBox(height: 10),
           Big(t('markdone'), () => step(o, 'deliver'), busy: busy),
           Center(child: TextButton(onPressed: busy ? null : () => step(o, 'return'), child: Text(t('markret'), style: const TextStyle(color: Color(0xFF7A4B1F), fontSize: 15)))),
-        ] else if (g == 'done') ...[
+        ] else if (g == 'done' || g == 'returned') ...[
           Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined),
           const SizedBox(height: 8),
           callBtn,

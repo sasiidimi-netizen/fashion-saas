@@ -339,9 +339,9 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
   // ---- Lite orders: cash on delivery, stored, then the customer sends the order text on WhatsApp
   const waNum = (n: any) => { const d = String(n ?? '').replace(/\D/g, '').slice(-10); return /^[6-9]\d{9}$/.test(d) ? '91' + d : ''; };
   const orderText = (storeName: string, o: { number: number; name: string; phone: string; method: string; address: string; note: string; items: any[]; total: number; fee?: number; zone?: string; pay?: string }) =>
-    [`New order #${o.number} for ${storeName}`, '', ...o.items.map((i) => `${i.qty} x ${i.title}${i.option || i.color ? ' (' + [i.option, i.color].filter(Boolean).join(', ') + ')' : ''} - ${rs(i.unit_price_paise * i.qty)}`), '',
-      ...(o.fee ? [`Delivery (${o.zone}): ${rs(o.fee)}`] : []), `Total: ${rs(o.total)} (cash on ${o.method === 'delivery' ? 'delivery' : 'pickup'})`, `Name: ${o.name}`, `Phone: ${o.phone}`,
-      o.method === 'delivery' ? `Address: ${o.address}` : 'Pickup from the store', ...(o.note ? [`Note: ${o.note}`] : [])].join('\n');
+    [`Hello ${storeName},`, '', `I would like to place order #${o.number}.`, '', ...o.items.map((i) => `${i.qty} x ${i.title}${i.option || i.color ? ' (' + [i.option, i.color].filter(Boolean).join(', ') + ')' : ''}: ${rs(i.unit_price_paise * i.qty)}`), '',
+      ...(o.fee ? [`Delivery (${o.zone}): ${rs(o.fee)}`] : []), `Total: ${rs(o.total)} (cash on ${o.method === 'delivery' ? 'delivery' : 'pickup'})`, '', `Name: ${o.name}`, `Phone: ${o.phone}`,
+      o.method === 'delivery' ? `Address: ${o.address}` : 'Pickup from the store', ...(o.note ? [`Note: ${o.note}`] : []), '', 'Thank you.'].join('\n');
   const orderItems = z.array(z.object({ product_id: z.string().max(60), qty: z.number().int().min(1).max(20), option: z.string().max(20).optional(), color: z.string().max(20).optional() })).min(1).max(30);
   // Orders are on by default. Set LITE_ORDERS=off in the environment to switch the order endpoints off (nothing stored or listed, data kept).
   app.addHook('preHandler', async (req, reply) => {
@@ -558,7 +558,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     const sum = `<div class="b"><h1>Order #${o.number}</h1><div class="m">${esc(o.customer_name)}</div>${items}<div class="r t"><b>Total (cash on ${o.method === 'delivery' ? 'delivery' : 'pickup'})</b><b>${esc(rs(Number(o.total_paise)))}</b></div>${o.method === 'delivery' ? `<p class="m">Deliver to: ${esc(o.address)}</p>` : '<p class="m">Pickup from the store</p>'}</div>`;
     const tl = timeline(o);
     const wa = String(o.whatsapp_number ?? '').replace(/\D/g, '').slice(-10);
-    const help = /^[6-9]\d{9}$/.test(wa) ? `<p class="m" style="text-align:center;margin-top:18px">Questions? <a href="https://wa.me/91${wa}?text=${encodeURIComponent('Hi, about my order #' + o.number)}" style="color:var(--c);font-weight:700">Chat with ${esc(o.store_name)}</a></p>` : '';
+    const help = /^[6-9]\d{9}$/.test(wa) ? `<p class="m" style="text-align:center;margin-top:18px">Questions? <a href="https://wa.me/91${wa}?text=${encodeURIComponent('Hello, I have a question about my order #' + o.number)}" style="color:var(--c);font-weight:700">Chat with ${esc(o.store_name)}</a></p>` : '';
     const msg = (title: string, text: string) => `<div class="b"><h1>${esc(title)}</h1><p class="m">${esc(text)}</p></div>`;
     if (o.status === 'cancelled') return cpage(reply, 200, msg('Order cancelled', 'This order was cancelled.') + sum + tl + help, o);
     if (o.status === 'returned') return cpage(reply, 200, msg('Order returned', 'This parcel came back to the store.') + sum + tl + help, o);

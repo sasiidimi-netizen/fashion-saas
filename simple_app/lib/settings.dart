@@ -46,30 +46,58 @@ class _SettingsTabState extends State<SettingsTab> {
     }
   }
 
-  Future<void> save() async {
-    final w = wa.text.replaceAll(RegExp(r'\D'), '');
-    final w10 = w.length > 10 ? w.substring(w.length - 10) : w;
-    final f = int.tryParse(fee.text.trim().isEmpty ? '0' : fee.text.trim());
-    if (name.text.trim().length < 2 || !RegExp(r'^[6-9]\d{9}$').hasMatch(w10) || f == null || f < 0) { toast(context, errText(Exception('x'), 'invalid')); return; }
-    if (!delivery && !pickup) pickup = true;
-    setState(() => busy = true);
+  Future<void> patch(Map<String, dynamic> body) async {
     try {
-      await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/settings', {'name': name.text.trim(), 'whatsapp': w10, 'delivery': delivery, 'pickup': pickup, 'returns': (int.tryParse(ret.text.trim()) ?? 0) > 0 ? '${int.parse(ret.text.trim())} days return' : ''});
+      await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/settings', body);
+      await load();
+      if (mounted) toast(context, t('saved'));
+    } catch (e) {
+      if (mounted) toast(context, errText(e));
+    }
+  }
+
+  Future<void> saveFee(int f) async {
+    try {
       final z = (set?['zones'] as List?) ?? [];
-      if (delivery) {
-        if (z.isEmpty) {
-          await widget.shop.api.call('POST', '${widget.shop.base}/lite/zones', {'name': 'Delivery', 'fee_paise': f * 100});
-        } else if ((z.first as Map)['fee_paise'] != f * 100) {
-          await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/zones/${(z.first as Map)['id']}', {'fee_paise': f * 100});
-        }
+      if (z.isEmpty) {
+        await widget.shop.api.call('POST', '${widget.shop.base}/lite/zones', {'name': 'Delivery', 'fee_paise': f * 100});
+      } else {
+        await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/zones/${(z.first as Map)['id']}', {'fee_paise': f * 100});
       }
       await load();
       if (mounted) toast(context, t('saved'));
     } catch (e) {
       if (mounted) toast(context, errText(e));
     }
-    if (mounted) setState(() => busy = false);
   }
+
+  /// Tap a row, edit it in a popup, it saves by itself.
+  Future<void> editRow(String title, String current, Future<bool> Function(String v) onSave, {TextInputType? kb}) async {
+    final c = TextEditingController(text: current);
+    String? bad;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(key: const Key('dlg_field'), controller: c, autofocus: true, keyboardType: kb, style: const TextStyle(fontSize: 17)),
+          if (bad != null) Padding(padding: const EdgeInsets.only(top: 8), child: Align(alignment: Alignment.centerLeft, child: Text(bad!, style: const TextStyle(color: Color(0xFFB3261E), fontSize: 14)))),
+        ]),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('dlg_cancel'), style: const TextStyle(color: mut, fontSize: 16))),
+          FilledButton(key: const Key('dlg_save'), style: FilledButton.styleFrom(backgroundColor: lime, foregroundColor: ink, minimumSize: const Size(96, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), onPressed: () async {
+            final ok = await onSave(c.text.trim());
+            if (ok) { if (ctx.mounted) Navigator.pop(ctx); } else { setD(() => bad = t('checktyped')); }
+          }, child: Text(t('save'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+        ],
+      )),
+    );
+  }
+
+  String w10(String x) { final w = x.replaceAll(RegExp(r'\D'), ''); return w.length > 10 ? w.substring(w.length - 10) : w; }
 
   Future<void> sendRef() async {
     setState(() { busy = true; payErr = null; });
@@ -120,12 +148,18 @@ class _SettingsTabState extends State<SettingsTab> {
         ]),
       );
 
-  Widget fieldRow(String title, TextEditingController c, {TextInputType? kb}) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        child: Row(children: [
-          Expanded(flex: 4, child: Text(title, style: const TextStyle(fontSize: 15, color: mut))),
-          Expanded(flex: 5, child: TextField(controller: c, keyboardType: kb, textAlign: TextAlign.right, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600), decoration: const InputDecoration(filled: false, isDense: true, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.symmetric(vertical: 14)))),
-        ]),
+  Widget tapRow(String title, String value, VoidCallback onTap) => InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
+          child: Row(children: [
+            Expanded(flex: 4, child: Text(title, style: const TextStyle(fontSize: 15, color: mut))),
+            Expanded(flex: 5, child: Text(value, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+            const SizedBox(width: 4),
+            const Icon(Icons.chevron_right_rounded, color: mut, size: 22),
+          ]),
+        ),
       );
 
   Widget toggle(String text, bool v, ValueChanged<bool> on) => Card1(pad: 4, child: SwitchListTile(value: v, onChanged: on, title: Text(text, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)), activeThumbColor: ink, activeTrackColor: lime));
@@ -147,15 +181,13 @@ class _SettingsTabState extends State<SettingsTab> {
                 ]),
                 label(t('details')),
                 group([
-                  fieldRow(t('shopname'), name),
-                  fieldRow(t('wa_short'), wa, kb: TextInputType.phone),
-                  swRow(t('delivery_on'), null, delivery, (v) => setState(() { delivery = v; if (!v && !pickup) pickup = true; })),
-                  if (delivery) fieldRow(t('fee_short'), fee, kb: TextInputType.number),
-                  fieldRow(t('retdays'), ret, kb: TextInputType.number),
-                  swRow(t('pickup_on'), null, pickup, (v) => setState(() { pickup = v; if (!v && !delivery) delivery = true; })),
+                  tapRow(t('shopname'), name.text, () => editRow(t('shopname'), name.text, (v) async { if (v.length < 2) return false; patch({'name': v}); return true; })),
+                  tapRow(t('wa_short'), wa.text, () => editRow(t('wa_short'), wa.text, (v) async { final w = w10(v); if (!RegExp(r'^[6-9]\d{9}$').hasMatch(w)) return false; patch({'whatsapp': w}); return true; }, kb: TextInputType.phone)),
+                  if (delivery) tapRow(t('fee_short'), fee.text, () => editRow(t('fee_short'), fee.text, (v) async { final f = int.tryParse(v.isEmpty ? '0' : v); if (f == null || f < 0) return false; saveFee(f); return true; }, kb: TextInputType.number)),
+                  tapRow(t('retdays'), ret.text.isEmpty ? t('none') : ret.text, () => editRow(t('retdays'), ret.text, (v) async { final n = int.tryParse(v.isEmpty ? '0' : v); if (n == null || n < 0 || n > 365) return false; patch({'returns': n > 0 ? '$n days return' : ''}); return true; }, kb: TextInputType.number)),
+                  swRow(t('delivery_on'), null, delivery, (v) { if (!v && !pickup) return; setState(() => delivery = v); patch({'delivery': v}); }),
+                  swRow(t('pickup_on'), null, pickup, (v) { if (!v && !delivery) return; setState(() => pickup = v); patch({'pickup': v}); }),
                 ]),
-                const SizedBox(height: 14),
-                Big(t('save'), save, busy: busy),
                 if (plan != null) ...[
                   label(t('plan')),
                   Card1(

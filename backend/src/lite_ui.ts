@@ -158,7 +158,7 @@ function detail(m,id){var p=prod(id);if(!p){m.appendChild(el('div',{class:'empty
  m.appendChild(el('div',{class:'pd'},[gl,info]));
  var rel=S.products.filter(function(x){return x.id!==id&&x.category_id===p.category_id}).concat(S.products.filter(function(x){return x.id!==id&&x.category_id!==p.category_id})).slice(0,4);
  if(rel.length){m.appendChild(el('div',{class:'sec'},[el('h2',{text:'You May Also Like'})]));m.appendChild(grid(rel))}
- var sb=$('sbar');sb.textContent='';sb.className='sbar on';var sbb=el('button',{class:'btn',text:p.sold_out?'Sold out':'Add to cart',onclick:function(){add()}});if(p.sold_out)sbb.disabled=true;sb.appendChild(stepper());sb.appendChild(sbb)}
+ var sb=$('sbar');sb.textContent='';sb.className='sbar'}
 function openSheet(w){drawCart();if(w==='menu')drawer();$('mask').className='mask on';$(w==='menu'?'menu':'cart').className='sheet'+(w==='menu'?' l':'')+' on';sheet=w}
 function closeSheet(){$('mask').className='mask';$('cart').className='sheet';$('menu').className='sheet l';sheet=''}
 function drawCart(){var b=$('cbody');b.textContent='';var f=$('cfoot');f.textContent='';cart=cart.filter(function(i){return prod(i.id)});

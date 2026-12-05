@@ -35,7 +35,8 @@ class _StoreTabState extends State<StoreTab> {
   }
 
   Future<void> shareWa() async {
-    final msg = 'Our shop is online now. See our clothes and order on WhatsApp: ${widget.shop.url}';
+    final nm = widget.shop.name.isEmpty ? 'Our shop' : widget.shop.name;
+    final msg = '$nm is now online.\n\nSee our collection and order here:\n${widget.shop.url}';
     await launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(msg)}'), mode: LaunchMode.externalApplication);
   }
 
