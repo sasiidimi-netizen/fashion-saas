@@ -23,6 +23,7 @@ class StoreTab extends StatefulWidget {
 
 class _StoreTabState extends State<StoreTab> {
   Map? ov, dash, counts;
+  List allOrders = [];
   List prods = [];
   String? err;
 
@@ -41,7 +42,7 @@ class _StoreTabState extends State<StoreTab> {
       } catch (_) {}
       try {
         final o = await widget.shop.api.call('GET', '${widget.shop.base}/lite/orders') as Map;
-        if (mounted) setState(() => counts = (o['counts'] as Map?) ?? {});
+        if (mounted) setState(() { counts = (o['counts'] as Map?) ?? {}; allOrders = (o['orders'] as List?) ?? []; });
       } catch (_) {}
       try {
         final pr = await widget.shop.api.call('GET', '${widget.shop.base}/lite/products') as Map;
@@ -67,8 +68,12 @@ class _StoreTabState extends State<StoreTab> {
   Widget build(BuildContext context) {
     final plan = ov?['plan'] as Map?;
     final store = ov?['store'] as Map?;
-    final recent = (dash?['recent'] as List?) ?? [];
-    final newCount = recent.where((o) => (o as Map)['status'] == 'new').length;
+    // bell: orders waiting for the owner, plus orders the buyer has just confirmed (not shipped yet)
+    final bell = [
+      for (final o in allOrders) if ((o as Map)['status'] == 'new') o,
+      for (final o in allOrders) if ((o as Map)['status'] == 'preparing' && o['confirmed_by'] == 'customer') o,
+    ];
+    final newCount = bell.length;
     int cnt(String k) => ((counts?[k]) as num?)?.toInt() ?? 0;
     final nShip = cnt('preparing') + cnt('ready');
     final todo = {for (final c in ((dash?['checklist'] as List?) ?? [])) (c as Map)['key']: c['done'] == true};
@@ -95,7 +100,7 @@ class _StoreTabState extends State<StoreTab> {
           Expanded(child: Text(t('mystore'), style: Theme.of(context).textTheme.headlineMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
           IconButton(
             key: const Key('bell'),
-            onPressed: () => showAlerts(context, (dash?['recent'] as List?) ?? [], (id) { widget.shop.focusOrder.value = id; widget.shop.goTab.value = 2; }),
+            onPressed: () => showAlerts(context, bell, (id) { widget.shop.focusOrder.value = id; widget.shop.goTab.value = 2; }),
             icon: Badge(isLabelVisible: newCount > 0, label: Text('$newCount'), child: const Icon(Icons.notifications_none_rounded, size: 28)),
           ),
         ]),

@@ -250,7 +250,7 @@ class TopSellers extends StatelessWidget {
 
 /// Bell: orders waiting for the owner. Each row opens that order.
 void showAlerts(BuildContext context, List recent, void Function(String id) openOrder) {
-  final fresh = [for (final o in recent) if ((o as Map)['status'] == 'new') o];
+  final fresh = recent;
   showModalBottomSheet(
     context: context,
     backgroundColor: bg,
@@ -259,20 +259,20 @@ void showAlerts(BuildContext context, List recent, void Function(String id) open
     builder: (c) => SafeArea(child: Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('New orders', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+        const Text('Notifications', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
-        if (fresh.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Text('No new orders. They show up here.', style: TextStyle(color: mut, fontSize: 16)))
+        if (fresh.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Text('Nothing yet. New and confirmed orders show up here.', style: TextStyle(color: mut, fontSize: 16)))
         else for (final o in fresh) InkWell(
           borderRadius: BorderRadius.circular(14),
           onTap: () { Navigator.pop(c); openOrder('${o['id']}'); },
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Row(children: [
-              Container(width: 10, height: 10, decoration: const BoxDecoration(color: wagreen, shape: BoxShape.circle)),
+              Container(width: 34, height: 34, decoration: BoxDecoration(color: o['status'] == 'new' ? lime : const Color(0xFFDDF3E4), shape: BoxShape.circle), child: Icon(o['status'] == 'new' ? Icons.shopping_bag_outlined : Icons.check_rounded, size: 19, color: o['status'] == 'new' ? ink : wagreen)),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Order #${o['number']} from ${o['customer_name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text('${rupees((o['total_paise'] as num?) ?? 0)}  |  Tap to confirm', style: const TextStyle(fontSize: 14, color: mut)),
+                Text(o['status'] == 'new' ? 'Order #${o['number']} from ${o['customer_name']}' : '${o['customer_name']} confirmed order #${o['number']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text('${rupees((o['total_paise'] as num?) ?? 0)}  |  ${o['status'] == 'new' ? 'Tap to confirm' : 'Ready to ship'}', style: const TextStyle(fontSize: 14, color: mut)),
               ])),
               const Icon(Icons.chevron_right, color: mut),
             ]),

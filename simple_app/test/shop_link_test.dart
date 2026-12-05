@@ -111,7 +111,7 @@ Future<void> pumpApp(WidgetTester t, Widget w, {double h = 2160}) async {
 
 void main() {
   setUpAll(() async { FlutterSecureStorage.setMockInitialValues({}); await loadFonts(); });
-  setUp(() { pushStarts = 0; Push.start = (_) async { pushStarts++; }; Push.stop = (_) async {}; calls.clear(); bodies.clear(); lang.value = 'en'; orders = [order('o1', 'new'), order('o2', 'preparing')]; });
+  setUp(() { pushStarts = 0; Push.start = (_) async { pushStarts++; }; Push.stop = (_) async {}; calls.clear(); bodies.clear(); lang.value = 'en'; orders = [order('o1', 'new'), {...order('o2', 'preparing'), 'confirmed_by': 'customer'}]; });
 
   test('rupees and parseRupees', () {
     expect(rupees(133700), 'Rs 1,337');
@@ -318,7 +318,7 @@ void main() {
     await t.tap(find.byKey(const Key('bell')));
     await t.pumpAndSettle();
     expect(find.text('Order #12 from Anu Mathew'), findsOneWidget);
-    expect(find.text('Order #11 from Ravi'), findsNothing);
+    expect(find.text('Ravi confirmed order #12'), findsOneWidget);
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5c_alerts.png'));
     await t.tap(find.text('Order #12 from Anu Mathew'));
     await t.pumpAndSettle();
