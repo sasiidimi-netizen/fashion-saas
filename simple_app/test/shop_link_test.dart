@@ -51,7 +51,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
       if (p == '/v1/stores/s1/lite') {
         return j({'store': {'id': 's1', 'slug': 'kalpetta-threads-ab12', 'name': 'Kalpetta Threads', 'logo_url': null}, 'plan': {'state': 'trial', 'days_left': 6, 'price_paise': 5900}, 'pay': {'upi_id': 'shop@upi', 'payee': 'Shop Link'}, 'payments': []});
       }
-      if (p == '/v1/stores/s1/lite/dashboard') return j({'today': {'total_paise': 133700, 'orders': 2}, 'week': {'total_paise': 482500, 'orders': 9}, 'total_orders': 14, 'checklist': [{'key': 'products', 'done': true}, {'key': 'brand', 'done': false}, {'key': 'share', 'done': true}], 'trend': [for (var i = 0; i < 7; i++) {'day': '2026-12-0${i + 1}', 'n': [1, 3, 2, 5, 0, 4, 2][i]}], 'top_products': [{'title': 'Cotton Kurta', 'qty': 12}, {'title': 'Palazzo', 'qty': 7}, {'title': 'Silk Dupatta', 'qty': 3}], 'recent': [{'id': 'o1', 'number': 12, 'customer_name': 'Anu Mathew', 'total_paise': 133700, 'status': 'new'}, {'id': 'o2', 'number': 11, 'customer_name': 'Ravi', 'total_paise': 29900, 'status': 'preparing'}]});
+      if (p == '/v1/stores/s1/lite/dashboard') return j({'today': {'total_paise': 133700, 'orders': 2}, 'week': {'total_paise': 482500, 'orders': 9}, 'total_orders': 14, 'checklist': [{'key': 'products', 'done': true}, {'key': 'brand', 'done': false}, {'key': 'share', 'done': true}], 'trend': [for (var i = 0; i < 7; i++) {'day': '2026-12-0${i + 1}', 'n': [1, 3, 2, 5, 0, 4, 2][i]}], 'top_products': [{'title': 'Cotton Kurta', 'qty': 12}, {'title': 'Palazzo', 'qty': 7}, {'title': 'Silk Dupatta', 'qty': 3}, {'title': 'Linen Shirt', 'qty': 2}], 'recent': [{'id': 'o1', 'number': 12, 'customer_name': 'Anu Mathew', 'total_paise': 133700, 'status': 'new'}, {'id': 'o2', 'number': 11, 'customer_name': 'Ravi', 'total_paise': 29900, 'status': 'preparing'}]});
       if (p == '/v1/stores/s1/lite/orders') return j({'orders': orders, 'counts': {'new': 1, 'preparing': 2, 'on_the_way': 1}, 'today': {}});
       if (p.startsWith('/v1/stores/s1/lite/orders/') && p.endsWith('/status')) {
         final id = p.split('/')[6];
@@ -307,15 +307,19 @@ void main() {
 
   testWidgets('my store full length and alerts', (t) async {
     final a = await signedApi();
-    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 3000);
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 4500);
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5b_store_full.png'));
     await t.tap(find.byKey(const Key('bell')));
     await t.pumpAndSettle();
     expect(find.text('Order #12 from Anu Mathew'), findsOneWidget);
+    expect(find.text('Order #11 from Ravi'), findsNothing);
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5c_alerts.png'));
-    await t.tap(find.text('See all orders'));
+    await t.tap(find.text('Order #12 from Anu Mathew'));
     await t.pumpAndSettle();
     expect(find.textContaining('Pending ('), findsWidgets);
+    expect(t.widgetList<Card1>(find.byType(Card1)).where((c) => c.hi).length, 1);
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5d_order_opened.png'));
+    expect(find.text('Anu Mathew'), findsOneWidget);
   });
 
   testWidgets('my store shows link and share buttons', (t) async {
@@ -325,8 +329,10 @@ void main() {
     expect(find.text('Share'), findsOneWidget);
     expect(find.text('Copy link'), findsOneWidget);
     expect(find.text('Rs 1,337'), findsOneWidget);
-    expect(find.text('Confirm 1 new order'), findsOneWidget);
+    expect(find.textContaining('Confirm 1'), findsNothing);
     expect(find.text('Ship 2 confirmed orders'), findsOneWidget);
+    expect(find.text('Palazzo is sold out'), findsOneWidget);
+    expect(find.text('Cotton Kurta: only 3 left'), findsOneWidget);
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5_store.png'));
   });
 

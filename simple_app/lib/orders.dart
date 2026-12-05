@@ -36,13 +36,21 @@ class _OrdersTabState extends State<OrdersTab> {
     super.initState();
     load();
     widget.shop.orderPing.addListener(_ping);
+    widget.shop.focusOrder.addListener(_focus);
     timer = Timer.periodic(const Duration(seconds: 60), (_) => load(quiet: true));
   }
 
   void _ping() => load(quiet: true);
+  void _focus() {
+    final id = widget.shop.focusOrder.value;
+    if (id == null) return;
+    final o = orders.where((x) => x['id'] == id);
+    if (o.isNotEmpty) setState(() => filter = groupOf('${o.first['status']}'));
+    load(quiet: true);
+  }
 
   @override
-  void dispose() { widget.shop.orderPing.removeListener(_ping); timer?.cancel(); super.dispose(); }
+  void dispose() { widget.shop.orderPing.removeListener(_ping); widget.shop.focusOrder.removeListener(_focus); timer?.cancel(); super.dispose(); }
 
   Future<void> load({bool quiet = false}) async {
     try {
@@ -166,6 +174,7 @@ class _OrdersTabState extends State<OrdersTab> {
     final label = switch (g) { 'new' => t('newo'), 'confirmed' => t('confirmed'), 'shipped' => t('shipped'), 'done' => t('done'), 'cancelled' => t('cancelled'), _ => t('returned') };
     final callBtn = Big(t('call'), () => launchUrl(Uri.parse('tel:${o['customer_phone']}')), color: Colors.white, border: true, icon: Icons.call_outlined);
     return Card1(
+      hi: widget.shop.focusOrder.value == o['id'],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: Text('${o['customer_name']}', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700))),
@@ -237,6 +246,8 @@ class _OrdersTabState extends State<OrdersTab> {
   Widget build(BuildContext context) {
     int n(String g) => orders.where((o) => groupOf('${o['status']}') == g).length;
     final shown = orders.where((o) => groupOf('${o['status']}') == filter).toList();
+    final fo = widget.shop.focusOrder.value;
+    shown.sort((a, b) => (b['id'] == fo ? 1 : 0).compareTo(a['id'] == fo ? 1 : 0));
     Widget chip(String g, String label) => Padding(
           padding: const EdgeInsets.only(right: 8),
           child: ChoiceChip(

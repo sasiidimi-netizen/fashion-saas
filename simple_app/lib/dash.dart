@@ -108,39 +108,73 @@ class QuickActions extends StatelessWidget {
       );
 }
 
-/// Best sellers, up to three.
+/// Best sellers: ranked cards you swipe sideways, with the product photo.
 class TopSellers extends StatelessWidget {
-  const TopSellers(this.top, {super.key});
-  final List top;
+  const TopSellers(this.top, this.prods, {super.key});
+  final List top, prods;
   @override
   Widget build(BuildContext context) {
-    final l = top.take(3).toList();
+    final l = top.take(5).toList();
     if (l.isEmpty) return const SizedBox.shrink();
-    final mx = (l.first['qty'] as num).toInt().clamp(1, 1 << 30);
-    return Card1(
+    String? thumb(String title) {
+      for (final p in prods) { if ((p as Map)['title'] == title && p['thumb_url'] != null) return '${p['thumb_url']}'; }
+      return null;
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Best sellers', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 12),
-        for (final x in l) Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(child: Text('${x['title']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
-              Text('${x['qty']} sold', style: const TextStyle(fontSize: 14, color: mut)),
-            ]),
-            const SizedBox(height: 6),
-            ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: (x['qty'] as num) / mx, minHeight: 6, color: ink, backgroundColor: line)),
-          ]),
+        const Padding(padding: EdgeInsets.fromLTRB(4, 4, 4, 10), child: Text('Best sellers', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+        SizedBox(
+          height: 206,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            itemCount: l.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (_, i) {
+              final x = l[i] as Map;
+              final title = '${x['title']}';
+              final img = thumb(title);
+              return Container(
+                width: 148,
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: line)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Stack(children: [
+                    Container(
+                      width: 132, height: 112,
+                      decoration: BoxDecoration(color: i == 0 ? lime : const Color(0xFFF1EFE8), borderRadius: BorderRadius.circular(16)),
+                      clipBehavior: Clip.antiAlias,
+                      alignment: Alignment.center,
+                      child: img != null
+                          ? Image.network(img, width: 132, height: 112, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.checkroom, size: 34, color: mut))
+                          : Text(title.characters.first.toUpperCase(), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w800, color: ink)),
+                    ),
+                    Positioned(left: 8, top: 8, child: Container(
+                      width: 28, height: 28,
+                      decoration: BoxDecoration(color: i == 0 ? ink : Colors.white, shape: BoxShape.circle),
+                      alignment: Alignment.center,
+                      child: Text('${i + 1}', style: TextStyle(color: i == 0 ? Colors.white : ink, fontWeight: FontWeight.w800, fontSize: 14)),
+                    )),
+                  ]),
+                  const SizedBox(height: 10),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+                  const SizedBox(height: 2),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text('${x['qty']} sold', style: const TextStyle(fontSize: 14, color: mut, fontWeight: FontWeight.w600))),
+                ]),
+              );
+            },
+          ),
         ),
       ]),
     );
   }
 }
 
-String _status(String s) => const {'new': 'Waiting for you', 'preparing': 'Confirmed', 'ready': 'Confirmed', 'on_the_way': 'Shipped', 'delivered': 'Delivered', 'cancelled': 'Cancelled', 'returned': 'Returned'}[s] ?? s;
 
-/// Bell: recent order alerts in a bottom sheet.
-void showAlerts(BuildContext context, List recent, VoidCallback openOrders) {
+/// Bell: orders waiting for the owner. Each row opens that order.
+void showAlerts(BuildContext context, List recent, void Function(String id) openOrder) {
+  final fresh = [for (final o in recent) if ((o as Map)['status'] == 'new') o];
   showModalBottomSheet(
     context: context,
     backgroundColor: bg,
@@ -149,40 +183,37 @@ void showAlerts(BuildContext context, List recent, VoidCallback openOrders) {
     builder: (c) => SafeArea(child: Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('Notifications', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 12),
-        if (recent.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Text('Nothing yet. New orders show up here.', style: TextStyle(color: mut, fontSize: 16)))
-        else for (final o in recent) Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(children: [
-            Container(width: 10, height: 10, decoration: BoxDecoration(color: o['status'] == 'new' ? wagreen : line, shape: BoxShape.circle)),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Order #${o['number']} from ${o['customer_name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-              Text('${rupees((o['total_paise'] as num?) ?? 0)}  |  ${_status('${o['status']}')}', style: const TextStyle(fontSize: 14, color: mut)),
-            ])),
-          ]),
+        const Text('New orders', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        if (fresh.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Text('No new orders. They show up here.', style: TextStyle(color: mut, fontSize: 16)))
+        else for (final o in fresh) InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () { Navigator.pop(c); openOrder('${o['id']}'); },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(children: [
+              Container(width: 10, height: 10, decoration: const BoxDecoration(color: wagreen, shape: BoxShape.circle)),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Order #${o['number']} from ${o['customer_name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text('${rupees((o['total_paise'] as num?) ?? 0)}  |  Tap to confirm', style: const TextStyle(fontSize: 14, color: mut)),
+              ])),
+              const Icon(Icons.chevron_right, color: mut),
+            ]),
+          ),
         ),
-        const SizedBox(height: 12),
-        Big('See all orders', () { Navigator.pop(c); openOrders(); }, color: ink, fg: Colors.white),
       ]),
     )),
   );
 }
 
-/// "Action needed": a to-do list of what the owner should do next. Empty list shows a calm all-done line.
+/// "Action needed": a to-do list of what the owner should do next. Hidden when empty.
 class ActionList extends StatelessWidget {
   const ActionList(this.items, {super.key});
   final List<(IconData, String, String, VoidCallback)> items;
   @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) {
-      return Card1(child: Row(children: [
-        const Icon(Icons.check_circle_outline, color: wagreen, size: 26),
-        const SizedBox(width: 12),
-        const Expanded(child: Text('All caught up. Nothing needs you right now.', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-      ]));
-    }
+    if (items.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

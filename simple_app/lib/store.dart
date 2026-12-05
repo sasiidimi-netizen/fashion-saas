@@ -5,6 +5,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dash.dart';
 import 'home.dart';
+import 'products.dart';
 import 'i18n.dart';
 import 'theme.dart';
 
@@ -20,6 +21,7 @@ class StoreTab extends StatefulWidget {
 
 class _StoreTabState extends State<StoreTab> {
   Map? ov, dash, counts;
+  List prods = [];
   String? err;
 
   @override
@@ -38,6 +40,10 @@ class _StoreTabState extends State<StoreTab> {
       try {
         final o = await widget.shop.api.call('GET', '${widget.shop.base}/lite/orders') as Map;
         if (mounted) setState(() => counts = (o['counts'] as Map?) ?? {});
+      } catch (_) {}
+      try {
+        final pr = await widget.shop.api.call('GET', '${widget.shop.base}/lite/products') as Map;
+        if (mounted) setState(() => prods = (pr['products'] as List?) ?? []);
       } catch (_) {}
     } catch (e) {
       if (mounted) setState(() => err = errText(e));
@@ -62,11 +68,23 @@ class _StoreTabState extends State<StoreTab> {
     final recent = (dash?['recent'] as List?) ?? [];
     final newCount = recent.where((o) => (o as Map)['status'] == 'new').length;
     int cnt(String k) => ((counts?[k]) as num?)?.toInt() ?? 0;
-    final nNew = cnt('new'), nShip = cnt('preparing') + cnt('ready');
+    final nShip = cnt('preparing') + cnt('ready');
     final todo = {for (final c in ((dash?['checklist'] as List?) ?? [])) (c as Map)['key']: c['done'] == true};
+    List<(IconData, String, String, VoidCallback)> stockRows() {
+      final low = [for (final p in prods) if ((p as Map)['sold_out'] == true || (p['stock'] != null && (p['stock'] as num) <= 5)) p];
+      low.sort((a, b) => ((a['sold_out'] == true) ? 0 : 1).compareTo((b['sold_out'] == true) ? 0 : 1));
+      Future<void> open(Map p) async { await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => ProductEdit(widget.shop, p))); load(); }
+      return [
+        for (final p in low.take(2).cast<Map>())
+          p['sold_out'] == true
+              ? (Icons.remove_shopping_cart_outlined, '${p['title']} is sold out', 'Add stock or keep it hidden', () => open(p))
+              : (Icons.inventory_2_outlined, '${p['title']}: only ${p['stock']} left', 'Add more stock', () => open(p)),
+        if (low.length > 2) (Icons.inventory_2_outlined, '${low.length - 2} more products low on stock', 'Open Products', () => widget.shop.goTab.value = 1),
+      ];
+    }
     final actions = <(IconData, String, String, VoidCallback)>[
-      if (nNew > 0) (Icons.fact_check_outlined, 'Confirm $nNew new ${nNew == 1 ? 'order' : 'orders'}', 'Customers are waiting for you', () => widget.shop.goTab.value = 2),
       if (nShip > 0) (Icons.local_shipping_outlined, 'Ship $nShip confirmed ${nShip == 1 ? 'order' : 'orders'}', 'Pack and mark as shipped', () => widget.shop.goTab.value = 2),
+      ...stockRows(),
       if (todo['products'] == false) (Icons.add_photo_alternate_outlined, 'Add your first product', 'Your shop is empty', () => widget.shop.goTab.value = 1),
       if (todo['brand'] == false) (Icons.palette_outlined, 'Add your logo and cover', 'Make the shop look yours', edit),
       if (todo['share'] == false) (Icons.send_outlined, 'Share your shop link', 'Your first order starts here', shareWa),
@@ -78,7 +96,7 @@ class _StoreTabState extends State<StoreTab> {
           Expanded(child: Text(t('mystore'), style: Theme.of(context).textTheme.headlineMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
           IconButton(
             key: const Key('bell'),
-            onPressed: () => showAlerts(context, (dash?['recent'] as List?) ?? [], () => widget.shop.goTab.value = 2),
+            onPressed: () => showAlerts(context, (dash?['recent'] as List?) ?? [], (id) { widget.shop.focusOrder.value = id; widget.shop.goTab.value = 2; }),
             icon: Badge(isLabelVisible: newCount > 0, label: Text('$newCount'), child: const Icon(Icons.notifications_none_rounded, size: 28)),
           ),
         ]),
@@ -116,15 +134,13 @@ class _StoreTabState extends State<StoreTab> {
           ],
           if (dash != null && counts != null) ActionList(actions),
           QuickActions([
-            (Icons.add_rounded, 'Add product', () => widget.shop.goTab.value = 1),
+            (Icons.storefront_outlined, 'See my store', () => launchUrl(Uri.parse(widget.shop.url), mode: LaunchMode.externalApplication)),
             (Icons.share_outlined, 'Share', shareWa),
             (Icons.palette_outlined, 'Edit look', edit),
           ]),
-          if (dash != null) TopSellers((dash!['top_products'] as List?) ?? []),
+          if (dash != null) TopSellers((dash!['top_products'] as List?) ?? [], prods),
           Row(children: [
             Expanded(child: Big(t('copy'), () async { await Clipboard.setData(ClipboardData(text: widget.shop.url)); if (context.mounted) toast(context, t('copied')); }, color: Colors.white, border: true, icon: Icons.copy_outlined)),
-            const SizedBox(width: 10),
-            Expanded(child: Big(t('openshop'), () => launchUrl(Uri.parse(widget.shop.url), mode: LaunchMode.externalApplication), color: Colors.white, border: true, icon: Icons.open_in_new)),
           ]),
           const SizedBox(height: 6),
           Center(child: TextButton.icon(

@@ -63,7 +63,8 @@ class Big extends StatelessWidget {
 
 
 class Card1 extends StatelessWidget {
-  const Card1({super.key, required this.child, this.pad = 16, this.onTap});
+  const Card1({super.key, required this.child, this.pad = 16, this.onTap, this.hi = false});
+  final bool hi;
   final Widget child;
   final double pad;
   final VoidCallback? onTap;
@@ -72,7 +73,7 @@ class Card1 extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 12),
         child: Material(
           color: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: line)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: hi ? wagreen : line, width: hi ? 2 : 1)),
           child: InkWell(borderRadius: BorderRadius.circular(20), onTap: onTap, child: Padding(padding: EdgeInsets.all(pad), child: child)),
         ),
       );

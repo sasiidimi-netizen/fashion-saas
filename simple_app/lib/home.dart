@@ -21,6 +21,8 @@ class Shop {
   final ValueNotifier<int> orderPing = ValueNotifier(0);
   /// Asks the tab bar to open a tab (0 store, 1 products, 2 orders, 3 settings).
   final ValueNotifier<int> goTab = ValueNotifier(-1);
+  /// Order opened from the bell: the Orders tab shows it first, highlighted.
+  final ValueNotifier<String?> focusOrder = ValueNotifier(null);
 }
 
 /// Loads the shop after sign in, then shows the tabs.
