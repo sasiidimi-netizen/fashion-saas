@@ -80,8 +80,8 @@ Future<Api> signedApi({bool hasShop = true}) async {
   return a;
 }
 
-Future<void> pumpApp(WidgetTester t, Widget w) async {
-  t.view.physicalSize = const Size(1080, 2160);
+Future<void> pumpApp(WidgetTester t, Widget w, {double h = 2160}) async {
+  t.view.physicalSize = Size(1080, h);
   t.view.devicePixelRatio = 3;
   addTearDown(t.view.reset);
   await t.pumpWidget(RepaintBoundary(key: const Key('shot'), child: w));
@@ -129,14 +129,14 @@ void main() {
 
   testWidgets('four tabs and orders: confirm then done walks the allowed statuses', (t) async {
     final a = await signedApi();
-    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 2800);
     for (final l in ['My Store', 'Products', 'Orders', 'Settings']) { expect(find.text(l), findsWidgets); }
     await t.tap(find.text('Orders').last);
     await t.pumpAndSettle();
     expect(find.text('Anu Mathew'), findsOneWidget);
     expect(find.text('2 x Cotton Kurta (M, Blue)'), findsOneWidget);
     expect(find.textContaining('Unconfirmed order'), findsOneWidget);
-    expect(find.text('Ask to confirm on WhatsApp'), findsOneWidget);
+    expect(find.text('Ask to confirm'), findsOneWidget);
     expect(find.text('Verified by you'), findsNothing);
     expect(find.text('Unconfirmed (1)'), findsOneWidget);
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/2_orders.png'));
@@ -156,7 +156,7 @@ void main() {
 
   testWidgets('orders: cancel', (t) async {
     final a = await signedApi();
-    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 2800);
     await t.tap(find.text('Orders').last);
     await t.pumpAndSettle();
     await t.tap(find.text('Cancel order'));
@@ -231,7 +231,7 @@ void main() {
 
   testWidgets('Malayalam mode changes the labels and persists the choice', (t) async {
     final a = await signedApi();
-    await pumpApp(t, ShopLinkApp(a));
+    await pumpApp(t, ShopLinkApp(a), h: 2800);
     await t.pumpAndSettle();
     await t.tap(find.text('Orders').last);
     await t.pumpAndSettle();
@@ -256,5 +256,18 @@ void main() {
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
     expect(find.text('Create my shop'), findsOneWidget);
     expect(find.byType(TextField), findsNWidgets(2));
+  });
+
+  testWidgets('orders screen has no overflow or clipping at 1.4x font, English and Malayalam', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), builder: (c, ch) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(1.4)), child: ch!), home: Gate(a)), h: 2800);
+    await t.tap(find.text('Orders').last);
+    await t.pumpAndSettle();
+    expect(find.text('Ask to confirm'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    await t.tap(find.text('മല').first);
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/8_orders_ml_large.png'));
   });
 }

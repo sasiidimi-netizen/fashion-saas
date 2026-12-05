@@ -121,11 +121,16 @@ class _OrdersTabState extends State<OrdersTab> {
         if (isDel && '${o['address'] ?? ''}'.isNotEmpty) Text('${o['address']}', style: const TextStyle(color: mut, fontSize: 15)),
         if ('${o['note'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t('note')}: ${o['note']}', style: const TextStyle(color: mut, fontSize: 15))),
         const SizedBox(height: 12),
-        Row(children: [
+        if (g == 'new') ...[
+          Big(t('askconf'), () => askConfirm(o), color: Colors.white, border: true, icon: Icons.chat_outlined),
+          const SizedBox(height: 8),
+          Big(t('call'), () => launchUrl(Uri.parse('tel:${o['customer_phone']}')), color: Colors.white, border: true, icon: Icons.call_outlined),
+        ] else
+        IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(child: Big(g == 'new' ? t('askconf') : t('whatsapp'), () => g == 'new' ? askConfirm(o) : wa(o), color: Colors.white, border: true, icon: Icons.chat_outlined)),
           const SizedBox(width: 10),
           Expanded(child: Big(t('call'), () => launchUrl(Uri.parse('tel:${o['customer_phone']}')), color: Colors.white, border: true, icon: Icons.call_outlined)),
-        ]),
+        ])),
         if (g == 'new' || g == 'confirmed') ...[
           const SizedBox(height: 10),
           Big(g == 'new' ? t('confirm') : t('markdone'), () => step(o, g == 'new' ? 'confirm' : 'done'), busy: busy),

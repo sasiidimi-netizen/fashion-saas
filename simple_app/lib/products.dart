@@ -277,6 +277,7 @@ class _ProductEditState extends State<ProductEdit> {
         label(t('sizes')),
         Wrap(spacing: 10, runSpacing: 10, children: [for (final s in _sizeChoices) chip(s, sizes.contains(s), () => setState(() => sizes.contains(s) ? sizes.remove(s) : sizes.add(s)))]),
         label(t('colours')),
+        Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(t('colourhint'), style: const TextStyle(color: mut, fontSize: 14))),
         Wrap(spacing: 10, runSpacing: 10, children: [
           for (final c in {..._colourChoices, ...colours}) chip(c, colours.contains(c), () => setState(() => colours.contains(c) ? colours.remove(c) : colours.add(c))),
         ]),

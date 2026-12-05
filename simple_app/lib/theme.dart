@@ -40,24 +40,24 @@ class Big extends StatelessWidget {
   final IconData? icon;
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 56,
         width: double.infinity,
-        child: Material(
+        child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 56), child: Material(
           color: color,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: border ? const BorderSide(color: line, width: 1.5) : BorderSide.none),
           child: InkWell(
             borderRadius: BorderRadius.circular(18),
             onTap: busy ? null : onTap,
-            child: Center(
+            child: Padding(padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6), child: Center(
+              heightFactor: 1,
               child: busy
                   ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: fg))
                   : Row(mainAxisSize: MainAxisSize.min, children: [
                       if (icon != null) ...[Icon(icon, color: fg, size: 22), const SizedBox(width: 8)],
                       Flexible(child: Text(label, textAlign: TextAlign.center, style: TextStyle(color: onTap == null ? mut : fg, fontSize: 17, fontWeight: FontWeight.w600))),
                     ]),
-            ),
+            )),
           ),
-        ),
+        )),
       );
 }
 
