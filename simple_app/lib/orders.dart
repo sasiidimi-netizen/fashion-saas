@@ -56,7 +56,7 @@ class _OrdersTabState extends State<OrdersTab> {
       final j = await widget.shop.api.call('GET', '${widget.shop.base}/lite/orders') as Map;
       if (!mounted) return;
       setState(() { orders = j['orders'] as List; loading = false; err = null; });
-      widget.shop.orderBadge.value = orders.where((o) => o['status'] == 'new').length;
+      widget.shop.orderBadge.value = ((j['counts'] as Map?)?['new'] as num?)?.toInt() ?? orders.where((o) => o['status'] == 'new').length;
     } catch (e) {
       if (mounted && !quiet) setState(() { loading = false; err = errText(e); });
     }
