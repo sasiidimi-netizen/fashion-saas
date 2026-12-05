@@ -76,6 +76,16 @@ class _OrdersTabState extends State<OrdersTab> {
     await launchUrl(Uri.parse('https://wa.me/91$ten?text=${Uri.encodeComponent(msg)}'), mode: LaunchMode.externalApplication);
   }
 
+  /// Asks the customer to reply, so the owner has a real signal before verifying.
+  Future<void> askConfirm(Map o) async {
+    final p = '${o['customer_phone']}'.replaceAll(RegExp(r'\D'), '');
+    final ten = p.length > 10 ? p.substring(p.length - 10) : p;
+    final lines = [for (final i in (o['items'] as List)) itemLine(i as Map)].join(', ');
+    final msg = 'Hello ${o['customer_name']}, we received your order request #${o['number']} ($lines). Please reply YES to confirm.\n'
+        'ഹലോ ${o['customer_name']}, നിങ്ങളുടെ ഓർഡർ #${o['number']} ($lines) ലഭിച്ചു. സ്ഥിരീകരിക്കാൻ YES എന്ന് മറുപടി അയക്കുക.';
+    await launchUrl(Uri.parse('https://wa.me/91$ten?text=${Uri.encodeComponent(msg)}'), mode: LaunchMode.externalApplication);
+  }
+
   Widget card(Map o) {
     final st = '${o['status']}';
     final g = groupOf(st);
@@ -102,13 +112,17 @@ class _OrdersTabState extends State<OrdersTab> {
             ]),
           ),
         ],
+        if (g == 'confirmed') ...[
+          const SizedBox(height: 8),
+          Row(children: [const Icon(Icons.verified_rounded, size: 18, color: Color(0xFF1B7F3B)), const SizedBox(width: 6), Text(t('verb'), style: const TextStyle(fontSize: 14, color: Color(0xFF1B7F3B), fontWeight: FontWeight.w700))]),
+        ],
         const SizedBox(height: 6),
         Text(isDel ? '${t('delivery')}${(o['zone_name'] ?? '') != '' ? ', ${o['zone_name']}' : ''}' : t('pickup'), style: const TextStyle(color: mut, fontSize: 15)),
         if (isDel && '${o['address'] ?? ''}'.isNotEmpty) Text('${o['address']}', style: const TextStyle(color: mut, fontSize: 15)),
         if ('${o['note'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t('note')}: ${o['note']}', style: const TextStyle(color: mut, fontSize: 15))),
         const SizedBox(height: 12),
         Row(children: [
-          Expanded(child: Big(t('whatsapp'), () => wa(o), color: Colors.white, border: true, icon: Icons.chat_outlined)),
+          Expanded(child: Big(g == 'new' ? t('askconf') : t('whatsapp'), () => g == 'new' ? askConfirm(o) : wa(o), color: Colors.white, border: true, icon: Icons.chat_outlined)),
           const SizedBox(width: 10),
           Expanded(child: Big(t('call'), () => launchUrl(Uri.parse('tel:${o['customer_phone']}')), color: Colors.white, border: true, icon: Icons.call_outlined)),
         ]),
