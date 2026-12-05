@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -131,6 +132,26 @@ Future<void> pumpApp(WidgetTester t, Widget w, {double h = 2160}) async {
 void main() {
   setUpAll(() async { FlutterSecureStorage.setMockInitialValues({}); await loadFonts(); });
   setUp(() { noSales = false; pushStarts = 0; Push.start = (_) async { pushStarts++; }; Push.stop = (_) async {}; calls.clear(); bodies.clear(); lang.value = 'en'; orders = [order('o1', 'new'), {...order('o2', 'preparing'), 'confirmed_by': 'customer'}]; });
+
+  test('upload errors say the real reason, not "cannot reach the server"', () {
+    expect(errText(ApiError(415, 'unsupported_type')), contains('JPG, PNG or WebP'));
+    expect(errText(ApiError(502, 'media_provider_error')), contains('could not be saved'));
+    expect(errText(ApiError(422, 'something_new')), 'Something went wrong. Please try again.');
+    expect(errText(Exception('socket')), contains('Cannot reach the server'));
+  });
+
+  testWidgets('photos the server rejects (GIF) are converted to PNG first; junk gives a clear error', (t) async {
+    final gif = base64Decode('R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==');
+    expect(isUploadable(gif), false);
+    final out = await t.runAsync(() => photoForUpload(gif));
+    expect(isUploadable(out!), true);
+    expect(out.sublist(0, 4), [0x89, 0x50, 0x4e, 0x47]);
+    final jpeg = Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0, ...List.filled(30, 1)]);
+    expect(identical(await photoForUpload(jpeg), jpeg), true);
+    Object? err;
+    await t.runAsync(() async { try { await photoForUpload(Uint8List.fromList(List.filled(40, 7))); } catch (e) { err = e; } });
+    expect(err is ApiError && (err as ApiError).code == 'unsupported_type', true);
+  });
 
   test('rupees and parseRupees', () {
     expect(rupees(133700), 'Rs 1,337');
@@ -488,6 +509,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Slideshow'), findsOneWidget);
     expect(find.text('Add 2 to 4 photos to start'), findsOneWidget);
+    expect(find.text('Cover photo'), findsWidgets); // cover shows while Slideshow is off
     expect(t.widget<Switch>(find.byKey(const Key('slideshow_switch'))).onChanged, isNull);
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/10_look_empty.png'));
     fakeSlides = [ssPics[0], ssPics[1], ssPics[2]];
@@ -497,6 +519,8 @@ void main() {
     await t.tap(find.byKey(const Key('slideshow_switch'))); await t.pumpAndSettle();
     expect(bodies['PATCH /v1/stores/s1/lite/settings'], {'slideshow': true});
     expect(find.text('Photos slide on your shop'), findsOneWidget);
+    expect(find.text('Cover photo'), findsNothing); // single cover is off while Slideshow is on
+    expect(find.byKey(const Key('cover_off_note')), findsOneWidget);
     await t.runAsync(() => Future.delayed(const Duration(milliseconds: 400))); await t.pump();
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/10_look_on.png'));
     await t.tap(find.byKey(const Key('slide_x_0'))); await t.pumpAndSettle();

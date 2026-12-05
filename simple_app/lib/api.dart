@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
@@ -106,7 +107,7 @@ class Api {
   }
 
   Future<dynamic> call(String method, String path, [Object? body]) => _finish(_send(method, path, body));
-  Future<dynamic> upload(String path, Uint8List bytes) => _finish(_send('POST', path, null, bytes: bytes, type: 'image/jpeg'));
+  Future<dynamic> upload(String path, Uint8List bytes) async => _finish(_send('POST', path, null, bytes: await photoForUpload(bytes), type: 'image/jpeg'));
 
   Future<dynamic> _finish(Future<http.Response> f) async {
     final res = await f;
@@ -118,4 +119,26 @@ class Api {
 
   Future<void> login(String email, String pw) async => _save(await call('POST', '/v1/auth/login', {'email': email, 'password': pw}) as Map);
   Future<void> register(String email, String pw) async => _save(await call('POST', '/v1/auth/register', {'email': email, 'password': pw}) as Map);
+}
+
+/// The server accepts JPEG, PNG and WebP only. Anything else a phone gallery can hand over
+/// (GIF, BMP, HEIC on some phones) is turned into a PNG at 1600 px wide first.
+bool isUploadable(Uint8List b) {
+  if (b.length < 12) return false;
+  if (b[0] == 0xff && b[1] == 0xd8 && b[2] == 0xff) return true;
+  if (b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4e && b[3] == 0x47) return true;
+  return b[0] == 0x52 && b[1] == 0x49 && b[2] == 0x46 && b[3] == 0x46 && b[8] == 0x57 && b[9] == 0x45 && b[10] == 0x42 && b[11] == 0x50;
+}
+
+Future<Uint8List> photoForUpload(Uint8List b) async {
+  if (isUploadable(b)) return b;
+  try {
+    final codec = await ui.instantiateImageCodec(b, targetWidth: 1600);
+    final img = (await codec.getNextFrame()).image;
+    final d = await img.toByteData(format: ui.ImageByteFormat.png);
+    if (d == null) throw StateError('no data');
+    return d.buffer.asUint8List();
+  } catch (_) {
+    throw ApiError(415, 'unsupported_type');
+  }
 }

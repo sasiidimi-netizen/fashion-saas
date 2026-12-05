@@ -310,6 +310,7 @@ class _EditLookState extends State<EditLook> {
   @override
   Widget build(BuildContext context) {
     final logo = s?['logo_url'] as String?, hero = s?['hero_url'] as String?;
+    final ssOn = s?['slideshow'] == true && slides.length >= 2;
     Widget pickBox(String text, String? url, String kind, {double h = 96, double? w}) => GestureDetector(
           onTap: busy ? null : () => pick(kind),
           child: Container(
@@ -326,10 +327,13 @@ class _EditLookState extends State<EditLook> {
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 40), children: [
         label(t('logo')),
         Align(alignment: Alignment.centerLeft, child: pickBox(t('logo'), logo, 'logo', w: 96)),
-        label(t('cover')),
-        pickBox(t('cover'), hero, 'hero', h: 150),
-        const SizedBox(height: 16),
+        if (!ssOn) ...[
+          label(t('cover')),
+          pickBox(t('cover'), hero, 'hero', h: 150),
+        ],
+        SizedBox(height: ssOn ? 18 : 16),
         slideshowCard(),
+        if (ssOn) Padding(padding: const EdgeInsets.only(left: 6, bottom: 4), child: Text(t('ss_cover_off'), key: const Key('cover_off_note'), style: const TextStyle(fontSize: 13, color: mut))),
         label(t('colour')),
         Wrap(spacing: 12, runSpacing: 12, children: [
           for (final h in swatches)

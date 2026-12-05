@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'api.dart';
 
 /// English and Malayalam. Malayalam wording should be reviewed by a native speaker.
 final ValueNotifier<String> lang = ValueNotifier<String>('en');
@@ -104,6 +105,7 @@ const Map<String, List<String>> _t = {
   'slideshow': ['Slideshow'],
   'ss_need': ['Add 2 to 4 photos to start'],
   'ss_on': ['Photos slide on your shop'],
+  'ss_cover_off': ['Single cover photo is off while Slideshow is on'],
   'ss_off': ['Off. Your cover photo shows'],
   'colour': ['Shop colour'],
   'tagline': ['Short line under the name'],
@@ -164,9 +166,15 @@ String errText(Object e, [String? code]) {
     'reference_already_used': 'That reference was already sent.',
     'too_many_pending': 'Please wait, your earlier payments are being checked.',
     'rate_limited': 'Too many tries. Wait a minute.',
+    'unsupported_type': 'This photo type is not supported. Please choose a JPG, PNG or WebP photo.',
+    'too_large': 'This photo is too big. Please choose a smaller one.',
+    'media_unavailable': 'Photo upload is not available right now. Please try again later.',
+    'media_provider_error': 'The photo could not be saved. Please try again.',
+    'too_many_slides': 'You can add up to 4 photos.',
+    'need_two_slides': 'Add at least 2 photos first.',
   };
   final m = en[c];
   if (m != null) return m;
-  if (e is! Exception || c.startsWith('http_')) return 'Something went wrong. Please try again.';
+  if (e is ApiError || e is! Exception || c.startsWith('http_')) return 'Something went wrong. Please try again.';
   return 'Cannot reach the server. Check your internet and try again.';
 }
