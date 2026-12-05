@@ -128,6 +128,8 @@ void main() {
   });
 
   testWidgets('four tabs and orders: confirm then done walks the allowed statuses', (t) async {
+    showOrders = true;
+    addTearDown(() => showOrders = false);
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 2800);
     for (final l in ['My Store', 'Products', 'Orders', 'Settings']) { expect(find.text(l), findsWidgets); }
@@ -155,6 +157,8 @@ void main() {
   });
 
   testWidgets('orders: cancel', (t) async {
+    showOrders = true;
+    addTearDown(() => showOrders = false);
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 2800);
     await t.tap(find.text('Orders').last);
@@ -251,6 +255,16 @@ void main() {
     expect([m['address'], m['instagram'], m['returns']], ['Main Road, Kalpetta', '@kalpetta.threads', '7 days exchange']);
   });
 
+  testWidgets('orders tab is hidden: three tabs only, orders are taken on WhatsApp', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    expect(find.text('My Store'), findsWidgets);
+    expect(find.text('Products'), findsWidgets);
+    expect(find.text('Settings'), findsWidgets);
+    expect(find.text('Orders'), findsNothing);
+    expect(find.byType(NavigationDestination), findsNWidgets(3));
+  });
+
   testWidgets('settings saves delivery fee and switches language', (t) async {
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
@@ -266,6 +280,8 @@ void main() {
   });
 
   testWidgets('Malayalam mode changes the labels and persists the choice', (t) async {
+    showOrders = true;
+    addTearDown(() => showOrders = false);
     final a = await signedApi();
     await pumpApp(t, ShopLinkApp(a), h: 2800);
     await t.pumpAndSettle();
@@ -295,6 +311,8 @@ void main() {
   });
 
   testWidgets('orders screen has no overflow or clipping at 1.4x font, English and Malayalam', (t) async {
+    showOrders = true;
+    addTearDown(() => showOrders = false);
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), builder: (c, ch) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(1.4)), child: ch!), home: Gate(a)), h: 2800);
     await t.tap(find.text('Orders').last);

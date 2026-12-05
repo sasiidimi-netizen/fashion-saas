@@ -65,6 +65,9 @@ class _GateState extends State<Gate> {
   }
 }
 
+/// Orders are taken on WhatsApp now, so the Orders tab is hidden. The screen and its code are kept; set true to show it again.
+bool showOrders = false;
+
 class Tabs extends StatefulWidget {
   const Tabs(this.shop, {super.key});
   final Shop shop;
@@ -77,7 +80,7 @@ class _TabsState extends State<Tabs> {
   @override
   Widget build(BuildContext context) {
     final s = widget.shop;
-    final pages = [StoreTab(s), ProductsTab(s), OrdersTab(s), SettingsTab(s)];
+    final pages = [StoreTab(s), ProductsTab(s), if (showOrders) OrdersTab(s), SettingsTab(s)];
     return ValueListenableBuilder<String>(
       valueListenable: lang,
       builder: (_, _, _) => Scaffold(
@@ -92,6 +95,7 @@ class _TabsState extends State<Tabs> {
           destinations: [
             NavigationDestination(icon: const Icon(Icons.storefront_outlined, size: 26), selectedIcon: const Icon(Icons.storefront, size: 26), label: t('mystore')),
             NavigationDestination(icon: const Icon(Icons.checkroom_outlined, size: 26), selectedIcon: const Icon(Icons.checkroom, size: 26), label: t('products')),
+            if (showOrders)
             NavigationDestination(
               icon: ValueListenableBuilder<int>(valueListenable: s.orderBadge, builder: (_, n, _) => Badge(isLabelVisible: n > 0, label: Text('$n'), child: const Icon(Icons.receipt_long_outlined, size: 26))),
               selectedIcon: const Icon(Icons.receipt_long, size: 26),
