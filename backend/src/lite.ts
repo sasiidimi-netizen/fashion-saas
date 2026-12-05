@@ -205,26 +205,27 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
   const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
   const hoursSchema = z.object(Object.fromEntries(DAYS.map((d) => [d, z.object({ closed: z.boolean(), open: hhmm, close: hhmm })]))).nullable();
   const settingsOut = async (sid: string) => {
-    const s = (await db.query<any>('select name,whatsapp_number,brand_color,lite_tagline,lite_pay_note,lite_pickup,lite_delivery,lite_hours,logo_url,hero_url,lite_font,lite_about from stores where id=$1', [sid])).rows[0];
+    const s = (await db.query<any>('select name,whatsapp_number,brand_color,lite_tagline,lite_pay_note,lite_pickup,lite_delivery,lite_hours,logo_url,hero_url,lite_font,lite_about,lite_instagram,lite_address,lite_returns from stores where id=$1', [sid])).rows[0];
     const zones = (await db.query<any>('select id,name,fee_paise from lite_zones where store_id=$1 order by created_at', [sid])).rows;
     const cats = (await db.query<any>('select id,name,position from lite_categories where store_id=$1 order by position,created_at', [sid])).rows;
-    return { name: s.name, whatsapp: s.whatsapp_number, brand_color: s.brand_color, tagline: s.lite_tagline, pay_note: s.lite_pay_note, pickup: s.lite_pickup, delivery: s.lite_delivery, hours: s.lite_hours, logo_url: s.logo_url, hero_url: s.hero_url, font: s.lite_font, about: s.lite_about, zones: zones.map((z) => ({ ...z, fee_paise: Number(z.fee_paise) })), categories: cats };
+    return { name: s.name, whatsapp: s.whatsapp_number, brand_color: s.brand_color, tagline: s.lite_tagline, pay_note: s.lite_pay_note, pickup: s.lite_pickup, delivery: s.lite_delivery, hours: s.lite_hours, logo_url: s.logo_url, hero_url: s.hero_url, font: s.lite_font, about: s.lite_about, instagram: s.lite_instagram, address: s.lite_address, returns: s.lite_returns, zones: zones.map((z) => ({ ...z, fee_paise: Number(z.fee_paise) })), categories: cats };
   };
   app.get('/v1/stores/:storeId/lite/settings', async (req) => settingsOut((req.params as any).storeId));
   app.patch('/v1/stores/:storeId/lite/settings', async (req, reply) => {
     const sid = (req.params as any).storeId; const r = req as any;
     if (!['owner', 'manager'].includes(r.role)) return reply.code(403).send({ error: 'forbidden' });
     const b = z.object({ name: z.string().trim().min(2).max(60).optional(), whatsapp: phone10.optional(), brand_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
-      tagline: z.string().trim().max(120).optional(), pay_note: z.string().trim().max(200).optional(), pickup: z.boolean().optional(), delivery: z.boolean().optional(), hours: hoursSchema.optional(), font: z.enum(['modern', 'classic', 'friendly', 'elegant', 'bold']).optional(), about: z.string().trim().max(400).optional() }).safeParse(req.body);
+      tagline: z.string().trim().max(120).optional(), pay_note: z.string().trim().max(200).optional(), pickup: z.boolean().optional(), delivery: z.boolean().optional(), hours: hoursSchema.optional(), font: z.enum(['modern', 'classic', 'friendly', 'elegant', 'bold']).optional(), about: z.string().trim().max(400).optional(),
+      instagram: z.string().trim().max(120).regex(/^(https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9._\/?=&%-]*|@?[A-Za-z0-9._]{1,30}|)$/, 'Instagram link or @name').optional(), address: z.string().trim().max(200).optional(), returns: z.string().trim().max(120).optional() }).safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
     const d = b.data;
     if (d.pickup === false && d.delivery === false) return reply.code(400).send({ error: 'need_one_order_type' });
     const cur = (await db.query<any>('select lite_pickup p, lite_delivery d from stores where id=$1', [sid])).rows[0];
     if ((d.pickup ?? cur.p) === false && (d.delivery ?? cur.d) === false) return reply.code(400).send({ error: 'need_one_order_type' });
-    await db.query(`update stores set name=coalesce($2,name), whatsapp_number=coalesce($3,whatsapp_number), brand_color=coalesce($4,brand_color), lite_tagline=coalesce($5,lite_tagline), lite_font=coalesce($11,lite_font), lite_about=coalesce($12,lite_about),
+    await db.query(`update stores set name=coalesce($2,name), whatsapp_number=coalesce($3,whatsapp_number), brand_color=coalesce($4,brand_color), lite_tagline=coalesce($5,lite_tagline), lite_font=coalesce($11,lite_font), lite_about=coalesce($12,lite_about), lite_instagram=coalesce($13,lite_instagram), lite_address=coalesce($14,lite_address), lite_returns=coalesce($15,lite_returns),
       lite_pay_note=coalesce($6,lite_pay_note), lite_pickup=coalesce($7,lite_pickup), lite_delivery=coalesce($8,lite_delivery),
       lite_hours=case when $9::boolean then $10::jsonb else lite_hours end where id=$1`,
-      [sid, d.name ?? null, d.whatsapp ?? null, d.brand_color ?? null, d.tagline ?? null, d.pay_note ?? null, d.pickup ?? null, d.delivery ?? null, d.hours !== undefined, d.hours === undefined ? null : JSON.stringify(d.hours), d.font ?? null, d.about ?? null]);
+      [sid, d.name ?? null, d.whatsapp ?? null, d.brand_color ?? null, d.tagline ?? null, d.pay_note ?? null, d.pickup ?? null, d.delivery ?? null, d.hours !== undefined, d.hours === undefined ? null : JSON.stringify(d.hours), d.font ?? null, d.about ?? null, d.instagram === undefined ? null : d.instagram.replace(/^@/, '').replace(/^(?!https:)(.+)$/, 'https://instagram.com/$1'), d.address ?? null, d.returns ?? null]);
     await audit(sid, r.userId, 'lite.settings', 'store', sid, {});
     return settingsOut(sid);
   });
@@ -313,7 +314,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     return { set: true, open, today: h ?? null };
   };
   app.get('/public/:slug/lite-store', async (req, reply) => {
-    const s = (await db.query<any>("select id,slug,name,logo_url,hero_url,brand_color,whatsapp_number,status,lite_tagline,lite_pay_note,lite_pickup,lite_delivery,lite_hours,lite_font,lite_about from stores where slug=$1 and lite", [(req.params as any).slug])).rows[0];
+    const s = (await db.query<any>("select id,slug,name,logo_url,hero_url,brand_color,whatsapp_number,status,lite_tagline,lite_pay_note,lite_pickup,lite_delivery,lite_hours,lite_font,lite_about,lite_instagram,lite_address,lite_returns from stores where slug=$1 and lite", [(req.params as any).slug])).rows[0];
     if (!s) return reply.code(404).send({ error: 'not_found' });
     const sub = await refreshStatus(db, await subOf(db, s.id));
     if (sub?.status === 'expired' || s.status !== 'published') return reply.code(403).send({ error: 'store_unavailable' });
@@ -324,7 +325,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
       from products p where p.store_id=$1 and p.status='active' order by p.created_at desc limit 50`, [s.id])).rows;
     reply.header('cache-control', 'no-cache');
     return {
-      store: { name: s.name, slug: s.slug, logo: s.logo_url ? imgOf(s.logo_url, 160) : null, hero: s.hero_url ? imgOf(s.hero_url, 1400) : null, color: s.brand_color || '#1b6b4f', font: s.lite_font || 'modern', about: s.lite_about || '', tagline: s.lite_tagline, pay_note: s.lite_pay_note,
+      store: { name: s.name, slug: s.slug, logo: s.logo_url ? imgOf(s.logo_url, 160) : null, hero: s.hero_url ? imgOf(s.hero_url, 1400) : null, color: s.brand_color || '#1b6b4f', font: s.lite_font || 'modern', about: s.lite_about || '', instagram: s.lite_instagram || '', address: s.lite_address || '', returns: s.lite_returns || '', tagline: s.lite_tagline, pay_note: s.lite_pay_note,
         pickup: s.lite_pickup, delivery: s.lite_delivery, whatsapp: waNum(s.whatsapp_number), hours: s.lite_hours, status: openNow(s.lite_hours) },
       categories: cats, zones: zones.map((z) => ({ ...z, fee_paise: Number(z.fee_paise) })),
       products: prods.map((p) => ({ id: p.id, title: p.title, description: p.description, price_paise: Number(p.price_paise), compare_at_paise: p.compare_at_paise == null ? null : Number(p.compare_at_paise), sold_out: p.sold_out, options: p.options, colors: p.colors ?? [], category_id: p.category_id,
@@ -555,15 +556,17 @@ h1{font-size:20px;margin:0;font-weight:600;letter-spacing:-.01em}
     const ico = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
     reply.code(code).header('content-type', 'text/html; charset=utf-8').header('cache-control', 'no-cache').send(
 `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(ogt)}</title>
-<meta property="og:title" content="${esc(ogt)}">${ogi ? `<meta property="og:image" content="${esc(ogi)}">` : ''}<style>${LITE_CSS}</style></head><body>
-<header class="top"><div class="in"><a class="brand" href="#/"><span class="lg" id="lgo"></span><span id="bn"></span></a><nav class="nav" id="nav" aria-label="Categories"></nav>
-<button class="ic" id="sbtn" aria-label="Search">${ico('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>')}</button>
+<meta property="og:title" content="${esc(ogt)}">${ogi ? `<meta property="og:image" content="${esc(ogi)}">` : ''}<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap"><style>${LITE_CSS}</style></head><body>
+<header class="top"><div class="bar"><button class="ic hb" id="hbtn" aria-label="Menu">${ico('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button><a class="brand" href="#/"><span class="lg" id="lgo"></span><span id="bn"></span></a>
+<label class="sbox">${ico('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>')}<input id="q" type="search" placeholder="Search products..." aria-label="Search products"></label>
+<div class="ics"><button class="ic" id="sbtn" aria-label="Search">${ico('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>')}</button>
 <button class="ic" id="fbtn" aria-label="Favourites">${ico('<path d="M12 21s-7-4.6-9.3-9A5.3 5.3 0 0 1 12 6a5.3 5.3 0 0 1 9.3 6c-2.3 4.4-9.3 9-9.3 9z"/>')}</button>
-<button class="ic" id="cbtn" aria-label="Cart">${ico('<path d="M3 4h2l2.4 11h10.2L20 7H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>')}<span class="dot" id="cn" style="display:none">0</span></button></div>
-<div class="srch" id="srch"><input id="q" type="search" placeholder="Search products" aria-label="Search products"></div></header>
-<main class="wrap" id="main"></main><footer><div class="in" id="foot"></div></footer>
+<button class="ic" id="cbtn" aria-label="Cart">${ico('<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>')}<span class="dot" id="cn" style="display:none">0</span></button></div></div>
+<div class="srch" id="srch"><input id="q2" type="search" placeholder="Search products" aria-label="Search products"></div><nav class="tabs" id="tabs" aria-label="Categories"></nav></header>
+<main class="wrap" id="main"></main><footer><div class="in" id="foot"></div><div class="copy" id="copy"></div></footer>
 <a class="wab" id="wab" href="#" style="display:none" aria-label="Chat on WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm5.2 14c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.4 0 .5l-.4.6c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2 1.3 2.3 1.4.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.8.9c.3.1.5.2.5.3.1.2.1.8-.1 1.4z"/></svg></a>
-<div class="cbar" id="cbar"><button class="btn" type="button"></button></div><div class="mask" id="mask"></div>
+<div class="sbar" id="sbar"></div><div class="cbar" id="cbar"><button class="btn" type="button"></button></div><div class="mask" id="mask"></div>
+<aside class="sheet l" id="menu" aria-label="Menu"><h3>Menu<button class="ic" id="mx" aria-label="Close menu">${ico('<path d="M6 6l12 12M18 6L6 18"/>')}</button></h3><div class="sb" id="dbody"></div><div class="sf" id="dfoot"></div></aside>
 <aside class="sheet" id="cart" aria-label="Cart"><h3>My cart<button class="ic" id="cx" aria-label="Close cart">${ico('<path d="M6 6l12 12M18 6L6 18"/>')}</button></h3><div class="sb" id="cbody"></div><div class="sf" id="cfoot"></div></aside>
 <div id="toast" role="status" style="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:20px;opacity:0;transition:opacity .2s;z-index:60;pointer-events:none"></div>
 <script>window.__SLUG=${JSON.stringify(s.slug).replace(/</g, '\\u003c')};${LITE_JS}</script></body></html>`);

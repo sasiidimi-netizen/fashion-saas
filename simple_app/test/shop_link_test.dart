@@ -215,6 +215,22 @@ void main() {
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5_store.png'));
   });
 
+  testWidgets('edit shop look saves instagram, address and returns note', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Edit your shop look'));
+    await t.pumpAndSettle();
+    for (final e in {'f_addr': 'Main Road, Kalpetta', 'f_insta': '@kalpetta.threads', 'f_ret': '7 days exchange'}.entries) {
+      await t.dragUntilVisible(find.byKey(Key(e.key)), find.byType(Scrollable).first, const Offset(0, -200));
+      await t.enterText(find.byKey(Key(e.key)), e.value);
+    }
+    await t.ensureVisible(find.text('Save').first);
+    await t.tap(find.text('Save').first);
+    await t.pumpAndSettle();
+    final m = bodies['PATCH /v1/stores/s1/lite/settings'] as Map;
+    expect([m['address'], m['instagram'], m['returns']], ['Main Road, Kalpetta', '@kalpetta.threads', '7 days exchange']);
+  });
+
   testWidgets('settings saves delivery fee and switches language', (t) async {
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
