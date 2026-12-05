@@ -34,6 +34,7 @@ const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
 export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?: string; paymentSimulator?: boolean; media?: MediaProvider | null; billingChargeSucceeds?: boolean; rateLimit?: boolean }) {
   const app = Fastify({ logger: false });
+  app.get('/v1/_net_probe', async (req) => ({ ip: req.ip, xff: req.headers['x-forwarded-for'] ?? null }));
   // The phone app used to send "content-type: json" on DELETE calls that have no body; Fastify answers 400 to that. Drop the header when there is no body.
   app.addHook('onRequest', async (req) => {
     if (req.method === 'DELETE' && !req.headers['transfer-encoding'] && (req.headers['content-length'] === undefined || req.headers['content-length'] === '0')) delete req.headers['content-type'];
