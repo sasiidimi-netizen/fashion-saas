@@ -357,6 +357,17 @@ test('Tracking: seller moves an order Confirmed, Shipped with courier, Delivered
   // returned orders do not count as sales
   const dash = (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/dashboard`, headers: h })).json();
   assert.equal(dash.total_orders, 2); assert.equal(dash.week.total_paise, 50000);
+  // sales for any date range: counts the same orders, per day, and rejects bad ranges
+  const ist = (d: Date) => new Date(d.getTime() + 5.5 * 3600000).toISOString().slice(0, 10);
+  const today = ist(new Date()), wkAgo = ist(new Date(Date.now() - 6 * 86400000));
+  const sales = (q: string) => app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/sales?${q}`, headers: h });
+  const sr = (await sales(`from=${wkAgo}&to=${today}`)).json();
+  assert.equal(sr.total_paise, 50000); assert.equal(sr.trend.length, 7); assert.equal(sr.trend[6].day, today);
+  assert.equal((await sales(`from=${today}&to=${today}`)).json().total_paise, 50000);
+  assert.equal((await sales('from=2020-01-01&to=2020-01-05')).json().total_paise, 0);
+  assert.equal((await sales(`from=${today}&to=${wkAgo}`)).statusCode, 400);
+  assert.equal((await sales('from=2020-01-01&to=2022-01-05')).statusCode, 400);
+  assert.equal((await sales('from=abc&to=def')).statusCode, 400);
   // pickup order uses Ready for pickup and cannot ship
   const c = await place('tr-key-0003', 'pickup'); await setSt(c.id, 'preparing');
   assert.equal((await setSt(c.id, 'on_the_way')).statusCode, 409);

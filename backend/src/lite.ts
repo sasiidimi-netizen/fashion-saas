@@ -285,6 +285,21 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
   });
 
   // ---- dashboard numbers + start-selling checklist
+  // Sales for any date range (IST days, from and to included, up to 366 days). Cancelled and returned orders are not counted.
+  app.get('/v1/stores/:storeId/lite/sales', async (req, reply) => {
+    const sid = (req.params as any).storeId;
+    const q = z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: 'invalid_range' });
+    const a = Date.parse(q.data.from + 'T00:00:00Z'), b = Date.parse(q.data.to + 'T00:00:00Z');
+    if (!Number.isFinite(a) || !Number.isFinite(b) || b < a || (b - a) / 86400000 > 365) return reply.code(400).send({ error: 'invalid_range' });
+    const days = (await db.query<any>(`select to_char(d::date,'YYYY-MM-DD') as day,
+        coalesce((select sum(o.total_paise) from lite_orders o where o.store_id=$1 and o.status not in ('cancelled','returned') and (o.created_at at time zone 'Asia/Kolkata')::date=d::date),0) as total,
+        (select count(*) from lite_orders o where o.store_id=$1 and o.status not in ('cancelled','returned') and (o.created_at at time zone 'Asia/Kolkata')::date=d::date)::int as n
+      from generate_series($2::date, $3::date, interval '1 day') d order by d`, [sid, q.data.from, q.data.to])).rows;
+    const trend = days.map((r) => ({ day: r.day, n: r.n, total_paise: Number(r.total) }));
+    return { from: q.data.from, to: q.data.to, total_paise: trend.reduce((m, x) => m + x.total_paise, 0), orders: trend.reduce((m, x) => m + x.n, 0), trend };
+  });
+
   app.get('/v1/stores/:storeId/lite/dashboard', async (req) => {
     const sid = (req.params as any).storeId;
     const one = async (q: string) => (await db.query<any>(q, [sid])).rows[0];

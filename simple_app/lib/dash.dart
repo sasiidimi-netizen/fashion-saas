@@ -2,53 +2,129 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'theme.dart';
 
-/// Sales card: dark, one big number, a 7-day bar chart.
+/// Sales card: dark, one big number, a bar chart. Today, 7 days or a custom date range.
 class SalesCard extends StatefulWidget {
-  const SalesCard(this.d, {super.key});
-  final Map d;
+  const SalesCard(this.fetch, {super.key, this.pickRange});
+  /// Returns {total_paise, orders, trend:[{day,n,total_paise}]} for the days from..to (yyyy-mm-dd).
+  final Future<Map> Function(String from, String to) fetch;
+  /// Test hook: replaces the calendar sheet.
+  final Future<DateTimeRange?> Function(BuildContext)? pickRange;
   @override
   State<SalesCard> createState() => _SalesCardState();
 }
 
+String _ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+const _mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+String _dm(DateTime d) => '${d.day} ${_mon[d.month - 1]}';
+
 class _SalesCardState extends State<SalesCard> {
-  bool week = false;
+  String mode = 'today';
+  DateTimeRange? custom;
+  Map? data;
+  bool failed = false;
+
+  @override
+  void initState() { super.initState(); load(); }
+
+  DateTime get _today { final n = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30)); return DateTime(n.year, n.month, n.day); }
+
+  Future<void> load() async {
+    final t0 = _today;
+    final DateTime from, to;
+    if (mode == 'custom' && custom != null) { from = custom!.start; to = custom!.end; }
+    else if (mode == '7d') { from = t0.subtract(const Duration(days: 6)); to = t0; }
+    else { from = t0.subtract(const Duration(days: 6)); to = t0; }
+    try {
+      final d = await widget.fetch(_ymd(from), _ymd(to));
+      if (mounted) setState(() { data = d; failed = false; });
+    } catch (_) {
+      if (mounted) setState(() => failed = true);
+    }
+  }
+
+  Future<void> pickCustom() async {
+    final t0 = _today;
+    final r = widget.pickRange != null
+        ? await widget.pickRange!(context)
+        : await showDateRangePicker(
+            context: context,
+            firstDate: DateTime(t0.year - 2),
+            lastDate: t0,
+            initialDateRange: custom ?? DateTimeRange(start: t0.subtract(const Duration(days: 6)), end: t0),
+            helpText: 'Pick dates',
+            saveText: 'Apply',
+            builder: (c, w) => Theme(
+              data: Theme.of(c).copyWith(
+                colorScheme: ColorScheme.fromSeed(seedColor: lime, brightness: Brightness.light).copyWith(primary: ink, onPrimary: Colors.white, surface: bg, secondaryContainer: lime, onSecondaryContainer: ink),
+                datePickerTheme: DatePickerThemeData(
+                  backgroundColor: bg,
+                  rangeSelectionBackgroundColor: lime,
+                  rangePickerBackgroundColor: bg,
+                  headerBackgroundColor: ink,
+                  headerForegroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+                ),
+              ),
+              child: w!,
+            ),
+          );
+    if (r == null || !mounted) return;
+    setState(() { custom = r; mode = 'custom'; data = null; });
+    load();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final cur = (widget.d[week ? 'week' : 'today'] as Map?) ?? {};
-    final trend = [for (final x in (widget.d['trend'] as List? ?? [])) (x as Map)];
-    final mx = trend.fold<int>(1, (m, x) => ((x['n'] as num?)?.toInt() ?? 0) > m ? (x['n'] as num).toInt() : m);
-    const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    String dayName(String s) { final p = DateTime.tryParse(s); return p == null ? '' : wd[p.weekday - 1]; }
-    Widget chip(String l, bool on) => GestureDetector(
-          onTap: () => setState(() => week = l == '7 days'),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-            decoration: BoxDecoration(color: on ? lime : Colors.white12, borderRadius: BorderRadius.circular(20)),
-            child: Text(l, style: TextStyle(color: on ? ink : Colors.white70, fontWeight: FontWeight.w700, fontSize: 14)),
-          ),
-        );
+    final trend = [for (final x in (data?['trend'] as List? ?? [])) (x as Map)];
+    final shown = mode == 'today' ? trend.skip(trend.length > 1 ? trend.length - 1 : 0).toList() : trend;
+    final total = shown.fold<num>(0, (m, x) => m + ((x['total_paise'] as num?) ?? 0));
+    final orders = shown.fold<int>(0, (m, x) => m + ((x['n'] as num?)?.toInt() ?? 0));
+    // chart: bars per day; long ranges are grouped so there are never more than 14 bars
+    final per = (trend.length / 14).ceil().clamp(1, 1000);
+    final bars = <(String, num)>[];
+    for (var i = 0; i < trend.length; i += per) {
+      final grp = trend.sublist(i, (i + per).clamp(0, trend.length));
+      final p = DateTime.tryParse('${grp.first['day']}');
+      final label = p == null ? '' : (per == 1 ? (trend.length <= 7 ? const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][p.weekday - 1] : '${p.day}') : _dm(p));
+      bars.add((label, grp.fold<num>(0, (m, x) => m + ((x['total_paise'] as num?) ?? 0))));
+    }
+    final mx = bars.fold<num>(1, (m, x) => x.$2 > m ? x.$2 : m);
+    Widget chip(String key, String l) {
+      final on = mode == key;
+      return GestureDetector(
+        onTap: () { if (key == 'custom') { pickCustom(); } else { setState(() { mode = key; data = null; }); load(); } },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(color: on ? lime : Colors.white12, borderRadius: BorderRadius.circular(20)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (key == 'custom') Padding(padding: const EdgeInsets.only(right: 5), child: Icon(Icons.calendar_month_outlined, size: 16, color: on ? ink : Colors.white70)),
+            Text(l, style: TextStyle(color: on ? ink : Colors.white70, fontWeight: FontWeight.w700, fontSize: 14)),
+          ]),
+        ),
+      );
+    }
+    final sub = mode == 'custom' && custom != null ? '${_dm(custom!.start)} - ${_dm(custom!.end)}' : (mode == '7d' ? 'Last 7 days' : 'Today');
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(26)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Expanded(child: Text('SALES', style: TextStyle(color: Colors.white54, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1.4))),
-          chip('Today', !week), const SizedBox(width: 8), chip('7 days', week),
-        ]),
+        const Text('SALES', style: TextStyle(color: Colors.white54, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1.4)),
         const SizedBox(height: 10),
-        Text(rupees((cur['total_paise'] as num?) ?? 0), style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: -1)),
+        Wrap(spacing: 8, runSpacing: 8, children: [chip('today', 'Today'), chip('7d', '7 days'), chip('custom', 'Custom')]),
+        const SizedBox(height: 16),
+        Text(data == null ? (failed ? '-' : '...') : rupees(total), style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: -1)),
         const SizedBox(height: 2),
-        Text('${cur['orders'] ?? 0} ${((cur['orders'] ?? 0) == 1) ? 'order' : 'orders'}', style: const TextStyle(color: Colors.white70, fontSize: 16)),
-        if (trend.isNotEmpty) ...[
+        Text('$sub  |  $orders ${orders == 1 ? 'order' : 'orders'}', style: const TextStyle(color: Colors.white70, fontSize: 16)),
+        if (bars.isNotEmpty) ...[
           const SizedBox(height: 18),
           SizedBox(height: 96, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            for (var i = 0; i < trend.length; i++) Expanded(child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+            for (var i = 0; i < bars.length; i++) Expanded(child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: bars.length > 10 ? 2 : 4),
               child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                Container(height: 6 + 40.0 * (((trend[i]['n'] as num?) ?? 0) / mx), decoration: BoxDecoration(color: i == trend.length - 1 ? lime : Colors.white24, borderRadius: BorderRadius.circular(6))),
+                Container(height: 6 + 40.0 * (bars[i].$2 / mx), decoration: BoxDecoration(color: (mode == 'today' || mode == '7d') ? (i == bars.length - 1 ? lime : Colors.white24) : lime.withValues(alpha: bars[i].$2 > 0 ? 1 : 0.35), borderRadius: BorderRadius.circular(6))),
                 const SizedBox(height: 6),
-                Text(dayName('${trend[i]['day']}'), style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                Text(bars.length > 9 && i % 2 == 1 ? '' : bars[i].$1, maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: const TextStyle(color: Colors.white54, fontSize: 10)),
               ]),
             )),
           ])),

@@ -13,8 +13,10 @@ const swatches = ['#B3214F', '#1B6B4F', '#1F4E9C', '#7A3FA0', '#C2570C', '#17181
 
 /// Tab 1: the shop link, share buttons, QR and the way into editing the storefront.
 class StoreTab extends StatefulWidget {
-  const StoreTab(this.shop, {super.key});
+  const StoreTab(this.shop, {super.key, this.pickRange});
   final Shop shop;
+  /// Test hook for the calendar sheet.
+  final Future<DateTimeRange?> Function(BuildContext)? pickRange;
   @override
   State<StoreTab> createState() => _StoreTabState();
 }
@@ -130,7 +132,7 @@ class _StoreTabState extends State<StoreTab> {
               ]),
             ),
           if (dash != null) ...[
-            SalesCard(dash!),
+            SalesCard((from, to) async => await widget.shop.api.call('GET', '${widget.shop.base}/lite/sales?from=$from&to=$to') as Map, pickRange: widget.pickRange),
           ],
           if (dash != null && counts != null) ActionList(actions),
           QuickActions([
