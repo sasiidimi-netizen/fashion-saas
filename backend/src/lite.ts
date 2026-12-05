@@ -327,7 +327,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
       store: { name: s.name, slug: s.slug, logo: s.logo_url ? imgOf(s.logo_url, 160) : null, hero: s.hero_url ? imgOf(s.hero_url, 1400) : null, color: s.brand_color || '#1b6b4f', font: s.lite_font || 'modern', about: s.lite_about || '', tagline: s.lite_tagline, pay_note: s.lite_pay_note,
         pickup: s.lite_pickup, delivery: s.lite_delivery, whatsapp: waNum(s.whatsapp_number), hours: s.lite_hours, status: openNow(s.lite_hours) },
       categories: cats, zones: zones.map((z) => ({ ...z, fee_paise: Number(z.fee_paise) })),
-      products: prods.map((p) => ({ id: p.id, title: p.title, description: p.description, price_paise: Number(p.price_paise), compare_at_paise: p.compare_at_paise == null ? null : Number(p.compare_at_paise), sold_out: p.sold_out, options: p.options, category_id: p.category_id,
+      products: prods.map((p) => ({ id: p.id, title: p.title, description: p.description, price_paise: Number(p.price_paise), compare_at_paise: p.compare_at_paise == null ? null : Number(p.compare_at_paise), sold_out: p.sold_out, options: p.options, colors: p.colors ?? [], category_id: p.category_id,
         images: (p.images as string[]).map((u) => ({ thumb: imgOf(u, 500), full: imgOf(u, 900) })) })),
     };
   });

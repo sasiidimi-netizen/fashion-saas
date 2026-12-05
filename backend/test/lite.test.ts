@@ -138,6 +138,9 @@ test('Lite orders: COD checkout stores the order, WhatsApp text, seller board, t
   assert.equal((await o({ ...good, items: [{ product_id: col.id, qty: 1, option: 'M', color: 'Green' }] }, 'key-colour-002')).statusCode, 422);
   const cr = await o({ ...good, items: [{ product_id: col.id, qty: 2, option: 'M', color: 'Blue' }] }, 'key-colour-003');
   assert.equal(cr.statusCode, 201); assert.match(cr.json().whatsapp_text, /2 x Dress \(M, Blue\)/);
+  // the public catalogue must carry colours, or the storefront cannot show a colour picker
+  const pubc = (await app.inject({ method: 'GET', url: `/public/${st.slug}/lite-store` })).json();
+  assert.deepEqual(pubc.products.find((x: any) => x.id === col.id).colors, ['Red', 'Blue']);
   // seller board
   const list = (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/orders`, headers: h })).json();
   assert.equal(list.orders.length, 4); assert.equal(list.counts.new, 4); assert.equal(list.today.orders, 4);
