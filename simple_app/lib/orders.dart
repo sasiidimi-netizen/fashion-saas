@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'auth.dart';
 import 'home.dart';
@@ -95,7 +94,7 @@ class _OrdersTabState extends State<OrdersTab> {
       });
       await load();
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) { toast(context, errText(e)); if (e is ApiError && e.status == 409) await load(quiet: true); }
     }
     if (mounted) setState(() => busyId = null);
   }
@@ -125,7 +124,7 @@ class _OrdersTabState extends State<OrdersTab> {
       default:
         msg = 'Hello $n,\n\nYour order #$no is confirmed.\n\n$items$total$track$sign';
     }
-    await launchUrl(Uri.parse('https://wa.me/91${tenOf(o)}?text=${Uri.encodeComponent(msg)}'), mode: LaunchMode.externalApplication);
+    await openExternal(context, Uri.parse('https://wa.me/91${tenOf(o)}?text=${Uri.encodeComponent(msg)}'));
   }
 
   Widget timelineRow(Map o) {
@@ -161,7 +160,7 @@ class _OrdersTabState extends State<OrdersTab> {
     final total = o['total_paise'] is num ? '\nTotal: ${rupees(o['total_paise'] as num)}' : '';
     final shop = widget.shop.name.isEmpty ? '' : ' from ${widget.shop.name}';
     final msg = 'Hello ${o['customer_name']},\n\nWe received your order #${o['number']}$shop.\n\n$lines$total\n\nPlease confirm your order here:\n$link\n\nThank you.';
-    await launchUrl(Uri.parse('https://wa.me/91$ten?text=${Uri.encodeComponent(msg)}'), mode: LaunchMode.externalApplication);
+    await openExternal(context, Uri.parse('https://wa.me/91$ten?text=${Uri.encodeComponent(msg)}'));
   }
 
   Widget card(Map o) {
@@ -172,7 +171,7 @@ class _OrdersTabState extends State<OrdersTab> {
     final isDel = o['method'] == 'delivery';
     final col = _chipCol[g]!;
     final label = switch (g) { 'new' => t('newo'), 'confirmed' => t('confirmed'), 'shipped' => t('shipped'), 'done' => t('done'), 'cancelled' => t('cancelled'), _ => t('returned') };
-    final callBtn = Big(t('call'), () => launchUrl(Uri.parse('tel:${o['customer_phone']}')), color: Colors.white, border: true, icon: Icons.call_outlined);
+    final callBtn = Big(t('call'), () => openExternal(context, Uri.parse('tel:${o['customer_phone']}')), color: Colors.white, border: true, icon: Icons.call_outlined);
     return Card1(
       hi: widget.shop.focusOrder.value == o['id'],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

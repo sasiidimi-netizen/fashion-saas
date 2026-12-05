@@ -22,9 +22,10 @@ class _ProductsTabState extends State<ProductsTab> {
   String? err;
 
   @override
-  void initState() { super.initState(); load(); widget.shop.tick.addListener(load); widget.shop.orderPing.addListener(load); }
+  void initState() { super.initState(); load(); widget.shop.tick.addListener(_tick); widget.shop.orderPing.addListener(load); }
+  void _tick() { if (widget.shop.tab == 1) load(); }
   @override
-  void dispose() { widget.shop.tick.removeListener(load); widget.shop.orderPing.removeListener(load); super.dispose(); }
+  void dispose() { widget.shop.tick.removeListener(_tick); widget.shop.orderPing.removeListener(load); super.dispose(); }
 
   Future<void> load() async {
     try {
@@ -159,7 +160,7 @@ class _ProductEditState extends State<ProductEdit> {
 
   Future<void> addPhoto() async {
     try {
-      final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1400, imageQuality: 85);
+      final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200, imageQuality: 75);
       if (f == null) return;
       final b = await f.readAsBytes();
       if (mounted) setState(() => fresh.add(b));
@@ -217,6 +218,8 @@ class _ProductEditState extends State<ProductEdit> {
     if (paise == null) { setState(() => err = '${t('price')}?'); return; }
     final offerPaise = offer.text.trim().isEmpty ? null : parseRupees(offer.text);
     if (offer.text.trim().isNotEmpty && (offerPaise == null || offerPaise >= paise)) { setState(() => err = t('offer_bad')); return; }
+    final st = stock.text.trim();
+    if (st.isNotEmpty && (int.tryParse(st) == null || int.parse(st) < 0 || int.parse(st) > 100000)) { setState(() => err = t('stock_bad')); return; }
     setState(() { busy = true; err = null; });
     final order = [..._sizeChoices, ...sizes.where((s) => !_sizeChoices.contains(s))];
     final body = {

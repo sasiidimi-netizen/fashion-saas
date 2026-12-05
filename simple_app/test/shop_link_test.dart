@@ -434,10 +434,10 @@ void main() {
     shop = (t.widget(find.byType(Tabs)) as Tabs).shop;
     expect(find.byKey(const Key('bell')), findsOneWidget);
     int n(String path) => calls.where((c) => c == 'GET $path').length;
-    // 1. a new order arrives on the server: the bell and the order badge pick it up by themselves within 20 s
+    // 1. a new order arrives on the server: the bell and the order badge pick it up by themselves within 30 s
     final before = n('/v1/stores/s1/lite/orders');
     orders = [order('o1', 'new')];
-    await t.pump(const Duration(seconds: 21));
+    await t.pump(const Duration(seconds: 31));
     await t.pumpAndSettle();
     expect(n('/v1/stores/s1/lite/orders'), greaterThan(before));
     expect(find.descendant(of: find.byKey(const Key('bell')), matching: find.text('1')), findsOneWidget);

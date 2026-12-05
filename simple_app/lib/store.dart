@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'dash.dart';
 import 'home.dart';
 import 'products.dart';
@@ -27,12 +26,15 @@ class _StoreTabState extends State<StoreTab> {
   List prods = [];
   String? err;
 
-  late final Listenable refresher = Listenable.merge([widget.shop.tick, widget.shop.orderPing]);
+  // Reloads while this tab is on screen, and at once when a new order arrives.
+  final ValueNotifier<int> refresher = ValueNotifier(0);
+  void _tick() { if (widget.shop.tab == 0) refresher.value++; }
+  void _order() => refresher.value++;
   void _again() => load(quiet: true);
   @override
-  void initState() { super.initState(); load(); refresher.addListener(_again); }
+  void initState() { super.initState(); load(); refresher.addListener(_again); widget.shop.tick.addListener(_tick); widget.shop.orderPing.addListener(_order); }
   @override
-  void dispose() { refresher.removeListener(_again); super.dispose(); }
+  void dispose() { widget.shop.tick.removeListener(_tick); widget.shop.orderPing.removeListener(_order); refresher.removeListener(_again); refresher.dispose(); super.dispose(); }
 
   // All four reads start together (they used to run one after another), each fills its part of the screen when it lands.
   Future<void> load({bool quiet = false}) async {
@@ -54,7 +56,7 @@ class _StoreTabState extends State<StoreTab> {
   Future<void> shareWa() async {
     final nm = widget.shop.name.isEmpty ? 'Our shop' : widget.shop.name;
     final msg = '$nm is now online.\n\nSee our collection and order here:\n${widget.shop.url}';
-    await launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(msg)}'), mode: LaunchMode.externalApplication);
+    await openExternal(context, Uri.parse('https://wa.me/?text=${Uri.encodeComponent(msg)}'));
   }
 
   Future<void> edit() async {
@@ -136,7 +138,7 @@ class _StoreTabState extends State<StoreTab> {
           ],
           if (dash != null && counts != null) ActionList(actions),
           QuickActions([
-            (Icons.storefront_outlined, 'See my store', () => launchUrl(Uri.parse(widget.shop.url), mode: LaunchMode.externalApplication)),
+            (Icons.storefront_outlined, 'See my store', () => openExternal(context, Uri.parse(widget.shop.url))),
             (Icons.share_outlined, 'Share', shareWa),
             (Icons.palette_outlined, 'Edit look', edit),
           ]),
@@ -193,7 +195,7 @@ class _EditLookState extends State<EditLook> {
 
   Future<void> pick(String kind) async {
     try {
-      final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: kind == 'hero' ? 1600 : 600, imageQuality: 85);
+      final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: kind == 'hero' ? 1400 : 600, imageQuality: 78);
       if (f == null) return;
       setState(() => busy = true);
       await widget.shop.api.upload('${widget.shop.base}/brand-image?kind=$kind', await f.readAsBytes());

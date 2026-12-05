@@ -83,6 +83,8 @@ class Api {
     await write('refresh', null);
   }
 
+  /// Called when the server says the saved session is dead, so the app can go back to the sign-in screen.
+  void Function()? onSessionEnded;
   Future<bool>? _refreshing;
   // One refresh at a time: the server accepts each refresh token once, so parallel calls must share one refresh.
   Future<bool> _refreshOnce() => _refreshing ??= _doRefresh().whenComplete(() => _refreshing = null);
@@ -91,7 +93,7 @@ class Api {
     try {
       final r = await _c.post(Uri.parse('$base/v1/auth/refresh'), headers: {'content-type': 'application/json'}, body: jsonEncode({'refresh_token': used})).timeout(const Duration(seconds: 40));
       if (r.statusCode == 200) { await _save(jsonDecode(r.body) as Map); return true; }
-      if (r.statusCode == 401 && _refresh == used) await logout(); // only a real "session is dead" answer signs him out
+      if (r.statusCode == 401 && _refresh == used) { await logout(); onSessionEnded?.call(); } // only a real "session is dead" answer signs him out
     } catch (_) {/* network or restart: keep the session, the next try works */}
     return false;
   }
@@ -104,9 +106,9 @@ class Api {
         if (bytes != null || body != null) req.headers['content-type'] = type ?? 'application/json';
         if (_access != null) req.headers['authorization'] = 'Bearer $_access';
         if (bytes != null) { req.bodyBytes = bytes; } else if (body != null) { req.body = jsonEncode(body); }
-        got = await http.Response.fromStream(await _c.send(req).timeout(const Duration(seconds: 70)));
+        got = await http.Response.fromStream(await _c.send(req).timeout(Duration(seconds: method == 'GET' ? 35 : 70)));
       } on TimeoutException {
-        if (i == 1 || bytes != null) rethrow; // never send an upload twice
+        if (i == 1 || bytes != null || method != 'GET') rethrow; // only reads are repeated: never send an upload or a create twice
       }
     }
     var res = got!;

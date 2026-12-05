@@ -11,7 +11,8 @@ void setLang(Api api, String v) {
 
 /// Sign up (4 fields) or sign in.
 class AuthScreen extends StatefulWidget {
-  const AuthScreen(this.api, {super.key, this.createOnly = false});
+  const AuthScreen(this.api, {super.key, this.createOnly = false, this.startSignin = false});
+  final bool startSignin;
   final Api api;
   final bool createOnly; // signed in but no shop yet
   @override
@@ -20,7 +21,8 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   final name = TextEditingController(), wa = TextEditingController(), email = TextEditingController(), pw = TextEditingController();
-  bool signin = false, busy = false, show = false;
+  late bool signin = widget.startSignin;
+  bool busy = false, show = false;
   String? err;
 
   Future<void> go() async {

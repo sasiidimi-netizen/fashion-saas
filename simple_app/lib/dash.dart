@@ -24,6 +24,7 @@ class _SalesCardState extends State<SalesCard> {
   DateTimeRange? custom;
   Map? data;
   bool failed = false;
+  int _seq = 0; // only the newest request may fill the card (quick taps on Today / 7 days / Custom)
 
   @override
   void initState() { super.initState(); load(); widget.refresh?.addListener(load); }
@@ -38,11 +39,12 @@ class _SalesCardState extends State<SalesCard> {
     if (mode == 'custom' && custom != null) { from = custom!.start; to = custom!.end; }
     else if (mode == '7d') { from = t0.subtract(const Duration(days: 6)); to = t0; }
     else { from = t0.subtract(const Duration(days: 6)); to = t0; }
+    final my = ++_seq;
     try {
       final d = await widget.fetch(_ymd(from), _ymd(to));
-      if (mounted) setState(() { data = d; failed = false; });
+      if (mounted && my == _seq) setState(() { data = d; failed = false; });
     } catch (_) {
-      if (mounted) setState(() => failed = true);
+      if (mounted && my == _seq) setState(() => failed = true);
     }
   }
 
@@ -52,7 +54,7 @@ class _SalesCardState extends State<SalesCard> {
         ? await widget.pickRange!(context)
         : await showDateRangePicker(
             context: context,
-            firstDate: DateTime(t0.year - 2),
+            firstDate: t0.subtract(const Duration(days: 365)), // the server answers up to 366 days
             lastDate: t0,
             initialDateRange: custom ?? DateTimeRange(start: t0.subtract(const Duration(days: 6)), end: t0),
             helpText: 'Pick dates',

@@ -17,6 +17,8 @@ class Shop {
   final String id, slug, name;
   String get base => '/v1/stores/$id';
   String get url => '${api.base}/s/$slug';
+  /// The tab on screen (0 store, 1 products, 2 orders, 3 settings). Hidden tabs skip their timed reload.
+  int tab = 0;
   final ValueNotifier<int> orderBadge = ValueNotifier(0);
   /// Bumped when a push arrives while the app is open, so the Orders tab reloads.
   final ValueNotifier<int> orderPing = ValueNotifier(0);
@@ -87,13 +89,13 @@ class Tabs extends StatefulWidget {
 class _TabsState extends State<Tabs> with WidgetsBindingObserver {
   int ix = 0;
   Timer? poll;
-  void startPoll() { poll?.cancel(); poll = Timer.periodic(const Duration(seconds: 20), (_) => widget.shop.tick.value++); }
+  void startPoll() { poll?.cancel(); poll = Timer.periodic(const Duration(seconds: 30), (_) => widget.shop.tick.value++); }
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed) { widget.shop.tick.value++; startPoll(); }
     else { poll?.cancel(); poll = null; }
   }
-  void jump() { final v = widget.shop.goTab.value; if (v >= 0 && mounted) { setState(() => ix = v); widget.shop.goTab.value = -1; } }
+  void jump() { final v = widget.shop.goTab.value; if (v >= 0 && mounted) { setState(() => ix = v); widget.shop.tab = v; widget.shop.tick.value++; widget.shop.goTab.value = -1; } }
   @override
   void initState() { super.initState(); widget.shop.goTab.addListener(jump); WidgetsBinding.instance.addObserver(this); startPoll(); }
   @override
@@ -112,7 +114,7 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver {
           indicatorColor: lime,
           selectedIndex: ix,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          onDestinationSelected: (i) => setState(() => ix = i),
+          onDestinationSelected: (i) { setState(() => ix = i); s.tab = i; s.tick.value++; },
           destinations: [
             NavigationDestination(icon: const Icon(Icons.storefront_outlined, size: 26), selectedIcon: const Icon(Icons.storefront, size: 26), label: t('mystore')),
             NavigationDestination(icon: const Icon(Icons.checkroom_outlined, size: 26), selectedIcon: const Icon(Icons.checkroom, size: 26), label: t('products')),
