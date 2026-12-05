@@ -359,7 +359,7 @@ void main() {
     expect(find.textContaining('Confirm 1'), findsNothing);
     expect(find.text('Ship 2 confirmed orders'), findsOneWidget);
     expect(find.text('Palazzo is sold out'), findsOneWidget);
-    expect(find.text('Cotton Kurta: only 3 left'), findsOneWidget);
+    expect(find.textContaining('only 3 left'), findsNothing);
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5_store.png'));
   });
 

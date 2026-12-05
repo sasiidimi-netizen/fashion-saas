@@ -73,15 +73,12 @@ class _StoreTabState extends State<StoreTab> {
     final nShip = cnt('preparing') + cnt('ready');
     final todo = {for (final c in ((dash?['checklist'] as List?) ?? [])) (c as Map)['key']: c['done'] == true};
     List<(IconData, String, String, VoidCallback)> stockRows() {
-      final low = [for (final p in prods) if ((p as Map)['sold_out'] == true || (p['stock'] != null && (p['stock'] as num) <= 5)) p];
-      low.sort((a, b) => ((a['sold_out'] == true) ? 0 : 1).compareTo((b['sold_out'] == true) ? 0 : 1));
+      final low = [for (final p in prods) if ((p as Map)['sold_out'] == true) p];
       Future<void> open(Map p) async { await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => ProductEdit(widget.shop, p))); load(); }
       return [
         for (final p in low.take(2).cast<Map>())
-          p['sold_out'] == true
-              ? (Icons.remove_shopping_cart_outlined, '${p['title']} is sold out', 'Add stock or keep it hidden', () => open(p))
-              : (Icons.inventory_2_outlined, '${p['title']}: only ${p['stock']} left', 'Add more stock', () => open(p)),
-        if (low.length > 2) (Icons.inventory_2_outlined, '${low.length - 2} more products low on stock', 'Open Products', () => widget.shop.goTab.value = 1),
+          (Icons.remove_shopping_cart_outlined, '${p['title']} is sold out', 'Add stock or keep it hidden', () => open(p)),
+        if (low.length > 2) (Icons.remove_shopping_cart_outlined, '${low.length - 2} more products sold out', 'Open Products', () => widget.shop.goTab.value = 1),
       ];
     }
     final actions = <(IconData, String, String, VoidCallback)>[
