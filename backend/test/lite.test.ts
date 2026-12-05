@@ -151,6 +151,12 @@ test('Lite orders: COD checkout stores the order, WhatsApp text, seller board, t
   // seller board
   const list = (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/orders`, headers: h })).json();
   assert.equal(list.orders.length, 6); assert.equal(list.counts.new, 6); assert.equal(list.today.orders, 6);
+  assert.equal(list.more, false);
+  const oldest = list.orders[list.orders.length - 1].created_at;
+  const pg = (b: string) => app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/orders?before=${encodeURIComponent(b)}`, headers: h });
+  assert.equal((await pg(oldest)).json().orders.length, 0);
+  assert.equal((await pg('2999-01-01T00:00:00Z')).json().orders.length, 6);
+  assert.equal((await pg('garbage')).json().orders.length, 6);
   // other seller cannot see or touch it
   assert.ok([403, 404].includes((await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/orders`, headers: h2 })).statusCode));
   assert.ok([403, 404].includes((await app.inject({ method: 'GET', url: `/v1/stores/${st2.id}/lite/orders`, headers: h })).statusCode));
@@ -214,6 +220,19 @@ test('Lite setup: settings, categories, zones with fee, hours, public catalogue 
   const closed = { ...days, mon: { closed: true, open: '09:00', close: '10:00' }, tue: { closed: true, open: '09:00', close: '10:00' }, wed: { closed: true, open: '09:00', close: '10:00' }, thu: { closed: true, open: '09:00', close: '10:00' }, fri: { closed: true, open: '09:00', close: '10:00' }, sat: { closed: true, open: '09:00', close: '10:00' }, sun: { closed: true, open: '09:00', close: '10:00' } };
   await call('PATCH', `${B}/settings`, { hours: closed });
   assert.equal((await call('GET', `/public/${st.slug}/lite-store`, undefined, {})).json().store.status.open, false);
+  // late hours that run past midnight belong to the day they started (Mon 18:00 to 02:00 is still open Tue 01:00 IST)
+  const night = { ...closed, mon: { closed: false, open: '18:00', close: '02:00' } };
+  await call('PATCH', `${B}/settings`, { hours: night });
+  const realNow = Date.now;
+  try {
+    Date.now = () => Date.parse('2026-12-07T19:30:00Z'); // Tue 01:00 IST
+    assert.equal((await call('GET', `/public/${st.slug}/lite-store`, undefined, {})).json().store.status.open, true);
+    Date.now = () => Date.parse('2026-12-07T21:30:00Z'); // Tue 03:00 IST
+    assert.equal((await call('GET', `/public/${st.slug}/lite-store`, undefined, {})).json().store.status.open, false);
+    Date.now = () => Date.parse('2026-12-07T13:30:00Z'); // Mon 19:00 IST
+    assert.equal((await call('GET', `/public/${st.slug}/lite-store`, undefined, {})).json().store.status.open, true);
+  } finally { Date.now = realNow; }
+  await call('PATCH', `${B}/settings`, { hours: closed });
   const dash = (await call('GET', `${B}/dashboard`)).json();
   assert.equal(dash.total_orders, 2); assert.equal(dash.week.total_paise, 204000); assert.equal(dash.trend.length, 7); assert.equal(dash.top_products[0].title, 'Linen');
   assert.equal(dash.checklist.find((c: any) => c.key === 'zones').done, true);

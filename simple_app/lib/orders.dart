@@ -25,6 +25,8 @@ class OrdersTab extends StatefulWidget {
 
 class _OrdersTabState extends State<OrdersTab> {
   List orders = [];
+  List older = [];
+  bool more = false, loadingOlder = false;
   bool loading = true;
   String? err, filter = 'new';
   String? busyId;
@@ -51,11 +53,34 @@ class _OrdersTabState extends State<OrdersTab> {
   @override
   void dispose() { widget.shop.orderPing.removeListener(_ping); widget.shop.tick.removeListener(_ping); widget.shop.focusOrder.removeListener(_focus); timer?.cancel(); super.dispose(); }
 
+  List get all => [...orders, ...older];
+
+  Future<void> loadOlder() async {
+    if (loadingOlder || all.isEmpty) return;
+    setState(() => loadingOlder = true);
+    try {
+      final before = Uri.encodeQueryComponent('${(all.last as Map)['created_at']}');
+      final j = await widget.shop.api.call('GET', '${widget.shop.base}/lite/orders?before=$before') as Map;
+      if (!mounted) return;
+      final got = j['orders'] as List;
+      final ids = {for (final o in all) (o as Map)['id']};
+      setState(() { older = [...older, for (final o in got) if (!ids.contains((o as Map)['id'])) o]; more = j['more'] == true; });
+    } catch (e) {
+      if (mounted) toast(context, errText(e));
+    }
+    if (mounted) setState(() => loadingOlder = false);
+  }
+
   Future<void> load({bool quiet = false}) async {
     try {
       final j = await widget.shop.api.call('GET', '${widget.shop.base}/lite/orders') as Map;
       if (!mounted) return;
-      setState(() { orders = j['orders'] as List; loading = false; err = null; });
+      final ids = {for (final o in (j['orders'] as List)) (o as Map)['id']};
+      setState(() {
+        orders = j['orders'] as List; loading = false; err = null;
+        older = [for (final o in older) if (!ids.contains((o as Map)['id'])) o];
+        if (older.isEmpty) more = j['more'] == true;
+      });
       widget.shop.orderBadge.value = ((j['counts'] as Map?)?['new'] as num?)?.toInt() ?? orders.where((o) => o['status'] == 'new').length;
     } catch (e) {
       if (mounted && !quiet) setState(() { loading = false; err = errText(e); });
@@ -92,6 +117,8 @@ class _OrdersTabState extends State<OrdersTab> {
         'status': status,
         'reason': ?reason,
       });
+      final oi = older.indexWhere((x) => (x as Map)['id'] == o['id']);
+      if (oi >= 0) setState(() => older[oi] = {...(older[oi] as Map), 'status': status});
       await load();
     } catch (e) {
       if (mounted) { toast(context, errText(e)); if (e is ApiError && e.status == 409) await load(quiet: true); }
@@ -243,8 +270,8 @@ class _OrdersTabState extends State<OrdersTab> {
 
   @override
   Widget build(BuildContext context) {
-    int n(String g) => orders.where((o) => groupOf('${o['status']}') == g).length;
-    final shown = orders.where((o) => groupOf('${o['status']}') == filter).toList();
+    int n(String g) => all.where((o) => groupOf('${o['status']}') == g).length;
+    final shown = all.where((o) => groupOf('${o['status']}') == filter).toList();
     final fo = widget.shop.focusOrder.value;
     shown.sort((a, b) => (b['id'] == fo ? 1 : 0).compareTo(a['id'] == fo ? 1 : 0));
     Widget chip(String g, String label) => Padding(
@@ -274,8 +301,13 @@ class _OrdersTabState extends State<OrdersTab> {
                     color: ink,
                     onRefresh: load,
                     child: shown.isEmpty
-                        ? ListView(children: [Padding(padding: const EdgeInsets.only(top: 60), child: Empty(Icons.receipt_long_outlined, t('noorders_t'), t('noorders')))])
-                        : ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 20), children: [for (final o in shown) card(o as Map)]),
+                        ? ListView(children: [Padding(padding: const EdgeInsets.only(top: 60), child: Empty(Icons.receipt_long_outlined, t('noorders_t'), t('noorders'))),
+                            if (more) Padding(padding: const EdgeInsets.all(20), child: OutlinedButton(onPressed: loadingOlder ? null : loadOlder, child: Text(loadingOlder ? 'Loading...' : 'Show older orders'))),
+                          ])
+                        : ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 20), children: [
+                            for (final o in shown) card(o as Map),
+                            if (more) Padding(padding: const EdgeInsets.only(top: 8), child: OutlinedButton(onPressed: loadingOlder ? null : loadOlder, child: Text(loadingOlder ? 'Loading...' : 'Show older orders'))),
+                          ]),
                   ),
       ),
     ]);

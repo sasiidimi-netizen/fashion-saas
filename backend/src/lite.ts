@@ -332,7 +332,9 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     const day = DAYS[(ist.getUTCDay() + 6) % 7]; const h = hours[day];
     const mins = ist.getUTCHours() * 60 + ist.getUTCMinutes();
     const t = (x: string) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3));
-    const open = !!h && !h.closed && (t(h.open) <= t(h.close) ? mins >= t(h.open) && mins < t(h.close) : mins >= t(h.open) || mins < t(h.close));
+    const yd = hours[DAYS[(ist.getUTCDay() + 5) % 7]];
+    const spill = !!yd && !yd.closed && t(yd.open) > t(yd.close) && mins < t(yd.close); // yesterday's late hours run past midnight
+    const open = spill || (!!h && !h.closed && (t(h.open) <= t(h.close) ? mins >= t(h.open) && mins < t(h.close) : mins >= t(h.open)));
     return { set: true, open, today: h ?? null };
   };
   app.get('/public/:slug/lite-store', async (req, reply) => {
@@ -458,11 +460,12 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
   app.get('/v1/stores/:storeId/lite/orders', async (req) => {
     const sid = (req.params as any).storeId; const st = (req.query as any)?.status;
     const ok = (WA_ORDER_STATUS as readonly string[]).includes(st);
-    const rows = (await db.query<any>(`select * from lite_orders where store_id=$1 ${ok ? 'and status=$2' : ''} order by created_at desc limit 200`, ok ? [sid, st] : [sid])).rows;
+    const bf = (req.query as any)?.before; const bd = typeof bf === 'string' && bf.length < 40 && !Number.isNaN(Date.parse(bf)) ? new Date(bf).toISOString() : null;
+    const rows = (await db.query<any>(`select * from lite_orders where store_id=$1 ${ok ? 'and status=$2' : ''} ${bd ? `and created_at < $${ok ? 3 : 2}` : ''} order by created_at desc limit 200`, [sid, ...(ok ? [st] : []), ...(bd ? [bd] : [])])).rows;
     const c = (await db.query<any>("select status, count(*)::int n, coalesce(sum(total_paise),0) t from lite_orders where store_id=$1 group by status", [sid])).rows;
     const cnt: any = { new: 0, preparing: 0, ready: 0, on_the_way: 0, delivered: 0, cancelled: 0, returned: 0 }; c.forEach((x) => { cnt[x.status] = x.n; });
     const today = (await db.query<any>("select (count(*) filter (where status not in ('cancelled','returned')))::int n, coalesce(sum(total_paise) filter (where status not in ('cancelled','returned')),0) t from lite_orders where store_id=$1 and created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'", [sid])).rows[0];
-    return { orders: rows.map(orderOut), counts: cnt, today: { orders: today.n, total_paise: Number(today.t) } };
+    return { orders: rows.map(orderOut), more: rows.length >= 200, counts: cnt, today: { orders: today.n, total_paise: Number(today.t) } };
   });
 
   // seller creates an order by hand (counter sale, phone order). Same server-side pricing as the storefront.
