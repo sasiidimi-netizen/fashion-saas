@@ -37,6 +37,7 @@ export const defaultRules: RateRule[] = [
   // checkout and quote (coupon redemption runs inside quote)
   { name: 'checkout.order', method: 'POST', match: /^\/public\/[a-z0-9-]+\/orders$/, limit: 10, windowMs: 60_000 },
   { name: 'checkout.quote', method: 'POST', match: /^\/public\/[a-z0-9-]+\/quote$/, limit: 30, windowMs: 60_000 },
+  { name: 'lite.order', method: 'POST', match: /^\/public\/[a-z0-9-]+\/lite-orders$/, limit: 15, windowMs: 60_000 },
   // public order/return lookup is an enumeration surface (phone + order id)
   { name: 'returns.lookup', method: 'POST', match: /^\/public\/[a-z0-9-]+\/returns\/lookup$/, limit: 10, windowMs: 60_000 },
   { name: 'returns.create', method: 'POST', match: /^\/public\/[a-z0-9-]+\/returns$/, limit: 10, windowMs: 60_000 },
