@@ -19,6 +19,8 @@ class Shop {
   final ValueNotifier<int> orderBadge = ValueNotifier(0);
   /// Bumped when a push arrives while the app is open, so the Orders tab reloads.
   final ValueNotifier<int> orderPing = ValueNotifier(0);
+  /// Asks the tab bar to open a tab (0 store, 1 products, 2 orders, 3 settings).
+  final ValueNotifier<int> goTab = ValueNotifier(-1);
 }
 
 /// Loads the shop after sign in, then shows the tabs.
@@ -79,6 +81,11 @@ class Tabs extends StatefulWidget {
 
 class _TabsState extends State<Tabs> {
   int ix = 0;
+  void jump() { final v = widget.shop.goTab.value; if (v >= 0 && mounted) { setState(() => ix = v); widget.shop.goTab.value = -1; } }
+  @override
+  void initState() { super.initState(); widget.shop.goTab.addListener(jump); }
+  @override
+  void dispose() { widget.shop.goTab.removeListener(jump); super.dispose(); }
   @override
   Widget build(BuildContext context) {
     final s = widget.shop;

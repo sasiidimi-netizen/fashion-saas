@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'auth.dart';
+import 'dash.dart';
 import 'home.dart';
 import 'i18n.dart';
 import 'theme.dart';
@@ -19,16 +19,22 @@ class StoreTab extends StatefulWidget {
 }
 
 class _StoreTabState extends State<StoreTab> {
-  Map? ov;
+  Map? ov, dash;
   String? err;
 
   @override
-  void initState() { super.initState(); load(); }
+  void initState() { super.initState(); load(); widget.shop.orderPing.addListener(load); }
+  @override
+  void dispose() { widget.shop.orderPing.removeListener(load); super.dispose(); }
 
   Future<void> load() async {
     try {
       final j = await widget.shop.api.call('GET', '${widget.shop.base}/lite') as Map;
       if (mounted) setState(() { ov = j; err = null; });
+      try {
+        final d = await widget.shop.api.call('GET', '${widget.shop.base}/lite/dashboard') as Map;
+        if (mounted) setState(() => dash = d);
+      } catch (_) {}
     } catch (e) {
       if (mounted) setState(() => err = errText(e));
     }
@@ -49,8 +55,20 @@ class _StoreTabState extends State<StoreTab> {
   Widget build(BuildContext context) {
     final plan = ov?['plan'] as Map?;
     final store = ov?['store'] as Map?;
+    final recent = (dash?['recent'] as List?) ?? [];
+    final newCount = recent.where((o) => (o as Map)['status'] == 'new').length;
     return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-      ValueListenableBuilder<String>(valueListenable: lang, builder: (_, v, _) => TabHead(t('mystore'), lang: v, onLang: (c) => setLang(widget.shop.api, c))),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 14, 14),
+        child: Row(children: [
+          Expanded(child: Text(t('mystore'), style: Theme.of(context).textTheme.headlineMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          IconButton(
+            key: const Key('bell'),
+            onPressed: () => showAlerts(context, (dash?['recent'] as List?) ?? [], () => widget.shop.goTab.value = 2),
+            icon: Badge(isLabelVisible: newCount > 0, label: Text('$newCount'), child: const Icon(Icons.notifications_none_rounded, size: 28)),
+          ),
+        ]),
+      ),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -79,15 +97,22 @@ class _StoreTabState extends State<StoreTab> {
                 Expanded(child: Text(plan['state'] == 'expired' ? t('expired') : '${plan['days_left']} ${t('daysleft')}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
               ]),
             ),
-          Big(t('sharewa'), shareWa, color: wagreen, fg: Colors.white, icon: Icons.share_outlined),
-          const SizedBox(height: 10),
+          if (dash != null) ...[
+            SalesCard(dash!),
+            if (newCount > 0) ActionRow(Icons.notifications_active_outlined, '$newCount new ${newCount == 1 ? 'order' : 'orders'}', 'Tap to confirm', () => widget.shop.goTab.value = 2)
+            else if ((dash!['total_orders'] as num?) == 0) ActionRow(Icons.send_outlined, 'Share your shop link', 'Your first order starts here', shareWa),
+          ],
+          QuickActions([
+            (Icons.add_rounded, 'Add product', () => widget.shop.goTab.value = 1),
+            (Icons.share_outlined, 'Share', shareWa),
+            (Icons.palette_outlined, 'Edit look', edit),
+          ]),
+          if (dash != null) TopSellers((dash!['top_products'] as List?) ?? []),
           Row(children: [
             Expanded(child: Big(t('copy'), () async { await Clipboard.setData(ClipboardData(text: widget.shop.url)); if (context.mounted) toast(context, t('copied')); }, color: Colors.white, border: true, icon: Icons.copy_outlined)),
             const SizedBox(width: 10),
             Expanded(child: Big(t('openshop'), () => launchUrl(Uri.parse(widget.shop.url), mode: LaunchMode.externalApplication), color: Colors.white, border: true, icon: Icons.open_in_new)),
           ]),
-          const SizedBox(height: 10),
-          Big(t('editshop'), edit, color: ink, fg: Colors.white, icon: Icons.palette_outlined),
           const SizedBox(height: 6),
           Center(child: TextButton.icon(
             onPressed: () => showModalBottomSheet(context: context, backgroundColor: bg, builder: (_) => Padding(padding: const EdgeInsets.all(28), child: Column(mainAxisSize: MainAxisSize.min, children: [
