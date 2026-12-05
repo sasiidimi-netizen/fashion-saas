@@ -21,6 +21,7 @@ final calls = <String>[];
 int pushStarts = 0;
 final bodies = <String, Object?>{};
 List orders = [];
+bool noSales = false;
 
 http.Response j(Object o, [int code = 200]) => http.Response(jsonEncode(o), code, headers: {'content-type': 'application/json'});
 
@@ -58,7 +59,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
         final days = [for (var i = 0; i < n; i++) {'day': f.add(Duration(days: i)).toIso8601String().substring(0, 10), 'n': (i * 3 + 1) % 5, 'total_paise': ((i * 3 + 1) % 5) * 54900}];
         return j({'total_paise': days.fold<int>(0, (m, x) => m + (x['total_paise'] as int)), 'orders': days.fold<int>(0, (m, x) => m + (x['n'] as int)), 'trend': days});
       }
-      if (p == '/v1/stores/s1/lite/dashboard') return j({'today': {'total_paise': 133700, 'orders': 2}, 'week': {'total_paise': 482500, 'orders': 9}, 'total_orders': 14, 'checklist': [{'key': 'products', 'done': true}, {'key': 'brand', 'done': false}, {'key': 'share', 'done': true}], 'trend': [for (var i = 0; i < 7; i++) {'day': '2026-12-0${i + 1}', 'n': [1, 3, 2, 5, 0, 4, 2][i]}], 'top_products': [{'title': 'Cotton Kurta', 'qty': 12}, {'title': 'Palazzo', 'qty': 7}, {'title': 'Silk Dupatta', 'qty': 3}, {'title': 'Linen Shirt', 'qty': 2}], 'recent': [{'id': 'o1', 'number': 12, 'customer_name': 'Anu Mathew', 'total_paise': 133700, 'status': 'new'}, {'id': 'o2', 'number': 11, 'customer_name': 'Ravi', 'total_paise': 29900, 'status': 'preparing'}]});
+      if (p == '/v1/stores/s1/lite/dashboard') return j({'today': {'total_paise': 133700, 'orders': 2}, 'week': {'total_paise': 482500, 'orders': 9}, 'total_orders': 14, 'checklist': [{'key': 'products', 'done': true}, {'key': 'brand', 'done': false}, {'key': 'share', 'done': true}], 'trend': [for (var i = 0; i < 7; i++) {'day': '2026-12-0${i + 1}', 'n': [1, 3, 2, 5, 0, 4, 2][i]}], 'top_products': noSales ? [] : [{'title': 'Cotton Kurta', 'qty': 12}, {'title': 'Palazzo', 'qty': 7}, {'title': 'Silk Dupatta', 'qty': 3}, {'title': 'Linen Shirt', 'qty': 2}], 'recent': [{'id': 'o1', 'number': 12, 'customer_name': 'Anu Mathew', 'total_paise': 133700, 'status': 'new'}, {'id': 'o2', 'number': 11, 'customer_name': 'Ravi', 'total_paise': 29900, 'status': 'preparing'}]});
       if (p == '/v1/stores/s1/lite/orders') return j({'orders': orders, 'counts': {'new': 1, 'preparing': 2, 'on_the_way': 1}, 'today': {}});
       if (p.startsWith('/v1/stores/s1/lite/orders/') && p.endsWith('/status')) {
         final id = p.split('/')[6];
@@ -112,7 +113,7 @@ Future<void> pumpApp(WidgetTester t, Widget w, {double h = 2160}) async {
 
 void main() {
   setUpAll(() async { FlutterSecureStorage.setMockInitialValues({}); await loadFonts(); });
-  setUp(() { pushStarts = 0; Push.start = (_) async { pushStarts++; }; Push.stop = (_) async {}; calls.clear(); bodies.clear(); lang.value = 'en'; orders = [order('o1', 'new'), {...order('o2', 'preparing'), 'confirmed_by': 'customer'}]; });
+  setUp(() { noSales = false; pushStarts = 0; Push.start = (_) async { pushStarts++; }; Push.stop = (_) async {}; calls.clear(); bodies.clear(); lang.value = 'en'; orders = [order('o1', 'new'), {...order('o2', 'preparing'), 'confirmed_by': 'customer'}]; });
 
   test('rupees and parseRupees', () {
     expect(rupees(133700), 'Rs 1,337');
@@ -327,6 +328,13 @@ void main() {
     expect(t.widgetList<Card1>(find.byType(Card1)).where((c) => c.hi).length, 1);
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5d_order_opened.png'));
     expect(find.text('Anu Mathew'), findsOneWidget);
+  });
+
+  testWidgets('best sellers are hidden until there is a real sale', (t) async {
+    noSales = true;
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 3000);
+    expect(find.text('Best sellers'), findsNothing);
   });
 
   testWidgets('sales card: 7 days and a custom date range', (t) async {

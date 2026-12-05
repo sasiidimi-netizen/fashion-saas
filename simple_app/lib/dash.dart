@@ -190,7 +190,7 @@ class TopSellers extends StatelessWidget {
   final List top, prods;
   @override
   Widget build(BuildContext context) {
-    final l = top.take(5).toList();
+    final l = [for (final x in top) if (((x as Map)['qty'] as num? ?? 0) >= 1) x].take(5).toList();
     if (l.isEmpty) return const SizedBox.shrink();
     String? thumb(String title) {
       for (final p in prods) { if ((p as Map)['title'] == title && p['thumb_url'] != null) return '${p['thumb_url']}'; }
@@ -208,7 +208,7 @@ class TopSellers extends StatelessWidget {
             itemCount: l.length,
             separatorBuilder: (_, _) => const SizedBox(width: 12),
             itemBuilder: (_, i) {
-              final x = l[i] as Map;
+              final x = l[i];
               final title = '${x['title']}';
               final img = thumb(title);
               return Container(
