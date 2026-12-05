@@ -66,6 +66,8 @@ class Api {
   Future<void> restore() async {
     _access = await read('access');
     _refresh = await read('refresh');
+    // A free server sleeps when idle. Waking it now, while the app opens, saves the wait on the first real screen.
+    unawaited(_c.get(Uri.parse('$base/health')).timeout(const Duration(seconds: 60)).then((_) {}, onError: (_) {}));
   }
 
   Future<void> _save(Map j) async {
@@ -81,27 +83,44 @@ class Api {
     await write('refresh', null);
   }
 
+  Future<bool>? _refreshing;
+  // One refresh at a time: the server accepts each refresh token once, so parallel calls must share one refresh.
+  Future<bool> _refreshOnce() => _refreshing ??= _doRefresh().whenComplete(() => _refreshing = null);
+  Future<bool> _doRefresh() async {
+    final used = _refresh;
+    try {
+      final r = await _c.post(Uri.parse('$base/v1/auth/refresh'), headers: {'content-type': 'application/json'}, body: jsonEncode({'refresh_token': used})).timeout(const Duration(seconds: 40));
+      if (r.statusCode == 200) { await _save(jsonDecode(r.body) as Map); return true; }
+      if (r.statusCode == 401 && _refresh == used) await logout(); // only a real "session is dead" answer signs him out
+    } catch (_) {/* network or restart: keep the session, the next try works */}
+    return false;
+  }
+
   Future<http.Response> _send(String method, String path, Object? body, {Uint8List? bytes, String? type, bool retry = true}) async {
     http.Response? got;
     for (var i = 0; i < 2 && got == null; i++) {
       try {
         final req = http.Request(method, Uri.parse('$base$path'));
-        req.headers['content-type'] = type ?? 'application/json';
+        if (bytes != null || body != null) req.headers['content-type'] = type ?? 'application/json';
         if (_access != null) req.headers['authorization'] = 'Bearer $_access';
         if (bytes != null) { req.bodyBytes = bytes; } else if (body != null) { req.body = jsonEncode(body); }
         got = await http.Response.fromStream(await _c.send(req).timeout(const Duration(seconds: 70)));
       } on TimeoutException {
-        if (i == 1) rethrow;
+        if (i == 1 || bytes != null) rethrow; // never send an upload twice
       }
     }
-    final res = got!;
+    var res = got!;
+    if (method == 'GET' && (res.statusCode == 502 || res.statusCode == 503 || res.statusCode == 504)) {
+      // The free server can be restarting for a minute: wait and ask once more before showing an error.
+      await Future.delayed(const Duration(seconds: 4));
+      try {
+        final r2 = http.Request('GET', Uri.parse('$base$path'));
+        if (_access != null) r2.headers['authorization'] = 'Bearer $_access';
+        res = await http.Response.fromStream(await _c.send(r2).timeout(const Duration(seconds: 40)));
+      } catch (_) {}
+    }
     if (res.statusCode == 401 && retry && _refresh != null && !path.startsWith('/v1/auth/')) {
-      final r = await _c.post(Uri.parse('$base/v1/auth/refresh'), headers: {'content-type': 'application/json'}, body: jsonEncode({'refresh_token': _refresh}));
-      if (r.statusCode == 200) {
-        await _save(jsonDecode(r.body) as Map);
-        return _send(method, path, body, bytes: bytes, type: type, retry: false);
-      }
-      await logout();
+      if (await _refreshOnce()) return _send(method, path, body, bytes: bytes, type: type, retry: false);
     }
     return res;
   }

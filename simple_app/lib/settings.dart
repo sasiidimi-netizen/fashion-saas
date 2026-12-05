@@ -26,8 +26,8 @@ class _SettingsTabState extends State<SettingsTab> {
 
   Future<void> load() async {
     try {
-      final a = await widget.shop.api.call('GET', '${widget.shop.base}/lite/settings') as Map;
-      final b = await widget.shop.api.call('GET', '${widget.shop.base}/lite') as Map;
+      final both = await Future.wait([widget.shop.api.call('GET', '${widget.shop.base}/lite/settings'), widget.shop.api.call('GET', '${widget.shop.base}/lite')]);
+      final a = both[0] as Map, b = both[1] as Map;
       if (!mounted) return;
       setState(() {
         set = a; ov = b; loaded = true; err = null;

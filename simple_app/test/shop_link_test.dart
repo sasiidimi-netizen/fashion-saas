@@ -46,6 +46,9 @@ class FakeLauncher extends UrlLauncherPlatform with MockPlatformInterfaceMixin {
 
 List<String> fakeSlides = [];
 bool fakeSlideshow = false;
+bool catGone = false;
+String? catDeleteCt = 'unset';
+String? deleteCt = 'unset';
 const ssPics = [
   'data:image/jpeg;base64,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',
   'data:image/jpeg;base64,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',
@@ -85,7 +88,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
       }
       if (p == '/v1/stores/s1/lite/products' && r.method == 'POST') return j({'id': 'p9'}, 201);
       if (p == '/v1/stores/s1/lite/settings' && r.method == 'GET') {
-        return j({'name': 'Kalpetta Threads', 'whatsapp': '9876543210', 'brand_color': '#B3214F', 'tagline': '', 'about': '', 'delivery': true, 'pickup': true, 'zones': [{'id': 'z1', 'name': 'Delivery', 'fee_paise': 4000}], 'categories': [{'id': 'c1', 'name': 'Kurtis'}], 'slides': fakeSlides, 'slideshow': fakeSlideshow && fakeSlides.length >= 2});
+        return j({'name': 'Kalpetta Threads', 'whatsapp': '9876543210', 'brand_color': '#B3214F', 'tagline': '', 'about': '', 'delivery': true, 'pickup': true, 'zones': [{'id': 'z1', 'name': 'Delivery', 'fee_paise': 4000}], 'categories': catGone ? [] : [{'id': 'c1', 'name': 'Kurtis'}], 'slides': fakeSlides, 'slideshow': fakeSlideshow, 'slideshow_live': fakeSlideshow && fakeSlides.length >= 2});
       }
       if (p == '/v1/stores/s1/lite/settings' && r.method == 'PATCH') {
         final m = jsonDecode(r.body) as Map;
@@ -93,9 +96,11 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
         return j({'ok': true});
       }
       if (p == '/v1/stores/s1/slides' && r.method == 'DELETE') {
+        deleteCt = r.headers['content-type'];
         fakeSlides.removeAt(int.parse(r.url.queryParameters['i']!));
         return j({'slides': fakeSlides});
       }
+      if (p == '/v1/stores/s1/lite/categories/c1' && r.method == 'DELETE') { catDeleteCt = r.headers['content-type']; catGone = true; return j({'ok': true}); }
       if (p.startsWith('/v1/stores/s1/lite/zones/')) return j({'ok': true});
       return j({'error': 'not_found'}, 404);
     });
@@ -136,7 +141,7 @@ void main() {
   test('upload errors say the real reason, not "cannot reach the server"', () {
     expect(errText(ApiError(415, 'unsupported_type')), contains('JPG, PNG or WebP'));
     expect(errText(ApiError(502, 'media_provider_error')), contains('could not be saved'));
-    expect(errText(ApiError(422, 'something_new')), 'Something went wrong. Please try again.');
+    expect(errText(ApiError(422, 'something_new')), 'Something went wrong (server 422). Please try again.');
     expect(errText(Exception('socket')), contains('Cannot reach the server'));
   });
 
@@ -499,7 +504,7 @@ void main() {
     expect([m['address'], m['instagram']], ['Main Road, Kalpetta', '@kalpetta.threads']);
   });
 
-  testWidgets('edit look: slideshow card needs 2 photos, switch saves, remove works (simulated photos)', (t) async {
+  testWidgets('edit look: Slideshow can be switched on first, first 2 slots are Required, cover box stays until 2 photos (simulated photos)', (t) async {
     fakeSlides = []; fakeSlideshow = false;
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
@@ -508,24 +513,67 @@ void main() {
     await t.tap(find.text('Edit look'));
     await t.pumpAndSettle();
     expect(find.text('Slideshow'), findsOneWidget);
-    expect(find.text('Add 2 to 4 photos to start'), findsOneWidget);
-    expect(find.text('Cover photo'), findsWidgets); // cover shows while Slideshow is off
-    expect(t.widget<Switch>(find.byKey(const Key('slideshow_switch'))).onChanged, isNull);
+    expect(find.text('Off. Your cover photo shows'), findsOneWidget);
+    expect(find.text('Required'), findsNothing);
+    expect(find.text('Cover photo'), findsWidgets);
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/10_look_empty.png'));
+    // switch on first, no photos yet
+    await t.tap(find.byKey(const Key('slideshow_switch'))); await t.pumpAndSettle();
+    expect(bodies['PATCH /v1/stores/s1/lite/settings'], {'slideshow': true});
+    expect(find.text('Add 2 photos to start'), findsOneWidget);
+    expect(find.text('Required'), findsNWidgets(2));
+    expect(find.text('0 of 4 photos. The first 2 are required'), findsOneWidget);
+    expect(find.text('Cover photo'), findsWidgets); // old cover box stays until 2 photos exist
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/10_look_required.png'));
+    // 3 photos: live, cover box goes away, Required is gone
     fakeSlides = [ssPics[0], ssPics[1], ssPics[2]];
     await t.pageBack(); await t.pumpAndSettle();
     await t.tap(find.text('Edit look')); await t.pumpAndSettle();
     expect(find.text('3 of 4 photos'), findsOneWidget);
-    await t.tap(find.byKey(const Key('slideshow_switch'))); await t.pumpAndSettle();
-    expect(bodies['PATCH /v1/stores/s1/lite/settings'], {'slideshow': true});
+    expect(find.text('Required'), findsNothing);
     expect(find.text('Photos slide on your shop'), findsOneWidget);
-    expect(find.text('Cover photo'), findsNothing); // single cover is off while Slideshow is on
+    expect(find.text('Cover photo'), findsNothing);
     expect(find.byKey(const Key('cover_off_note')), findsOneWidget);
     await t.runAsync(() => Future.delayed(const Duration(milliseconds: 400))); await t.pump();
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/10_look_on.png'));
-    await t.tap(find.byKey(const Key('slide_x_0'))); await t.pumpAndSettle();
+    // remove: shows at once, calls the server, keeps the on choice, no full reload
+    final before = calls.where((c) => c == 'GET /v1/stores/s1/lite/settings').length;
+    await t.tap(find.byKey(const Key('slide_x_0'))); await t.pump();
+    expect(find.text('2 of 4 photos'), findsOneWidget); // instant, before the server answered
+    await t.pumpAndSettle();
     expect(calls, contains('DELETE /v1/stores/s1/slides'));
-    expect(find.text('2 of 4 photos'), findsOneWidget);
+    expect(deleteCt, isNull); // a DELETE with no body must not claim a JSON body (the server refused those)
+    await t.tap(find.byKey(const Key('slide_x_0'))); await t.pumpAndSettle();
+    expect(find.text('1 of 4 photos. The first 2 are required'), findsOneWidget);
+    expect(find.text('Cover photo'), findsWidgets); // under 2 photos the old cover box is back, the choice is kept
+    expect(t.widget<Switch>(find.byKey(const Key('slideshow_switch'))).value, true);
+    expect(calls.where((c) => c == 'GET /v1/stores/s1/lite/settings').length, before); // nothing was refetched
+    // switch off: instant
+    await t.tap(find.byKey(const Key('slideshow_switch'))); await t.pumpAndSettle();
+    expect(bodies['PATCH /v1/stores/s1/lite/settings'], {'slideshow': false});
+    expect(find.text('Required'), findsNothing);
+  });
+
+  testWidgets('add product: a category can be deleted after a yes; the product form then shows no category', (t) async {
+    catGone = false;
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Products').last); await t.pumpAndSettle();
+    await t.tap(find.textContaining('Add product')); await t.pumpAndSettle();
+    await t.dragUntilVisible(find.text('Kurtis'), find.byType(Scrollable).first, const Offset(0, -200));
+    expect(find.byKey(const Key('del_cat')), findsNothing); // only shows once a category is picked
+    await t.tap(find.text('Kurtis')); await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('del_cat'))); await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('del_cat'))); await t.pumpAndSettle();
+    expect(find.textContaining('Products in it move to'), findsOneWidget);
+    await t.tap(find.text('No')); await t.pumpAndSettle();
+    expect(calls.any((c) => c.startsWith('DELETE /v1/stores/s1/lite/categories')), false); // No does nothing
+    await t.tap(find.byKey(const Key('del_cat'))); await t.pumpAndSettle();
+    await t.tap(find.text('Yes')); await t.pumpAndSettle();
+    expect(calls, contains('DELETE /v1/stores/s1/lite/categories/c1'));
+    expect(catDeleteCt, isNull);
+    expect(find.text('Kurtis'), findsNothing);
+    expect(find.byKey(const Key('del_cat')), findsNothing);
   });
 
   testWidgets('settings saves delivery fee', (t) async {

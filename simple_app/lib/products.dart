@@ -177,6 +177,27 @@ class _ProductEditState extends State<ProductEdit> {
     }
   }
 
+  Future<void> deleteCat() async {
+    final id = catId;
+    if (id == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(t('delcatq')),
+        actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('no'))), TextButton(onPressed: () => Navigator.pop(c, true), child: Text(t('yes')))],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await widget.shop.api.call('DELETE', '${widget.shop.base}/lite/categories/$id');
+      if (!mounted) return;
+      setState(() { cats = cats.where((c) => (c as Map)['id'] != id).toList(); catId = null; });
+      toast(context, t('catdeleted'));
+    } catch (e) {
+      if (mounted) { toast(context, errText(e)); await loadCats(); }
+    }
+  }
+
   Future<void> makeCat() async {
     final n = newCat.text.trim();
     if (n.isEmpty) return;
@@ -305,6 +326,12 @@ class _ProductEditState extends State<ProductEdit> {
           chip(t('none'), catId == null, () => setState(() => catId = null)),
           for (final c in cats) chip('${(c as Map)['name']}', catId == c['id'], () => setState(() => catId = c['id'] as String)),
         ]),
+        if (catId != null) Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+          key: const Key('del_cat'),
+          onPressed: deleteCat,
+          icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFC25B5B)),
+          label: Text(t('delcat'), style: const TextStyle(color: Color(0xFFC25B5B), fontSize: 14, fontWeight: FontWeight.w600)),
+        )),
         const SizedBox(height: 10),
         Row(children: [
           Expanded(child: TextField(controller: newCat, style: const TextStyle(fontSize: 16), decoration: InputDecoration(hintText: t('newcat')), maxLength: 30, buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null)),

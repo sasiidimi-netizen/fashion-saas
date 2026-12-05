@@ -34,25 +34,21 @@ class _StoreTabState extends State<StoreTab> {
   @override
   void dispose() { refresher.removeListener(_again); super.dispose(); }
 
+  // All four reads start together (they used to run one after another), each fills its part of the screen when it lands.
   Future<void> load({bool quiet = false}) async {
+    final api = widget.shop.api, base = widget.shop.base;
+    final others = <Future<void>>[
+      api.call('GET', '$base/lite/dashboard').then((d) { if (mounted) setState(() => dash = d as Map); }).catchError((_) {}),
+      api.call('GET', '$base/lite/orders').then((o) { if (mounted) setState(() { counts = ((o as Map)['counts'] as Map?) ?? {}; allOrders = (o['orders'] as List?) ?? []; }); }).catchError((_) {}),
+      api.call('GET', '$base/lite/products').then((pr) { if (mounted) setState(() => prods = ((pr as Map)['products'] as List?) ?? []); }).catchError((_) {}),
+    ];
     try {
-      final j = await widget.shop.api.call('GET', '${widget.shop.base}/lite') as Map;
+      final j = await api.call('GET', '$base/lite') as Map;
       if (mounted) setState(() { ov = j; err = null; });
-      try {
-        final d = await widget.shop.api.call('GET', '${widget.shop.base}/lite/dashboard') as Map;
-        if (mounted) setState(() => dash = d);
-      } catch (_) {}
-      try {
-        final o = await widget.shop.api.call('GET', '${widget.shop.base}/lite/orders') as Map;
-        if (mounted) setState(() { counts = (o['counts'] as Map?) ?? {}; allOrders = (o['orders'] as List?) ?? []; });
-      } catch (_) {}
-      try {
-        final pr = await widget.shop.api.call('GET', '${widget.shop.base}/lite/products') as Map;
-        if (mounted) setState(() => prods = (pr['products'] as List?) ?? []);
-      } catch (_) {}
     } catch (e) {
       if (mounted && !quiet) setState(() => err = errText(e));
     }
+    await Future.wait(others);
   }
 
   Future<void> shareWa() async {
@@ -210,44 +206,75 @@ class _EditLookState extends State<EditLook> {
 
   List<String> get slides => ((s?['slides'] as List?) ?? const []).map((e) => '$e').toList();
 
+  // Slideshow actions are instant on screen: the change shows at once, the server call runs behind it,
+  // and the screen goes back to the old state with a clear message if the server says no. No full reload.
+  Uint8List? pendingSlide; // a photo being uploaded: shown at once with a spinner
+  bool slideOp = false; // one slideshow action at a time, so indexes cannot shift under a running call
+
+  void setLocal(void Function(Map<String, dynamic>) f) {
+    final m = Map<String, dynamic>.from(s ?? {});
+    f(m);
+    setState(() => s = m);
+  }
+
   Future<void> addSlide() async {
+    if (slideOp || slides.length >= 4) return;
     try {
-      final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 80);
+      final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200, imageQuality: 72);
       if (f == null) return;
-      setState(() => busy = true);
-      await widget.shop.api.upload('${widget.shop.base}/slides', await f.readAsBytes());
-      await load();
+      final bytes = await f.readAsBytes();
+      if (!mounted) return;
+      setState(() { slideOp = true; pendingSlide = bytes; });
+      final r = await widget.shop.api.upload('${widget.shop.base}/slides', bytes) as Map;
+      if (mounted) setLocal((m) => m['slides'] = List<dynamic>.from(r['slides'] as List));
     } catch (e) {
       if (mounted) toast(context, errText(e));
     }
-    if (mounted) setState(() => busy = false);
+    if (mounted) setState(() { slideOp = false; pendingSlide = null; });
   }
 
   Future<void> removeSlide(int i) async {
+    if (slideOp) return;
+    final before = List<dynamic>.from((s?['slides'] as List?) ?? const []);
+    if (i >= before.length) return;
+    setState(() => slideOp = true);
+    setLocal((m) => m['slides'] = [...before]..removeAt(i));
     try {
-      setState(() => busy = true);
-      await widget.shop.api.call('DELETE', '${widget.shop.base}/slides?i=$i');
-      await load();
+      final r = await widget.shop.api.call('DELETE', '${widget.shop.base}/slides?i=$i') as Map;
+      if (mounted) setLocal((m) => m['slides'] = List<dynamic>.from(r['slides'] as List));
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) { setLocal((m) => m['slides'] = before); toast(context, errText(e)); }
     }
-    if (mounted) setState(() => busy = false);
+    if (mounted) setState(() => slideOp = false);
   }
 
   Future<void> setSlideshow(bool v) async {
+    if (slideOp) return;
+    final was = s?['slideshow'] == true;
+    setState(() => slideOp = true);
+    setLocal((m) => m['slideshow'] = v);
     try {
-      setState(() => busy = true);
       await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/settings', {'slideshow': v});
-      await load();
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) { setLocal((m) => m['slideshow'] = was); toast(context, errText(e)); }
     }
-    if (mounted) setState(() => busy = false);
+    if (mounted) setState(() => slideOp = false);
   }
 
   Widget slideshowCard() {
     final list = slides, on = s?['slideshow'] == true, n = list.length;
     Widget slot(int i) {
+      if (i == n && pendingSlide != null) {
+        return AspectRatio(aspectRatio: 1, child: Container(
+          key: const Key('slide_pending'),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: const Color(0xFFEFEDE6)),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(fit: StackFit.expand, children: [
+            Opacity(opacity: 0.55, child: Image.memory(pendingSlide!, fit: BoxFit.cover)),
+            const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: ink))),
+          ]),
+        ));
+      }
       if (i < n) {
         return AspectRatio(aspectRatio: 1, child: Container(
           key: Key('slide_$i'),
@@ -257,23 +284,30 @@ class _EditLookState extends State<EditLook> {
             list[i].startsWith('data:') ? Image.memory(UriData.parse(list[i]).contentAsBytes(), fit: BoxFit.cover) : Image.network(list[i], fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.image_outlined, color: mut)),
             Positioned(top: 5, right: 5, child: GestureDetector(
               key: Key('slide_x_$i'),
-              onTap: busy ? null : () => removeSlide(i),
+              onTap: slideOp ? null : () => removeSlide(i),
               child: Container(width: 26, height: 26, decoration: BoxDecoration(color: ink.withValues(alpha: 0.62), shape: BoxShape.circle), child: const Icon(Icons.close, size: 15, color: Colors.white)),
             )),
           ]),
         ));
       }
-      if (i == n) {
-        return AspectRatio(aspectRatio: 1, child: GestureDetector(
-          key: const Key('slide_add'),
-          onTap: busy ? null : addSlide,
-          child: Container(
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: lime.withValues(alpha: 0.35), border: Border.all(color: lime, width: 1.5)),
-            child: const Icon(Icons.add, color: ink, size: 26),
+      final need = on && i < 2; // the first 2 photos are required once Slideshow is on
+      const soft = Color(0xFFD97B7B);
+      Widget box({required bool tappable}) => AspectRatio(aspectRatio: 1, child: GestureDetector(
+        key: tappable ? const Key('slide_add') : Key('slide_empty_$i'),
+        onTap: (!tappable || slideOp) ? null : addSlide,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            color: need ? const Color(0xFFFFF4F3) : (tappable ? lime.withValues(alpha: 0.35) : const Color(0xFFF1F2EC)),
+            border: need ? Border.all(color: soft.withValues(alpha: 0.75), width: 1.5) : (tappable ? Border.all(color: lime, width: 1.5) : null),
           ),
-        ));
-      }
-      return AspectRatio(aspectRatio: 1, child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: const Color(0xFFF1F2EC))));
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            if (tappable) Icon(Icons.add, color: need ? soft : ink, size: 24),
+            if (need) Text('Required', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: soft.withValues(alpha: 0.95))),
+          ]),
+        ),
+      ));
+      return box(tappable: i == n);
     }
     return Card1(pad: 16, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
@@ -282,14 +316,14 @@ class _EditLookState extends State<EditLook> {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(t('slideshow'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: ink)),
           const SizedBox(height: 2),
-          Text(n < 2 ? t('ss_need') : (on ? t('ss_on') : t('ss_off')), style: const TextStyle(fontSize: 13, color: mut)),
+          Text(!on ? t('ss_off') : (n < 2 ? t('ss_need') : t('ss_on')), style: const TextStyle(fontSize: 13, color: mut)),
         ])),
-        Switch(key: const Key('slideshow_switch'), value: on && n >= 2, onChanged: (busy || n < 2) ? null : setSlideshow, activeThumbColor: Colors.white, activeTrackColor: ink, inactiveThumbColor: Colors.white, inactiveTrackColor: const Color(0xFFD5D7DB), trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent)),
+        Switch(key: const Key('slideshow_switch'), value: on, onChanged: slideOp ? null : setSlideshow, activeThumbColor: Colors.white, activeTrackColor: ink, inactiveThumbColor: Colors.white, inactiveTrackColor: const Color(0xFFD5D7DB), trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent)),
       ]),
       const SizedBox(height: 16),
       Row(children: [for (var i = 0; i < 4; i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: slot(i))]]),
       const SizedBox(height: 12),
-      Text('$n of 4 photos', style: const TextStyle(fontSize: 13, color: mut, fontWeight: FontWeight.w600)),
+      Text(on && n < 2 ? '$n of 4 photos. The first 2 are required' : '$n of 4 photos', key: const Key('slide_count'), style: TextStyle(fontSize: 13, color: on && n < 2 ? const Color(0xFFC25B5B) : mut, fontWeight: FontWeight.w600)),
     ]));
   }
 
@@ -310,7 +344,7 @@ class _EditLookState extends State<EditLook> {
   @override
   Widget build(BuildContext context) {
     final logo = s?['logo_url'] as String?, hero = s?['hero_url'] as String?;
-    final ssOn = s?['slideshow'] == true && slides.length >= 2;
+    final ssOn = s?['slideshow'] == true && slides.length >= 2; // cover box goes away only once the slideshow is really showing
     Widget pickBox(String text, String? url, String kind, {double h = 96, double? w}) => GestureDetector(
           onTap: busy ? null : () => pick(kind),
           child: Container(

@@ -86,6 +86,9 @@ const Map<String, List<String>> _t = {
   'category': ['Category'],
   'none': ['None'],
   'newcat': ['New category'],
+  'delcat': ['Delete this category'],
+  'delcatq': ['Delete this category? Products in it move to "None".'],
+  'catdeleted': ['Category deleted'],
   'soldout': ['Sold out'],
   'save': ['Save'],
   'saved': ['Saved'],
@@ -103,7 +106,7 @@ const Map<String, List<String>> _t = {
   'logo': ['Logo'],
   'cover': ['Cover photo'],
   'slideshow': ['Slideshow'],
-  'ss_need': ['Add 2 to 4 photos to start'],
+  'ss_need': ['Add 2 photos to start'],
   'ss_on': ['Photos slide on your shop'],
   'ss_cover_off': ['Single cover photo is off while Slideshow is on'],
   'ss_off': ['Off. Your cover photo shows'],
@@ -158,6 +161,8 @@ String errText(Object e, [String? code]) {
   final c = code ?? e.toString();
   const en = {
     'bad_credentials': 'Wrong email or password.',
+    'unauthorized': 'Your session ended. Please sign in again.',
+    'invalid_refresh': 'Your session ended. Please sign in again.',
     'email_taken': 'This email is already registered. Use "I already have a shop".',
     'invalid': 'Please check what you typed.',
     'invalid_email': 'Enter a valid email.',
@@ -173,8 +178,9 @@ String errText(Object e, [String? code]) {
     'too_many_slides': 'You can add up to 4 photos.',
     'need_two_slides': 'Add at least 2 photos first.',
   };
-  final m = en[c];
+  final m = en[c] ?? ((c == 'http_502' || c == 'http_503' || c == 'http_504') ? 'The server is waking up. Please try again in a minute.' : null);
   if (m != null) return m;
-  if (e is ApiError || e is! Exception || c.startsWith('http_')) return 'Something went wrong. Please try again.';
+  if (e is ApiError) return 'Something went wrong (server ${e.status}). Please try again.';
+  if (e is! Exception || c.startsWith('http_')) return 'Something went wrong (app). Please try again.';
   return 'Cannot reach the server. Check your internet and try again.';
 }
