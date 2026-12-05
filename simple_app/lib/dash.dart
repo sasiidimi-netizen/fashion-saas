@@ -107,7 +107,7 @@ class _SalesCardState extends State<SalesCard> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(26)),
+      decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(28)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('SALES', style: TextStyle(color: Colors.white54, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1.4)),
         const SizedBox(height: 10),
@@ -168,9 +168,9 @@ class QuickActions extends StatelessWidget {
             if (i > 0) const SizedBox(width: 10),
             Expanded(child: Material(
               color: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: line)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: line)),
               child: InkWell(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(22),
                 onTap: items[i].$3,
                 child: Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Column(children: [
                   Container(width: 46, height: 46, decoration: const BoxDecoration(color: lime, shape: BoxShape.circle), child: Icon(items[i].$1, color: ink)),

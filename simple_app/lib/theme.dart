@@ -9,15 +9,19 @@ const wagreen = Color(0xFF1FA855);
 
 ThemeData buildTheme() {
   final base = ColorScheme.fromSeed(seedColor: lime, brightness: Brightness.light).copyWith(primary: ink, onPrimary: Colors.white, surface: bg);
-  OutlineInputBorder b(Color c) => OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: c, width: 1.2));
+  OutlineInputBorder b(Color c) => OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: c, width: 1.2));
   return ThemeData(
     useMaterial3: true,
     colorScheme: base,
     scaffoldBackgroundColor: bg,
+    appBarTheme: const AppBarTheme(backgroundColor: bg, surfaceTintColor: bg, elevation: 0, scrolledUnderElevation: 0, centerTitle: false, titleTextStyle: TextStyle(fontFamily: 'Inter', fontFamilyFallback: ['Noto Sans Malayalam', 'Noto Sans'], fontSize: 22, fontWeight: FontWeight.w800, color: ink, letterSpacing: -0.3)),
+    dialogTheme: DialogThemeData(backgroundColor: bg, surfaceTintColor: bg, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)), titleTextStyle: const TextStyle(fontFamily: 'Inter', fontFamilyFallback: ['Noto Sans Malayalam', 'Noto Sans'], fontSize: 20, fontWeight: FontWeight.w800, color: ink)),
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor: bg, surfaceTintColor: bg, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28)))),
+    chipTheme: ChipThemeData(shape: const StadiumBorder(), side: const BorderSide(color: line)),
     fontFamily: 'Inter',
     fontFamilyFallback: const ['Noto Sans Malayalam', 'Noto Sans'],
     textTheme: const TextTheme(
-      headlineMedium: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.5),
+      headlineMedium: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: ink, letterSpacing: -0.5),
       titleMedium: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: ink),
       bodyLarge: TextStyle(fontSize: 17, color: ink),
       bodyMedium: TextStyle(fontSize: 16, color: ink),
@@ -43,9 +47,9 @@ class Big extends StatelessWidget {
         width: double.infinity,
         child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 56), child: Material(
           color: color,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: border ? const BorderSide(color: line, width: 1.5) : BorderSide.none),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: border ? const BorderSide(color: line, width: 1.5) : BorderSide.none),
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(20),
             onTap: busy ? null : onTap,
             child: Padding(padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6), child: Center(
               heightFactor: 1,
@@ -73,8 +77,8 @@ class Card1 extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 12),
         child: Material(
           color: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: hi ? wagreen : line, width: hi ? 2 : 1)),
-          child: InkWell(borderRadius: BorderRadius.circular(20), onTap: onTap, child: Padding(padding: EdgeInsets.all(pad), child: child)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: hi ? wagreen : line, width: hi ? 2 : 1)),
+          child: InkWell(borderRadius: BorderRadius.circular(22), onTap: onTap, child: Padding(padding: EdgeInsets.all(pad), child: child)),
         ),
       );
 }

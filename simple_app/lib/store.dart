@@ -227,7 +227,7 @@ class _EditLookState extends State<EditLook> {
           onTap: busy ? null : () => pick(kind),
           child: Container(
             width: w, height: h,
-            decoration: BoxDecoration(color: const Color(0xFFEFEDE6), borderRadius: BorderRadius.circular(20)),
+            decoration: BoxDecoration(color: const Color(0xFFEFEDE6), borderRadius: BorderRadius.circular(22)),
             clipBehavior: Clip.antiAlias,
             child: url != null
                 ? Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.image_outlined))
@@ -235,7 +235,7 @@ class _EditLookState extends State<EditLook> {
           ),
         );
     return Scaffold(
-      appBar: AppBar(backgroundColor: bg, surfaceTintColor: bg, title: Text(t('editshop'), style: const TextStyle(fontWeight: FontWeight.w600))),
+      appBar: AppBar(title: Text(t('editshop'))),
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 40), children: [
         label(t('logo')),
         Align(alignment: Alignment.centerLeft, child: pickBox(t('logo'), logo, 'logo', w: 96)),

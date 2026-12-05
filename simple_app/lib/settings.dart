@@ -79,8 +79,8 @@ class _SettingsTabState extends State<SettingsTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        title: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(key: const Key('dlg_field'), controller: c, autofocus: true, keyboardType: kb, style: const TextStyle(fontSize: 17)),
           if (bad != null) Padding(padding: const EdgeInsets.only(top: 8), child: Align(alignment: Alignment.centerLeft, child: Text(bad!, style: const TextStyle(color: Color(0xFFB3261E), fontSize: 14)))),
@@ -111,7 +111,7 @@ class _SettingsTabState extends State<SettingsTab> {
     if (mounted) setState(() => busy = false);
   }
 
-  Widget label(String x) => Padding(padding: const EdgeInsets.only(left: 4, bottom: 8, top: 16), child: Text(x, style: const TextStyle(color: mut, fontSize: 14)));
+  Widget label(String x) => Padding(padding: const EdgeInsets.only(left: 4, bottom: 8, top: 16), child: Text(x, style: const TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w800)));
 
   bool showPlan = false;
 
@@ -126,7 +126,7 @@ class _SettingsTabState extends State<SettingsTab> {
   }
 
   Widget group(List<Widget> rows) => Container(
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: line)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: line)),
         child: Column(children: [
           for (var i = 0; i < rows.length; i++) ...[
             if (i > 0) const Divider(height: 1, thickness: 1, color: line, indent: 16, endIndent: 16),
@@ -149,7 +149,7 @@ class _SettingsTabState extends State<SettingsTab> {
       );
 
   Widget tapRow(String title, String value, VoidCallback onTap) => InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),

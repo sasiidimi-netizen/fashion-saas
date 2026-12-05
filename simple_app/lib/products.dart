@@ -264,8 +264,8 @@ class _ProductEditState extends State<ProductEdit> {
     final photoCount = existing.length + fresh.length;
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: bg, surfaceTintColor: bg,
-        title: Text(pid == null ? t('addproduct') : t('editproduct'), style: const TextStyle(fontWeight: FontWeight.w600)),
+
+        title: Text(pid == null ? t('addproduct') : t('editproduct')),
         actions: [if (pid != null) IconButton(onPressed: busy ? null : remove, icon: const Icon(Icons.delete_outline_rounded), tooltip: t('delete'))],
       ),
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 40), children: [
@@ -274,7 +274,7 @@ class _ProductEditState extends State<ProductEdit> {
             onTap: addPhoto,
             child: Container(
               height: 150,
-              decoration: BoxDecoration(color: const Color(0xFFEFEDE6), borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(color: const Color(0xFFEFEDE6), borderRadius: BorderRadius.circular(22)),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(Icons.add_a_photo_outlined, size: 32, color: mut), const SizedBox(height: 8), Text(t('addphoto'), style: const TextStyle(color: mut, fontSize: 16, fontWeight: FontWeight.w600))]),
             ),
           )
