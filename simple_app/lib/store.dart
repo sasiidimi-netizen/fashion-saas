@@ -27,12 +27,14 @@ class _StoreTabState extends State<StoreTab> {
   List prods = [];
   String? err;
 
+  late final Listenable refresher = Listenable.merge([widget.shop.tick, widget.shop.orderPing]);
+  void _again() => load(quiet: true);
   @override
-  void initState() { super.initState(); load(); widget.shop.orderPing.addListener(load); }
+  void initState() { super.initState(); load(); refresher.addListener(_again); }
   @override
-  void dispose() { widget.shop.orderPing.removeListener(load); super.dispose(); }
+  void dispose() { refresher.removeListener(_again); super.dispose(); }
 
-  Future<void> load() async {
+  Future<void> load({bool quiet = false}) async {
     try {
       final j = await widget.shop.api.call('GET', '${widget.shop.base}/lite') as Map;
       if (mounted) setState(() { ov = j; err = null; });
@@ -49,7 +51,7 @@ class _StoreTabState extends State<StoreTab> {
         if (mounted) setState(() => prods = (pr['products'] as List?) ?? []);
       } catch (_) {}
     } catch (e) {
-      if (mounted) setState(() => err = errText(e));
+      if (mounted && !quiet) setState(() => err = errText(e));
     }
   }
 
@@ -93,7 +95,7 @@ class _StoreTabState extends State<StoreTab> {
       if (todo['brand'] == false) (Icons.palette_outlined, 'Add your logo and cover', 'Make the shop look yours', edit),
       if (todo['share'] == false) (Icons.send_outlined, 'Share your shop link', 'Your first order starts here', shareWa),
     ];
-    return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+    return RefreshIndicator(color: ink, onRefresh: () async { widget.shop.tick.value++; await load(); }, child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.only(bottom: 24), children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 18, 14, 14),
         child: Row(children: [
@@ -134,7 +136,7 @@ class _StoreTabState extends State<StoreTab> {
               ]),
             ),
           if (dash != null) ...[
-            SalesCard((from, to) async => await widget.shop.api.call('GET', '${widget.shop.base}/lite/sales?from=$from&to=$to') as Map, pickRange: widget.pickRange),
+            SalesCard((from, to) async => await widget.shop.api.call('GET', '${widget.shop.base}/lite/sales?from=$from&to=$to') as Map, pickRange: widget.pickRange, refresh: refresher),
           ],
           if (dash != null && counts != null) ActionList(actions),
           QuickActions([
@@ -154,7 +156,7 @@ class _StoreTabState extends State<StoreTab> {
           )),
         ]),
       ),
-    ]);
+    ]));
   }
 }
 

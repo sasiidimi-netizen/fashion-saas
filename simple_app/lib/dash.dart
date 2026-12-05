@@ -4,7 +4,9 @@ import 'theme.dart';
 
 /// Sales card: dark, one big number, a bar chart. Today, 7 days or a custom date range.
 class SalesCard extends StatefulWidget {
-  const SalesCard(this.fetch, {super.key, this.pickRange});
+  const SalesCard(this.fetch, {super.key, this.pickRange, this.refresh});
+  /// Reload when this fires (the app's refresh tick or a push).
+  final Listenable? refresh;
   /// Returns {total_paise, orders, trend:[{day,n,total_paise}]} for the days from..to (yyyy-mm-dd).
   final Future<Map> Function(String from, String to) fetch;
   /// Test hook: replaces the calendar sheet.
@@ -24,7 +26,9 @@ class _SalesCardState extends State<SalesCard> {
   bool failed = false;
 
   @override
-  void initState() { super.initState(); load(); }
+  void initState() { super.initState(); load(); widget.refresh?.addListener(load); }
+  @override
+  void dispose() { widget.refresh?.removeListener(load); super.dispose(); }
 
   DateTime get _today { final n = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30)); return DateTime(n.year, n.month, n.day); }
 

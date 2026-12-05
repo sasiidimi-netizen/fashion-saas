@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'auth.dart';
@@ -20,6 +21,8 @@ class Shop {
   /// Bumped when a push arrives while the app is open, so the Orders tab reloads.
   final ValueNotifier<int> orderPing = ValueNotifier(0);
   /// Asks the tab bar to open a tab (0 store, 1 products, 2 orders, 3 settings).
+  /// Bumped every ~20 s while the app is open, and when it comes back to the front. Every tab reloads on it.
+  final ValueNotifier<int> tick = ValueNotifier(0);
   final ValueNotifier<int> goTab = ValueNotifier(-1);
   /// Order opened from the bell: the Orders tab shows it first, highlighted.
   final ValueNotifier<String?> focusOrder = ValueNotifier(null);
@@ -81,13 +84,20 @@ class Tabs extends StatefulWidget {
   State<Tabs> createState() => _TabsState();
 }
 
-class _TabsState extends State<Tabs> {
+class _TabsState extends State<Tabs> with WidgetsBindingObserver {
   int ix = 0;
+  Timer? poll;
+  void startPoll() { poll?.cancel(); poll = Timer.periodic(const Duration(seconds: 20), (_) => widget.shop.tick.value++); }
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) { widget.shop.tick.value++; startPoll(); }
+    else { poll?.cancel(); poll = null; }
+  }
   void jump() { final v = widget.shop.goTab.value; if (v >= 0 && mounted) { setState(() => ix = v); widget.shop.goTab.value = -1; } }
   @override
-  void initState() { super.initState(); widget.shop.goTab.addListener(jump); }
+  void initState() { super.initState(); widget.shop.goTab.addListener(jump); WidgetsBinding.instance.addObserver(this); startPoll(); }
   @override
-  void dispose() { widget.shop.goTab.removeListener(jump); super.dispose(); }
+  void dispose() { poll?.cancel(); WidgetsBinding.instance.removeObserver(this); widget.shop.goTab.removeListener(jump); super.dispose(); }
   @override
   Widget build(BuildContext context) {
     final s = widget.shop;

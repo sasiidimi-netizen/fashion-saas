@@ -383,6 +383,46 @@ void main() {
     expect(shared.length, 1);
   });
 
+  testWidgets('live refresh: polls while open, refreshes on resume, on a push and on pull down', (t) async {
+    orders = [];
+    final a = await signedApi();
+    late Shop shop;
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 2160);
+    shop = (t.widget(find.byType(Tabs)) as Tabs).shop;
+    expect(find.byKey(const Key('bell')), findsOneWidget);
+    int n(String path) => calls.where((c) => c == 'GET $path').length;
+    // 1. a new order arrives on the server: the bell and the order badge pick it up by themselves within 20 s
+    final before = n('/v1/stores/s1/lite/orders');
+    orders = [order('o1', 'new')];
+    await t.pump(const Duration(seconds: 21));
+    await t.pumpAndSettle();
+    expect(n('/v1/stores/s1/lite/orders'), greaterThan(before));
+    expect(find.descendant(of: find.byKey(const Key('bell')), matching: find.text('1')), findsOneWidget);
+    expect(find.text('Order #12 from Anu Mathew'), findsNothing);
+    // 2. coming back to the app refreshes at once
+    final b2 = n('/v1/stores/s1/lite/dashboard');
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpAndSettle();
+    expect(n('/v1/stores/s1/lite/dashboard'), greaterThan(b2));
+    // 3. a push while open refreshes at once
+    final b3 = n('/v1/stores/s1/lite/sales');
+    shop.orderPing.value++;
+    await t.pumpAndSettle();
+    expect(n('/v1/stores/s1/lite/sales'), greaterThan(b3));
+    // 4. pulling down on My Store reloads too
+    final b4 = n('/v1/stores/s1/lite/dashboard');
+    await t.fling(find.text('Kalpetta Threads').first, const Offset(0, 400), 1000);
+    await t.pumpAndSettle();
+    expect(n('/v1/stores/s1/lite/dashboard'), greaterThan(b4));
+    // 5. while the app is in the background nothing is polled
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    final b5 = calls.length;
+    await t.pump(const Duration(seconds: 60));
+    expect(calls.length, b5);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpAndSettle();
+  });
+
   testWidgets('my store shows link and share buttons', (t) async {
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));

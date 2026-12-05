@@ -22,7 +22,9 @@ class _ProductsTabState extends State<ProductsTab> {
   String? err;
 
   @override
-  void initState() { super.initState(); load(); }
+  void initState() { super.initState(); load(); widget.shop.tick.addListener(load); widget.shop.orderPing.addListener(load); }
+  @override
+  void dispose() { widget.shop.tick.removeListener(load); widget.shop.orderPing.removeListener(load); super.dispose(); }
 
   Future<void> load() async {
     try {
