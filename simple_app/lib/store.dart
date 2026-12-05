@@ -208,6 +208,91 @@ class _EditLookState extends State<EditLook> {
     if (mounted) setState(() => busy = false);
   }
 
+  List<String> get slides => ((s?['slides'] as List?) ?? const []).map((e) => '$e').toList();
+
+  Future<void> addSlide() async {
+    try {
+      final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 80);
+      if (f == null) return;
+      setState(() => busy = true);
+      await widget.shop.api.upload('${widget.shop.base}/slides', await f.readAsBytes());
+      await load();
+    } catch (e) {
+      if (mounted) toast(context, errText(e));
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  Future<void> removeSlide(int i) async {
+    try {
+      setState(() => busy = true);
+      await widget.shop.api.call('DELETE', '${widget.shop.base}/slides?i=$i');
+      await load();
+    } catch (e) {
+      if (mounted) toast(context, errText(e));
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  Future<void> setSlideshow(bool v) async {
+    try {
+      setState(() => busy = true);
+      await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/settings', {'slideshow': v});
+      await load();
+    } catch (e) {
+      if (mounted) toast(context, errText(e));
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  Widget slideshowCard() {
+    final list = slides, on = s?['slideshow'] == true, n = list.length;
+    Widget slot(int i) {
+      if (i < n) {
+        return AspectRatio(aspectRatio: 1, child: Container(
+          key: Key('slide_$i'),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: const Color(0xFFEFEDE6)),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(fit: StackFit.expand, children: [
+            list[i].startsWith('data:') ? Image.memory(UriData.parse(list[i]).contentAsBytes(), fit: BoxFit.cover) : Image.network(list[i], fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.image_outlined, color: mut)),
+            Positioned(top: 5, right: 5, child: GestureDetector(
+              key: Key('slide_x_$i'),
+              onTap: busy ? null : () => removeSlide(i),
+              child: Container(width: 26, height: 26, decoration: BoxDecoration(color: ink.withValues(alpha: 0.62), shape: BoxShape.circle), child: const Icon(Icons.close, size: 15, color: Colors.white)),
+            )),
+          ]),
+        ));
+      }
+      if (i == n) {
+        return AspectRatio(aspectRatio: 1, child: GestureDetector(
+          key: const Key('slide_add'),
+          onTap: busy ? null : addSlide,
+          child: Container(
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: lime.withValues(alpha: 0.35), border: Border.all(color: lime, width: 1.5)),
+            child: const Icon(Icons.add, color: ink, size: 26),
+          ),
+        ));
+      }
+      return AspectRatio(aspectRatio: 1, child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: const Color(0xFFF1F2EC))));
+    }
+    return Card1(pad: 16, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Container(width: 38, height: 38, decoration: const BoxDecoration(color: Color(0xFFF1F2EC), shape: BoxShape.circle), child: const Icon(Icons.view_carousel_outlined, size: 20, color: ink)),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(t('slideshow'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: ink)),
+          const SizedBox(height: 2),
+          Text(n < 2 ? t('ss_need') : (on ? t('ss_on') : t('ss_off')), style: const TextStyle(fontSize: 13, color: mut)),
+        ])),
+        Switch(key: const Key('slideshow_switch'), value: on && n >= 2, onChanged: (busy || n < 2) ? null : setSlideshow, activeThumbColor: Colors.white, activeTrackColor: ink, inactiveThumbColor: Colors.white, inactiveTrackColor: const Color(0xFFD5D7DB), trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent)),
+      ]),
+      const SizedBox(height: 16),
+      Row(children: [for (var i = 0; i < 4; i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: slot(i))]]),
+      const SizedBox(height: 12),
+      Text('$n of 4 photos', style: const TextStyle(fontSize: 13, color: mut, fontWeight: FontWeight.w600)),
+    ]));
+  }
+
   Future<void> save() async {
     setState(() => busy = true);
     try {
@@ -243,6 +328,8 @@ class _EditLookState extends State<EditLook> {
         Align(alignment: Alignment.centerLeft, child: pickBox(t('logo'), logo, 'logo', w: 96)),
         label(t('cover')),
         pickBox(t('cover'), hero, 'hero', h: 150),
+        const SizedBox(height: 16),
+        slideshowCard(),
         label(t('colour')),
         Wrap(spacing: 12, runSpacing: 12, children: [
           for (final h in swatches)

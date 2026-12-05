@@ -22,6 +22,7 @@ const ALLOWED = [
   /^\/v1\/stores\/[^/]+\/lite(\/|$)/,
   /^\/v1\/stores\/[^/]+\/products\/[^/]+\/images(\/|$)/,
   /^\/v1\/stores\/[^/]+\/brand-image/,
+  /^\/v1\/stores\/[^/]+\/slides/,
   /^\/v1\/stores\/[^/]+\/billing\/?$/,
   /^\/v1\/stores\/[^/]+\/billing\/lite-payments\/?$/,
 ];
@@ -207,10 +208,10 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
   const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
   const hoursSchema = z.object(Object.fromEntries(DAYS.map((d) => [d, z.object({ closed: z.boolean(), open: hhmm, close: hhmm })]))).nullable();
   const settingsOut = async (sid: string) => {
-    const s = (await db.query<any>('select name,whatsapp_number,brand_color,lite_tagline,lite_pay_note,lite_pickup,lite_delivery,lite_hours,logo_url,hero_url,lite_font,lite_about,lite_instagram,lite_address,lite_returns,lite_paused,lite_notify from stores where id=$1', [sid])).rows[0];
+    const s = (await db.query<any>('select name,whatsapp_number,brand_color,lite_tagline,lite_pay_note,lite_pickup,lite_delivery,lite_hours,logo_url,hero_url,lite_font,lite_about,lite_instagram,lite_address,lite_returns,lite_paused,lite_notify,lite_slides,lite_slideshow from stores where id=$1', [sid])).rows[0];
     const zones = (await db.query<any>('select id,name,fee_paise from lite_zones where store_id=$1 order by created_at', [sid])).rows;
     const cats = (await db.query<any>('select id,name,position from lite_categories where store_id=$1 order by position,created_at', [sid])).rows;
-    return { paused: s.lite_paused, notify: s.lite_notify, name: s.name, whatsapp: s.whatsapp_number, brand_color: s.brand_color, tagline: s.lite_tagline, pay_note: s.lite_pay_note, pickup: s.lite_pickup, delivery: s.lite_delivery, hours: s.lite_hours, logo_url: s.logo_url, hero_url: s.hero_url, font: s.lite_font, about: s.lite_about, instagram: s.lite_instagram, address: s.lite_address, returns: s.lite_returns, zones: zones.map((z) => ({ ...z, fee_paise: Number(z.fee_paise) })), categories: cats };
+    return { paused: s.lite_paused, notify: s.lite_notify, name: s.name, whatsapp: s.whatsapp_number, brand_color: s.brand_color, tagline: s.lite_tagline, pay_note: s.lite_pay_note, pickup: s.lite_pickup, delivery: s.lite_delivery, hours: s.lite_hours, logo_url: s.logo_url, hero_url: s.hero_url, slides: (s.lite_slides || []).map((x: any) => x.url), slideshow: !!s.lite_slideshow && (s.lite_slides || []).length >= 2, font: s.lite_font, about: s.lite_about, instagram: s.lite_instagram, address: s.lite_address, returns: s.lite_returns, zones: zones.map((z) => ({ ...z, fee_paise: Number(z.fee_paise) })), categories: cats };
   };
   app.get('/v1/stores/:storeId/lite/settings', async (req) => settingsOut((req.params as any).storeId));
   app.patch('/v1/stores/:storeId/lite/settings', async (req, reply) => {
@@ -218,7 +219,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     if (!['owner', 'manager'].includes(r.role)) return reply.code(403).send({ error: 'forbidden' });
     const b = z.object({ name: z.string().trim().min(2).max(60).optional(), whatsapp: phone10.optional(), brand_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
       tagline: z.string().trim().max(120).optional(), pay_note: z.string().trim().max(200).optional(), pickup: z.boolean().optional(), delivery: z.boolean().optional(), hours: hoursSchema.optional(), font: z.enum(['modern', 'classic', 'friendly', 'elegant', 'bold']).optional(), about: z.string().trim().max(400).optional(),
-      instagram: z.string().trim().max(120).regex(/^(https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9._\/?=&%-]*|@?[A-Za-z0-9._]{1,30}|)$/, 'Instagram link or @name').optional(), address: z.string().trim().max(200).optional(), returns: z.string().trim().max(120).optional(), paused: z.boolean().optional(), notify: z.boolean().optional() }).safeParse(req.body);
+      instagram: z.string().trim().max(120).regex(/^(https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9._\/?=&%-]*|@?[A-Za-z0-9._]{1,30}|)$/, 'Instagram link or @name').optional(), address: z.string().trim().max(200).optional(), returns: z.string().trim().max(120).optional(), paused: z.boolean().optional(), notify: z.boolean().optional(), slideshow: z.boolean().optional() }).safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
     const d = b.data;
     if (d.pickup === false && d.delivery === false) return reply.code(400).send({ error: 'need_one_order_type' });
@@ -229,6 +230,10 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
       lite_hours=case when $9::boolean then $10::jsonb else lite_hours end where id=$1`,
       [sid, d.name ?? null, d.whatsapp ?? null, d.brand_color ?? null, d.tagline ?? null, d.pay_note ?? null, d.pickup ?? null, d.delivery ?? null, d.hours !== undefined, d.hours === undefined ? null : JSON.stringify(d.hours), d.font ?? null, d.about ?? null, d.instagram === undefined ? null : d.instagram.replace(/^@/, '').replace(/^(?!https:)(.+)$/, 'https://instagram.com/$1'), d.address ?? null, d.returns ?? null]);
     if (d.paused !== undefined || d.notify !== undefined) await db.query('update stores set lite_paused=coalesce($2,lite_paused), lite_notify=coalesce($3,lite_notify) where id=$1', [sid, d.paused ?? null, d.notify ?? null]);
+    if (d.slideshow !== undefined) {
+      if (d.slideshow) { const n = ((await db.query<any>('select lite_slides from stores where id=$1', [sid])).rows[0]?.lite_slides || []).length; if (n < 2) return reply.code(422).send({ error: 'need_two_slides' }); }
+      await db.query('update stores set lite_slideshow=$2 where id=$1', [sid, d.slideshow]);
+    }
     await audit(sid, r.userId, 'lite.settings', 'store', sid, {});
     return settingsOut(sid);
   });
@@ -332,7 +337,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     return { set: true, open, today: h ?? null };
   };
   app.get('/public/:slug/lite-store', async (req, reply) => {
-    const s = (await db.query<any>("select id,slug,name,logo_url,hero_url,brand_color,whatsapp_number,status,lite_tagline,lite_pay_note,lite_pickup,lite_delivery,lite_hours,lite_font,lite_about,lite_instagram,lite_address,lite_returns,lite_paused from stores where slug=$1 and lite", [(req.params as any).slug])).rows[0];
+    const s = (await db.query<any>("select id,slug,name,logo_url,hero_url,lite_slides,lite_slideshow,brand_color,whatsapp_number,status,lite_tagline,lite_pay_note,lite_pickup,lite_delivery,lite_hours,lite_font,lite_about,lite_instagram,lite_address,lite_returns,lite_paused from stores where slug=$1 and lite", [(req.params as any).slug])).rows[0];
     if (!s) return reply.code(404).send({ error: 'not_found' });
     const sub = await refreshStatus(db, await subOf(db, s.id));
     if (sub?.status === 'expired' || s.status !== 'published') return reply.code(403).send({ error: 'store_unavailable' });
@@ -343,7 +348,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
       from products p where p.store_id=$1 and p.status='active' order by p.created_at desc limit 50`, [s.id])).rows;
     reply.header('cache-control', 'no-cache');
     return {
-      store: { paused: s.lite_paused, name: s.name, slug: s.slug, logo: s.logo_url ? imgOf(s.logo_url, 160) : null, hero: s.hero_url ? imgOf(s.hero_url, 1400) : null, color: s.brand_color || '#1b6b4f', font: s.lite_font || 'modern', about: s.lite_about || '', instagram: s.lite_instagram || '', address: s.lite_address || '', returns: s.lite_returns || '', tagline: s.lite_tagline, pay_note: s.lite_pay_note,
+      store: { paused: s.lite_paused, name: s.name, slug: s.slug, logo: s.logo_url ? imgOf(s.logo_url, 160) : null, hero: s.hero_url ? imgOf(s.hero_url, 1400) : null, slides: s.lite_slideshow && (s.lite_slides || []).length >= 2 ? (s.lite_slides as any[]).map((x) => imgOf(x.url, 1200)) : [], color: s.brand_color || '#1b6b4f', font: s.lite_font || 'modern', about: s.lite_about || '', instagram: s.lite_instagram || '', address: s.lite_address || '', returns: s.lite_returns || '', tagline: s.lite_tagline, pay_note: s.lite_pay_note,
         pickup: s.lite_pickup, delivery: s.lite_delivery, whatsapp: waNum(s.whatsapp_number), hours: s.lite_hours, status: openNow(s.lite_hours) },
       categories: cats, zones: zones.map((z) => ({ ...z, fee_paise: Number(z.fee_paise) })),
       products: prods.map((p) => ({ stock: p.stock, id: p.id, title: p.title, description: p.description, price_paise: Number(p.price_paise), compare_at_paise: p.compare_at_paise == null ? null : Number(p.compare_at_paise), sold_out: p.sold_out, options: p.options, colors: p.colors ?? [], category_id: p.category_id,

@@ -88,6 +88,37 @@ export function registerMedia(app: FastifyInstance, db: Db, audit: Audit, media:
       await audit(sid, r.userId, 'store.brand_image', 'store', sid, { kind });
       return reply.code(201).send({ kind, url: up.url });
     });
+    // Slideshow: up to 4 extra cover images, kept in stores.lite_slides as [{url,public_id}].
+    inst.post('/v1/stores/:storeId/slides', async (req, reply) => {
+      const r = req as any; const sid = r.params.storeId;
+      if (!['owner', 'manager'].includes(r.role)) return reply.code(403).send({ error: 'forbidden' });
+      if (!media) return reply.code(503).send({ error: 'media_unavailable' });
+      const body = r.body as Buffer;
+      if (!Buffer.isBuffer(body) || body.length === 0) return reply.code(400).send({ error: 'empty_file' });
+      if (body.length > MAX_BYTES) return reply.code(413).send({ error: 'too_large', max_bytes: MAX_BYTES });
+      const mime = sniffImage(body);
+      if (!mime) return reply.code(415).send({ error: 'unsupported_type', allowed: ['jpeg', 'png', 'webp'] });
+      const cur: any[] = (await db.query<any>('select lite_slides from stores where id=$1', [sid])).rows[0]?.lite_slides || [];
+      if (cur.length >= 4) return reply.code(422).send({ error: 'too_many_slides', max: 4 });
+      let up: UploadResult;
+      try { up = await media.upload(body, mime, `stores/${sid}/slides`); } catch { return reply.code(502).send({ error: 'media_provider_error' }); }
+      const next = [...cur, { url: up.url, public_id: up.public_id }];
+      await db.query('update stores set lite_slides=$2::jsonb where id=$1', [sid, JSON.stringify(next)]);
+      await audit(sid, r.userId, 'store.slide_add', 'store', sid, {});
+      return reply.code(201).send({ slides: next.map((x) => x.url) });
+    });
+    inst.delete('/v1/stores/:storeId/slides', async (req, reply) => {
+      const r = req as any; const sid = r.params.storeId;
+      if (!['owner', 'manager'].includes(r.role)) return reply.code(403).send({ error: 'forbidden' });
+      const i = Number(r.query?.i);
+      const cur: any[] = (await db.query<any>('select lite_slides from stores where id=$1', [sid])).rows[0]?.lite_slides || [];
+      if (!Number.isInteger(i) || i < 0 || i >= cur.length) return reply.code(404).send({ error: 'not_found' });
+      const [gone] = cur.splice(i, 1);
+      // the slideshow switches itself off when fewer than 2 images are left
+      await db.query('update stores set lite_slides=$2::jsonb, lite_slideshow=case when $3 then lite_slideshow else false end where id=$1', [sid, JSON.stringify(cur), cur.length >= 2]);
+      if (gone?.public_id && media) { try { await media.remove(gone.public_id); } catch { /* best effort */ } }
+      return { slides: cur.map((x) => x.url), slideshow_on: cur.length >= 2 };
+    });
     inst.delete('/v1/stores/:storeId/brand-image', async (req, reply) => {
       const r = req as any; const sid = r.params.storeId;
       if (!['owner', 'manager'].includes(r.role)) return reply.code(403).send({ error: 'forbidden' });

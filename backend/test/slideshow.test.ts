@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { openTestDb } from './util.js';
+import { buildApp } from '../src/app.js';
+import { memoryMedia } from '../src/media.js';
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 2)]);
+test('Lite slideshow: 2 to 4 images, switches on only with 2, off when fewer remain, shown to buyers', async () => {
+  const db = await openTestDb(); const media = memoryMedia();
+  const app = await buildApp(db, { jwtSecret: 'x'.repeat(40), media });
+  const tok = (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: 'sl@x.com', password: 'correct-horse-9' } })).json().access_token;
+  const h = { authorization: 'Bearer ' + tok };
+  const st = (await app.inject({ method: 'POST', url: '/v1/lite/stores', headers: h, payload: { name: 'Slide Shop', whatsapp: '9876543210' } })).json();
+  const add = () => app.inject({ method: 'POST', url: `/v1/stores/${st.id}/slides`, headers: { ...h, 'content-type': 'image/png' }, payload: PNG });
+  const set = (payload: object) => app.inject({ method: 'PATCH', url: `/v1/stores/${st.id}/lite/settings`, headers: h, payload });
+  const pub = async () => (await app.inject({ method: 'GET', url: `/public/${st.slug}/lite-store` }));
+  assert.equal((await set({ slideshow: true })).statusCode, 422); // none yet
+  assert.equal((await add()).statusCode, 201);
+  assert.equal((await set({ slideshow: true })).statusCode, 422); // one is not enough
+  assert.equal((await add()).statusCode, 201);
+  assert.equal((await set({ slideshow: true })).json().slideshow, true);
+  assert.equal((await add()).statusCode, 201); assert.equal((await add()).statusCode, 201);
+  assert.equal((await add()).statusCode, 422); // max 4
+  assert.equal((await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/slides`, headers: { ...h, 'content-type': 'image/png' }, payload: Buffer.from('not an image') })).statusCode, 415);
+  const s = (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/settings`, headers: h })).json();
+  assert.equal(s.slides.length, 4); assert.equal(s.slideshow, true);
+  const d = await pub(); assert.equal(d.statusCode, 200); assert.equal(d.json().store.slides.length, 4);
+  // remove down to one: it turns itself off, buyers see no slides
+  for (let i = 0; i < 3; i++) assert.equal((await app.inject({ method: 'DELETE', url: `/v1/stores/${st.id}/slides?i=0`, headers: h })).statusCode, 200);
+  assert.equal((await app.inject({ method: 'DELETE', url: `/v1/stores/${st.id}/slides?i=5`, headers: h })).statusCode, 404);
+  assert.equal((await set({})).json().slideshow, false);
+  assert.equal((await pub()).json().store.slides.length, 0);
+  assert.equal(media.items.size, 1); // removed files were cleaned up
+  // other accounts cannot touch it
+  const tok2 = (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: 'sl2@x.com', password: 'correct-horse-9' } })).json().access_token;
+  assert.notEqual((await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/slides`, headers: { authorization: 'Bearer ' + tok2, 'content-type': 'image/png' }, payload: PNG })).statusCode, 201);
+});
