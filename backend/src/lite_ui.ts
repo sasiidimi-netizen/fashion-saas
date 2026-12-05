@@ -231,6 +231,6 @@ $('q').addEventListener('input',function(){$('q2').value=$('q').value});
 $('sbtn').onclick=function(){var s=$('srch');s.classList.toggle('on');if(s.classList.contains('on'))$('q2').focus();else{$('q').value='';$('q2').value='';draw()}};
 $('fbtn').onclick=function(){go('#/fav')};$('cbtn').onclick=function(){openSheet('cart')};$('cbar').onclick=function(){openSheet('cart')};$('hbtn').onclick=function(){openSheet('menu')};$('mask').onclick=closeSheet;$('cx').onclick=closeSheet;$('mx').onclick=closeSheet;
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&sheet)closeSheet()});
-(function loadStore(n){fetch('/public/'+encodeURIComponent(SLUG)+'/lite-store').then(function(r){if(r.status===404){throw 404}if(!r.ok)throw 0;return r.json()}).then(boot).catch(function(e){if(e!==404&&n<3){setTimeout(function(){loadStore(n+1)},3000);return}$('main').textContent='';$('main').appendChild(el('div',{class:'empty',text:e===404?'This store was not found.':'This store is temporarily unavailable. Please check back soon.'}))})})(0);
+(function loadStore(n){fetch('/public/'+encodeURIComponent(SLUG)+'/lite-store').then(function(r){if(r.status===404||r.status===403){throw r.status}if(!r.ok)throw 0;return r.json()}).then(boot).catch(function(e){if(typeof e!=='number'&&n<3){setTimeout(function(){loadStore(n+1)},3000);return}$('main').textContent='';$('main').appendChild(el('div',{class:'empty',text:e===404?'This store was not found.':'This store is temporarily unavailable. Please check back soon.'}))})})(0);
 })();
 `;
