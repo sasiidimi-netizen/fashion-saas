@@ -169,3 +169,51 @@ void showAlerts(BuildContext context, List recent, VoidCallback openOrders) {
     )),
   );
 }
+
+/// "Action needed": a to-do list of what the owner should do next. Empty list shows a calm all-done line.
+class ActionList extends StatelessWidget {
+  const ActionList(this.items, {super.key});
+  final List<(IconData, String, String, VoidCallback)> items;
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) {
+      return Card1(child: Row(children: [
+        const Icon(Icons.check_circle_outline, color: wagreen, size: 26),
+        const SizedBox(width: 12),
+        const Expanded(child: Text('All caught up. Nothing needs you right now.', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+      ]));
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(padding: const EdgeInsets.fromLTRB(4, 4, 4, 10), child: Row(children: [
+          const Text('Action needed', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          const SizedBox(width: 10),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2), decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(12)), child: Text('${items.length}', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))),
+        ])),
+        Material(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: line)),
+          clipBehavior: Clip.antiAlias,
+          child: Column(children: [
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0) const Divider(height: 1, color: line, indent: 74),
+              InkWell(
+                onTap: items[i].$4,
+                child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [
+                  Container(width: 44, height: 44, decoration: BoxDecoration(color: lime, borderRadius: BorderRadius.circular(14)), child: Icon(items[i].$1, color: ink)),
+                  const SizedBox(width: 14),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(items[i].$2, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    Text(items[i].$3, style: const TextStyle(fontSize: 14, color: mut)),
+                  ])),
+                  const Icon(Icons.chevron_right, color: mut),
+                ])),
+              ),
+            ],
+          ]),
+        ),
+      ]),
+    );
+  }
+}

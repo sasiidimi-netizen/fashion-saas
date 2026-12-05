@@ -51,8 +51,8 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
       if (p == '/v1/stores/s1/lite') {
         return j({'store': {'id': 's1', 'slug': 'kalpetta-threads-ab12', 'name': 'Kalpetta Threads', 'logo_url': null}, 'plan': {'state': 'trial', 'days_left': 6, 'price_paise': 5900}, 'pay': {'upi_id': 'shop@upi', 'payee': 'Shop Link'}, 'payments': []});
       }
-      if (p == '/v1/stores/s1/lite/dashboard') return j({'today': {'total_paise': 133700, 'orders': 2}, 'week': {'total_paise': 482500, 'orders': 9}, 'total_orders': 14, 'trend': [for (var i = 0; i < 7; i++) {'day': '2026-12-0${i + 1}', 'n': [1, 3, 2, 5, 0, 4, 2][i]}], 'top_products': [{'title': 'Cotton Kurta', 'qty': 12}, {'title': 'Palazzo', 'qty': 7}, {'title': 'Silk Dupatta', 'qty': 3}], 'recent': [{'id': 'o1', 'number': 12, 'customer_name': 'Anu Mathew', 'total_paise': 133700, 'status': 'new'}, {'id': 'o2', 'number': 11, 'customer_name': 'Ravi', 'total_paise': 29900, 'status': 'preparing'}]});
-      if (p == '/v1/stores/s1/lite/orders') return j({'orders': orders, 'counts': {}, 'today': {}});
+      if (p == '/v1/stores/s1/lite/dashboard') return j({'today': {'total_paise': 133700, 'orders': 2}, 'week': {'total_paise': 482500, 'orders': 9}, 'total_orders': 14, 'checklist': [{'key': 'products', 'done': true}, {'key': 'brand', 'done': false}, {'key': 'share', 'done': true}], 'trend': [for (var i = 0; i < 7; i++) {'day': '2026-12-0${i + 1}', 'n': [1, 3, 2, 5, 0, 4, 2][i]}], 'top_products': [{'title': 'Cotton Kurta', 'qty': 12}, {'title': 'Palazzo', 'qty': 7}, {'title': 'Silk Dupatta', 'qty': 3}], 'recent': [{'id': 'o1', 'number': 12, 'customer_name': 'Anu Mathew', 'total_paise': 133700, 'status': 'new'}, {'id': 'o2', 'number': 11, 'customer_name': 'Ravi', 'total_paise': 29900, 'status': 'preparing'}]});
+      if (p == '/v1/stores/s1/lite/orders') return j({'orders': orders, 'counts': {'new': 1, 'preparing': 2, 'on_the_way': 1}, 'today': {}});
       if (p.startsWith('/v1/stores/s1/lite/orders/') && p.endsWith('/status')) {
         final id = p.split('/')[6];
         final st = (jsonDecode(r.body) as Map)['status'];
@@ -325,7 +325,8 @@ void main() {
     expect(find.text('Share'), findsOneWidget);
     expect(find.text('Copy link'), findsOneWidget);
     expect(find.text('Rs 1,337'), findsOneWidget);
-    expect(find.text('1 new order'), findsOneWidget);
+    expect(find.text('Confirm 1 new order'), findsOneWidget);
+    expect(find.text('Ship 2 confirmed orders'), findsOneWidget);
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5_store.png'));
   });
 
@@ -339,6 +340,8 @@ void main() {
   testWidgets('edit shop look saves instagram, address and returns note', (t) async {
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.ensureVisible(find.text('Edit look'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Edit look'));
     await t.pumpAndSettle();
     for (final e in {'f_addr': 'Main Road, Kalpetta', 'f_insta': '@kalpetta.threads'}.entries) {

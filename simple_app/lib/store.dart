@@ -19,7 +19,7 @@ class StoreTab extends StatefulWidget {
 }
 
 class _StoreTabState extends State<StoreTab> {
-  Map? ov, dash;
+  Map? ov, dash, counts;
   String? err;
 
   @override
@@ -34,6 +34,10 @@ class _StoreTabState extends State<StoreTab> {
       try {
         final d = await widget.shop.api.call('GET', '${widget.shop.base}/lite/dashboard') as Map;
         if (mounted) setState(() => dash = d);
+      } catch (_) {}
+      try {
+        final o = await widget.shop.api.call('GET', '${widget.shop.base}/lite/orders') as Map;
+        if (mounted) setState(() => counts = (o['counts'] as Map?) ?? {});
       } catch (_) {}
     } catch (e) {
       if (mounted) setState(() => err = errText(e));
@@ -57,6 +61,16 @@ class _StoreTabState extends State<StoreTab> {
     final store = ov?['store'] as Map?;
     final recent = (dash?['recent'] as List?) ?? [];
     final newCount = recent.where((o) => (o as Map)['status'] == 'new').length;
+    int cnt(String k) => ((counts?[k]) as num?)?.toInt() ?? 0;
+    final nNew = cnt('new'), nShip = cnt('preparing') + cnt('ready');
+    final todo = {for (final c in ((dash?['checklist'] as List?) ?? [])) (c as Map)['key']: c['done'] == true};
+    final actions = <(IconData, String, String, VoidCallback)>[
+      if (nNew > 0) (Icons.fact_check_outlined, 'Confirm $nNew new ${nNew == 1 ? 'order' : 'orders'}', 'Customers are waiting for you', () => widget.shop.goTab.value = 2),
+      if (nShip > 0) (Icons.local_shipping_outlined, 'Ship $nShip confirmed ${nShip == 1 ? 'order' : 'orders'}', 'Pack and mark as shipped', () => widget.shop.goTab.value = 2),
+      if (todo['products'] == false) (Icons.add_photo_alternate_outlined, 'Add your first product', 'Your shop is empty', () => widget.shop.goTab.value = 1),
+      if (todo['brand'] == false) (Icons.palette_outlined, 'Add your logo and cover', 'Make the shop look yours', edit),
+      if (todo['share'] == false) (Icons.send_outlined, 'Share your shop link', 'Your first order starts here', shareWa),
+    ];
     return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 18, 14, 14),
@@ -99,9 +113,8 @@ class _StoreTabState extends State<StoreTab> {
             ),
           if (dash != null) ...[
             SalesCard(dash!),
-            if (newCount > 0) ActionRow(Icons.notifications_active_outlined, '$newCount new ${newCount == 1 ? 'order' : 'orders'}', 'Tap to confirm', () => widget.shop.goTab.value = 2)
-            else if ((dash!['total_orders'] as num?) == 0) ActionRow(Icons.send_outlined, 'Share your shop link', 'Your first order starts here', shareWa),
           ],
+          if (dash != null && counts != null) ActionList(actions),
           QuickActions([
             (Icons.add_rounded, 'Add product', () => widget.shop.goTab.value = 1),
             (Icons.share_outlined, 'Share', shareWa),
