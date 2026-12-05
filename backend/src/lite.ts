@@ -380,8 +380,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
           const opts: string[] = Array.isArray(p.lite_options) ? p.lite_options : [];
           if (opts.length && !(it.option && opts.includes(it.option))) throw Object.assign(new Error('x'), { http: 422, body: { error: 'option_required', product_id: p.id, title: p.title } });
           const cols: string[] = Array.isArray(p.lite_colors) ? p.lite_colors : [];
-          if (cols.length && !(it.color && cols.includes(it.color))) throw Object.assign(new Error('x'), { http: 422, body: { error: 'color_required', product_id: p.id, title: p.title } });
-          items.push({ product_id: p.id, title: p.title, option: opts.length ? it.option : undefined, color: cols.length ? it.color : undefined, qty: it.qty, unit_price_paise: Number(p.price_paise) });
+          items.push({ product_id: p.id, title: p.title, option: opts.length ? it.option : undefined, color: it.color && cols.includes(it.color) ? it.color : undefined, qty: it.qty, unit_price_paise: Number(p.price_paise) });
         }
         const fee = zone ? Number(zone.fee_paise) : 0;
         const total = items.reduce((a, i) => a + i.unit_price_paise * i.qty, 0) + fee;
@@ -441,8 +440,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
           const opts: string[] = Array.isArray(p.lite_options) ? p.lite_options : [];
           if (opts.length && !(it.option && opts.includes(it.option))) throw Object.assign(new Error('x'), { http: 422, body: { error: 'option_required', product_id: p.id, title: p.title } });
           const cols: string[] = Array.isArray(p.lite_colors) ? p.lite_colors : [];
-          if (cols.length && !(it.color && cols.includes(it.color))) throw Object.assign(new Error('x'), { http: 422, body: { error: 'color_required', product_id: p.id, title: p.title } });
-          items.push({ product_id: p.id, title: p.title, option: opts.length ? it.option : undefined, color: cols.length ? it.color : undefined, qty: it.qty, unit_price_paise: Number(p.price_paise) });
+          items.push({ product_id: p.id, title: p.title, option: opts.length ? it.option : undefined, color: it.color && cols.includes(it.color) ? it.color : undefined, qty: it.qty, unit_price_paise: Number(p.price_paise) });
         }
         const fee = zone ? Number(zone.fee_paise) : 0;
         const total = items.reduce((a, i) => a + i.unit_price_paise * i.qty, 0) + fee;

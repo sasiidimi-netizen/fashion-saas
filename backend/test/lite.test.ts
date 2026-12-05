@@ -132,10 +132,12 @@ test('Lite orders: COD checkout stores the order, WhatsApp text, seller board, t
   // a price sent by the client is ignored: server prices only
   assert.equal((await o({ ...good, price: 1, total_paise: 1 }, 'key-00000003')).json().total_paise, 109800);
 
-  // colours: required when the product has them, shown in the WhatsApp text
+  // colours are no longer required (each colour is its own product); an old app may still send a valid one
   const col = (await post(base, { title: 'Dress', price_paise: 100000, options: ['M'], colors: ['Red', 'Blue'] })).json();
-  assert.equal((await o({ ...good, items: [{ product_id: col.id, qty: 1, option: 'M' }] }, 'key-colour-001')).statusCode, 422);
-  assert.equal((await o({ ...good, items: [{ product_id: col.id, qty: 1, option: 'M', color: 'Green' }] }, 'key-colour-002')).statusCode, 422);
+  const nc = await o({ ...good, items: [{ product_id: col.id, qty: 1, option: 'M' }] }, 'key-colour-001');
+  assert.equal(nc.statusCode, 201); assert.match(nc.json().whatsapp_text, /1 x Dress \(M\)/);
+  const bad = await o({ ...good, items: [{ product_id: col.id, qty: 1, option: 'M', color: 'Green' }] }, 'key-colour-002');
+  assert.equal(bad.statusCode, 201); assert.doesNotMatch(bad.json().whatsapp_text, /Green/);
   const cr = await o({ ...good, items: [{ product_id: col.id, qty: 2, option: 'M', color: 'Blue' }] }, 'key-colour-003');
   assert.equal(cr.statusCode, 201); assert.match(cr.json().whatsapp_text, /2 x Dress \(M, Blue\)/);
   // the public catalogue must carry colours, or the storefront cannot show a colour picker
@@ -143,7 +145,7 @@ test('Lite orders: COD checkout stores the order, WhatsApp text, seller board, t
   assert.deepEqual(pubc.products.find((x: any) => x.id === col.id).colors, ['Red', 'Blue']);
   // seller board
   const list = (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/orders`, headers: h })).json();
-  assert.equal(list.orders.length, 4); assert.equal(list.counts.new, 4); assert.equal(list.today.orders, 4);
+  assert.equal(list.orders.length, 6); assert.equal(list.counts.new, 6); assert.equal(list.today.orders, 6);
   // other seller cannot see or touch it
   assert.ok([403, 404].includes((await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/orders`, headers: h2 })).statusCode));
   assert.ok([403, 404].includes((await app.inject({ method: 'GET', url: `/v1/stores/${st2.id}/lite/orders`, headers: h })).statusCode));

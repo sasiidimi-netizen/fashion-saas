@@ -8,7 +8,6 @@ import 'i18n.dart';
 import 'theme.dart';
 
 const _sizeChoices = ['S', 'M', 'L', 'XL', 'XXL', 'Free'];
-const _colourChoices = ['Black', 'White', 'Red', 'Blue', 'Green', 'Yellow', 'Pink', 'Maroon'];
 
 class ProductsTab extends StatefulWidget {
   const ProductsTab(this.shop, {super.key});
@@ -94,9 +93,10 @@ class _ProductsTabState extends State<ProductsTab> {
 }
 
 class ProductEdit extends StatefulWidget {
-  const ProductEdit(this.shop, this.product, {super.key});
+  const ProductEdit(this.shop, this.product, {this.copy = false, super.key});
   final Shop shop;
   final Map? product;
+  final bool copy;
   @override
   State<ProductEdit> createState() => _ProductEditState();
 }
@@ -109,7 +109,7 @@ class _ProductEditState extends State<ProductEdit> {
   final List<Uint8List> fresh = [];
   String? catId, err;
 
-  String? get pid => widget.product?['id'] as String?;
+  String? get pid => widget.copy ? null : widget.product?['id'] as String?;
 
   @override
   void initState() {
@@ -120,10 +120,10 @@ class _ProductEditState extends State<ProductEdit> {
       final pr = p['price_paise'] as num;
       price.text = pr % 100 == 0 ? '${pr ~/ 100}' : (pr / 100).toStringAsFixed(2);
       sizes = {...((p['options'] as List?) ?? []).cast<String>()};
-      colours = {...((p['colors'] as List?) ?? []).cast<String>()};
-      soldOut = p['sold_out'] == true;
+      colours = widget.copy ? {} : {...((p['colors'] as List?) ?? []).cast<String>()};
+      soldOut = widget.copy ? false : p['sold_out'] == true;
       catId = p['category_id'] as String?;
-      loadImages();
+      if (!widget.copy) loadImages();
     }
     loadCats();
   }
@@ -272,21 +272,11 @@ class _ProductEditState extends State<ProductEdit> {
           ),
         label(t('name')),
         TextField(controller: title, style: const TextStyle(fontSize: 17), maxLength: 100, buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null),
+        Padding(padding: const EdgeInsets.only(top: 6), child: Text(t('colourhint'), style: const TextStyle(color: mut, fontSize: 14))),
         label(t('price')),
         TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), style: const TextStyle(fontSize: 17)),
         label(t('sizes')),
         Wrap(spacing: 10, runSpacing: 10, children: [for (final s in _sizeChoices) chip(s, sizes.contains(s), () => setState(() => sizes.contains(s) ? sizes.remove(s) : sizes.add(s)))]),
-        label(t('colours')),
-        Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(t('colourhint'), style: const TextStyle(color: mut, fontSize: 14))),
-        Wrap(spacing: 10, runSpacing: 10, children: [
-          for (final c in {..._colourChoices, ...colours}) chip(c, colours.contains(c), () => setState(() => colours.contains(c) ? colours.remove(c) : colours.add(c))),
-        ]),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: TextField(controller: newColour, style: const TextStyle(fontSize: 16), decoration: InputDecoration(hintText: t('addcolour')), maxLength: 20, buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null)),
-          const SizedBox(width: 10),
-          SizedBox(width: 56, height: 56, child: Material(color: ink, borderRadius: BorderRadius.circular(16), child: InkWell(borderRadius: BorderRadius.circular(16), onTap: () { final c = newColour.text.trim(); if (c.isNotEmpty) setState(() { colours.add(c); newColour.clear(); }); }, child: const Icon(Icons.add, color: Colors.white)))),
-        ]),
         label(t('category')),
         Wrap(spacing: 10, runSpacing: 10, children: [
           chip(t('none'), catId == null, () => setState(() => catId = null)),
@@ -302,6 +292,13 @@ class _ProductEditState extends State<ProductEdit> {
         Card1(pad: 6, child: SwitchListTile(value: soldOut, onChanged: (v) => setState(() => soldOut = v), title: Text(t('soldout'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)), activeThumbColor: ink, activeTrackColor: lime)),
         if (err != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(err!, style: const TextStyle(color: Color(0xFFB3261E), fontSize: 15))),
         Big(t('save'), save, busy: busy),
+        if (pid != null) Padding(padding: const EdgeInsets.only(top: 12), child: OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56), foregroundColor: ink, side: const BorderSide(color: line)),
+          onPressed: () async {
+            final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => ProductEdit(widget.shop, widget.product, copy: true)));
+            if (ok == true && context.mounted) Navigator.pop(context, true);
+          },
+          icon: const Icon(Icons.copy_outlined), label: Text(t('dup'), style: const TextStyle(fontSize: 16)))),
       ]),
     );
   }

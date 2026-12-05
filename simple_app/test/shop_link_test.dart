@@ -164,7 +164,7 @@ void main() {
     expect(bodies['POST /v1/stores/s1/lite/orders/o1/status'], {'status': 'cancelled'});
   });
 
-  testWidgets('products list shows sold out and add product sends sizes and colours', (t) async {
+  testWidgets('products list shows sold out and add product sends sizes, no colour picker', (t) async {
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
     await t.tap(find.text('Products').last);
@@ -178,8 +178,7 @@ void main() {
     await t.enterText(find.byType(TextField).at(1), '649');
     await t.tap(find.text('M').first);
     await t.tap(find.text('L').first);
-    await t.scrollUntilVisible(find.text('Red'), 300, scrollable: find.byType(Scrollable).first);
-    await t.tap(find.text('Red'));
+    expect(find.text('Colours'), findsNothing);
     await t.scrollUntilVisible(find.text('Save'), 300, scrollable: find.byType(Scrollable).first);
     await t.tap(find.text('Save'));
     await t.pumpAndSettle();
@@ -187,8 +186,29 @@ void main() {
     expect(b['title'], 'Linen Shirt');
     expect(b['price_paise'], 64900);
     expect(b['options'], ['M', 'L']);
-    expect(b['colors'], ['Red']);
+    expect(b['colors'], isEmpty);
     expect(b['sold_out'], false);
+  });
+
+  testWidgets('duplicate product: copy keeps name, price and sizes, drops colours, saves as a new product', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Cotton Kurta'));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.textContaining('copy this product'), 300, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.textContaining('copy this product'));
+    await t.pumpAndSettle();
+    expect(find.text('Cotton Kurta'), findsOneWidget);
+    await t.enterText(find.byType(TextField).at(0), 'Cotton Kurta - Red');
+    await t.scrollUntilVisible(find.text('Save'), 300, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('Save'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    final b = bodies['POST /v1/stores/s1/lite/products'] as Map;
+    expect([b['title'], b['price_paise'], b['options'], b['colors']], ['Cotton Kurta - Red', 49900, ['M', 'L'], []]);
   });
 
   testWidgets('add product rejects a bad price', (t) async {

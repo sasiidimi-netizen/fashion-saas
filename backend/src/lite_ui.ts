@@ -65,7 +65,7 @@ a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer;color:in
 .pick{display:flex;gap:10px;margin-bottom:12px}.pick button{flex:1;padding:12px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-weight:600}.pick button.on{border-color:var(--ink)}
 .box{border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}.box h3{margin:0 0 12px;font-size:16px}
 .co{display:grid;gap:18px}@media(min-width:760px){.co{grid-template-columns:1fr 1fr;gap:28px}}
-.wab{position:fixed;right:16px;bottom:84px;width:56px;height:56px;border-radius:50%;background:#1fa855;box-shadow:0 4px 14px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;z-index:30}.wab svg{width:30px;height:30px;fill:#fff}@media(min-width:900px){.wab{bottom:24px}}
+.pdp .wab{display:none!important}.wab{position:fixed;right:16px;bottom:84px;width:56px;height:56px;border-radius:50%;background:#1fa855;box-shadow:0 4px 14px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;z-index:30}.wab svg{width:30px;height:30px;fill:#fff}@media(min-width:900px){.wab{bottom:24px}}
 .cbar{position:fixed;left:16px;right:84px;bottom:16px;z-index:30;display:none;max-width:420px}.cbar.on{display:block}
 .trust{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center;border-top:1px solid var(--line);margin-top:56px;padding:26px 0}.trust div{padding:0 8px}.trust svg{width:34px;height:34px}.trust b{display:block;margin-top:6px}.trust small{color:var(--mut);display:block}
 footer{border-top:1px solid var(--line);background:#fff;padding:30px 16px 110px;color:var(--mut);font-size:14px}footer .in{max-width:1280px;margin:0 auto;display:grid;gap:22px}@media(min-width:760px){footer .in{grid-template-columns:1.4fr 1fr 1fr 1fr}}footer b{color:var(--ink);display:block;margin-bottom:8px}footer a{display:block;margin:4px 0}footer a:hover{color:var(--ink)}
@@ -187,7 +187,7 @@ function done(m){if(!last){go('#/');return}
  var d=el('div',{class:'done'},[el('div',{class:'ok',text:'✓'}),el('h2',{text:'Order #'+last.number+' placed'}),el('p',{style:'color:var(--mut)',text:'Your order is saved. Send it on WhatsApp so the store can confirm it with you.'})]);
  if(last.whatsapp_url)d.appendChild(el('a',{class:'btn wa',style:'max-width:360px;margin:16px auto 0',href:last.whatsapp_url,text:'Send order on WhatsApp'}));
  d.appendChild(el('p',{style:'margin-top:16px'},[el('a',{href:'#/',style:'color:var(--c);font-weight:700',text:'Back to the store'})]));m.appendChild(d)}
-function draw(){var m=$('main');m.textContent='';route=(location.hash||'#/').slice(1)||'/';var r=route.split('/');var sb=$('sbar');sb.className='sbar';sb.textContent='';nav();
+function draw(){var m=$('main');m.textContent='';route=(location.hash||'#/').slice(1)||'/';var r=route.split('/');document.body.classList.toggle('pdp',r[1]==='p');var sb=$('sbar');sb.className='sbar';sb.textContent='';nav();
  if(!openNow()&&S.store.status.today)m.appendChild(el('div',{class:'note',text:'We are closed right now. You can still place an order and we will get back to you when we open.'}));
  var q=$('q').value.trim().toLowerCase();
  if(q){list(m,'Search results',S.products.filter(function(p){return p.title.toLowerCase().indexOf(q)>=0||(p.description||'').toLowerCase().indexOf(q)>=0}),true)}
@@ -204,7 +204,7 @@ function foot(){var st=S.store,f=$('foot');f.textContent='';
  var sp=el('div',{},[el('b',{text:'Shop'}),el('a',{href:'#/all',text:'All products'}),el('a',{href:'#/fav',text:'Your favourites'})]);if(st.returns)sp.appendChild(el('div',{style:'margin-top:8px',text:st.returns}));f.appendChild(sp);
  if(st.hours){var D=[['mon','Mon'],['tue','Tue'],['wed','Wed'],['thu','Thu'],['fri','Fri'],['sat','Sat'],['sun','Sun']];var h=el('div',{},[el('b',{text:'Opening hours'})]);D.forEach(function(d){var x=st.hours[d[0]];h.appendChild(el('div',{text:d[1]+': '+(x.closed?'Closed':x.open+' to '+x.close)}))});f.appendChild(h)}
  var cp=$('copy');cp.textContent='© '+new Date().getFullYear()+' '+st.name+'. All rights reserved.'}
-function boot(j){S=j;var st=S.store;document.documentElement.style.setProperty('--c',st.color);
+function boot(j){S=j;var st=S.store;S.products.forEach(function(p){p.colors=[]});document.documentElement.style.setProperty('--c',st.color);
  $('bn').textContent=st.name;if(st.logo){var i=el('img',{class:'lg',src:st.logo,alt:''});$('lgo').replaceWith(i)}else $('lgo').textContent=st.name.slice(0,1).toUpperCase();
  if(st.whatsapp){$('wab').href='https://wa.me/'+st.whatsapp;$('wab').style.display='flex'}
  if(!history.state&&/^\/s\/[^/]+\/p\/([^/?#]+)/.test(location.pathname)&&!location.hash){location.hash='#/p/'+RegExp.$1}
