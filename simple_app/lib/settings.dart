@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'api.dart';
 import 'auth.dart';
 import 'home.dart';
+import 'push.dart';
 import 'i18n.dart';
 import 'theme.dart';
 
@@ -133,7 +134,7 @@ class _SettingsTabState extends State<SettingsTab> {
                   ),
                 ],
                 const SizedBox(height: 10),
-                Big(t('logout'), () async { await widget.shop.api.logout(); if (context.mounted) Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => AuthScreen(widget.shop.api)), (_) => false); }, color: Colors.white, border: true),
+                Big(t('logout'), () async { await Push.stop(widget.shop); await widget.shop.api.logout(); if (context.mounted) Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => AuthScreen(widget.shop.api)), (_) => false); }, color: Colors.white, border: true),
               ]),
       ),
     ]);

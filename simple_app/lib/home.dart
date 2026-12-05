@@ -3,6 +3,7 @@ import 'api.dart';
 import 'auth.dart';
 import 'i18n.dart';
 import 'orders.dart';
+import 'push.dart';
 import 'products.dart';
 import 'settings.dart';
 import 'store.dart';
@@ -16,6 +17,8 @@ class Shop {
   String get base => '/v1/stores/$id';
   String get url => '${api.base}/s/$slug';
   final ValueNotifier<int> orderBadge = ValueNotifier(0);
+  /// Bumped when a push arrives while the app is open, so the Orders tab reloads.
+  final ValueNotifier<int> orderPing = ValueNotifier(0);
 }
 
 /// Loads the shop after sign in, then shows the tabs.
@@ -41,7 +44,9 @@ class _GateState extends State<Gate> {
       final list = r['stores'] as List;
       if (list.isEmpty) { setState(() => noShop = true); return; }
       final s = list.first as Map;
-      setState(() => shop = Shop(widget.api, s['id'] as String, s['slug'] as String));
+      final sh = Shop(widget.api, s['id'] as String, s['slug'] as String);
+      setState(() => shop = sh);
+      Push.start(sh);
     } catch (e) {
       if (e is ApiError && e.status == 401 && !widget.api.signedIn) {
         if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => AuthScreen(widget.api)));

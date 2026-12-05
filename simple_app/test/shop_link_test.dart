@@ -11,9 +11,11 @@ import 'package:shop_link/auth.dart';
 import 'package:shop_link/home.dart';
 import 'package:shop_link/i18n.dart';
 import 'package:shop_link/main.dart';
+import 'package:shop_link/push.dart';
 import 'package:shop_link/theme.dart';
 
 final calls = <String>[];
+int pushStarts = 0;
 final bodies = <String, Object?>{};
 List orders = [];
 
@@ -90,7 +92,7 @@ Future<void> pumpApp(WidgetTester t, Widget w, {double h = 2160}) async {
 
 void main() {
   setUpAll(() async { FlutterSecureStorage.setMockInitialValues({}); await loadFonts(); });
-  setUp(() { calls.clear(); bodies.clear(); lang.value = 'en'; orders = [order('o1', 'new'), order('o2', 'preparing')]; });
+  setUp(() { pushStarts = 0; Push.start = (_) async { pushStarts++; }; Push.stop = (_) async {}; calls.clear(); bodies.clear(); lang.value = 'en'; orders = [order('o1', 'new'), order('o2', 'preparing')]; });
 
   test('rupees and parseRupees', () {
     expect(rupees(133700), 'Rs 1,337');
@@ -233,6 +235,13 @@ void main() {
     expect(find.text('Share on WhatsApp'), findsOneWidget);
     expect(find.text('Copy link'), findsOneWidget);
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5_store.png'));
+  });
+
+  testWidgets('push: the phone registers for new-order notifications once the shop loads', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    expect(pushStarts, 1);
+    expect(find.text('Orders'), findsWidgets);
   });
 
   testWidgets('edit shop look saves instagram, address and returns note', (t) async {

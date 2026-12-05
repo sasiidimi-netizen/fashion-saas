@@ -32,11 +32,14 @@ class _OrdersTabState extends State<OrdersTab> {
   void initState() {
     super.initState();
     load();
+    widget.shop.orderPing.addListener(_ping);
     timer = Timer.periodic(const Duration(seconds: 60), (_) => load(quiet: true));
   }
 
+  void _ping() => load(quiet: true);
+
   @override
-  void dispose() { timer?.cancel(); super.dispose(); }
+  void dispose() { widget.shop.orderPing.removeListener(_ping); timer?.cancel(); super.dispose(); }
 
   Future<void> load({bool quiet = false}) async {
     try {
