@@ -211,7 +211,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     const s = (await db.query<any>('select name,whatsapp_number,brand_color,lite_tagline,lite_pay_note,lite_pickup,lite_delivery,lite_hours,logo_url,hero_url,lite_font,lite_about,lite_instagram,lite_address,lite_returns,lite_paused,lite_notify,lite_slides,lite_slideshow from stores where id=$1', [sid])).rows[0];
     const zones = (await db.query<any>('select id,name,fee_paise from lite_zones where store_id=$1 order by created_at', [sid])).rows;
     const cats = (await db.query<any>('select id,name,position from lite_categories where store_id=$1 order by position,created_at', [sid])).rows;
-    return { paused: s.lite_paused, notify: s.lite_notify, name: s.name, whatsapp: s.whatsapp_number, brand_color: s.brand_color, tagline: s.lite_tagline, pay_note: s.lite_pay_note, pickup: s.lite_pickup, delivery: s.lite_delivery, hours: s.lite_hours, logo_url: s.logo_url, hero_url: s.hero_url, slides: (s.lite_slides || []).map((x: any) => x.url), slideshow: !!s.lite_slideshow && (s.lite_slides || []).length >= 2, font: s.lite_font, about: s.lite_about, instagram: s.lite_instagram, address: s.lite_address, returns: s.lite_returns, zones: zones.map((z) => ({ ...z, fee_paise: Number(z.fee_paise) })), categories: cats };
+    return { paused: s.lite_paused, notify: s.lite_notify, name: s.name, whatsapp: s.whatsapp_number, brand_color: s.brand_color, tagline: s.lite_tagline, pay_note: s.lite_pay_note, pickup: s.lite_pickup, delivery: s.lite_delivery, hours: s.lite_hours, logo_url: s.logo_url, hero_url: s.hero_url, slides: (s.lite_slides || []).map((x: any) => x.url), slideshow: !!s.lite_slideshow, slideshow_live: !!s.lite_slideshow && (s.lite_slides || []).length >= 2, font: s.lite_font, about: s.lite_about, instagram: s.lite_instagram, address: s.lite_address, returns: s.lite_returns, zones: zones.map((z) => ({ ...z, fee_paise: Number(z.fee_paise) })), categories: cats };
   };
   app.get('/v1/stores/:storeId/lite/settings', async (req) => settingsOut((req.params as any).storeId));
   app.patch('/v1/stores/:storeId/lite/settings', async (req, reply) => {
@@ -231,7 +231,6 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
       [sid, d.name ?? null, d.whatsapp ?? null, d.brand_color ?? null, d.tagline ?? null, d.pay_note ?? null, d.pickup ?? null, d.delivery ?? null, d.hours !== undefined, d.hours === undefined ? null : JSON.stringify(d.hours), d.font ?? null, d.about ?? null, d.instagram === undefined ? null : d.instagram.replace(/^@/, '').replace(/^(?!https:)(.+)$/, 'https://instagram.com/$1'), d.address ?? null, d.returns ?? null]);
     if (d.paused !== undefined || d.notify !== undefined) await db.query('update stores set lite_paused=coalesce($2,lite_paused), lite_notify=coalesce($3,lite_notify) where id=$1', [sid, d.paused ?? null, d.notify ?? null]);
     if (d.slideshow !== undefined) {
-      if (d.slideshow) { const n = ((await db.query<any>('select lite_slides from stores where id=$1', [sid])).rows[0]?.lite_slides || []).length; if (n < 2) return reply.code(422).send({ error: 'need_two_slides' }); }
       await db.query('update stores set lite_slideshow=$2 where id=$1', [sid, d.slideshow]);
     }
     await audit(sid, r.userId, 'lite.settings', 'store', sid, {});

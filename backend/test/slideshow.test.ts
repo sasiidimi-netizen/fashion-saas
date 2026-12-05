@@ -4,7 +4,7 @@ import { openTestDb } from './util.js';
 import { buildApp } from '../src/app.js';
 import { memoryMedia } from '../src/media.js';
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 2)]);
-test('Lite slideshow: 2 to 4 images, switches on only with 2, off when fewer remain, shown to buyers', async () => {
+test('Lite slideshow: switch on first, buyers see it only with 2+ images, max 4, choice kept when images are removed', async () => {
   const db = await openTestDb(); const media = memoryMedia();
   const app = await buildApp(db, { jwtSecret: 'x'.repeat(40), media });
   const tok = (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: 'sl@x.com', password: 'correct-horse-9' } })).json().access_token;
@@ -12,29 +12,28 @@ test('Lite slideshow: 2 to 4 images, switches on only with 2, off when fewer rem
   const st = (await app.inject({ method: 'POST', url: '/v1/lite/stores', headers: h, payload: { name: 'Slide Shop', whatsapp: '9876543210' } })).json();
   const add = () => app.inject({ method: 'POST', url: `/v1/stores/${st.id}/slides`, headers: { ...h, 'content-type': 'image/png' }, payload: PNG });
   const set = (payload: object) => app.inject({ method: 'PATCH', url: `/v1/stores/${st.id}/lite/settings`, headers: h, payload });
-  const pub = async () => (await app.inject({ method: 'GET', url: `/public/${st.slug}/lite-store` }));
-  assert.equal((await set({ slideshow: true })).statusCode, 422); // none yet
+  const mine = async () => (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/settings`, headers: h })).json();
+  const pub = async () => (await app.inject({ method: 'GET', url: `/public/${st.slug}/lite-store` })).json().store.slides.length;
+  assert.equal((await set({ slideshow: true })).statusCode, 200); // on first, no photos yet
+  let m = await mine(); assert.equal(m.slideshow, true); assert.equal(m.slideshow_live, false); assert.equal(await pub(), 0);
   assert.equal((await add()).statusCode, 201);
-  assert.equal((await set({ slideshow: true })).statusCode, 422); // one is not enough
+  m = await mine(); assert.equal(m.slideshow_live, false); assert.equal(await pub(), 0); // 1 image: buyers keep the old cover
   assert.equal((await add()).statusCode, 201);
-  assert.equal((await set({ slideshow: true })).json().slideshow, true);
+  m = await mine(); assert.equal(m.slideshow_live, true); assert.equal(await pub(), 2);
   assert.equal((await add()).statusCode, 201); assert.equal((await add()).statusCode, 201);
   assert.equal((await add()).statusCode, 422); // max 4
   assert.equal((await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/slides`, headers: { ...h, 'content-type': 'image/png' }, payload: Buffer.from('not an image') })).statusCode, 415);
-  const s = (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/settings`, headers: h })).json();
-  assert.equal(s.slides.length, 4); assert.equal(s.slideshow, true);
-  const d = await pub(); assert.equal(d.statusCode, 200); assert.equal(d.json().store.slides.length, 4);
-  // the phone app sends a JSON content-type on DELETE with no body: that must work
+  assert.equal(await pub(), 4);
   const dj = await app.inject({ method: 'DELETE', url: `/v1/stores/${st.id}/slides?i=3`, headers: { ...h, 'content-type': 'application/json' } });
-  assert.equal(dj.statusCode, 200); assert.equal(dj.json().slides.length, 3); assert.equal(dj.json().slideshow_on, true);
-  assert.equal((await add()).statusCode, 201); // back to 4
-  // remove down to one: it turns itself off, buyers see no slides
+  assert.equal(dj.statusCode, 200); assert.equal(dj.json().slides.length, 3); assert.equal(dj.json().slideshow_live, true);
+  assert.equal((await add()).statusCode, 201);
   for (let i = 0; i < 3; i++) assert.equal((await app.inject({ method: 'DELETE', url: `/v1/stores/${st.id}/slides?i=0`, headers: h })).statusCode, 200);
   assert.equal((await app.inject({ method: 'DELETE', url: `/v1/stores/${st.id}/slides?i=5`, headers: h })).statusCode, 404);
-  assert.equal((await set({})).json().slideshow, false);
-  assert.equal((await pub()).json().store.slides.length, 0);
-  assert.equal(media.items.size, 1); // removed files were cleaned up
-  // other accounts cannot touch it
+  m = await mine(); assert.equal(m.slides.length, 1); assert.equal(m.slideshow, true); assert.equal(m.slideshow_live, false); assert.equal(await pub(), 0); // choice kept, not shown
+  assert.equal((await add()).statusCode, 201); assert.equal(await pub(), 2); // back to 2: live again with no extra tap
+  assert.equal((await set({ slideshow: false })).json().slideshow, false); assert.equal(await pub(), 0);
+  assert.equal((await set({ tagline: 'hi' })).json().slideshow, false);
+  assert.equal(media.items.size, 2); // removed files were cleaned up
   const tok2 = (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: 'sl2@x.com', password: 'correct-horse-9' } })).json().access_token;
   assert.notEqual((await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/slides`, headers: { authorization: 'Bearer ' + tok2, 'content-type': 'image/png' }, payload: PNG })).statusCode, 201);
 });

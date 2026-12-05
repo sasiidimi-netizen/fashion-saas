@@ -114,10 +114,11 @@ export function registerMedia(app: FastifyInstance, db: Db, audit: Audit, media:
       const cur: any[] = (await db.query<any>('select lite_slides from stores where id=$1', [sid])).rows[0]?.lite_slides || [];
       if (!Number.isInteger(i) || i < 0 || i >= cur.length) return reply.code(404).send({ error: 'not_found' });
       const [gone] = cur.splice(i, 1);
-      // the slideshow switches itself off when fewer than 2 images are left
-      await db.query('update stores set lite_slides=$2::jsonb, lite_slideshow=case when $3 then lite_slideshow else false end where id=$1', [sid, JSON.stringify(cur), cur.length >= 2]);
-      if (gone?.public_id && media) { try { await media.remove(gone.public_id); } catch { /* best effort */ } }
-      return { slides: cur.map((x) => x.url), slideshow_on: cur.length >= 2 };
+      // the owner's on/off choice stays; buyers only see the slideshow while 2 or more images exist
+      await db.query('update stores set lite_slides=$2::jsonb where id=$1', [sid, JSON.stringify(cur)]);
+      if (gone?.public_id && media) void Promise.resolve(media.remove(gone.public_id)).catch(() => {}); // cleanup runs behind the reply, so Delete answers fast
+      const on = (await db.query<any>('select lite_slideshow from stores where id=$1', [sid])).rows[0]?.lite_slideshow;
+      return { slides: cur.map((x) => x.url), slideshow: !!on, slideshow_live: !!on && cur.length >= 2 };
     });
     inst.delete('/v1/stores/:storeId/brand-image', async (req, reply) => {
       const r = req as any; const sid = r.params.storeId;
