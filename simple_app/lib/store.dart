@@ -28,6 +28,8 @@ class _StoreTabState extends State<StoreTab> {
   Future<void> load() async {
     try {
       final j = await widget.shop.api.call('GET', '${widget.shop.base}/lite') as Map;
+      final sp = (j['store'] is Map) ? (j['store'] as Map)['short_path'] : null;
+      widget.shop.shortPath = sp is String && sp.startsWith('/') ? sp : null;
       if (mounted) setState(() { ov = j; err = null; });
     } catch (e) {
       if (mounted) setState(() => err = errText(e));

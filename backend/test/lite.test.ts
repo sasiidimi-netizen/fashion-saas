@@ -216,3 +216,24 @@ test('Lite setup: settings, categories, zones with fee, hours, public catalogue 
   assert.equal((await call('DELETE', `${B}/categories/${cat.id}`)).statusCode, 200);
   assert.equal((await call('GET', `/public/${st.slug}/lite-store`, undefined, {})).json().products.find((x: any) => x.id === pr.id).category_id, null);
 });
+
+test('Lite clean links: /name opens the oldest shop with that name, old /s/ links keep working, a later same-name shop keeps its full link', async () => {
+  const { app } = await seed();
+  const reg = async (e: string) => ({ authorization: 'Bearer ' + (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: e, password: 'correct-horse-9' } })).json().access_token });
+  const ha = await reg('a-clean@x.com'), hb = await reg('b-clean@x.com');
+  const mk = async (hh: any) => (await app.inject({ method: 'POST', url: '/v1/lite/stores', headers: hh, payload: { name: 'Adidi', whatsapp: '9876543210' } })).json();
+  const a = await mk(ha); const b = await mk(hb);
+  assert.match(a.slug, /^adidi-[0-9a-f]{4}$/); assert.notEqual(a.slug, b.slug);
+  const first = await app.inject({ method: 'GET', url: '/adidi' });
+  assert.equal(first.statusCode, 200); assert.match(first.body, /<title>Adidi<\/title>/); assert.ok(first.body.includes(JSON.stringify(a.slug)), 'short link serves the oldest shop');
+  assert.equal((await app.inject({ method: 'GET', url: `/s/${a.slug}` })).statusCode, 200);
+  const second = await app.inject({ method: 'GET', url: `/s/${b.slug}` }); assert.equal(second.statusCode, 200); assert.ok(second.body.includes(JSON.stringify(b.slug)));
+  assert.equal((await app.inject({ method: 'GET', url: `/${b.slug}` })).statusCode, 200); // the full name also works at the root
+  assert.equal((await app.inject({ method: 'GET', url: `/adidi/p/missing` })).statusCode, 404);
+  const gone = await app.inject({ method: 'GET', url: '/no-such-shop' }); assert.equal(gone.statusCode, 404); assert.match(gone.body, /not found/i);
+  assert.equal((await app.inject({ method: 'GET', url: '/health' })).statusCode, 200); // fixed routes are not shadowed
+  const ova = (await app.inject({ method: 'GET', url: `/v1/stores/${a.id}/lite`, headers: ha })).json().store;
+  const ovb = (await app.inject({ method: 'GET', url: `/v1/stores/${b.id}/lite`, headers: hb })).json().store;
+  assert.equal(ova.short_path, '/adidi'); assert.equal(ova.short_taken, false);
+  assert.equal(ovb.short_path, null); assert.equal(ovb.short_taken, true);
+});

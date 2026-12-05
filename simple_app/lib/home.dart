@@ -14,7 +14,9 @@ class Shop {
   final Api api;
   final String id, slug;
   String get base => '/v1/stores/$id';
-  String get url => '${api.base}/s/$slug';
+  /// Clean link like /adidi, set once the server says this shop owns the name.
+  String? shortPath;
+  String get url => shortPath != null ? '${api.base}$shortPath' : '${api.base}/s/$slug';
   final ValueNotifier<int> orderBadge = ValueNotifier(0);
 }
 

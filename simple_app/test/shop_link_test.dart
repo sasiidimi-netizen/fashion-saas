@@ -16,6 +16,7 @@ import 'package:shop_link/theme.dart';
 final calls = <String>[];
 final bodies = <String, Object?>{};
 List orders = [];
+String? shortPath;
 
 http.Response j(Object o, [int code = 200]) => http.Response(jsonEncode(o), code, headers: {'content-type': 'application/json'});
 
@@ -35,7 +36,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
       if (p == '/v1/lite/stores') return j({'id': 's1', 'slug': 'kalpetta-threads-ab12'}, 201);
       if (p == '/v1/stores') return j({'stores': hasShop ? [{'id': 's1', 'slug': 'kalpetta-threads-ab12', 'name': 'Kalpetta Threads'}] : []});
       if (p == '/v1/stores/s1/lite') {
-        return j({'store': {'id': 's1', 'slug': 'kalpetta-threads-ab12', 'name': 'Kalpetta Threads', 'logo_url': null}, 'plan': {'state': 'trial', 'days_left': 6, 'price_paise': 5900}, 'pay': {'upi_id': 'shop@upi', 'payee': 'Shop Link'}, 'payments': []});
+        return j({'store': {'id': 's1', 'slug': 'kalpetta-threads-ab12', 'name': 'Kalpetta Threads', 'logo_url': null, 'short_path': shortPath}, 'plan': {'state': 'trial', 'days_left': 6, 'price_paise': 5900}, 'pay': {'upi_id': 'shop@upi', 'payee': 'Shop Link'}, 'payments': []});
       }
       if (p == '/v1/stores/s1/lite/orders') return j({'orders': orders, 'counts': {}, 'today': {}});
       if (p.startsWith('/v1/stores/s1/lite/orders/') && p.endsWith('/status')) {
@@ -237,6 +238,15 @@ void main() {
     expect(find.text('Share on WhatsApp'), findsOneWidget);
     expect(find.text('Copy link'), findsOneWidget);
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5_store.png'));
+  });
+
+  testWidgets('my store shows the clean /name link when the server says the shop owns it', (t) async {
+    shortPath = '/kalpetta-threads';
+    addTearDown(() => shortPath = null);
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    expect(find.textContaining('x.test/kalpetta-threads'), findsOneWidget);
+    expect(find.textContaining('/s/kalpetta-threads-ab12'), findsNothing);
   });
 
   testWidgets('edit shop look saves instagram, address and returns note', (t) async {

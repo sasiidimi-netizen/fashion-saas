@@ -110,8 +110,9 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     const set = async (k: string) => { const v = (await db.query<any>('select value from platform_settings where key=$1', [k])).rows[0]?.value; return typeof v === 'string' ? v : ''; };
     const payments = (await db.query<any>('select id,upi_ref,amount_paise,status,note,created_at,decided_at from lite_payments where store_id=$1 order by created_at desc limit 20', [storeId])).rows;
     const taps = (await db.query<any>("select coalesce(sum(n),0)::int t from lite_clicks where store_id=$1 and day>current_date-7", [storeId])).rows[0].t;
+    const sh = await shortOf(st);
     return {
-      store: st, plan: { code: 'lite', price_paise: LITE_PRICE_PAISE, state, days_left: left, renews_at: sub.renews_at, max_products: 50, trial_days: LITE_TRIAL_DAYS, paid_days: LITE_PAID_DAYS },
+      store: { ...st, short_path: sh.short, short_taken: sh.taken }, plan: { code: 'lite', price_paise: LITE_PRICE_PAISE, state, days_left: left, renews_at: sub.renews_at, max_products: 50, trial_days: LITE_TRIAL_DAYS, paid_days: LITE_PAID_DAYS },
       pay: { upi_id: await set('lite_upi_id'), payee: await set('lite_upi_name'), amount_paise: LITE_PRICE_PAISE },
       payments, taps_7d: taps,
     };
@@ -535,13 +536,24 @@ h1{font-size:20px;margin:0;font-weight:600;letter-spacing:-.01em}
     return true;
   };
 
-  app.addHook('preHandler', async (req, reply) => {
-    const m = /^\/s\/([^/?]+)(\/[^?]*)?(\?.*)?$/.exec(req.url);
-    if (!m || req.method !== 'GET') return;
-    const s = await loadLite(decodeURIComponent(m[1]));
-    if (!s) return;
-    const rest = (m[2] ?? '').replace(/\/+$/, '');
-    if (rest === '/sitemap.xml') return;
+  // Clean shop links: /adidi works for the shop whose full link is /s/adidi-6bf2 (the 4 hex letters are dropped).
+  // The oldest shop with that name owns it. A later shop with the same name keeps its full link.
+  const RESERVED = new Set(['s', 'v1', 'public', 'static', 'health', 'admin', 'api', 'app', 'assets', 'download', 'downloads', 'login', 'signup', 'favicon', 'robots', 'sitemap', 'index', 'null', 'undefined']);
+  const shortOwner = async (name: string) => {
+    if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(name) || RESERVED.has(name)) return undefined;
+    return (await db.query<any>("select id,slug,name,logo_url,whatsapp_number,status from stores where lite and slug ~ $1 order by created_at, id limit 1", ['^' + name + '-[0-9a-f]{4}$'])).rows[0];
+  };
+  const shortOf = async (st: { id: string; slug: string }) => {
+    const base = st.slug.replace(/-[0-9a-f]{4}$/, '');
+    const none = { short: null as string | null, taken: false };
+    if (base === st.slug) return none;
+    const o = await shortOwner(base);
+    if (!o) return none;
+    return o.id === st.id ? { short: '/' + base, taken: false } : { short: null as string | null, taken: true };
+  };
+  const pickShop = async (name: string) => (await loadLite(name)) ?? (await shortOwner(name));
+  const gone = (reply: any) => reply.code(404).header('content-type', 'text/html; charset=utf-8').send('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shop not found</title><body style="font-family:sans-serif;text-align:center;padding:70px 16px"><h2>This shop link was not found</h2><p style="color:#666">Please check the link with the shop.</p></body>');
+  const shell = async (reply: any, s: any, rest: string) => {
     if (await closed(reply, s)) return reply;
     // every Lite page is one small app (home, category, product, cart, checkout) that reads /public/:slug/lite-store
     let code = 200; let ogt = s.name; let ogi: string | null = s.logo_url ? imgOf(s.logo_url, 600) : null;
@@ -569,5 +581,16 @@ h1{font-size:20px;margin:0;font-weight:600;letter-spacing:-.01em}
 <div id="toast" role="status" style="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:20px;opacity:0;transition:opacity .2s;z-index:60;pointer-events:none"></div>
 <script>window.__SLUG=${JSON.stringify(s.slug).replace(/</g, '\\u003c')};${LITE_JS}</script></body></html>`);
     return reply;
+  };
+  app.addHook('preHandler', async (req, reply) => {
+    const m = /^\/s\/([^/?]+)(\/[^?]*)?(\?.*)?$/.exec(req.url);
+    if (!m || req.method !== 'GET') return;
+    const s = await loadLite(decodeURIComponent(m[1]));
+    if (!s) return;
+    const rest = (m[2] ?? '').replace(/\/+$/, '');
+    if (rest === '/sitemap.xml') return;
+    return shell(reply, s, rest);
   });
+  app.get('/:name', async (req, reply) => { const s = await pickShop((req.params as any).name); if (!s) return gone(reply); return shell(reply, s, ''); });
+  app.get('/:name/p/:id', async (req, reply) => { const s = await pickShop((req.params as any).name); if (!s) return gone(reply); return shell(reply, s, '/p/' + encodeURIComponent((req.params as any).id)); });
 }

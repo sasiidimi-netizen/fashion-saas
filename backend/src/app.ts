@@ -49,7 +49,7 @@ export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?
   // Auth: every /v1/stores/:storeId/* route resolves membership on the server.
   app.decorateRequest('userId', null);
   app.addHook('preHandler', async (req, reply) => {
-    if (req.url.startsWith('/v1/auth/') || req.url === '/health' || req.url.startsWith('/public/') || req.url.startsWith('/webhooks/') || req.url.startsWith('/s/') || req.url === '/robots.txt' || req.url === '/favicon.ico' || req.url === '/admin' || req.url.startsWith('/app') || req.url.startsWith('/static/')) return;
+    if (req.url.startsWith('/v1/auth/') || req.url === '/health' || req.url.startsWith('/public/') || req.url.startsWith('/webhooks/') || req.url.startsWith('/s/') || (req.method === 'GET' && /^\/[a-z0-9][a-z0-9-]*(\/p\/[A-Za-z0-9_-]+)?(\?.*)?$/.test(req.url) && !req.url.startsWith('/v1')) || req.url === '/robots.txt' || req.url === '/favicon.ico' || req.url === '/admin' || req.url.startsWith('/app') || req.url.startsWith('/static/')) return;
     const h = req.headers.authorization;
     if (!h?.startsWith('Bearer ')) return reply.code(401).send({ error: 'unauthorized' });
     try {
