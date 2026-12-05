@@ -14,6 +14,7 @@ import 'package:shop_link/home.dart';
 import 'package:shop_link/i18n.dart';
 import 'package:shop_link/main.dart';
 import 'package:shop_link/push.dart';
+import 'package:shop_link/qr.dart';
 import 'package:shop_link/theme.dart';
 
 final calls = <String>[];
@@ -348,6 +349,30 @@ void main() {
     await t.pumpAndSettle();
     expect(find.textContaining('10 Nov - 17 Nov  |  '), findsOneWidget);
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5g_sales_custom.png'));
+  });
+
+  testWidgets('QR poster sheet: shows the card, Download and Share make a PNG', (t) async {
+    final saved = <String, int>{}, shared = <String, int>{};
+    final oldS = saveToGallery, oldP = sharePng;
+    saveToGallery = (b, n) async { expect(b.sublist(0, 4), [0x89, 0x50, 0x4E, 0x47]); saved[n] = b.length; };
+    sharePng = (b, n) async { expect(b.sublist(0, 4), [0x89, 0x50, 0x4E, 0x47]); shared[n] = b.length; };
+    addTearDown(() { saveToGallery = oldS; sharePng = oldP; });
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 2400);
+    await t.ensureVisible(find.text('Show QR code'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Show QR code'));
+    await t.pumpAndSettle();
+    expect(find.text('Scan to shop'), findsOneWidget);
+    expect(find.text('Kalpetta Threads'), findsWidgets);
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5h_qr_sheet.png'));
+    await t.runAsync(() async { await t.tap(find.text('Download')); await Future<void>.delayed(const Duration(milliseconds: 600)); });
+    await t.pump(const Duration(milliseconds: 200));
+    expect(saved.keys.single, 'shop-link-qr-kalpetta-threads');
+    expect(saved.values.single, greaterThan(5000));
+    await t.runAsync(() async { await t.tap(find.text('Share').last); await Future<void>.delayed(const Duration(milliseconds: 600)); });
+    await t.pump(const Duration(milliseconds: 200));
+    expect(shared.length, 1);
   });
 
   testWidgets('my store shows link and share buttons', (t) async {

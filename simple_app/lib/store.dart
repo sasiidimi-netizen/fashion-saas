@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dash.dart';
 import 'home.dart';
 import 'products.dart';
+import 'qr.dart';
 import 'i18n.dart';
 import 'theme.dart';
 
@@ -148,11 +148,7 @@ class _StoreTabState extends State<StoreTab> {
           ]),
           const SizedBox(height: 6),
           Center(child: TextButton.icon(
-            onPressed: () => showModalBottomSheet(context: context, backgroundColor: bg, builder: (_) => Padding(padding: const EdgeInsets.all(28), child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: line)), child: QrImageView(data: widget.shop.url, size: 200, padding: EdgeInsets.zero)),
-              const SizedBox(height: 12),
-              Text(t('scan'), textAlign: TextAlign.center, style: const TextStyle(color: mut, fontSize: 14)),
-            ]))),
+            onPressed: () => showQrSheet(context, name: '${store?['name'] ?? widget.shop.name}', url: widget.shop.url, logo: store?['logo_url'] as String?),
             icon: const Icon(Icons.qr_code_2, color: mut),
             label: Text(t('showqr'), style: const TextStyle(color: mut, fontSize: 15)),
           )),
