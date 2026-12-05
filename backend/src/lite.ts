@@ -5,6 +5,7 @@ import type { Db } from './db.js';
 import { esc } from './storefront.js';
 import { refreshStatus, subOf } from './billing.js';
 import { notify } from './notifications.js';
+import { pushToStore } from './push.js';
 import { LITE_CSS, LITE_JS } from './lite_ui.js';
 
 type Audit = (store: string | null, actor: string | null, action: string, entity: string, id: string | null, detail?: object) => Promise<unknown>;
@@ -403,8 +404,25 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
       const text = orderText(s.name, { number: o.number, name: d.customer.name, phone: d.customer.phone, method: d.method, address: d.address, note: d.note, items, total: Number(o.total_paise), fee: Number(o.delivery_fee_paise ?? 0), zone: o.zone_name });
       const wa = waNum(s.whatsapp_number);
       if (!out.replay) await notify(db, s.id, 'new_order', `New order #${o.number}`, `${d.customer.name} · ${rs(Number(o.total_paise))}`, 'lite_order', o.id);
+      if (!out.replay) pushToStore(db, s.id, `New order #${o.number}`, `${d.customer.name} · ${rs(Number(o.total_paise))}`, { order_id: o.id });
       return reply.code(out.replay ? 200 : 201).send({ id: o.id, number: o.number, status: o.status, total_paise: Number(o.total_paise), replay: out.replay, whatsapp_text: text, whatsapp_url: wa ? `https://wa.me/${wa}?text=${encodeURIComponent(text)}` : null });
     } catch (e: any) { if (e?.http) return reply.code(e.http).send(e.body); throw e; }
+  });
+
+  // The owner's phone registers its push token here; every phone signed in to the shop gets new-order pushes.
+  app.post('/v1/stores/:storeId/lite/devices', async (req, reply) => {
+    const sid = (req.params as any).storeId;
+    const b = z.object({ token: z.string().min(20).max(400) }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid' });
+    await db.query('insert into device_tokens(token,store_id,user_id) values($1,$2,$3) on conflict (token) do update set store_id=$2, user_id=$3, updated_at=now()', [b.data.token, sid, (req as any).userId ?? null]);
+    return { ok: true };
+  });
+  app.delete('/v1/stores/:storeId/lite/devices', async (req, reply) => {
+    const sid = (req.params as any).storeId;
+    const b = z.object({ token: z.string().min(20).max(400) }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid' });
+    await db.query('delete from device_tokens where token=$1 and store_id=$2', [b.data.token, sid]);
+    return { ok: true };
   });
 
   const orderOut = (r: any) => ({ id: r.id, number: r.number, customer_name: r.customer_name, customer_phone: r.customer_phone, method: r.method, address: r.address, zone_name: r.zone_name, delivery_fee_paise: Number(r.delivery_fee_paise), note: r.note, items: r.items, total_paise: Number(r.total_paise), status: r.status, created_at: r.created_at, updated_at: r.updated_at });

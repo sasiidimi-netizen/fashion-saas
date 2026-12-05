@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seed } from './seed.js';
+import { setPushSender, fcmSender } from '../src/push.js';
 
 const png = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
 
@@ -236,4 +237,43 @@ test('Lite orders switch: LITE_ORDERS=off stops storing and listing; nothing sto
     assert.equal((await db.query('select count(*)::int n from lite_orders where store_id=$1', [st.id])).rows[0].n, 1); // earlier order kept, nothing new stored
     assert.equal((await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/products`, headers: h })).statusCode, 200); // products untouched
   } finally { delete process.env.LITE_ORDERS; }
+});
+
+test('Push: devices register per shop, a new order pushes to that shop only, a replay does not, dead tokens are dropped', async () => {
+  const { app, db } = await seed();
+  const reg = async (e: string) => ({ authorization: 'Bearer ' + (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: e, password: 'correct-horse-9' } })).json().access_token });
+  const ha = await reg('pa@x.com'), hb = await reg('pb@x.com');
+  const mk = async (hh: any, n: string) => (await app.inject({ method: 'POST', url: '/v1/lite/stores', headers: hh, payload: { name: n, whatsapp: '9876543210' } })).json();
+  const a = await mk(ha, 'Push A'), b = await mk(hb, 'Push B');
+  const pr = (await app.inject({ method: 'POST', url: `/v1/stores/${a.id}/lite/products`, headers: ha, payload: { title: 'Tee', price_paise: 50000 } })).json();
+  const dev = (id: string, hh: any, token: string) => app.inject({ method: 'POST', url: `/v1/stores/${id}/lite/devices`, headers: hh, payload: { token } });
+  assert.equal((await app.inject({ method: 'POST', url: `/v1/stores/${a.id}/lite/devices`, payload: { token: 'x'.repeat(30) } })).statusCode, 401);
+  assert.equal((await dev(a.id, ha, 'short')).statusCode, 400);
+  assert.notEqual((await dev(a.id, hb, 'z'.repeat(30))).statusCode, 200); // another seller cannot register on this shop
+  assert.equal((await dev(a.id, ha, 'tokA-' + 'a'.repeat(30))).statusCode, 200);
+  assert.equal((await dev(a.id, ha, 'tokA-' + 'a'.repeat(30))).statusCode, 200); // same phone twice = one row
+  assert.equal((await dev(a.id, ha, 'dead-' + 'd'.repeat(30))).statusCode, 200);
+  assert.equal((await dev(b.id, hb, 'tokB-' + 'b'.repeat(30))).statusCode, 200);
+  assert.equal((await db.query('select count(*)::int n from device_tokens where store_id=$1', [a.id])).rows[0].n, 2);
+  const sent: any[] = [];
+  setPushSender(async (tokens, title, body, data) => { sent.push({ tokens, title, body, data }); return tokens.filter((t) => t.startsWith('dead-')); });
+  try {
+    const body = { items: [{ product_id: pr.id, qty: 2 }], customer: { name: 'Anu', phone: '9876543210' }, method: 'pickup' };
+    const place = () => app.inject({ method: 'POST', url: `/public/${a.slug}/lite-orders`, headers: { 'idempotency-key': 'push-key-1234' }, payload: body });
+    assert.equal((await place()).statusCode, 201);
+    await new Promise((r) => setTimeout(r, 150));
+    assert.equal(sent.length, 1);
+    assert.deepEqual(sent[0].tokens.sort(), ['dead-' + 'd'.repeat(30), 'tokA-' + 'a'.repeat(30)]);
+    assert.match(sent[0].title, /New order #1/); assert.match(sent[0].body, /Anu/); assert.ok(sent[0].data.order_id);
+    assert.equal((await place()).statusCode, 200); // replay
+    await new Promise((r) => setTimeout(r, 150));
+    assert.equal(sent.length, 1, 'replay must not push again');
+    assert.equal((await db.query('select count(*)::int n from device_tokens where store_id=$1', [a.id])).rows[0].n, 1); // dead one dropped
+    const un = await app.inject({ method: 'DELETE', url: `/v1/stores/${a.id}/lite/devices`, headers: { ...ha, 'content-type': 'application/json' }, payload: { token: 'tokA-' + 'a'.repeat(30) } });
+    assert.equal(un.statusCode, 200);
+    assert.equal((await db.query('select count(*)::int n from device_tokens where store_id=$1', [a.id])).rows[0].n, 0);
+  } finally { setPushSender(fcmSender); }
+  // with no Firebase key configured the real sender is a quiet no-op
+  delete process.env.FCM_SERVICE_ACCOUNT;
+  assert.deepEqual(await fcmSender(['t'.repeat(30)], 'a', 'b', {}), []);
 });
