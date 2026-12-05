@@ -4,11 +4,12 @@ import { openTestDb } from './util.js';
 import { buildApp } from '../src/app.js';
 
 async function setup() {
-  const app = await buildApp(await openTestDb(), { jwtSecret: 'x'.repeat(40) });
+  const db = await openTestDb();
+  const app = await buildApp(db, { jwtSecret: 'x'.repeat(40) });
   const reg = async (email: string) => (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email, password: 'correct-horse-9' } })).json();
   const call = (tok: string, method: any, url: string, payload?: any) =>
     app.inject({ method, url, payload, headers: { authorization: 'Bearer ' + tok } });
-  return { app, reg, call };
+  return { app, reg, call, db };
 }
 
 test('unauthenticated requests are rejected', async () => {
@@ -27,12 +28,18 @@ test('tenant isolation: seller B cannot see or read seller A store', async () =>
 });
 
 test('slug uniqueness, refresh rotation and replay rejection', async () => {
-  const { app, reg, call } = await setup();
+  const { app, reg, call, db } = await setup();
   const a = await reg('a@x.com');
   await call(a.access_token, 'POST', '/v1/stores', { name: 'Alpha', slug: 'alpha' });
   assert.equal((await call(a.access_token, 'POST', '/v1/stores', { name: 'Again', slug: 'alpha' })).statusCode, 409);
   const r1 = await app.inject({ method: 'POST', url: '/v1/auth/refresh', payload: { refresh_token: a.refresh_token } });
   assert.equal(r1.statusCode, 200);
+  // a second refresh with the same token right away is allowed (two screens refreshing at once)...
+  const twin = await app.inject({ method: 'POST', url: '/v1/auth/refresh', payload: { refresh_token: a.refresh_token } });
+  assert.equal(twin.statusCode, 200);
+  assert.notEqual(twin.json().refresh_token, r1.json().refresh_token);
+  // ...but not after 20 seconds
+  await db.query("update refresh_tokens set rotated_at=now()-interval '1 minute'");
   const replay = await app.inject({ method: 'POST', url: '/v1/auth/refresh', payload: { refresh_token: a.refresh_token } });
   assert.equal(replay.statusCode, 401);
 });

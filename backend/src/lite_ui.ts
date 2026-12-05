@@ -81,7 +81,7 @@ footer{border-top:1px solid var(--line);background:#fff;padding:30px 16px 110px;
 
 export const LITE_JS = String.raw`
 (function(){
-var SLUG=window.__SLUG,KEY='lite:'+SLUG,S=null,cart=[],favs=[],route='',zone='',method='',sel={},qty=1,last=null,idem=null,sheet='',sortBy='new',fcat='',fopen=false,shot=0;
+var fv={},SLUG=window.__SLUG,KEY='lite:'+SLUG,S=null,cart=[],favs=[],route='',zone='',method='',sel={},qty=1,last=null,idem=null,sheet='',sortBy='new',fcat='',fopen=false,shot=0;
 try{cart=JSON.parse(localStorage.getItem(KEY+':cart')||'[]');favs=JSON.parse(localStorage.getItem(KEY+':fav')||'[]')}catch(e){}
 var $=function(i){return document.getElementById(i)};
 function el(t,a,k){var e=document.createElement(t);if(a)for(var x in a){if(x==='class')e.className=a[x];else if(x==='text')e.textContent=a[x];else if(x.slice(0,2)==='on')e.addEventListener(x.slice(2),a[x]);else e.setAttribute(x,a[x])}(k||[]).forEach(function(c){if(c!=null)e.appendChild(typeof c==='string'?document.createTextNode(c):c)});return e}
@@ -182,6 +182,7 @@ function checkout(m){
  var st=S.store;if(!method)method=st.delivery?'delivery':'pickup';if(method==='delivery'&&S.zones.length&&!zone)zone=S.zones[0].id;
  m.appendChild(el('h1',{class:'h1c',style:'font-size:28px',text:'Checkout'}));
  var nm=el('input',{id:'f_n',autocomplete:'name',maxlength:'80'}),ph=el('input',{id:'f_p',inputmode:'numeric',autocomplete:'tel',maxlength:'10',placeholder:'10 digit mobile number'}),ad=el('textarea',{id:'f_a',rows:'3',maxlength:'300',autocomplete:'street-address'}),pc=el('input',{id:'f_pc',inputmode:'numeric',autocomplete:'postal-code',maxlength:'6',placeholder:'6 digit pincode'}),nt=el('textarea',{id:'f_t',rows:'2',maxlength:'300',placeholder:'Anything we should know?'});
+ [['n',nm],['p',ph],['a',ad],['pc',pc],['t',nt]].forEach(function(x){x[1].value=fv[x[0]]||'';x[1].addEventListener('input',function(){fv[x[0]]=x[1].value})});
  var c1=el('div',{class:'box'},[el('h3',{text:'1. Your details'}),el('div',{class:'row2'},[el('label',{class:'fld'},[el('span',{text:'Name'}),nm]),el('label',{class:'fld'},[el('span',{text:'Mobile number'}),ph])])]);
  var pk=el('div',{class:'pick'});if(st.delivery)pk.appendChild(el('button',{class:method==='delivery'?'on':'',text:'Home delivery',onclick:function(){method='delivery';draw()}}));if(st.pickup)pk.appendChild(el('button',{class:method==='pickup'?'on':'',text:'Pick up',onclick:function(){method='pickup';draw()}}));
  var c2=el('div',{class:'box'},[el('h3',{text:'2. How do you want it?'}),pk]);
@@ -196,7 +197,7 @@ function checkout(m){
   var body={items:cart.map(function(i){return {product_id:i.id,qty:i.qty,option:i.opt||undefined,color:i.col||undefined}}),customer:{name:n,phone:p},method:method,address:method==='delivery'?ad.value.trim()+', PIN '+pc.value.trim():'',note:nt.value.trim()};if(method==='delivery'&&S.zones.length)body.zone_id=zone;
   fetch('/public/'+encodeURIComponent(SLUG)+'/lite-orders',{method:'POST',headers:{'content-type':'application/json','idempotency-key':idem},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){go2.disabled=false;go2.textContent='Place order';
    if(!x.ok){var e=x.j&&x.j.error;err.textContent=e==='sold_out'?'Sorry, '+(x.j.title||'an item')+' just sold out.':e==='not_enough_stock'?'Only '+x.j.left+' of '+(x.j.title||'this item')+' left. Please lower the quantity.':e==='shop_paused'?'This shop is not taking orders right now.':e==='option_required'?'Please pick a size for '+(x.j.title||'an item')+'.':e==='color_required'?'Please pick a colour for '+(x.j.title||'an item')+'.':e==='store_unavailable'?'This store is not taking orders right now.':e==='zone_required'?'Please choose your delivery area.':'We could not place the order. Please check the details and try again.';return}
-   last=x.j;cart=[];idem=null;save();upd();go('#/done')}).catch(function(){go2.disabled=false;go2.textContent='Place order';err.textContent='No connection. Please try again.'})}
+   last=x.j;cart=[];idem=null;fv={};save();upd();go('#/done')}).catch(function(){go2.disabled=false;go2.textContent='Place order';err.textContent='No connection. Please try again.'})}
  m.appendChild(el('div',{class:'co'},[el('div',{},[c1,c2,c3,c4]),el('div',{},[sm,err,go2])]))}
 function done(m){if(!last){go('#/');return}
  var d=el('div',{class:'done'},[el('div',{class:'ok',text:'✓'}),el('h2',{text:'Order #'+last.number+' placed'}),el('p',{style:'color:var(--mut)',text:'Thank you. '+S.store.name+' has received your order and will contact you on your phone number to confirm it.'})]);
@@ -230,6 +231,6 @@ $('q').addEventListener('input',function(){$('q2').value=$('q').value});
 $('sbtn').onclick=function(){var s=$('srch');s.classList.toggle('on');if(s.classList.contains('on'))$('q2').focus();else{$('q').value='';$('q2').value='';draw()}};
 $('fbtn').onclick=function(){go('#/fav')};$('cbtn').onclick=function(){openSheet('cart')};$('cbar').onclick=function(){openSheet('cart')};$('hbtn').onclick=function(){openSheet('menu')};$('mask').onclick=closeSheet;$('cx').onclick=closeSheet;$('mx').onclick=closeSheet;
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&sheet)closeSheet()});
-fetch('/public/'+encodeURIComponent(SLUG)+'/lite-store').then(function(r){if(!r.ok)throw 0;return r.json()}).then(boot).catch(function(){$('main').appendChild(el('div',{class:'empty',text:'This store is temporarily unavailable. Please check back soon.'}))});
+(function loadStore(n){fetch('/public/'+encodeURIComponent(SLUG)+'/lite-store').then(function(r){if(r.status===404){throw 404}if(!r.ok)throw 0;return r.json()}).then(boot).catch(function(e){if(e!==404&&n<3){setTimeout(function(){loadStore(n+1)},3000);return}$('main').textContent='';$('main').appendChild(el('div',{class:'empty',text:e===404?'This store was not found.':'This store is temporarily unavailable. Please check back soon.'}))})})(0);
 })();
 `;

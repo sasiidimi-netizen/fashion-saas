@@ -102,9 +102,10 @@ export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?
   app.post('/v1/auth/refresh', async (req, reply) => {
     const b = z.object({ refresh_token: z.string() }).safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'invalid' });
-    // rotate: revoke old, issue new; revoked token reuse is rejected
+    // rotate: revoke old, issue new. A token that was just rotated still works for 20 seconds, because the phone app can send two
+    // refreshes at the same moment (two screens loading). A token revoked any other way (password change, sign out) never works.
     const r = await db.query<{ id: string; user_id: string }>(
-      'update refresh_tokens set revoked_at=now() where token_hash=$1 and revoked_at is null and expires_at>now() returning id,user_id', [sha(b.data.refresh_token)]);
+      "update refresh_tokens set revoked_at=coalesce(revoked_at,now()), rotated_at=coalesce(rotated_at,now()) where token_hash=$1 and expires_at>now() and (revoked_at is null or (rotated_at is not null and rotated_at > now()-interval '20 seconds')) returning id,user_id", [sha(b.data.refresh_token)]);
     if (!r.rows.length) return reply.code(401).send({ error: 'invalid_refresh' });
     return issue(r.rows[0].user_id);
   });

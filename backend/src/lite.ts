@@ -307,10 +307,10 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
   app.get('/v1/stores/:storeId/lite/dashboard', async (req) => {
     const sid = (req.params as any).storeId;
     const one = async (q: string) => (await db.query<any>(q, [sid])).rows[0];
-    const wk = await one("select coalesce(sum(total_paise) filter (where status not in ('cancelled','returned')),0) t, count(*)::int n from lite_orders where store_id=$1 and created_at > now()-interval '7 days'");
-    const day = await one("select coalesce(sum(total_paise) filter (where status not in ('cancelled','returned')),0) t, count(*)::int n from lite_orders where store_id=$1 and created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'");
+    const wk = await one("select coalesce(sum(total_paise) filter (where status not in ('cancelled','returned')),0) t, (count(*) filter (where status not in ('cancelled','returned')))::int n from lite_orders where store_id=$1 and created_at > now()-interval '7 days'");
+    const day = await one("select coalesce(sum(total_paise) filter (where status not in ('cancelled','returned')),0) t, (count(*) filter (where status not in ('cancelled','returned')))::int n from lite_orders where store_id=$1 and created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'");
     const tot = await one('select count(*)::int n from lite_orders where store_id=$1');
-    const trend = (await db.query<any>("select to_char(d::date,'YYYY-MM-DD') as day, (select count(*) from lite_orders o where o.store_id=$1 and (o.created_at at time zone 'Asia/Kolkata')::date=d::date)::int as n from generate_series((now() at time zone 'Asia/Kolkata')::date-6,(now() at time zone 'Asia/Kolkata')::date,interval '1 day') d", [sid])).rows;
+    const trend = (await db.query<any>("select to_char(d::date,'YYYY-MM-DD') as day, (select count(*) from lite_orders o where o.store_id=$1 and o.status not in ('cancelled','returned') and (o.created_at at time zone 'Asia/Kolkata')::date=d::date)::int as n from generate_series((now() at time zone 'Asia/Kolkata')::date-6,(now() at time zone 'Asia/Kolkata')::date,interval '1 day') d", [sid])).rows;
     const top = (await db.query<any>("select (i->>'title') title, sum((i->>'qty')::int)::int qty from lite_orders o, jsonb_array_elements(o.items) i where o.store_id=$1 and o.status not in ('cancelled','returned') group by 1 order by 2 desc limit 5", [sid])).rows;
     const recent = (await db.query<any>('select id,number,customer_name,total_paise,status,created_at from lite_orders where store_id=$1 order by created_at desc limit 5', [sid])).rows;
     const st = await one('select logo_url,hero_url,lite_hours,lite_pay_note from stores where id=$1');
@@ -461,7 +461,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     const rows = (await db.query<any>(`select * from lite_orders where store_id=$1 ${ok ? 'and status=$2' : ''} order by created_at desc limit 200`, ok ? [sid, st] : [sid])).rows;
     const c = (await db.query<any>("select status, count(*)::int n, coalesce(sum(total_paise),0) t from lite_orders where store_id=$1 group by status", [sid])).rows;
     const cnt: any = { new: 0, preparing: 0, ready: 0, on_the_way: 0, delivered: 0, cancelled: 0, returned: 0 }; c.forEach((x) => { cnt[x.status] = x.n; });
-    const today = (await db.query<any>("select count(*)::int n, coalesce(sum(total_paise) filter (where status not in ('cancelled','returned')),0) t from lite_orders where store_id=$1 and created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'", [sid])).rows[0];
+    const today = (await db.query<any>("select (count(*) filter (where status not in ('cancelled','returned')))::int n, coalesce(sum(total_paise) filter (where status not in ('cancelled','returned')),0) t from lite_orders where store_id=$1 and created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'", [sid])).rows[0];
     return { orders: rows.map(orderOut), counts: cnt, today: { orders: today.n, total_paise: Number(today.t) } };
   });
 
