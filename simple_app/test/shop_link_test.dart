@@ -162,11 +162,8 @@ void main() {
     expect(find.text('Mark shipped'), findsNWidgets(2));
     await t.tap(find.text('Mark shipped').first);
     await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('f_courier')), 'DTDC');
-    await t.enterText(find.byKey(const Key('f_track')), 'D123');
-    await t.tap(find.byKey(const Key('ship_ok')));
     await t.pumpAndSettle();
-    expect(bodies['POST /v1/stores/s1/lite/orders/o1/status'], {'status': 'on_the_way', 'courier': 'DTDC', 'tracking': 'D123'});
+    expect(bodies['POST /v1/stores/s1/lite/orders/o1/status'], {'status': 'on_the_way'});
     await t.tap(find.textContaining('Shipped ('));
     await t.pumpAndSettle();
     expect(find.text('Send update on WhatsApp'), findsOneWidget);
@@ -206,7 +203,7 @@ void main() {
     }
     expect(msgs['new'], contains('2 x Cotton Kurta (M, Blue)\n1 x Palazzo\nTotal: Rs 1,337'));
     expect(msgs['new'], contains('Please confirm your order here:\nhttps://fashion-saas.onrender.com/c/AbCdEf123456'));
-    expect(msgs['on_the_way'], contains('Courier: DTDC\nTracking: D123456'));
+    expect(msgs['on_the_way'], isNot(contains('Courier')));
     expect(msgs['delivered'], contains('has been delivered.'));
     expect(msgs['returned'], contains('has come back to us.'));
   });

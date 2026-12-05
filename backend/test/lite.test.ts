@@ -339,7 +339,7 @@ test('Tracking: seller moves an order Confirmed, Shipped with courier, Delivered
   assert.match(pg, /Order confirmed/); assert.doesNotMatch(pg, /Please confirm your order/);
   assert.equal((await setSt(a.id, 'on_the_way', { courier: 'DTDC', tracking: 'D123456' })).statusCode, 200);
   pg = (await app.inject({ method: 'GET', url: path })).body;
-  assert.match(pg, /on the way/); assert.match(pg, /Courier: DTDC/); assert.match(pg, /Tracking: D123456/);
+  assert.match(pg, /on the way/); assert.doesNotMatch(pg, /Courier:/); assert.doesNotMatch(pg, /Tracking:/);
   let o = (await list()).find((x: any) => x.id === a.id); assert.equal(o.courier, 'DTDC'); assert.ok(o.shipped_at); assert.equal(o.confirmed_by, 'seller');
   assert.equal((await setSt(a.id, 'delivered')).statusCode, 200);
   pg = (await app.inject({ method: 'GET', url: path })).body; assert.match(pg, /Thank you for shopping with Track Shop/);

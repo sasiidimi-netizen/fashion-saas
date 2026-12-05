@@ -62,24 +62,6 @@ class _OrdersTabState extends State<OrdersTab> {
         ]),
       );
 
-  Future<Map<String, String>?> askShip() {
-    final c1 = TextEditingController(), c2 = TextEditingController();
-    return showDialog<Map<String, String>>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(t('shipq')),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(key: const Key('f_courier'), controller: c1, maxLength: 40, decoration: InputDecoration(labelText: t('courier'), counterText: '')),
-          TextField(key: const Key('f_track'), controller: c2, maxLength: 100, decoration: InputDecoration(labelText: t('tracking'), counterText: '')),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: Text(t('back'))),
-          TextButton(key: const Key('ship_ok'), onPressed: () => Navigator.pop(c, {'courier': c1.text.trim(), 'tracking': c2.text.trim()}), child: Text(t('shipgo'))),
-        ],
-      ),
-    );
-  }
-
   Future<bool> askYes(String title) async => (await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(title: Text(title), actions: [
@@ -90,13 +72,9 @@ class _OrdersTabState extends State<OrdersTab> {
 
   Future<void> step(Map o, String kind) async {
     String? reason;
-    Map<String, String>? ship;
     if (kind == 'cancel') {
       reason = await askReason();
       if (reason == null || !mounted) return;
-    } else if (kind == 'ship') {
-      ship = await askShip();
-      if (ship == null || !mounted) return;
     } else if (kind == 'return') {
       if (!await askYes(t('retq')) || !mounted) return;
     }
@@ -106,8 +84,6 @@ class _OrdersTabState extends State<OrdersTab> {
       await widget.shop.api.call('POST', '${widget.shop.base}/lite/orders/${o['id']}/status', {
         'status': status,
         'reason': ?reason,
-        if (ship != null && ship['courier']!.isNotEmpty) 'courier': ship['courier'],
-        if (ship != null && ship['tracking']!.isNotEmpty) 'tracking': ship['tracking'],
       });
       await load();
     } catch (e) {
@@ -133,9 +109,7 @@ class _OrdersTabState extends State<OrdersTab> {
     final String msg;
     switch ('${o['status']}') {
       case 'on_the_way':
-        final c = '${o['courier'] ?? ''}', tr = '${o['tracking'] ?? ''}';
-        final det = [if (c.isNotEmpty) 'Courier: $c', if (tr.isNotEmpty) 'Tracking: $tr'].join('\n');
-        msg = 'Hello $n,\n\nYour order #$no has been shipped.${det.isEmpty ? '' : '\n\n$det'}$track$sign';
+        msg = 'Hello $n,\n\nYour order #$no has been shipped.$track$sign';
       case 'delivered':
         msg = 'Hello $n,\n\nYour order #$no has been delivered.\n\nThank you for shopping with ${shop.isEmpty ? 'us' : shop}.';
       case 'returned':
@@ -222,8 +196,6 @@ class _OrdersTabState extends State<OrdersTab> {
             ]),
           ),
         ],
-        if (g == 'shipped' && ('${o['courier'] ?? ''}'.isNotEmpty || '${o['tracking'] ?? ''}'.isNotEmpty))
-          Padding(padding: const EdgeInsets.only(top: 6), child: Text([if ('${o['courier'] ?? ''}'.isNotEmpty) '${o['courier']}', if ('${o['tracking'] ?? ''}'.isNotEmpty) '${o['tracking']}'].join(' | '), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
         if ((g == 'cancelled' || g == 'returned') && '${o['cancel_reason'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${o['cancelled_by'] == 'customer' ? '${t('cby_c')}: ' : ''}${o['cancel_reason']}', style: const TextStyle(fontSize: 14, color: Color(0xFFB3261E), fontWeight: FontWeight.w700))),
         const SizedBox(height: 6),
         Text(isDel ? '${t('delivery')}${(o['zone_name'] ?? '') != '' ? ', ${o['zone_name']}' : ''}' : t('pickup'), style: const TextStyle(color: mut, fontSize: 15)),

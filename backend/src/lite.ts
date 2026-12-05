@@ -540,7 +540,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
       { label: 'Order placed', at: o.created_at },
       { label: 'Confirmed', at: o.confirmed_at ?? (['preparing', 'ready', 'on_the_way', 'delivered'].includes(st) ? o.updated_at : null) },
       pickup ? { label: 'Ready for pickup', at: st === 'ready' || st === 'delivered' ? (st === 'ready' ? o.updated_at : o.delivered_at) : null }
-        : { label: 'Shipped', at: o.shipped_at ?? (st === 'on_the_way' || st === 'delivered' ? o.updated_at : null), note: [o.courier ? 'Courier: ' + o.courier : '', o.tracking ? 'Tracking: ' + o.tracking : ''].filter(Boolean).join(' | ') },
+        : { label: 'Shipped', at: o.shipped_at ?? (st === 'on_the_way' || st === 'delivered' ? o.updated_at : null) },
       { label: pickup ? 'Picked up' : 'Delivered', at: o.delivered_at ?? (st === 'delivered' ? o.updated_at : null) },
     ];
     const rows = steps.map((x, k) => {
