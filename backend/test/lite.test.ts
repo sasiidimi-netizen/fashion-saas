@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seed } from './seed.js';
 
+process.env.LITE_ORDERS = 'on'; // the order tests below exercise the endpoints that are switched off by default
 const png = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
 
 test('Lite: signup, guard, products, storefront, taps, trial expiry and manual UPI payment', async () => {
@@ -215,4 +216,26 @@ test('Lite setup: settings, categories, zones with fee, hours, public catalogue 
   const cu = (await call('GET', `${B}/customers`)).json().customers; assert.equal(cu.length, 1); assert.equal(cu[0].orders, 2);
   assert.equal((await call('DELETE', `${B}/categories/${cat.id}`)).statusCode, 200);
   assert.equal((await call('GET', `/public/${st.slug}/lite-store`, undefined, {})).json().products.find((x: any) => x.id === pr.id).category_id, null);
+});
+
+test('Lite orders are off by default: nothing stored, list empty, old data kept', async () => {
+  const { app, db } = await seed();
+  const h = { authorization: 'Bearer ' + (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: 'off@x.com', password: 'correct-horse-9' } })).json().access_token };
+  const st = (await app.inject({ method: 'POST', url: '/v1/lite/stores', headers: h, payload: { name: 'Off Shop', whatsapp: '9876543210' } })).json();
+  const pr = (await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/lite/products`, headers: h, payload: { title: 'Tee', price_paise: 50000 } })).json();
+  const body = { items: [{ product_id: pr.id, qty: 1 }], customer: { name: 'Anu', phone: '9876543210' }, method: 'pickup' };
+  const post = () => app.inject({ method: 'POST', url: `/public/${st.slug}/lite-orders`, headers: { 'idempotency-key': 'key-12345678' }, payload: body });
+  process.env.LITE_ORDERS = 'on';
+  assert.equal((await post()).statusCode, 201);
+  process.env.LITE_ORDERS = 'off';
+  try {
+    assert.equal((await post()).statusCode, 410);
+    assert.equal((await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/lite/orders`, headers: h, payload: body })).statusCode, 410);
+    const l = await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/orders`, headers: h });
+    assert.equal(l.statusCode, 200); assert.deepEqual(l.json().orders, []); assert.equal(l.json().today.orders, 0);
+    assert.equal((await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/orders/x`, headers: h })).statusCode, 410);
+    assert.equal((await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/lite/orders/x/status`, headers: h, payload: { status: 'preparing' } })).statusCode, 410);
+    assert.equal((await db.query('select count(*)::int n from lite_orders where store_id=$1', [st.id])).rows[0].n, 1); // earlier order kept, nothing new stored
+    assert.equal((await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/products`, headers: h })).statusCode, 200); // products untouched
+  } finally { process.env.LITE_ORDERS = 'on'; }
 });

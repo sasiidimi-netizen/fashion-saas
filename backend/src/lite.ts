@@ -340,6 +340,16 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
       ...(o.fee ? [`Delivery (${o.zone}): ${rs(o.fee)}`] : []), `Total: ${rs(o.total)} (cash on ${o.method === 'delivery' ? 'delivery' : 'pickup'})`, `Name: ${o.name}`, `Phone: ${o.phone}`,
       o.method === 'delivery' ? `Address: ${o.address}` : 'Pickup from the store', ...(o.note ? [`Note: ${o.note}`] : [])].join('\n');
   const orderItems = z.array(z.object({ product_id: z.string().max(60), qty: z.number().int().min(1).max(20), option: z.string().max(20).optional(), color: z.string().max(20).optional() })).min(1).max(30);
+  // Orders are taken on WhatsApp only. Nothing is stored or listed; old data stays in the database untouched.
+  // Set LITE_ORDERS=on in the environment to bring the order endpoints back.
+  app.addHook('preHandler', async (req, reply) => {
+    if (process.env.LITE_ORDERS === 'on') return;
+    const path = req.url.split('?')[0];
+    const list = /^\/v1\/stores\/[^/]+\/lite\/orders$/.test(path);
+    const other = /^\/public\/[^/]+\/lite-orders$/.test(path) || /^\/v1\/stores\/[^/]+\/lite\/orders\//.test(path);
+    if (list && req.method === 'GET') return reply.send({ orders: [], counts: { new: 0, preparing: 0, ready: 0, on_the_way: 0, delivered: 0, cancelled: 0 }, today: { orders: 0, total_paise: 0 } });
+    if (list || other) return reply.code(410).send({ error: 'orders_on_whatsapp', message: 'Orders are taken on WhatsApp.' });
+  });
   app.post('/public/:slug/lite-orders', async (req, reply) => {
     const key = req.headers['idempotency-key'];
     if (typeof key !== 'string' || key.length < 8 || key.length > 80) return reply.code(400).send({ error: 'idempotency_key_required' });
