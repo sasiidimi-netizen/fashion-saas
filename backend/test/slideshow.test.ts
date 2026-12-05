@@ -24,6 +24,10 @@ test('Lite slideshow: 2 to 4 images, switches on only with 2, off when fewer rem
   const s = (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/settings`, headers: h })).json();
   assert.equal(s.slides.length, 4); assert.equal(s.slideshow, true);
   const d = await pub(); assert.equal(d.statusCode, 200); assert.equal(d.json().store.slides.length, 4);
+  // the phone app sends a JSON content-type on DELETE with no body: that must work
+  const dj = await app.inject({ method: 'DELETE', url: `/v1/stores/${st.id}/slides?i=3`, headers: { ...h, 'content-type': 'application/json' } });
+  assert.equal(dj.statusCode, 200); assert.equal(dj.json().slides.length, 3); assert.equal(dj.json().slideshow_on, true);
+  assert.equal((await add()).statusCode, 201); // back to 4
   // remove down to one: it turns itself off, buyers see no slides
   for (let i = 0; i < 3; i++) assert.equal((await app.inject({ method: 'DELETE', url: `/v1/stores/${st.id}/slides?i=0`, headers: h })).statusCode, 200);
   assert.equal((await app.inject({ method: 'DELETE', url: `/v1/stores/${st.id}/slides?i=5`, headers: h })).statusCode, 404);
@@ -33,4 +37,21 @@ test('Lite slideshow: 2 to 4 images, switches on only with 2, off when fewer rem
   // other accounts cannot touch it
   const tok2 = (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: 'sl2@x.com', password: 'correct-horse-9' } })).json().access_token;
   assert.notEqual((await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/slides`, headers: { authorization: 'Bearer ' + tok2, 'content-type': 'image/png' }, payload: PNG })).statusCode, 201);
+});
+
+test('DELETE calls the app sends with a JSON content-type and no body work (products, categories)', async () => {
+  const db = await openTestDb();
+  const app = await buildApp(db, { jwtSecret: 'x'.repeat(40), media: memoryMedia() });
+  const tok = (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: 'dl@x.com', password: 'correct-horse-9' } })).json().access_token;
+  const h = { authorization: 'Bearer ' + tok, 'content-type': 'application/json' };
+  const st = (await app.inject({ method: 'POST', url: '/v1/lite/stores', headers: h, payload: { name: 'Del Shop', whatsapp: '9876543210' } })).json();
+  const S = `/v1/stores/${st.id}/lite`;
+  const p = (await app.inject({ method: 'POST', url: S + '/products', headers: h, payload: { title: 'Tee', price_paise: 49900 } })).json();
+  const c = (await app.inject({ method: 'POST', url: S + '/categories', headers: h, payload: { name: 'Tees' } })).json();
+  assert.equal((await app.inject({ method: 'DELETE', url: `${S}/products/${p.id}`, headers: h })).statusCode, 200);
+  assert.equal((await app.inject({ method: 'DELETE', url: `${S}/products/${p.id}`, headers: h })).statusCode, 200); // archived rows can be hit again
+  assert.equal((await app.inject({ method: 'DELETE', url: `${S}/products/nope`, headers: h })).statusCode, 404);
+  assert.equal((await app.inject({ method: 'DELETE', url: `${S}/categories/${c.id}`, headers: h })).statusCode, 200);
+  const list = (await app.inject({ method: 'GET', url: S + '/products', headers: h })).json();
+  assert.equal(list.products.length, 0);
 });

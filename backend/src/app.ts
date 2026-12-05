@@ -34,6 +34,10 @@ const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
 export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?: string; paymentSimulator?: boolean; media?: MediaProvider | null; billingChargeSucceeds?: boolean; rateLimit?: boolean }) {
   const app = Fastify({ logger: false });
+  // The phone app used to send "content-type: json" on DELETE calls that have no body; Fastify answers 400 to that. Drop the header when there is no body.
+  app.addHook('onRequest', async (req) => {
+    if (req.method === 'DELETE' && !req.headers['transfer-encoding'] && (req.headers['content-length'] === undefined || req.headers['content-length'] === '0')) delete req.headers['content-type'];
+  });
   if (opts.rateLimit) app.addHook('onRequest', rateLimitHook(new RateLimiter(), defaultRules));
   const key = new TextEncoder().encode(opts.jwtSecret);
   const audit = (store_id: string | null, actor: string | null, action: string, entity: string, entity_id: string | null, detail: object = {}) =>
