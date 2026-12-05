@@ -52,7 +52,19 @@ class _OrdersTabState extends State<OrdersTab> {
     }
   }
 
+  Future<String?> askReason() => showDialog<String>(
+        context: context,
+        builder: (c) => SimpleDialog(title: Text(t('cwhy')), children: [
+          for (final k in ['r1', 'r2', 'r3', 'r4', 'r5']) SimpleDialogOption(onPressed: () => Navigator.pop(c, t(k)), child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(t(k), style: const TextStyle(fontSize: 17)))),
+        ]),
+      );
+
   Future<void> step(Map o, String kind) async {
+    String? reason;
+    if (kind == 'cancel') {
+      reason = await askReason();
+      if (reason == null || !mounted) return;
+    }
     setState(() => busyId = o['id'] as String);
     try {
       final path = switch ((kind, o['status'])) {
@@ -62,7 +74,7 @@ class _OrdersTabState extends State<OrdersTab> {
         _ => ['delivered'],
       };
       for (final s in path) {
-        await widget.shop.api.call('POST', '${widget.shop.base}/lite/orders/${o['id']}/status', {'status': s});
+        await widget.shop.api.call('POST', '${widget.shop.base}/lite/orders/${o['id']}/status', {'status': s, if (s == 'cancelled' && reason != null) 'reason': reason});
       }
       await load();
     } catch (e) {
@@ -84,8 +96,8 @@ class _OrdersTabState extends State<OrdersTab> {
     final p = '${o['customer_phone']}'.replaceAll(RegExp(r'\D'), '');
     final ten = p.length > 10 ? p.substring(p.length - 10) : p;
     final lines = [for (final i in (o['items'] as List)) itemLine(i as Map)].join(', ');
-    final msg = 'Hello ${o['customer_name']}, we received your order request #${o['number']} ($lines). Please reply YES to confirm.\n'
-        'ഹലോ ${o['customer_name']}, നിങ്ങളുടെ ഓർഡർ #${o['number']} ($lines) ലഭിച്ചു. സ്ഥിരീകരിക്കാൻ YES എന്ന് മറുപടി അയക്കുക.';
+    final link = '${o['confirm_url'] ?? ''}';
+    final msg = 'Hello ${o['customer_name']}, we received your order #${o['number']} ($lines). Please tap this link to confirm it:\n$link';
     await launchUrl(Uri.parse('https://wa.me/91$ten?text=${Uri.encodeComponent(msg)}'), mode: LaunchMode.externalApplication);
   }
 
@@ -117,8 +129,9 @@ class _OrdersTabState extends State<OrdersTab> {
         ],
         if (g == 'confirmed') ...[
           const SizedBox(height: 8),
-          Row(children: [const Icon(Icons.verified_rounded, size: 18, color: Color(0xFF1B7F3B)), const SizedBox(width: 6), Text(t('verb'), style: const TextStyle(fontSize: 14, color: Color(0xFF1B7F3B), fontWeight: FontWeight.w700))]),
+          Row(children: [const Icon(Icons.verified_rounded, size: 18, color: Color(0xFF1B7F3B)), const SizedBox(width: 6), Text(o['confirmed_by'] == 'customer' ? t('confby') : t('verb'), style: const TextStyle(fontSize: 14, color: Color(0xFF1B7F3B), fontWeight: FontWeight.w700))]),
         ],
+        if (g == 'cancelled' && '${o['cancel_reason'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${o['cancelled_by'] == 'customer' ? '${t('cby_c')}: ' : ''}${o['cancel_reason']}', style: const TextStyle(fontSize: 14, color: Color(0xFFB3261E), fontWeight: FontWeight.w700))),
         const SizedBox(height: 6),
         Text(isDel ? '${t('delivery')}${(o['zone_name'] ?? '') != '' ? ', ${o['zone_name']}' : ''}' : t('pickup'), style: const TextStyle(color: mut, fontSize: 15)),
         if (isDel && '${o['address'] ?? ''}'.isNotEmpty) Text('${o['address']}', style: const TextStyle(color: mut, fontSize: 15)),

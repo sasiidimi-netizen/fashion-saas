@@ -363,6 +363,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     }).safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'invalid', issues: b.error.issues });
     if (b.data.method === 'delivery' && b.data.address.length < 6) return reply.code(400).send({ error: 'address_required' });
+    if (b.data.method === 'delivery' && !/(^|\D)[1-9]\d{5}(\D|$)/.test(b.data.address)) return reply.code(400).send({ error: 'pincode_required' });
     const s = await loadLite((req.params as any).slug);
     if (!s) return reply.code(404).send({ error: 'not_found' });
     const sub = await refreshStatus(db, await subOf(db, s.id));
@@ -396,8 +397,8 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
         const total = items.reduce((a, i) => a + i.unit_price_paise * i.qty, 0) + fee;
         const seq = (await tx.query<any>('update stores set lite_order_seq=lite_order_seq+1 where id=$1 returning lite_order_seq', [s.id])).rows[0].lite_order_seq;
         const id = randomUUID();
-        await tx.query('insert into lite_orders(id,store_id,number,idempotency_key,customer_name,customer_phone,method,address,note,items,total_paise,zone_name,delivery_fee_paise) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',
-          [id, s.id, seq, key, d.customer.name, d.customer.phone, d.method, d.method === 'delivery' ? d.address : '', d.note, JSON.stringify(items), total, zone?.name ?? '', fee]);
+        await tx.query('insert into lite_orders(id,store_id,number,idempotency_key,customer_name,customer_phone,method,address,note,items,total_paise,zone_name,delivery_fee_paise,confirm_token) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)',
+          [id, s.id, seq, key, d.customer.name, d.customer.phone, d.method, d.method === 'delivery' ? d.address : '', d.note, JSON.stringify(items), total, zone?.name ?? '', fee, randomBytes(24).toString('base64url')]);
         return { replay: false, row: { id, number: seq, items, total_paise: total, status: 'new', delivery_fee_paise: fee, zone_name: zone?.name ?? '' } };
       });
       const o = out.row; const items = o.items as any[];
@@ -425,7 +426,8 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     return { ok: true };
   });
 
-  const orderOut = (r: any) => ({ id: r.id, number: r.number, customer_name: r.customer_name, customer_phone: r.customer_phone, method: r.method, address: r.address, zone_name: r.zone_name, delivery_fee_paise: Number(r.delivery_fee_paise), note: r.note, items: r.items, total_paise: Number(r.total_paise), status: r.status, created_at: r.created_at, updated_at: r.updated_at });
+  const orderOut = (r: any) => ({ id: r.id, number: r.number, customer_name: r.customer_name, customer_phone: r.customer_phone, method: r.method, address: r.address, zone_name: r.zone_name, delivery_fee_paise: Number(r.delivery_fee_paise), note: r.note, items: r.items, total_paise: Number(r.total_paise), status: r.status, created_at: r.created_at, updated_at: r.updated_at,
+    confirm_url: r.confirm_token ? `${process.env.PUBLIC_BASE_URL || 'https://fashion-saas.onrender.com'}/c/${r.confirm_token}` : null, confirmed_by: r.confirmed_by ?? null, confirmed_at: r.confirmed_at ?? null, cancel_reason: r.cancel_reason ?? '', cancelled_by: r.cancelled_by ?? null });
   app.get('/v1/stores/:storeId/lite/orders', async (req) => {
     const sid = (req.params as any).storeId; const st = (req.query as any)?.status;
     const ok = (WA_ORDER_STATUS as readonly string[]).includes(st);
@@ -490,15 +492,62 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
   const FLOW: Record<string, string[]> = { new: ['preparing', 'cancelled'], preparing: ['ready', 'cancelled'], ready: ['on_the_way', 'delivered', 'cancelled'], on_the_way: ['delivered', 'cancelled'], delivered: [], cancelled: [] };
   app.post('/v1/stores/:storeId/lite/orders/:oid/status', async (req, reply) => {
     const sid = (req.params as any).storeId; const oid = (req.params as any).oid;
-    const b = z.object({ status: z.enum(WA_ORDER_STATUS) }).safeParse(req.body);
+    const b = z.object({ status: z.enum(WA_ORDER_STATUS), reason: z.string().trim().max(100).optional() }).safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'invalid' });
     const cur = (await db.query<any>('select status, method from lite_orders where id=$1 and store_id=$2', [oid, sid])).rows[0];
     if (!cur) return reply.code(404).send({ error: 'not_found' });
     if (b.data.status === 'on_the_way' && cur.method !== 'delivery') return reply.code(409).send({ error: 'bad_transition', from: cur.status, to: b.data.status });
     if (!FLOW[cur.status].includes(b.data.status)) return reply.code(409).send({ error: 'bad_transition', from: cur.status, to: b.data.status });
-    await db.query('update lite_orders set status=$3, updated_at=now() where id=$1 and store_id=$2', [oid, sid, b.data.status]);
+    if (b.data.status === 'cancelled') await db.query("update lite_orders set status='cancelled', cancel_reason=$3, cancelled_by='seller', updated_at=now() where id=$1 and store_id=$2", [oid, sid, b.data.reason ?? '']);
+    else await db.query('update lite_orders set status=$3, updated_at=now() where id=$1 and store_id=$2', [oid, sid, b.data.status]);
     await audit(sid, (req as any).userId, 'lite.order.' + b.data.status, 'lite_order', oid, {});
     return { ok: true, status: b.data.status };
+  });
+
+  // ---- customer confirm link: GET only shows the order (link previews and scanners cannot change anything); the buttons POST
+  const tokOk = (t: any) => typeof t === 'string' && /^[A-Za-z0-9_-]{20,64}$/.test(t);
+  const byToken = async (t: string) => (await db.query<any>('select o.*, s.name store_name, s.whatsapp_number, s.brand_color, s.logo_url from lite_orders o join stores s on s.id=o.store_id where o.confirm_token=$1', [t])).rows[0];
+  const cpage = (reply: any, code: number, body: string, o?: any) => {
+    const col = /^#[0-9a-fA-F]{6}$/.test(o?.brand_color ?? '') ? o.brand_color : '#1b6b4f';
+    const hd = o ? `<div class="h">${o.logo_url ? `<img src="${esc(imgOf(o.logo_url, 120))}" alt="" width="46" height="46">` : `<span class="lg">${esc(String(o.store_name).slice(0, 1).toUpperCase())}</span>`}<div><div class="sn">${esc(o.store_name)}</div><div class="m">Order confirmation</div></div></div>` : '';
+    return reply.code(code).header('content-type', 'text/html; charset=utf-8').header('cache-control', 'no-store').header('x-robots-tag', 'noindex').send(
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Confirm your order</title><style>:root{--c:${col}}*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4efe6;color:#1d1a16}.c{max-width:460px;margin:0 auto;padding:18px 16px 40px}.h{display:flex;align-items:center;gap:12px;padding:6px 2px 14px;border-bottom:3px solid var(--c)}.h img,.lg{width:46px;height:46px;border-radius:8px;object-fit:cover;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}.sn{font-weight:800;font-size:20px;line-height:1.2}.b{background:#fffdf8;border:2px solid #1d1a16;border-radius:6px;padding:16px;margin-top:16px;box-shadow:4px 4px 0 #1d1a16}h1{font-size:22px;margin:0 0 8px;font-weight:800}button{display:block;width:100%;border:2px solid #1d1a16;border-radius:6px;padding:14px;font:800 17px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin-top:12px;cursor:pointer}button:disabled{opacity:.6}.y{background:var(--c);color:#fff;box-shadow:3px 3px 0 #1d1a16}.n{background:#fffdf8;color:#b3261e;border-color:#b3261e}.m{color:#6b6257;font-size:14px}.r{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.t{border-top:2px dashed #1d1a16;margin-top:8px;padding-top:8px}select{width:100%;padding:12px;font:inherit;border-radius:6px;border:2px solid #1d1a16;margin-top:10px;background:#fff}</style></head><body><div class="c">${hd}${body}</div></body></html>`);
+  };
+  app.get('/c/:token', async (req, reply) => {
+    const t = (req.params as any).token; const o = tokOk(t) ? await byToken(t) : null;
+    if (!o) return cpage(reply, 404, '<div class="b"><h1>Link not found</h1><p class="m">This link is not valid. Please contact the store.</p></div>');
+    const items = (o.items as any[]).map((i) => `<div class="r"><span>${esc(`${i.qty} x ${i.title}${i.option || i.color ? ' (' + [i.option, i.color].filter(Boolean).join(', ') + ')' : ''}`)}</span><span>${esc(rs(i.unit_price_paise * i.qty))}</span></div>`).join('');
+    const sum = `<div class="b"><h1>Order #${o.number}</h1><div class="m">${esc(o.customer_name)}</div>${items}<div class="r t"><b>Total (cash on ${o.method === 'delivery' ? 'delivery' : 'pickup'})</b><b>${esc(rs(Number(o.total_paise)))}</b></div>${o.method === 'delivery' ? `<p class="m">Deliver to: ${esc(o.address)}</p>` : '<p class="m">Pickup from the store</p>'}</div>`;
+    if (o.status === 'cancelled') return cpage(reply, 200, sum + '<div class="b"><h1>Order cancelled</h1><p class="m">This order was cancelled.</p></div>', o);
+    if (o.status !== 'new') return cpage(reply, 200, sum + '<div class="b"><h1>Order confirmed</h1><p class="m">Thank you. The store has your confirmation.</p></div>', o);
+    return cpage(reply, 200, sum + `<div class="b"><h1>Please confirm your order</h1><p class="m">Tap Confirm if you placed this order and the address is right.</p><button class="y" id="y">Yes, confirm my order</button><select id="r" aria-label="Reason"><option value="">If not, why? (optional)</option><option>I did not order this</option><option>Changed my mind</option><option>Wrong address or number</option><option>Ordered by mistake</option></select><button class="n" id="n">Cancel this order</button><p class="m" id="e" role="alert"></p></div><script>function go(a){var y=document.getElementById('y'),n=document.getElementById('n');y.disabled=n.disabled=true;fetch(location.pathname,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:a,reason:document.getElementById('r').value})}).then(function(r){return r.json()}).then(function(j){if(j.ok){location.reload()}else{document.getElementById('e').textContent='Could not save. Please try again.';y.disabled=n.disabled=false}}).catch(function(){document.getElementById('e').textContent='No connection. Please try again.';y.disabled=n.disabled=false})}document.getElementById('y').onclick=function(){go('confirm')};document.getElementById('n').onclick=function(){go('cancel')}</script>`, o);
+  });
+  app.post('/c/:token', async (req, reply) => {
+    const t = (req.params as any).token; const o = tokOk(t) ? await byToken(t) : null;
+    if (!o) return reply.code(404).send({ error: 'not_found' });
+    const b = z.object({ action: z.enum(['confirm', 'cancel']), reason: z.string().trim().max(100).optional() }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid' });
+    if (b.data.action === 'confirm') {
+      if (o.status === 'cancelled') return reply.code(409).send({ error: 'cancelled' });
+      if (o.status !== 'new') return { ok: true, status: o.status };
+      const u = await db.query<any>("update lite_orders set status='preparing', confirmed_by='customer', confirmed_at=now(), updated_at=now() where id=$1 and status='new' returning id", [o.id]);
+      if (u.rows.length) {
+        await notify(db, o.store_id, 'new_order', `Order #${o.number} confirmed`, `${o.customer_name} confirmed the order`, 'lite_order', o.id);
+        pushToStore(db, o.store_id, `Order #${o.number} confirmed`, `${o.customer_name} confirmed the order`, { order_id: o.id });
+        await audit(o.store_id, null, 'lite.order.customer_confirm', 'lite_order', o.id, {});
+      }
+      return { ok: true, status: 'preparing' };
+    }
+    if (o.status === 'cancelled') return { ok: true, status: 'cancelled' };
+    if (!['new', 'preparing'].includes(o.status)) return reply.code(409).send({ error: 'too_late' });
+    const reason = b.data.reason || 'Cancelled by customer';
+    const u = await db.query<any>("update lite_orders set status='cancelled', cancel_reason=$2, cancelled_by='customer', updated_at=now() where id=$1 and status in ('new','preparing') returning id", [o.id, reason]);
+    if (u.rows.length) {
+      await notify(db, o.store_id, 'new_order', `Order #${o.number} cancelled`, `${o.customer_name}: ${reason}`, 'lite_order', o.id);
+      pushToStore(db, o.store_id, `Order #${o.number} cancelled by customer`, reason, { order_id: o.id });
+      await audit(o.store_id, null, 'lite.order.customer_cancel', 'lite_order', o.id, {});
+    }
+    return { ok: true, status: 'cancelled' };
   });
 
   // ---- platform admin: confirm UPI payments

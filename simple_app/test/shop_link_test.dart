@@ -163,7 +163,10 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Cancel order'));
     await t.pumpAndSettle();
-    expect(bodies['POST /v1/stores/s1/lite/orders/o1/status'], {'status': 'cancelled'});
+    expect(find.text('Why cancel?'), findsOneWidget);
+    await t.tap(find.text('Customer did not reply'));
+    await t.pumpAndSettle();
+    expect(bodies['POST /v1/stores/s1/lite/orders/o1/status'], {'status': 'cancelled', 'reason': 'Customer did not reply'});
   });
 
   testWidgets('products list shows sold out and add product sends sizes, no colour picker', (t) async {
@@ -274,26 +277,15 @@ void main() {
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/6_settings.png'));
   });
 
-  testWidgets('Malayalam mode changes the labels and persists the choice', (t) async {
+  testWidgets('The app is English only: no language switch and no Malayalam text', (t) async {
     final a = await signedApi();
     await pumpApp(t, ShopLinkApp(a), h: 2800);
     await t.pumpAndSettle();
     await t.tap(find.text('Orders').last);
     await t.pumpAndSettle();
-    await t.tap(find.text('മല').first);
-    await t.pumpAndSettle();
-    expect(find.text('ഓർഡറുകൾ'), findsWidgets);
-    expect(find.text('പരിശോധിച്ചു എന്ന് അടയാളപ്പെടുത്തുക'), findsOneWidget);
-    expect(await a.read('lang'), 'ml');
-    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/7_orders_ml.png'));
-  });
-
-  test('every Malayalam string exists and no placeholder is left', () {
-    lang.value = 'ml';
-    for (final k in ['orders', 'products', 'mystore', 'settings', 'confirm', 'markdone', 'save', 'create']) {
-      expect(t(k), isNot(equals(k)));
-      expect(RegExp(r'[\u0D00-\u0D7F]').hasMatch(t(k)), isTrue);
-    }
+    expect(find.text('Orders'), findsWidgets);
+    expect(find.textContaining(RegExp(r'[\u0D00-\u0D7F]')), findsNothing);
+    expect(find.text('EN'), findsNothing);
   });
 
   testWidgets('no shop yet shows the create screen without email and password', (t) async {
@@ -303,16 +295,13 @@ void main() {
     expect(find.byType(TextField), findsNWidgets(2));
   });
 
-  testWidgets('orders screen has no overflow or clipping at 1.4x font, English and Malayalam', (t) async {
+  testWidgets('orders screen has no overflow or clipping at 1.4x font, English', (t) async {
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), builder: (c, ch) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(1.4)), child: ch!), home: Gate(a)), h: 2800);
     await t.tap(find.text('Orders').last);
     await t.pumpAndSettle();
     expect(find.text('Ask to confirm'), findsOneWidget);
     expect(t.takeException(), isNull);
-    await t.tap(find.text('മല').first);
-    await t.pumpAndSettle();
-    expect(t.takeException(), isNull);
-    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/8_orders_ml_large.png'));
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/8_orders_large.png'));
   });
 }

@@ -117,7 +117,7 @@ test('Lite orders: COD checkout stores the order, WhatsApp text, seller board, t
   const b = (await post(base, { title: 'Cap', price_paise: 10000 })).json();
   const sold = (await post(base, { title: 'Gone', price_paise: 100, sold_out: true })).json();
   const o = (body: any, key = 'key-12345678') => post(`/public/${st.slug}/lite-orders`, body, {}, { 'idempotency-key': key });
-  const good = { items: [{ product_id: a.id, qty: 2, option: 'M' }, { product_id: b.id, qty: 1 }], customer: { name: 'Anu', phone: '9000000001' }, method: 'delivery', address: '12 Main Road, Kalpetta', note: 'Call first' };
+  const good = { items: [{ product_id: a.id, qty: 2, option: 'M' }, { product_id: b.id, qty: 1 }], customer: { name: 'Anu', phone: '9000000001' }, method: 'delivery', address: '12 Main Road, Kalpetta 673121', note: 'Call first' };
 
   assert.equal((await post(`/public/${st.slug}/lite-orders`, good, {})).statusCode, 400); // no idempotency key
   assert.equal((await o({ ...good, method: 'delivery', address: '' })).statusCode, 400);
@@ -200,7 +200,7 @@ test('Lite setup: settings, categories, zones with fee, hours, public catalogue 
   assert.equal(pub.products.find((x: any) => x.id === pr.id).category_id, cat.id); assert.equal(pub.products.find((x: any) => x.id === other.id).category_id, null);
   // delivery needs a zone when zones exist, fee is added server side
   const ord = (b: any, k: string) => call('POST', `/public/${st.slug}/lite-orders`, b, {}, { 'idempotency-key': k });
-  const base = { items: [{ product_id: pr.id, qty: 1 }], customer: { name: 'Ravi', phone: '9000000002' }, method: 'delivery', address: '5 Hill Road, Kalpetta' };
+  const base = { items: [{ product_id: pr.id, qty: 1 }], customer: { name: 'Ravi', phone: '9000000002' }, method: 'delivery', address: '5 Hill Road, Kalpetta 673121' };
   assert.equal((await ord(base, 'zz-key-00001')).statusCode, 422);
   const ok = await ord({ ...base, zone_id: zone.id }, 'zz-key-00002'); assert.equal(ok.statusCode, 201); assert.equal(ok.json().total_paise, 104000); assert.match(ok.json().whatsapp_text, /Delivery \(Town\)/);
   assert.equal((await ord({ ...base, method: 'pickup', address: '' }, 'zz-key-00003')).json().total_paise, 100000);
@@ -276,4 +276,46 @@ test('Push: devices register per shop, a new order pushes to that shop only, a r
   // with no Firebase key configured the real sender is a quiet no-op
   delete process.env.FCM_SERVICE_ACCOUNT;
   assert.deepEqual(await fcmSender(['t'.repeat(30)], 'a', 'b', {}), []);
+});
+
+test('Confirm link: unguessable per order, GET changes nothing, confirm and cancel by the buyer push the seller, seller cancel keeps a reason, pincode required', async () => {
+  const { app, db } = await seed();
+  const reg = async (e: string) => ({ authorization: 'Bearer ' + (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: e, password: 'correct-horse-9' } })).json().access_token });
+  const h = await reg('cf@x.com');
+  const st = (await app.inject({ method: 'POST', url: '/v1/lite/stores', headers: h, payload: { name: 'Confirm Shop', whatsapp: '9876543210' } })).json();
+  const pr = (await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/lite/products`, headers: h, payload: { title: 'Tee', price_paise: 50000, options: ['M'] } })).json();
+  const sent: any[] = [];
+  setPushSender(async (tokens, title, body) => { sent.push({ title, body }); return []; });
+  try {
+    await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/lite/devices`, headers: h, payload: { token: 'tok-' + 'a'.repeat(30) } });
+    const mkBody = (extra: any = {}) => ({ items: [{ product_id: pr.id, qty: 1, option: 'M' }], customer: { name: 'Anu', phone: '9876543210' }, method: 'delivery', address: '1 Road, Kalpetta, PIN 673121', ...extra });
+    const place = (key: string, extra: any = {}) => app.inject({ method: 'POST', url: `/public/${st.slug}/lite-orders`, headers: { 'idempotency-key': key }, payload: mkBody(extra) });
+    assert.equal((await place('cf-key-0001', { address: '1 Road, Kalpetta' })).json().error, 'pincode_required');
+    const o1 = (await place('cf-key-0002')).json(), o2 = (await place('cf-key-0003')).json();
+    const list = async () => (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/orders`, headers: h })).json().orders;
+    const url = (id: string, l: any[]) => l.find((x) => x.id === id).confirm_url as string;
+    let l = await list(); const u1 = url(o1.id, l), u2 = url(o2.id, l);
+    assert.match(u1, /\/c\/[A-Za-z0-9_-]{30,}$/); assert.notEqual(u1, u2);
+    const p1 = '/c/' + u1.split('/c/')[1], p2 = '/c/' + u2.split('/c/')[1];
+    assert.equal((await app.inject({ method: 'GET', url: '/c/' + 'x'.repeat(32) })).statusCode, 404);
+    const g = await app.inject({ method: 'GET', url: p1 });
+    assert.equal(g.statusCode, 200); assert.match(g.body, /Confirm Shop/); assert.match(g.body, /1 x Tee \(M\)/); assert.match(g.body, /673121/); assert.doesNotMatch(g.body, /9876543210/);
+    assert.equal((await list()).find((x: any) => x.id === o1.id).status, 'new'); // GET did not confirm
+    sent.length = 0;
+    assert.equal((await app.inject({ method: 'POST', url: p1, payload: { action: 'confirm' } })).statusCode, 200);
+    await new Promise((r) => setTimeout(r, 50));
+    l = await list(); assert.equal(l.find((x: any) => x.id === o1.id).status, 'preparing'); assert.equal(l.find((x: any) => x.id === o1.id).confirmed_by, 'customer');
+    assert.equal(l.find((x: any) => x.id === o2.id).status, 'new'); // other order untouched
+    assert.equal(sent.length, 1); assert.match(sent[0].title, /confirmed/);
+    assert.equal((await app.inject({ method: 'POST', url: p1, payload: { action: 'confirm' } })).statusCode, 200); await new Promise((r) => setTimeout(r, 30));
+    assert.equal(sent.length, 1); // second tap does not push again
+    assert.equal((await app.inject({ method: 'POST', url: p2, payload: { action: 'cancel', reason: 'Changed my mind' } })).statusCode, 200);
+    l = await list(); const c2 = l.find((x: any) => x.id === o2.id);
+    assert.equal(c2.status, 'cancelled'); assert.equal(c2.cancel_reason, 'Changed my mind'); assert.equal(c2.cancelled_by, 'customer');
+    assert.equal((await app.inject({ method: 'POST', url: p2, payload: { action: 'confirm' } })).statusCode, 409);
+    // seller cancel with a reason
+    const o3 = (await place('cf-key-0004')).json();
+    assert.equal((await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/lite/orders/${o3.id}/status`, headers: h, payload: { status: 'cancelled', reason: 'Not reachable' } })).statusCode, 200);
+    const c3 = (await list()).find((x: any) => x.id === o3.id); assert.equal(c3.cancel_reason, 'Not reachable'); assert.equal(c3.cancelled_by, 'seller');
+  } finally { setPushSender(fcmSender); }
 });

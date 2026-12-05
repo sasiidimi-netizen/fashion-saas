@@ -35,9 +35,7 @@ class _StoreTabState extends State<StoreTab> {
   }
 
   Future<void> shareWa() async {
-    final msg = lang.value == 'ml'
-        ? 'ഞങ്ങളുടെ ഓൺലൈൻ കട ഇതാ. സാധനങ്ങൾ കണ്ട് വാട്ട്സ്ആപ്പിൽ ഓർഡർ ചെയ്യാം: ${widget.shop.url}'
-        : 'Our shop is online now. See our clothes and order on WhatsApp: ${widget.shop.url}';
+    final msg = 'Our shop is online now. See our clothes and order on WhatsApp: ${widget.shop.url}';
     await launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(msg)}'), mode: LaunchMode.externalApplication);
   }
 

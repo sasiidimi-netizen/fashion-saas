@@ -9,7 +9,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final api = Api(const String.fromEnvironment('API_BASE', defaultValue: liveBase));
   await api.restore();
-  lang.value = await api.read('lang') ?? 'en';
+  lang.value = 'en';
   runApp(ShopLinkApp(api));
 }
 

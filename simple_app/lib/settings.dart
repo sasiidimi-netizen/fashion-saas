@@ -105,8 +105,6 @@ class _SettingsTabState extends State<SettingsTab> {
                 toggle(t('pickup_on'), pickup, (v) => setState(() { pickup = v; if (!v && !delivery) delivery = true; })),
                 const SizedBox(height: 4),
                 Big(t('save'), save, busy: busy),
-                label(t('language')),
-                Align(alignment: Alignment.centerLeft, child: ValueListenableBuilder<String>(valueListenable: lang, builder: (_, v, _) => LangSwitch(value: v, onChanged: (c) => setLang(widget.shop.api, c)))),
                 if (plan != null) ...[
                   label(t('plan')),
                   Card1(

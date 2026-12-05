@@ -67,7 +67,6 @@ class _AuthScreenState extends State<AuthScreen> {
           child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 30), children: [
             Row(children: [
               Expanded(child: Text(signin ? t('signin') : t('start'), style: Theme.of(context).textTheme.headlineMedium)),
-              ValueListenableBuilder<String>(valueListenable: lang, builder: (_, v, _) => LangSwitch(value: v, onChanged: (c) => setLang(widget.api, c))),
             ]),
             if (!signin) Padding(padding: const EdgeInsets.only(top: 6, bottom: 18), child: Text(t('startsub'), style: const TextStyle(color: mut, fontSize: 16))) else const SizedBox(height: 22),
             if (!signin) field(t('shopname'), name, hint: 'Kalpetta Threads'),

@@ -61,29 +61,6 @@ class Big extends StatelessWidget {
       );
 }
 
-class LangSwitch extends StatelessWidget {
-  const LangSwitch({super.key, required this.value, required this.onChanged});
-  final String value;
-  final ValueChanged<String> onChanged;
-  @override
-  Widget build(BuildContext context) {
-    Widget seg(String code, String label) => GestureDetector(
-          onTap: () => onChanged(code),
-          child: Container(
-            constraints: const BoxConstraints(minWidth: 52, minHeight: 40),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(color: value == code ? lime : Colors.transparent, borderRadius: BorderRadius.circular(20)),
-            child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-          ),
-        );
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: line)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [seg('en', 'EN'), seg('ml', 'മല')]),
-    );
-  }
-}
 
 class Card1 extends StatelessWidget {
   const Card1({super.key, required this.child, this.pad = 16, this.onTap});
@@ -112,15 +89,15 @@ Color hexColor(String? h) {
 String hexOf(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
 class TabHead extends StatelessWidget {
-  const TabHead(this.title, {super.key, required this.lang, required this.onLang});
-  final String title, lang;
-  final ValueChanged<String> onLang;
+  const TabHead(this.title, {super.key, this.lang, this.onLang});
+  final String title;
+  final String? lang;
+  final ValueChanged<String>? onLang;
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
         child: Row(children: [
           Expanded(child: Text(title, style: Theme.of(context).textTheme.headlineMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
-          LangSwitch(value: lang, onChanged: onLang),
         ]),
       );
 }
