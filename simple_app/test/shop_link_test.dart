@@ -48,7 +48,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
       }
       if (p == '/v1/stores/s1/lite/products' && r.method == 'GET') {
         return j({'products': [
-          {'id': 'p1', 'title': 'Cotton Kurta', 'price_paise': 49900, 'sold_out': false, 'options': ['M', 'L'], 'colors': ['Blue'], 'thumb_url': null, 'category_id': null},
+          {'id': 'p1', 'title': 'Cotton Kurta', 'price_paise': 49900, 'sold_out': false, 'stock': 3, 'options': ['M', 'L'], 'colors': ['Blue'], 'thumb_url': null, 'category_id': null},
           {'id': 'p2', 'title': 'Palazzo', 'price_paise': 29900, 'sold_out': true, 'options': [], 'colors': [], 'thumb_url': null, 'category_id': null},
         ]});
       }
@@ -204,6 +204,11 @@ void main() {
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/4_add_product.png'));
     await t.enterText(find.byType(TextField).at(0), 'Linen Shirt');
     await t.enterText(find.byType(TextField).at(1), '649');
+    await t.enterText(find.byType(TextField).at(2), '499');
+    await t.pump();
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/4b_add_offer.png'));
+    await t.ensureVisible(find.text('M').first);
+    await t.pumpAndSettle();
     await t.tap(find.text('M').first);
     await t.tap(find.text('L').first);
     expect(find.text('Colours'), findsNothing);
@@ -212,7 +217,8 @@ void main() {
     await t.pumpAndSettle();
     final b = bodies['POST /v1/stores/s1/lite/products'] as Map;
     expect(b['title'], 'Linen Shirt');
-    expect(b['price_paise'], 64900);
+    expect(b['price_paise'], 49900);
+    expect(b['compare_at_paise'], 64900);
     expect(b['options'], ['M', 'L']);
     expect(b['colors'], isEmpty);
     expect(b['sold_out'], false);
@@ -275,7 +281,7 @@ void main() {
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
     await t.tap(find.text('Edit your shop look'));
     await t.pumpAndSettle();
-    for (final e in {'f_addr': 'Main Road, Kalpetta', 'f_insta': '@kalpetta.threads', 'f_ret': '7 days exchange'}.entries) {
+    for (final e in {'f_addr': 'Main Road, Kalpetta', 'f_insta': '@kalpetta.threads'}.entries) {
       await t.dragUntilVisible(find.byKey(Key(e.key)), find.byType(Scrollable).first, const Offset(0, -200));
       await t.enterText(find.byKey(Key(e.key)), e.value);
     }
@@ -283,7 +289,7 @@ void main() {
     await t.tap(find.text('Save').first);
     await t.pumpAndSettle();
     final m = bodies['PATCH /v1/stores/s1/lite/settings'] as Map;
-    expect([m['address'], m['instagram'], m['returns']], ['Main Road, Kalpetta', '@kalpetta.threads', '7 days exchange']);
+    expect([m['address'], m['instagram']], ['Main Road, Kalpetta', '@kalpetta.threads']);
   });
 
   testWidgets('settings saves delivery fee', (t) async {
@@ -291,9 +297,8 @@ void main() {
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
     await t.tap(find.text('Settings').last);
     await t.pumpAndSettle();
-    await t.tap(find.text('More'));
-    await t.pumpAndSettle();
     await t.enterText(find.byType(TextField).at(2), '60');
+    await t.enterText(find.byType(TextField).at(3), '10');
     await t.ensureVisible(find.text('Save').first);
     await t.drag(find.byType(ListView).last, const Offset(0, -150));
     await t.pumpAndSettle();
@@ -301,7 +306,25 @@ void main() {
     await t.pumpAndSettle();
     expect((bodies['PATCH /v1/stores/s1/lite/settings'] as Map)['delivery'], true);
     expect(bodies['PATCH /v1/stores/s1/lite/zones/z1'], {'fee_paise': 6000});
+    expect((bodies['PATCH /v1/stores/s1/lite/settings'] as Map)['returns'], '10 days return');
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/6_settings.png'));
+  });
+
+  testWidgets('settings: pause switch and order alerts save at once', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Settings').last);
+    await t.pumpAndSettle();
+    expect(find.text('Shop open'), findsOneWidget);
+    expect(find.text('Order alerts'), findsOneWidget);
+    await t.tap(find.byType(Switch).first);
+    await t.pumpAndSettle();
+    expect(bodies['PATCH /v1/stores/s1/lite/settings'], {'paused': true});
+    expect(find.text('Paused'), findsOneWidget);
+    await t.tap(find.byType(Switch).at(1));
+    await t.pumpAndSettle();
+    expect(bodies['PATCH /v1/stores/s1/lite/settings'], {'notify': false});
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/7_settings_top.png'));
   });
 
   testWidgets('The app is English only: no language switch and no Malayalam text', (t) async {

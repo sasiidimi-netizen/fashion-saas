@@ -16,9 +16,9 @@ class SettingsTab extends StatefulWidget {
 }
 
 class _SettingsTabState extends State<SettingsTab> {
-  final name = TextEditingController(), wa = TextEditingController(), fee = TextEditingController(), ref = TextEditingController();
+  final name = TextEditingController(), wa = TextEditingController(), fee = TextEditingController(), ref = TextEditingController(), ret = TextEditingController();
   Map? set, ov;
-  bool delivery = true, pickup = true, busy = false, loaded = false;
+  bool delivery = true, pickup = true, busy = false, loaded = false, paused = false, notify = true;
   String? err, payErr;
 
   @override
@@ -35,6 +35,9 @@ class _SettingsTabState extends State<SettingsTab> {
         wa.text = '${a['whatsapp'] ?? ''}';
         delivery = a['delivery'] == true;
         pickup = a['pickup'] == true;
+        ret.text = RegExp(r'\d+').firstMatch('${a['returns'] ?? ''}')?.group(0) ?? '';
+        paused = a['paused'] == true;
+        notify = a['notify'] != false;
         final z = (a['zones'] as List?) ?? [];
         fee.text = z.isEmpty ? '0' : '${((z.first as Map)['fee_paise'] as num) ~/ 100}';
       });
@@ -51,7 +54,7 @@ class _SettingsTabState extends State<SettingsTab> {
     if (!delivery && !pickup) pickup = true;
     setState(() => busy = true);
     try {
-      await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/settings', {'name': name.text.trim(), 'whatsapp': w10, 'delivery': delivery, 'pickup': pickup});
+      await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/settings', {'name': name.text.trim(), 'whatsapp': w10, 'delivery': delivery, 'pickup': pickup, 'returns': (int.tryParse(ret.text.trim()) ?? 0) > 0 ? '${int.parse(ret.text.trim())} days return' : ''});
       final z = (set?['zones'] as List?) ?? [];
       if (delivery) {
         if (z.isEmpty) {
@@ -84,6 +87,47 @@ class _SettingsTabState extends State<SettingsTab> {
 
   bool showPlan = false;
 
+  Future<void> quick(String key, bool v) async {
+    final old = key == 'paused' ? paused : notify;
+    setState(() { if (key == 'paused') { paused = v; } else { notify = v; } });
+    try {
+      await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/settings', {key: v});
+    } catch (e) {
+      if (mounted) { setState(() { if (key == 'paused') { paused = old; } else { notify = old; } }); toast(context, errText(e)); }
+    }
+  }
+
+  Widget group(List<Widget> rows) => Container(
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: line)),
+        child: Column(children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) const Divider(height: 1, thickness: 1, color: line, indent: 16, endIndent: 16),
+            rows[i],
+          ],
+        ]),
+      );
+
+  Widget swRow(String title, String? sub, bool on, ValueChanged<bool> onChanged, {Color? dot, IconData? icon}) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        child: Row(children: [
+          if (dot != null) ...[Container(width: 34, height: 34, alignment: Alignment.center, decoration: BoxDecoration(color: dot.withValues(alpha: 0.14), shape: BoxShape.circle), child: Container(width: 11, height: 11, decoration: BoxDecoration(color: dot, shape: BoxShape.circle))), const SizedBox(width: 12)],
+          if (icon != null) ...[Container(width: 34, height: 34, decoration: const BoxDecoration(color: Color(0xFFF1F2EC), shape: BoxShape.circle), child: Icon(icon, size: 19, color: ink)), const SizedBox(width: 12)],
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: ink)),
+            if (sub != null) Text(sub, style: const TextStyle(fontSize: 13, color: mut)),
+          ])),
+          Switch(value: on, onChanged: onChanged, activeThumbColor: Colors.white, activeTrackColor: ink, inactiveThumbColor: Colors.white, inactiveTrackColor: const Color(0xFFD5D7DB), trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent)),
+        ]),
+      );
+
+  Widget fieldRow(String title, TextEditingController c, {TextInputType? kb}) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        child: Row(children: [
+          Expanded(flex: 4, child: Text(title, style: const TextStyle(fontSize: 15, color: mut))),
+          Expanded(flex: 5, child: TextField(controller: c, keyboardType: kb, textAlign: TextAlign.right, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600), decoration: const InputDecoration(filled: false, isDense: true, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, contentPadding: EdgeInsets.symmetric(vertical: 14)))),
+        ]),
+      );
+
   Widget toggle(String text, bool v, ValueChanged<bool> on) => Card1(pad: 4, child: SwitchListTile(value: v, onChanged: on, title: Text(text, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)), activeThumbColor: ink, activeTrackColor: lime));
 
   @override
@@ -97,17 +141,20 @@ class _SettingsTabState extends State<SettingsTab> {
         child: !loaded
             ? Padding(padding: const EdgeInsets.only(top: 60), child: Center(child: err == null ? const CircularProgressIndicator(color: ink) : Column(children: [Text(err!), const SizedBox(height: 12), Big(t('retry'), load)])))
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                label(t('shopname')),
-                TextField(controller: name, style: const TextStyle(fontSize: 17)),
-                label(t('wanumber')),
-                TextField(controller: wa, keyboardType: TextInputType.phone, style: const TextStyle(fontSize: 17)),
+                group([
+                  swRow(paused ? t('paused_t') : t('open_t'), paused ? t('paused_s') : t('open_s'), !paused, (v) => quick('paused', !v), dot: paused ? const Color(0xFFE59A1A) : wagreen),
+                  swRow(t('notif_t'), notify ? t('notif_on') : t('notif_off'), notify, (v) => quick('notify', v), icon: Icons.notifications_none_rounded),
+                ]),
+                label(t('details')),
+                group([
+                  fieldRow(t('shopname'), name),
+                  fieldRow(t('wa_short'), wa, kb: TextInputType.phone),
+                  swRow(t('delivery_on'), null, delivery, (v) => setState(() { delivery = v; if (!v && !pickup) pickup = true; })),
+                  if (delivery) fieldRow(t('fee_short'), fee, kb: TextInputType.number),
+                  fieldRow(t('retdays'), ret, kb: TextInputType.number),
+                  swRow(t('pickup_on'), null, pickup, (v) => setState(() { pickup = v; if (!v && !delivery) delivery = true; })),
+                ]),
                 const SizedBox(height: 14),
-                Theme(data: Theme.of(context).copyWith(dividerColor: Colors.transparent), child: ExpansionTile(tilePadding: EdgeInsets.zero, title: Text(t('more'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)), children: [
-                toggle(t('delivery_on'), delivery, (v) => setState(() { delivery = v; if (!v && !pickup) pickup = true; })),
-                if (delivery) ...[label(t('fee')), TextField(controller: fee, keyboardType: TextInputType.number, style: const TextStyle(fontSize: 17)), const SizedBox(height: 12)],
-                toggle(t('pickup_on'), pickup, (v) => setState(() { pickup = v; if (!v && !delivery) delivery = true; })),
-                ])),
-                const SizedBox(height: 4),
                 Big(t('save'), save, busy: busy),
                 if (plan != null) ...[
                   label(t('plan')),

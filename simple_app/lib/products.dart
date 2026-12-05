@@ -59,7 +59,17 @@ class _ProductsTabState extends State<ProductsTab> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${p['title']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
             const SizedBox(height: 2),
-            Text(rupees(p['price_paise'] as num), style: const TextStyle(color: mut, fontSize: 15)),
+            Row(children: [
+              Text(rupees(p['price_paise'] as num), style: TextStyle(color: p['compare_at_paise'] != null ? ink : mut, fontSize: 15, fontWeight: p['compare_at_paise'] != null ? FontWeight.w700 : FontWeight.w400)),
+              if (p['compare_at_paise'] != null && (p['compare_at_paise'] as num) > (p['price_paise'] as num)) ...[const SizedBox(width: 6), Text(rupees(p['compare_at_paise'] as num), style: const TextStyle(color: mut, fontSize: 13, decoration: TextDecoration.lineThrough))],
+            ]),
+            if (p['stock'] != null && p['sold_out'] != true) ...[
+              const SizedBox(height: 6),
+              if ((p['stock'] as num) <= 5)
+                Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: const Color(0xFFFFF1D6), borderRadius: BorderRadius.circular(10)), child: Text(t('onlyleft').replaceFirst('{n}', '${p['stock']}'), style: const TextStyle(color: Color(0xFF8A5A00), fontSize: 12, fontWeight: FontWeight.w700)))
+              else
+                Text(t('instock').replaceFirst('{n}', '${p['stock']}'), style: const TextStyle(color: mut, fontSize: 13)),
+            ],
           ]),
         ),
       ]),
@@ -81,7 +91,7 @@ class _ProductsTabState extends State<ProductsTab> {
                             color: ink,
                             onRefresh: load,
                             child: GridView.count(
-                              crossAxisCount: 2, mainAxisSpacing: 0, crossAxisSpacing: 12, childAspectRatio: 0.7,
+                              crossAxisCount: 2, mainAxisSpacing: 0, crossAxisSpacing: 12, childAspectRatio: 0.62,
                               padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
                               children: [for (final p in items) tile(p as Map)],
                             ),
@@ -102,7 +112,7 @@ class ProductEdit extends StatefulWidget {
 }
 
 class _ProductEditState extends State<ProductEdit> {
-  final title = TextEditingController(), price = TextEditingController(), newColour = TextEditingController(), newCat = TextEditingController();
+  final title = TextEditingController(), price = TextEditingController(), newColour = TextEditingController(), newCat = TextEditingController(), stock = TextEditingController(), offer = TextEditingController();
   Set<String> sizes = {}, colours = {};
   bool soldOut = false, busy = false;
   List existing = [], cats = [];
@@ -118,10 +128,13 @@ class _ProductEditState extends State<ProductEdit> {
     if (p != null) {
       title.text = '${p['title']}';
       final pr = p['price_paise'] as num;
-      price.text = pr % 100 == 0 ? '${pr ~/ 100}' : (pr / 100).toStringAsFixed(2);
+      String rs(num v) => v % 100 == 0 ? '${v ~/ 100}' : (v / 100).toStringAsFixed(2);
+      final cmp = p['compare_at_paise'] as num?;
+      if (cmp != null && cmp > pr) { price.text = rs(cmp); offer.text = rs(pr); } else { price.text = rs(pr); }
       sizes = {...((p['options'] as List?) ?? []).cast<String>()};
       colours = widget.copy ? {} : {...((p['colors'] as List?) ?? []).cast<String>()};
       soldOut = widget.copy ? false : p['sold_out'] == true;
+      if (p['stock'] != null) stock.text = '${p['stock']}';
       catId = p['category_id'] as String?;
       if (!widget.copy) loadImages();
     }
@@ -179,14 +192,18 @@ class _ProductEditState extends State<ProductEdit> {
     final paise = parseRupees(price.text);
     if (title.text.trim().isEmpty) { setState(() => err = '${t('name')}?'); return; }
     if (paise == null) { setState(() => err = '${t('price')}?'); return; }
+    final offerPaise = offer.text.trim().isEmpty ? null : parseRupees(offer.text);
+    if (offer.text.trim().isNotEmpty && (offerPaise == null || offerPaise >= paise)) { setState(() => err = t('offer_bad')); return; }
     setState(() { busy = true; err = null; });
     final order = [..._sizeChoices, ...sizes.where((s) => !_sizeChoices.contains(s))];
     final body = {
       'title': title.text.trim(),
-      'price_paise': paise,
+      'price_paise': offerPaise ?? paise,
+      'compare_at_paise': offerPaise == null ? null : paise,
       'options': [for (final s in order) if (sizes.contains(s)) s],
       'colors': colours.toList(),
       'sold_out': soldOut,
+      'stock': stock.text.trim().isEmpty ? null : int.tryParse(stock.text.trim()),
       'category_id': catId,
     };
     try {
@@ -275,6 +292,10 @@ class _ProductEditState extends State<ProductEdit> {
         Padding(padding: const EdgeInsets.only(top: 6), child: Text(t('colourhint'), style: const TextStyle(color: mut, fontSize: 14))),
         label(t('price')),
         TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), style: const TextStyle(fontSize: 17)),
+        label(t('offer')),
+        TextField(key: const Key('f_offer'), controller: offer, keyboardType: const TextInputType.numberWithOptions(decimal: true), style: const TextStyle(fontSize: 17), decoration: InputDecoration(hintText: t('offerhint'))),
+        label(t('stock')),
+        TextField(controller: stock, keyboardType: TextInputType.number, style: const TextStyle(fontSize: 17), decoration: InputDecoration(hintText: t('stockhint'))),
         label(t('sizes')),
         Wrap(spacing: 10, runSpacing: 10, children: [for (final s in _sizeChoices) chip(s, sizes.contains(s), () => setState(() => sizes.contains(s) ? sizes.remove(s) : sizes.add(s)))]),
         label(t('category')),

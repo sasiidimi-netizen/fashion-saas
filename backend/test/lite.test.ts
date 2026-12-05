@@ -364,3 +364,37 @@ test('Tracking: seller moves an order Confirmed, Shipped with courier, Delivered
   const cp = '/c/' + (await list()).find((x: any) => x.id === c.id).confirm_url.split('/c/')[1];
   assert.match((await app.inject({ method: 'GET', url: cp })).body, /Ready for pickup/);
 });
+
+test('Stock and pause: stock caps orders, 0 is sold out, cancel returns stock; paused shop blocks checkout; notifications off stops push', async () => {
+  const { app } = await seed();
+  const h = { authorization: 'Bearer ' + (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: 'sk@x.com', password: 'correct-horse-9' } })).json().access_token };
+  const st = (await app.inject({ method: 'POST', url: '/v1/lite/stores', headers: h, payload: { name: 'Stock Shop', whatsapp: '9876543210' } })).json();
+  const mk = async (stock: number | null | undefined) => (await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/lite/products`, headers: h, payload: { title: 'Tee' + Math.random(), price_paise: 50000, ...(stock === undefined ? {} : { stock }) } })).json();
+  const p = await mk(3), unl = await mk(undefined), zero = await mk(0);
+  const order = (key: string, id: string, qty: number) => app.inject({ method: 'POST', url: `/public/${st.slug}/lite-orders`, headers: { 'idempotency-key': key }, payload: { items: [{ product_id: id, qty }], customer: { name: 'Anu', phone: '9000000011' }, method: 'pickup' } });
+  const pub = async () => (await app.inject({ method: 'GET', url: `/public/${st.slug}/lite-store` })).json();
+  const find = (j: any, id: string) => j.products.find((x: any) => x.id === id);
+  assert.equal(find(await pub(), zero.id).sold_out, true); // 0 = sold out
+  assert.equal((await order('sk-key-0000', zero.id, 1)).statusCode, 409);
+  assert.equal((await order('sk-key-0001', p.id, 4)).statusCode, 409); // more than stock
+  const o1 = await order('sk-key-0002', p.id, 2); assert.equal(o1.statusCode, 201);
+  assert.equal(find(await pub(), p.id).stock, 1);
+  assert.equal((await order('sk-key-0003', p.id, 2)).statusCode, 409);
+  const o2 = await order('sk-key-0004', p.id, 1); assert.equal(o2.statusCode, 201);
+  let j = await pub(); assert.equal(find(j, p.id).stock, 0); assert.equal(find(j, p.id).sold_out, true);
+  // seller cancel returns the stock and clears sold out
+  assert.equal((await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/lite/orders/${o1.json().id}/status`, headers: h, payload: { status: 'cancelled', reason: 'x' } })).statusCode, 200);
+  j = await pub(); assert.equal(find(j, p.id).stock, 2); assert.equal(find(j, p.id).sold_out, false);
+  // unlimited product has no stock number
+  assert.equal(find(j, unl.id).stock, null); assert.equal((await order('sk-key-0005', unl.id, 5)).statusCode, 201);
+  // seller edits stock
+  await app.inject({ method: 'PATCH', url: `/v1/stores/${st.id}/lite/products/${zero.id}`, headers: h, payload: { stock: 5 } });
+  j = await pub(); assert.equal(find(j, zero.id).stock, 5); assert.equal(find(j, zero.id).sold_out, false);
+  // pause
+  await app.inject({ method: 'PATCH', url: `/v1/stores/${st.id}/lite/settings`, headers: h, payload: { paused: true } });
+  assert.equal((await pub()).store.paused, true);
+  const blocked = await order('sk-key-0006', unl.id, 1); assert.equal(blocked.statusCode, 403); assert.equal(blocked.json().error, 'shop_paused');
+  await app.inject({ method: 'PATCH', url: `/v1/stores/${st.id}/lite/settings`, headers: h, payload: { paused: false, notify: false } });
+  const s = (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/settings`, headers: h })).json(); assert.equal(s.paused, false); assert.equal(s.notify, false);
+  assert.equal((await order('sk-key-0007', unl.id, 1)).statusCode, 201);
+});

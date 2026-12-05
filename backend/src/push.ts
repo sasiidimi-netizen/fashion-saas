@@ -44,6 +44,7 @@ export function setPushSender(s: PushSender) { sender = s; }
 export function pushToStore(db: Db, storeId: string, title: string, body: string, data: Record<string, string> = {}) {
   void (async () => {
     try {
+      if ((await db.query<any>('select lite_notify from stores where id=$1', [storeId])).rows[0]?.lite_notify === false) return;
       const tokens = (await db.query<{ token: string }>('select token from device_tokens where store_id=$1', [storeId])).rows.map((r) => r.token);
       if (!tokens.length) return;
       const dead = await sender(tokens, title, body, data);

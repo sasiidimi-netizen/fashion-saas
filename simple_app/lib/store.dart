@@ -131,7 +131,7 @@ class _EditLookState extends State<EditLook> {
         if (about.text.isEmpty) about.text = '${j['about'] ?? ''}';
         if (insta.text.isEmpty) insta.text = '${j['instagram'] ?? ''}';
         if (addr.text.isEmpty) addr.text = '${j['address'] ?? ''}';
-        if (ret.text.isEmpty) ret.text = '${j['returns'] ?? ''}';
+        
       });
     } catch (e) {
       if (mounted) toast(context, errText(e));
@@ -154,7 +154,7 @@ class _EditLookState extends State<EditLook> {
   Future<void> save() async {
     setState(() => busy = true);
     try {
-      await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/settings', {'brand_color': color, 'tagline': tag.text.trim(), 'about': about.text.trim(), 'instagram': insta.text.trim(), 'address': addr.text.trim(), 'returns': ret.text.trim()});
+      await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/settings', {'brand_color': color, 'tagline': tag.text.trim(), 'about': about.text.trim(), 'instagram': insta.text.trim(), 'address': addr.text.trim()});
       if (!mounted) return;
       toast(context, t('saved'));
       Navigator.pop(context);
@@ -202,8 +202,6 @@ class _EditLookState extends State<EditLook> {
         TextField(key: const Key('f_addr'), controller: addr, maxLines: 2, maxLength: 200, style: const TextStyle(fontSize: 17), buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null),
         label(t('insta')),
         TextField(key: const Key('f_insta'), controller: insta, maxLength: 120, keyboardType: TextInputType.url, style: const TextStyle(fontSize: 17), decoration: const InputDecoration(hintText: '@yourshop'), buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null),
-        label(t('returnsn')),
-        TextField(key: const Key('f_ret'), controller: ret, maxLength: 120, style: const TextStyle(fontSize: 17), decoration: InputDecoration(hintText: t('returnsh')), buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null),
         const SizedBox(height: 24),
         Big(t('save'), save, busy: busy),
       ]),
