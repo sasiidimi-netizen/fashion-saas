@@ -129,7 +129,7 @@ void main() {
     expect(calls.where((c) => c.contains('register')), isEmpty);
   });
 
-  testWidgets('four tabs and orders: confirm then done walks the allowed statuses', (t) async {
+  testWidgets('four tabs and orders: confirm then done walks Pending, Confirmed, Shipped, Delivered', (t) async {
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 2800);
     for (final l in ['My Store', 'Products', 'Orders', 'Settings']) { expect(find.text(l), findsWidgets); }
@@ -137,23 +137,46 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Anu Mathew'), findsOneWidget);
     expect(find.text('2 x Cotton Kurta (M, Blue)'), findsOneWidget);
-    expect(find.textContaining('Unconfirmed order'), findsOneWidget);
+    expect(find.textContaining('Waiting for the buyer'), findsOneWidget);
     expect(find.text('Ask to confirm'), findsOneWidget);
-    expect(find.text('Verified by you'), findsNothing);
-    expect(find.text('Unconfirmed (1)'), findsOneWidget);
+    expect(find.text('Pending (1)'), findsOneWidget);
+    expect(find.text('Returned (0)'), findsOneWidget);
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/2_orders.png'));
-    await t.tap(find.text('Mark verified'));
+    await t.tap(find.text('Mark confirmed'));
     await t.pumpAndSettle();
     expect(bodies['POST /v1/stores/s1/lite/orders/o1/status'], {'status': 'preparing'});
-    await t.tap(find.textContaining('Verified ('));
+    await t.tap(find.textContaining('Confirmed ('));
     await t.pumpAndSettle();
-    expect(find.text('Verified by you'), findsWidgets);
-    expect(find.text('Mark done'), findsNWidgets(2));
-    await t.tap(find.text('Mark done').first);
+    expect(find.text('Mark shipped'), findsNWidgets(2));
+    await t.tap(find.text('Mark shipped').first);
     await t.pumpAndSettle();
-    final statusCalls = calls.where((c) => c.contains('/status')).toList();
-    expect(statusCalls.length, 3);
+    await t.enterText(find.byKey(const Key('f_courier')), 'DTDC');
+    await t.enterText(find.byKey(const Key('f_track')), 'D123');
+    await t.tap(find.byKey(const Key('ship_ok')));
+    await t.pumpAndSettle();
+    expect(bodies['POST /v1/stores/s1/lite/orders/o1/status'], {'status': 'on_the_way', 'courier': 'DTDC', 'tracking': 'D123'});
+    await t.tap(find.textContaining('Shipped ('));
+    await t.pumpAndSettle();
+    expect(find.text('Send update on WhatsApp'), findsOneWidget);
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/9_orders_shipped.png'));
+    await t.tap(find.text('Mark delivered'));
+    await t.pumpAndSettle();
     expect(orders.where((o) => (o as Map)['status'] == 'delivered').length, 1);
+  });
+
+  testWidgets('orders: a shipped parcel can be marked returned (RTO) after a yes', (t) async {
+    orders = [order('o1', 'on_the_way')];
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 2800);
+    await t.tap(find.text('Orders').last);
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('Shipped ('));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Returned (RTO)'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Yes'));
+    await t.pumpAndSettle();
+    expect(bodies['POST /v1/stores/s1/lite/orders/o1/status'], {'status': 'returned'});
   });
 
   testWidgets('orders: cancel', (t) async {
@@ -234,7 +257,7 @@ void main() {
   testWidgets('my store shows link and share buttons', (t) async {
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
-    expect(find.textContaining('x.test/s/kalpetta-threads-ab12'), findsOneWidget);
+    expect(find.textContaining('x.test/s/kalpetta-threads-ab12'), findsNothing);
     expect(find.text('Share on WhatsApp'), findsOneWidget);
     expect(find.text('Copy link'), findsOneWidget);
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5_store.png'));
@@ -263,13 +286,17 @@ void main() {
     expect([m['address'], m['instagram'], m['returns']], ['Main Road, Kalpetta', '@kalpetta.threads', '7 days exchange']);
   });
 
-  testWidgets('settings saves delivery fee and switches language', (t) async {
+  testWidgets('settings saves delivery fee', (t) async {
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
     await t.tap(find.text('Settings').last);
     await t.pumpAndSettle();
+    await t.tap(find.text('More'));
+    await t.pumpAndSettle();
     await t.enterText(find.byType(TextField).at(2), '60');
     await t.ensureVisible(find.text('Save').first);
+    await t.drag(find.byType(ListView).last, const Offset(0, -150));
+    await t.pumpAndSettle();
     await t.tap(find.text('Save').first);
     await t.pumpAndSettle();
     expect((bodies['PATCH /v1/stores/s1/lite/settings'] as Map)['delivery'], true);

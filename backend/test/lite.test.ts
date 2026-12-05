@@ -153,7 +153,7 @@ test('Lite orders: COD checkout stores the order, WhatsApp text, seller board, t
   const S = (id: string, status: string) => post(`/v1/stores/${st.id}/lite/orders/${id}/status`, { status });
   assert.equal((await S(ord.id, 'delivered')).statusCode, 409);
   assert.equal((await S(ord.id, 'preparing')).statusCode, 200);
-  assert.equal((await S(ord.id, 'on_the_way')).statusCode, 409); // not ready yet
+  assert.equal((await S(ord.id, 'returned')).statusCode, 409); // cannot be returned before it ships
   assert.equal((await S(ord.id, 'ready')).statusCode, 200);
   assert.equal((await S(ord.id, 'on_the_way')).statusCode, 200);
   assert.equal((await S(ord.id, 'delivered')).statusCode, 200);
@@ -288,7 +288,7 @@ test('Confirm link: unguessable per order, GET changes nothing, confirm and canc
   setPushSender(async (tokens, title, body) => { sent.push({ title, body }); return []; });
   try {
     await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/lite/devices`, headers: h, payload: { token: 'tok-' + 'a'.repeat(30) } });
-    const mkBody = (extra: any = {}) => ({ items: [{ product_id: pr.id, qty: 1, option: 'M' }], customer: { name: 'Anu', phone: '9876543210' }, method: 'delivery', address: '1 Road, Kalpetta, PIN 673121', ...extra });
+    const mkBody = (extra: any = {}) => ({ items: [{ product_id: pr.id, qty: 1, option: 'M' }], customer: { name: 'Anu', phone: '9000000077' }, method: 'delivery', address: '1 Road, Kalpetta, PIN 673121', ...extra });
     const place = (key: string, extra: any = {}) => app.inject({ method: 'POST', url: `/public/${st.slug}/lite-orders`, headers: { 'idempotency-key': key }, payload: mkBody(extra) });
     assert.equal((await place('cf-key-0001', { address: '1 Road, Kalpetta' })).json().error, 'pincode_required');
     const o1 = (await place('cf-key-0002')).json(), o2 = (await place('cf-key-0003')).json();
@@ -299,7 +299,7 @@ test('Confirm link: unguessable per order, GET changes nothing, confirm and canc
     const p1 = '/c/' + u1.split('/c/')[1], p2 = '/c/' + u2.split('/c/')[1];
     assert.equal((await app.inject({ method: 'GET', url: '/c/' + 'x'.repeat(32) })).statusCode, 404);
     const g = await app.inject({ method: 'GET', url: p1 });
-    assert.equal(g.statusCode, 200); assert.match(g.body, /Confirm Shop/); assert.match(g.body, /1 x Tee \(M\)/); assert.match(g.body, /673121/); assert.doesNotMatch(g.body, /9876543210/);
+    assert.equal(g.statusCode, 200); assert.match(g.body, /Confirm Shop/); assert.match(g.body, /1 x Tee \(M\)/); assert.match(g.body, /673121/); assert.doesNotMatch(g.body, /9000000077/);
     assert.equal((await list()).find((x: any) => x.id === o1.id).status, 'new'); // GET did not confirm
     sent.length = 0;
     assert.equal((await app.inject({ method: 'POST', url: p1, payload: { action: 'confirm' } })).statusCode, 200);
@@ -318,4 +318,49 @@ test('Confirm link: unguessable per order, GET changes nothing, confirm and canc
     assert.equal((await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/lite/orders/${o3.id}/status`, headers: h, payload: { status: 'cancelled', reason: 'Not reachable' } })).statusCode, 200);
     const c3 = (await list()).find((x: any) => x.id === o3.id); assert.equal(c3.cancel_reason, 'Not reachable'); assert.equal(c3.cancelled_by, 'seller');
   } finally { setPushSender(fcmSender); }
+});
+
+test('Tracking: seller moves an order Confirmed, Shipped with courier, Delivered, or Returned; the buyer link shows the timeline', async () => {
+  const { app } = await seed();
+  const reg = async (e: string) => ({ authorization: 'Bearer ' + (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: e, password: 'correct-horse-9' } })).json().access_token });
+  const h = await reg('tr@x.com');
+  const st = (await app.inject({ method: 'POST', url: '/v1/lite/stores', headers: h, payload: { name: 'Track Shop', whatsapp: '9876543210' } })).json();
+  const pr = (await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/lite/products`, headers: h, payload: { title: 'Tee', price_paise: 50000 } })).json();
+  const place = async (key: string, method = 'delivery') => (await app.inject({ method: 'POST', url: `/public/${st.slug}/lite-orders`, headers: { 'idempotency-key': key }, payload: { items: [{ product_id: pr.id, qty: 1 }], customer: { name: 'Anu', phone: '9000000077' }, method, address: method === 'delivery' ? '1 Road, Kalpetta, PIN 673121' : '' } })).json();
+  const list = async () => (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/orders`, headers: h })).json().orders;
+  const setSt = (id: string, status: string, extra: any = {}) => app.inject({ method: 'POST', url: `/v1/stores/${st.id}/lite/orders/${id}/status`, headers: h, payload: { status, ...extra } });
+  const a = await place('tr-key-0001');
+  const path = '/c/' + (await list()).find((x: any) => x.id === a.id).confirm_url.split('/c/')[1];
+  let pg = (await app.inject({ method: 'GET', url: path })).body;
+  assert.match(pg, /Please confirm your order/); assert.match(pg, /Order placed/); assert.doesNotMatch(pg, /Courier:/);
+  assert.equal((await setSt(a.id, 'on_the_way')).statusCode, 409); // cannot ship before confirming
+  assert.equal((await setSt(a.id, 'preparing')).statusCode, 200);
+  pg = (await app.inject({ method: 'GET', url: path })).body;
+  assert.match(pg, /Order confirmed/); assert.doesNotMatch(pg, /Please confirm your order/);
+  assert.equal((await setSt(a.id, 'on_the_way', { courier: 'DTDC', tracking: 'D123456' })).statusCode, 200);
+  pg = (await app.inject({ method: 'GET', url: path })).body;
+  assert.match(pg, /on the way/); assert.match(pg, /Courier: DTDC/); assert.match(pg, /Tracking: D123456/);
+  let o = (await list()).find((x: any) => x.id === a.id); assert.equal(o.courier, 'DTDC'); assert.ok(o.shipped_at); assert.equal(o.confirmed_by, 'seller');
+  assert.equal((await setSt(a.id, 'delivered')).statusCode, 200);
+  pg = (await app.inject({ method: 'GET', url: path })).body; assert.match(pg, /Thank you for shopping with Track Shop/);
+  assert.ok((await list()).find((x: any) => x.id === a.id).delivered_at);
+  assert.equal((await setSt(a.id, 'cancelled')).statusCode, 409); // delivered is final
+  // returned (RTO) only after shipping
+  const b = await place('tr-key-0002');
+  await setSt(b.id, 'preparing');
+  assert.equal((await setSt(b.id, 'returned')).statusCode, 409);
+  await setSt(b.id, 'on_the_way');
+  assert.equal((await setSt(b.id, 'returned')).statusCode, 200);
+  const bo = (await list()).find((x: any) => x.id === b.id); assert.equal(bo.status, 'returned'); assert.ok(bo.returned_at);
+  const bpath = '/c/' + bo.confirm_url.split('/c/')[1];
+  assert.match((await app.inject({ method: 'GET', url: bpath })).body, /Returned to the store/);
+  // returned orders do not count as sales
+  const dash = (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/dashboard`, headers: h })).json();
+  assert.equal(dash.total_orders, 2); assert.equal(dash.week.total_paise, 50000);
+  // pickup order uses Ready for pickup and cannot ship
+  const c = await place('tr-key-0003', 'pickup'); await setSt(c.id, 'preparing');
+  assert.equal((await setSt(c.id, 'on_the_way')).statusCode, 409);
+  assert.equal((await setSt(c.id, 'ready')).statusCode, 200);
+  const cp = '/c/' + (await list()).find((x: any) => x.id === c.id).confirm_url.split('/c/')[1];
+  assert.match((await app.inject({ method: 'GET', url: cp })).body, /Ready for pickup/);
 });

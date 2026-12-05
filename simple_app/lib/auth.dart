@@ -76,8 +76,7 @@ class _AuthScreenState extends State<AuthScreen> {
             if (err != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(err!, style: const TextStyle(color: Color(0xFFB3261E), fontSize: 15))),
             const SizedBox(height: 6),
             Big(signin ? t('signin') : t('create'), go, busy: busy),
-            if (!signin) Padding(padding: const EdgeInsets.only(top: 14), child: Center(child: Text(t('trial'), style: const TextStyle(color: mut)))),
-            if (!widget.createOnly)
+                        if (!widget.createOnly)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: TextButton(

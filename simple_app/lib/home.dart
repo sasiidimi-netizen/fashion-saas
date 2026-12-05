@@ -11,9 +11,9 @@ import 'theme.dart';
 
 /// Everything the four tabs share about the signed-in shop.
 class Shop {
-  Shop(this.api, this.id, this.slug);
+  Shop(this.api, this.id, this.slug, [this.name = '']);
   final Api api;
-  final String id, slug;
+  final String id, slug, name;
   String get base => '/v1/stores/$id';
   String get url => '${api.base}/s/$slug';
   final ValueNotifier<int> orderBadge = ValueNotifier(0);
@@ -44,7 +44,7 @@ class _GateState extends State<Gate> {
       final list = r['stores'] as List;
       if (list.isEmpty) { setState(() => noShop = true); return; }
       final s = list.first as Map;
-      final sh = Shop(widget.api, s['id'] as String, s['slug'] as String);
+      final sh = Shop(widget.api, s['id'] as String, s['slug'] as String, '${s['name'] ?? ''}');
       setState(() => shop = sh);
       Push.start(sh);
     } catch (e) {

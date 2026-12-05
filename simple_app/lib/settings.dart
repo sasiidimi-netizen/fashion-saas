@@ -82,6 +82,8 @@ class _SettingsTabState extends State<SettingsTab> {
 
   Widget label(String x) => Padding(padding: const EdgeInsets.only(left: 4, bottom: 8, top: 16), child: Text(x, style: const TextStyle(color: mut, fontSize: 14)));
 
+  bool showPlan = false;
+
   Widget toggle(String text, bool v, ValueChanged<bool> on) => Card1(pad: 4, child: SwitchListTile(value: v, onChanged: on, title: Text(text, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)), activeThumbColor: ink, activeTrackColor: lime));
 
   @override
@@ -100,17 +102,21 @@ class _SettingsTabState extends State<SettingsTab> {
                 label(t('wanumber')),
                 TextField(controller: wa, keyboardType: TextInputType.phone, style: const TextStyle(fontSize: 17)),
                 const SizedBox(height: 14),
+                Theme(data: Theme.of(context).copyWith(dividerColor: Colors.transparent), child: ExpansionTile(tilePadding: EdgeInsets.zero, title: Text(t('more'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)), children: [
                 toggle(t('delivery_on'), delivery, (v) => setState(() { delivery = v; if (!v && !pickup) pickup = true; })),
                 if (delivery) ...[label(t('fee')), TextField(controller: fee, keyboardType: TextInputType.number, style: const TextStyle(fontSize: 17)), const SizedBox(height: 12)],
                 toggle(t('pickup_on'), pickup, (v) => setState(() { pickup = v; if (!v && !delivery) delivery = true; })),
+                ])),
                 const SizedBox(height: 4),
                 Big(t('save'), save, busy: busy),
                 if (plan != null) ...[
                   label(t('plan')),
                   Card1(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(plan['state'] == 'active' ? '${plan['days_left']} ${t('daysleft')}' : plan['state'] == 'expired' ? t('expired') : '${t('trial')}  ·  ${plan['days_left']} ${t('daysleft')}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                      if (plan['state'] != 'active' || (plan['days_left'] as num) <= 7) ...[
+                      Row(children: [Expanded(child: Text(plan['state'] == 'active' ? '${plan['days_left']} ${t('daysleft')}' : plan['state'] == 'expired' ? t('expired') : t('freeacct'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+                        if (plan['state'] == 'trial') TextButton(onPressed: () => setState(() => showPlan = !showPlan), child: Text(t('upgrade'), style: const TextStyle(color: mut))),
+                      ]),
+                      if (plan['state'] == 'expired' || showPlan) ...[
                         const SizedBox(height: 12),
                         if (pay != null && '${pay['upi_id']}'.isNotEmpty) ...[
                           Text(t('payupi'), style: const TextStyle(color: mut, fontSize: 15)),

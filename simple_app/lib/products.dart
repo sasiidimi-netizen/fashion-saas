@@ -76,7 +76,7 @@ class _ProductsTabState extends State<ProductsTab> {
                 : err != null
                     ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(err!), const SizedBox(height: 12), Big(t('retry'), load)])))
                     : items.isEmpty
-                        ? Center(child: Padding(padding: const EdgeInsets.all(40), child: Text(t('noproducts'), textAlign: TextAlign.center, style: const TextStyle(color: mut, fontSize: 16))))
+                        ? Empty(Icons.checkroom_outlined, t('noproducts_t'), t('noproducts'))
                         : RefreshIndicator(
                             color: ink,
                             onRefresh: load,

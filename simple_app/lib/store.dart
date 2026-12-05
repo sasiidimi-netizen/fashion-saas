@@ -70,7 +70,7 @@ class _StoreTabState extends State<StoreTab> {
                 Expanded(child: Text('${store['name']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis)),
               ]),
             ),
-          if (plan != null && plan['state'] != 'active')
+          if (plan != null && plan['state'] == 'expired')
             Card1(
               child: Row(children: [
                 Icon(plan['state'] == 'expired' ? Icons.lock_clock_outlined : Icons.timer_outlined, color: plan['state'] == 'expired' ? const Color(0xFFB3261E) : mut),
@@ -78,24 +78,25 @@ class _StoreTabState extends State<StoreTab> {
                 Expanded(child: Text(plan['state'] == 'expired' ? t('expired') : '${plan['days_left']} ${t('daysleft')}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
               ]),
             ),
-          Card1(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t('link'), style: const TextStyle(color: mut, fontSize: 14)),
-              const SizedBox(height: 6),
-              SelectableText(widget.shop.url.replaceFirst('https://', ''), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-            ]),
-          ),
           Big(t('sharewa'), shareWa, color: wagreen, fg: Colors.white, icon: Icons.share_outlined),
           const SizedBox(height: 10),
-          Big(t('copy'), () async { await Clipboard.setData(ClipboardData(text: widget.shop.url)); if (context.mounted) toast(context, t('copied')); }, color: Colors.white, border: true, icon: Icons.copy_outlined),
+          Row(children: [
+            Expanded(child: Big(t('copy'), () async { await Clipboard.setData(ClipboardData(text: widget.shop.url)); if (context.mounted) toast(context, t('copied')); }, color: Colors.white, border: true, icon: Icons.copy_outlined)),
+            const SizedBox(width: 10),
+            Expanded(child: Big(t('openshop'), () => launchUrl(Uri.parse(widget.shop.url), mode: LaunchMode.externalApplication), color: Colors.white, border: true, icon: Icons.open_in_new)),
+          ]),
           const SizedBox(height: 10),
-          Big(t('openshop'), () => launchUrl(Uri.parse(widget.shop.url), mode: LaunchMode.externalApplication), color: Colors.white, border: true, icon: Icons.open_in_new),
-          const SizedBox(height: 10),
-          Big(t('editshop'), edit, icon: Icons.palette_outlined),
-          const SizedBox(height: 22),
-          Center(child: Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: line)), child: QrImageView(data: widget.shop.url, size: 170, padding: EdgeInsets.zero))),
-          const SizedBox(height: 10),
-          Center(child: Text(t('scan'), textAlign: TextAlign.center, style: const TextStyle(color: mut, fontSize: 14))),
+          Big(t('editshop'), edit, color: ink, fg: Colors.white, icon: Icons.palette_outlined),
+          const SizedBox(height: 6),
+          Center(child: TextButton.icon(
+            onPressed: () => showModalBottomSheet(context: context, backgroundColor: bg, builder: (_) => Padding(padding: const EdgeInsets.all(28), child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: line)), child: QrImageView(data: widget.shop.url, size: 200, padding: EdgeInsets.zero)),
+              const SizedBox(height: 12),
+              Text(t('scan'), textAlign: TextAlign.center, style: const TextStyle(color: mut, fontSize: 14)),
+            ]))),
+            icon: const Icon(Icons.qr_code_2, color: mut),
+            label: Text(t('showqr'), style: const TextStyle(color: mut, fontSize: 15)),
+          )),
         ]),
       ),
     ]);

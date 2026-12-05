@@ -7,7 +7,10 @@ import 'home.dart';
 import 'i18n.dart';
 import 'theme.dart';
 
-String groupOf(String status) => status == 'new' ? 'new' : status == 'delivered' ? 'done' : status == 'cancelled' ? 'cancelled' : 'confirmed';
+String groupOf(String status) => switch (status) { 'new' => 'new', 'preparing' || 'ready' => 'confirmed', 'on_the_way' => 'shipped', 'delivered' => 'done', 'cancelled' => 'cancelled', 'returned' => 'returned', _ => 'confirmed' };
+
+const _chipCol = {'new': Color(0xFFB7791F), 'confirmed': Color(0xFF1B6B4F), 'shipped': Color(0xFF3B5BDB), 'done': Color(0xFF1B7F3B), 'cancelled': Color(0xFFB3261E), 'returned': Color(0xFF7A4B1F)};
+
 
 String itemLine(Map i) {
   final extra = [i['option'], i['color']].where((x) => x != null && '$x'.isNotEmpty).join(', ');
@@ -59,23 +62,53 @@ class _OrdersTabState extends State<OrdersTab> {
         ]),
       );
 
+  Future<Map<String, String>?> askShip() {
+    final c1 = TextEditingController(), c2 = TextEditingController();
+    return showDialog<Map<String, String>>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(t('shipq')),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(key: const Key('f_courier'), controller: c1, maxLength: 40, decoration: InputDecoration(labelText: t('courier'), counterText: '')),
+          TextField(key: const Key('f_track'), controller: c2, maxLength: 100, decoration: InputDecoration(labelText: t('tracking'), counterText: '')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(t('back'))),
+          TextButton(key: const Key('ship_ok'), onPressed: () => Navigator.pop(c, {'courier': c1.text.trim(), 'tracking': c2.text.trim()}), child: Text(t('shipgo'))),
+        ],
+      ),
+    );
+  }
+
+  Future<bool> askYes(String title) async => (await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(title: Text(title), actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('back'))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(t('yes'))),
+        ]),
+      )) == true;
+
   Future<void> step(Map o, String kind) async {
     String? reason;
+    Map<String, String>? ship;
     if (kind == 'cancel') {
       reason = await askReason();
       if (reason == null || !mounted) return;
+    } else if (kind == 'ship') {
+      ship = await askShip();
+      if (ship == null || !mounted) return;
+    } else if (kind == 'return') {
+      if (!await askYes(t('retq')) || !mounted) return;
     }
     setState(() => busyId = o['id'] as String);
     try {
-      final path = switch ((kind, o['status'])) {
-        ('confirm', _) => ['preparing'],
-        ('cancel', _) => ['cancelled'],
-        ('done', 'preparing') => ['ready', 'delivered'],
-        _ => ['delivered'],
-      };
-      for (final s in path) {
-        await widget.shop.api.call('POST', '${widget.shop.base}/lite/orders/${o['id']}/status', {'status': s, if (s == 'cancelled' && reason != null) 'reason': reason});
-      }
+      final status = switch (kind) { 'confirm' => 'preparing', 'ship' => 'on_the_way', 'return' => 'returned', 'cancel' => 'cancelled', _ => 'delivered' };
+      await widget.shop.api.call('POST', '${widget.shop.base}/lite/orders/${o['id']}/status', {
+        'status': status,
+        'reason': ?reason,
+        if (ship != null && ship['courier']!.isNotEmpty) 'courier': ship['courier'],
+        if (ship != null && ship['tracking']!.isNotEmpty) 'tracking': ship['tracking'],
+      });
       await load();
     } catch (e) {
       if (mounted) toast(context, errText(e));
@@ -83,12 +116,54 @@ class _OrdersTabState extends State<OrdersTab> {
     if (mounted) setState(() => busyId = null);
   }
 
-  Future<void> wa(Map o) async {
+  String tenOf(Map o) {
     final p = '${o['customer_phone']}'.replaceAll(RegExp(r'\D'), '');
-    final ten = p.length > 10 ? p.substring(p.length - 10) : p;
-    final lines = [for (final i in (o['items'] as List)) itemLine(i as Map)].join(', ');
-    final msg = 'Hello ${o['customer_name']}, this is about your order #${o['number']} ($lines). ';
-    await launchUrl(Uri.parse('https://wa.me/91$ten?text=${Uri.encodeComponent(msg)}'), mode: LaunchMode.externalApplication);
+    return p.length > 10 ? p.substring(p.length - 10) : p;
+  }
+
+  /// Opens WhatsApp to the buyer with the right update for the order's current step. The seller taps send.
+  Future<void> sendUpdate(Map o) async {
+    final link = '${o['confirm_url'] ?? ''}';
+    final n = '${o['customer_name']}', no = '${o['number']}';
+    final shop = widget.shop.name.isEmpty ? 'us' : widget.shop.name;
+    final tail = link.isEmpty ? '' : '\nTrack your order: $link';
+    final String msg;
+    switch ('${o['status']}') {
+      case 'on_the_way':
+        final c = '${o['courier'] ?? ''}', tr = '${o['tracking'] ?? ''}';
+        msg = 'Hello $n, your order #$no has been shipped${c.isEmpty ? '' : ' with $c'}${tr.isEmpty ? '' : ' (tracking: $tr)'}.$tail';
+      case 'delivered':
+        msg = 'Hello $n, your order #$no is delivered. Thank you for shopping with $shop!$tail';
+      case 'returned':
+        msg = 'Hello $n, your order #$no came back to the store. Please message us if you still want it.';
+      default:
+        msg = 'Hello $n, your order #$no is confirmed.$tail';
+    }
+    await launchUrl(Uri.parse('https://wa.me/91${tenOf(o)}?text=${Uri.encodeComponent(msg)}'), mode: LaunchMode.externalApplication);
+  }
+
+  Widget timelineRow(Map o) {
+    final st = '${o['status']}';
+    final pickup = o['method'] != 'delivery';
+    final reached = switch (st) { 'new' => 0, 'preparing' || 'ready' => 1, 'on_the_way' => 2, 'delivered' => 3, _ => -1 };
+    final labels = [t('tl1'), t('tl2'), pickup ? t('tl3p') : t('tl3'), t('tl4')];
+    if (reached < 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(children: [
+        for (var k = 0; k < 4; k++) ...[
+          Expanded(child: Column(children: [
+            Row(children: [
+              Expanded(child: Container(height: 2, color: k == 0 ? Colors.transparent : (k <= reached ? ink : line))),
+              Container(width: 14, height: 14, decoration: BoxDecoration(shape: BoxShape.circle, color: k <= reached ? ink : Colors.white, border: Border.all(color: k <= reached ? ink : line, width: 2))),
+              Expanded(child: Container(height: 2, color: k == 3 ? Colors.transparent : (k < reached ? ink : line))),
+            ]),
+            const SizedBox(height: 4),
+            Text(labels[k], style: TextStyle(fontSize: 11, color: k <= reached ? ink : mut, fontWeight: k == reached ? FontWeight.w700 : FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ])),
+        ],
+      ]),
+    );
   }
 
   /// Asks the customer to reply, so the owner has a real signal before verifying.
@@ -107,13 +182,27 @@ class _OrdersTabState extends State<OrdersTab> {
     final busy = busyId == o['id'];
     final items = (o['items'] as List).cast<Map>();
     final isDel = o['method'] == 'delivery';
+    final col = _chipCol[g]!;
+    final label = switch (g) { 'new' => t('newo'), 'confirmed' => t('confirmed'), 'shipped' => t('shipped'), 'done' => t('done'), 'cancelled' => t('cancelled'), _ => t('returned') };
+    final callBtn = Big(t('call'), () => launchUrl(Uri.parse('tel:${o['customer_phone']}')), color: Colors.white, border: true, icon: Icons.call_outlined);
     return Card1(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: Text('${o['customer_name']}', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700))),
           Text(rupees(o['total_paise'] as num), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
         ]),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
+        Row(children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(color: col.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+            child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: col)),
+          ),
+          const SizedBox(width: 8),
+          Text('#${o['number']}', style: const TextStyle(fontSize: 13, color: mut)),
+          if (o['confirmed_by'] == 'customer' && g != 'new') ...[const SizedBox(width: 8), const Icon(Icons.verified_rounded, size: 15, color: Color(0xFF1B7F3B)), const SizedBox(width: 3), Flexible(child: Text(t('confby'), style: const TextStyle(fontSize: 12, color: Color(0xFF1B7F3B), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis))],
+        ]),
+        const SizedBox(height: 10),
         for (final i in items) Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(itemLine(i), style: const TextStyle(fontSize: 16))),
         if (g == 'new') ...[
           const SizedBox(height: 8),
@@ -123,15 +212,13 @@ class _OrdersTabState extends State<OrdersTab> {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Icon(Icons.hourglass_empty_rounded, size: 18, color: Color(0xFF664D03)),
               const SizedBox(width: 8),
-              Expanded(child: Text('${t('unconfb')}. ${t('unconf')}', style: const TextStyle(fontSize: 14, color: Color(0xFF664D03)))),
+              Expanded(child: Text(t('unconf'), style: const TextStyle(fontSize: 14, color: Color(0xFF664D03)))),
             ]),
           ),
         ],
-        if (g == 'confirmed') ...[
-          const SizedBox(height: 8),
-          Row(children: [const Icon(Icons.verified_rounded, size: 18, color: Color(0xFF1B7F3B)), const SizedBox(width: 6), Text(o['confirmed_by'] == 'customer' ? t('confby') : t('verb'), style: const TextStyle(fontSize: 14, color: Color(0xFF1B7F3B), fontWeight: FontWeight.w700))]),
-        ],
-        if (g == 'cancelled' && '${o['cancel_reason'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${o['cancelled_by'] == 'customer' ? '${t('cby_c')}: ' : ''}${o['cancel_reason']}', style: const TextStyle(fontSize: 14, color: Color(0xFFB3261E), fontWeight: FontWeight.w700))),
+        if (g == 'shipped' && ('${o['courier'] ?? ''}'.isNotEmpty || '${o['tracking'] ?? ''}'.isNotEmpty))
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text([if ('${o['courier'] ?? ''}'.isNotEmpty) '${o['courier']}', if ('${o['tracking'] ?? ''}'.isNotEmpty) '${o['tracking']}'].join(' | '), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
+        if ((g == 'cancelled' || g == 'returned') && '${o['cancel_reason'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${o['cancelled_by'] == 'customer' ? '${t('cby_c')}: ' : ''}${o['cancel_reason']}', style: const TextStyle(fontSize: 14, color: Color(0xFFB3261E), fontWeight: FontWeight.w700))),
         const SizedBox(height: 6),
         Text(isDel ? '${t('delivery')}${(o['zone_name'] ?? '') != '' ? ', ${o['zone_name']}' : ''}' : t('pickup'), style: const TextStyle(color: mut, fontSize: 15)),
         if (isDel && '${o['address'] ?? ''}'.isNotEmpty) Text('${o['address']}', style: const TextStyle(color: mut, fontSize: 15)),
@@ -140,18 +227,30 @@ class _OrdersTabState extends State<OrdersTab> {
         if (g == 'new') ...[
           Big(t('askconf'), () => askConfirm(o), color: Colors.white, border: true, icon: Icons.chat_outlined),
           const SizedBox(height: 8),
-          Big(t('call'), () => launchUrl(Uri.parse('tel:${o['customer_phone']}')), color: Colors.white, border: true, icon: Icons.call_outlined),
-        ] else
-        IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(child: Big(g == 'new' ? t('askconf') : t('whatsapp'), () => g == 'new' ? askConfirm(o) : wa(o), color: Colors.white, border: true, icon: Icons.chat_outlined)),
-          const SizedBox(width: 10),
-          Expanded(child: Big(t('call'), () => launchUrl(Uri.parse('tel:${o['customer_phone']}')), color: Colors.white, border: true, icon: Icons.call_outlined)),
-        ])),
-        if (g == 'new' || g == 'confirmed') ...[
+          callBtn,
           const SizedBox(height: 10),
-          Big(g == 'new' ? t('confirm') : t('markdone'), () => step(o, g == 'new' ? 'confirm' : 'done'), busy: busy),
+          Big(t('confirm'), () => step(o, 'confirm'), busy: busy),
+        ] else if (g == 'confirmed') ...[
+          Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined),
+          const SizedBox(height: 8),
+          callBtn,
+          const SizedBox(height: 10),
+          Big(isDel ? t('markship') : t('markdone'), () => step(o, isDel ? 'ship' : 'deliver'), busy: busy),
+        ] else if (g == 'shipped') ...[
+          Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined),
+          const SizedBox(height: 8),
+          callBtn,
+          const SizedBox(height: 10),
+          Big(t('markdone'), () => step(o, 'deliver'), busy: busy),
+          Center(child: TextButton(onPressed: busy ? null : () => step(o, 'return'), child: Text(t('markret'), style: const TextStyle(color: Color(0xFF7A4B1F), fontSize: 15)))),
+        ] else if (g == 'done') ...[
+          Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined),
+          const SizedBox(height: 8),
+          callBtn,
+        ] else
+          callBtn,
+        if (g == 'new' || g == 'confirmed' || g == 'shipped')
           Center(child: TextButton(onPressed: busy ? null : () => step(o, 'cancel'), child: Text(t('cancel'), style: const TextStyle(color: Color(0xFFB3261E), fontSize: 15)))),
-        ],
       ]),
     );
   }
@@ -176,7 +275,7 @@ class _OrdersTabState extends State<OrdersTab> {
         );
     return Column(children: [
       ValueListenableBuilder<String>(valueListenable: lang, builder: (_, v, _) => TabHead(t('orders'), lang: v, onLang: (c) => setLang(widget.shop.api, c))),
-      SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 20), child: Row(children: [chip('new', t('newo')), chip('confirmed', t('confirmed')), chip('done', t('done')), chip('cancelled', t('cancelled'))])),
+      SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 20), child: Row(children: [chip('new', t('newo')), chip('confirmed', t('confirmed')), chip('shipped', t('shipped')), chip('done', t('done')), chip('cancelled', t('cancelled')), chip('returned', t('returned'))])),
       const SizedBox(height: 10),
       Expanded(
         child: loading
@@ -187,7 +286,7 @@ class _OrdersTabState extends State<OrdersTab> {
                     color: ink,
                     onRefresh: load,
                     child: shown.isEmpty
-                        ? ListView(children: [Padding(padding: const EdgeInsets.all(40), child: Text(t('noorders'), textAlign: TextAlign.center, style: const TextStyle(color: mut, fontSize: 16)))])
+                        ? ListView(children: [Padding(padding: const EdgeInsets.only(top: 60), child: Empty(Icons.receipt_long_outlined, t('noorders_t'), t('noorders')))])
                         : ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 20), children: [for (final o in shown) card(o as Map)]),
                   ),
       ),

@@ -25,7 +25,7 @@ const ALLOWED = [
   /^\/v1\/stores\/[^/]+\/billing\/?$/,
   /^\/v1\/stores\/[^/]+\/billing\/lite-payments\/?$/,
 ];
-const WA_ORDER_STATUS = ['new', 'preparing', 'ready', 'on_the_way', 'delivered', 'cancelled'] as const;
+const WA_ORDER_STATUS = ['new', 'preparing', 'ready', 'on_the_way', 'delivered', 'cancelled', 'returned'] as const;
 
 const phone10 = z.string().regex(/^[6-9]\d{9}$/, 'ten digit Indian mobile number');
 const money = z.number().int().min(1).max(100_000_000);
@@ -278,7 +278,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
   // ---- customers: built from stored orders (no separate table)
   app.get('/v1/stores/:storeId/lite/customers', async (req) => {
     const rows = (await db.query<any>(`select customer_phone as phone, (array_agg(customer_name order by created_at desc))[1] as name, count(*)::int orders,
-      coalesce(sum(total_paise) filter (where status<>'cancelled'),0) total, max(created_at) last_order from lite_orders where store_id=$1 group by customer_phone order by max(created_at) desc limit 500`, [(req.params as any).storeId])).rows;
+      coalesce(sum(total_paise) filter (where status not in ('cancelled','returned')),0) total, max(created_at) last_order from lite_orders where store_id=$1 group by customer_phone order by max(created_at) desc limit 500`, [(req.params as any).storeId])).rows;
     return { customers: rows.map((x) => ({ ...x, total_paise: Number(x.total) })) };
   });
 
@@ -286,11 +286,11 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
   app.get('/v1/stores/:storeId/lite/dashboard', async (req) => {
     const sid = (req.params as any).storeId;
     const one = async (q: string) => (await db.query<any>(q, [sid])).rows[0];
-    const wk = await one("select coalesce(sum(total_paise) filter (where status<>'cancelled'),0) t, count(*)::int n from lite_orders where store_id=$1 and created_at > now()-interval '7 days'");
-    const day = await one("select coalesce(sum(total_paise) filter (where status<>'cancelled'),0) t, count(*)::int n from lite_orders where store_id=$1 and created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'");
+    const wk = await one("select coalesce(sum(total_paise) filter (where status not in ('cancelled','returned')),0) t, count(*)::int n from lite_orders where store_id=$1 and created_at > now()-interval '7 days'");
+    const day = await one("select coalesce(sum(total_paise) filter (where status not in ('cancelled','returned')),0) t, count(*)::int n from lite_orders where store_id=$1 and created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'");
     const tot = await one('select count(*)::int n from lite_orders where store_id=$1');
     const trend = (await db.query<any>("select to_char(d::date,'YYYY-MM-DD') as day, (select count(*) from lite_orders o where o.store_id=$1 and (o.created_at at time zone 'Asia/Kolkata')::date=d::date)::int as n from generate_series((now() at time zone 'Asia/Kolkata')::date-6,(now() at time zone 'Asia/Kolkata')::date,interval '1 day') d", [sid])).rows;
-    const top = (await db.query<any>("select (i->>'title') title, sum((i->>'qty')::int)::int qty from lite_orders o, jsonb_array_elements(o.items) i where o.store_id=$1 and o.status<>'cancelled' group by 1 order by 2 desc limit 5", [sid])).rows;
+    const top = (await db.query<any>("select (i->>'title') title, sum((i->>'qty')::int)::int qty from lite_orders o, jsonb_array_elements(o.items) i where o.store_id=$1 and o.status not in ('cancelled','returned') group by 1 order by 2 desc limit 5", [sid])).rows;
     const recent = (await db.query<any>('select id,number,customer_name,total_paise,status,created_at from lite_orders where store_id=$1 order by created_at desc limit 5', [sid])).rows;
     const st = await one('select logo_url,hero_url,lite_hours,lite_pay_note from stores where id=$1');
     const prods = Number((await one("select count(*) c from products where store_id=$1 and status='active'")).c);
@@ -427,14 +427,15 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
   });
 
   const orderOut = (r: any) => ({ id: r.id, number: r.number, customer_name: r.customer_name, customer_phone: r.customer_phone, method: r.method, address: r.address, zone_name: r.zone_name, delivery_fee_paise: Number(r.delivery_fee_paise), note: r.note, items: r.items, total_paise: Number(r.total_paise), status: r.status, created_at: r.created_at, updated_at: r.updated_at,
-    confirm_url: r.confirm_token ? `${process.env.PUBLIC_BASE_URL || 'https://fashion-saas.onrender.com'}/c/${r.confirm_token}` : null, confirmed_by: r.confirmed_by ?? null, confirmed_at: r.confirmed_at ?? null, cancel_reason: r.cancel_reason ?? '', cancelled_by: r.cancelled_by ?? null });
+    confirm_url: r.confirm_token ? `${process.env.PUBLIC_BASE_URL || 'https://fashion-saas.onrender.com'}/c/${r.confirm_token}` : null, confirmed_by: r.confirmed_by ?? null, confirmed_at: r.confirmed_at ?? null, cancel_reason: r.cancel_reason ?? '', cancelled_by: r.cancelled_by ?? null,
+    shipped_at: r.shipped_at ?? null, delivered_at: r.delivered_at ?? null, returned_at: r.returned_at ?? null, courier: r.courier ?? '', tracking: r.tracking ?? '' });
   app.get('/v1/stores/:storeId/lite/orders', async (req) => {
     const sid = (req.params as any).storeId; const st = (req.query as any)?.status;
     const ok = (WA_ORDER_STATUS as readonly string[]).includes(st);
     const rows = (await db.query<any>(`select * from lite_orders where store_id=$1 ${ok ? 'and status=$2' : ''} order by created_at desc limit 200`, ok ? [sid, st] : [sid])).rows;
     const c = (await db.query<any>("select status, count(*)::int n, coalesce(sum(total_paise),0) t from lite_orders where store_id=$1 group by status", [sid])).rows;
-    const cnt: any = { new: 0, preparing: 0, ready: 0, on_the_way: 0, delivered: 0, cancelled: 0 }; c.forEach((x) => { cnt[x.status] = x.n; });
-    const today = (await db.query<any>("select count(*)::int n, coalesce(sum(total_paise) filter (where status<>'cancelled'),0) t from lite_orders where store_id=$1 and created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'", [sid])).rows[0];
+    const cnt: any = { new: 0, preparing: 0, ready: 0, on_the_way: 0, delivered: 0, cancelled: 0, returned: 0 }; c.forEach((x) => { cnt[x.status] = x.n; });
+    const today = (await db.query<any>("select count(*)::int n, coalesce(sum(total_paise) filter (where status not in ('cancelled','returned')),0) t from lite_orders where store_id=$1 and created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'", [sid])).rows[0];
     return { orders: rows.map(orderOut), counts: cnt, today: { orders: today.n, total_paise: Number(today.t) } };
   });
 
@@ -489,17 +490,23 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     if (!r) return reply.code(404).send({ error: 'not_found' });
     return orderOut(r);
   });
-  const FLOW: Record<string, string[]> = { new: ['preparing', 'cancelled'], preparing: ['ready', 'cancelled'], ready: ['on_the_way', 'delivered', 'cancelled'], on_the_way: ['delivered', 'cancelled'], delivered: [], cancelled: [] };
+  const FLOW: Record<string, string[]> = { new: ['preparing', 'cancelled'], preparing: ['ready', 'on_the_way', 'delivered', 'cancelled'], ready: ['on_the_way', 'delivered', 'cancelled'], on_the_way: ['delivered', 'returned', 'cancelled'], delivered: [], cancelled: [], returned: [] };
   app.post('/v1/stores/:storeId/lite/orders/:oid/status', async (req, reply) => {
     const sid = (req.params as any).storeId; const oid = (req.params as any).oid;
-    const b = z.object({ status: z.enum(WA_ORDER_STATUS), reason: z.string().trim().max(100).optional() }).safeParse(req.body);
+    const b = z.object({ status: z.enum(WA_ORDER_STATUS), reason: z.string().trim().max(100).optional(), courier: z.string().trim().max(40).optional(), tracking: z.string().trim().max(100).optional() }).safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'invalid' });
     const cur = (await db.query<any>('select status, method from lite_orders where id=$1 and store_id=$2', [oid, sid])).rows[0];
     if (!cur) return reply.code(404).send({ error: 'not_found' });
     if (b.data.status === 'on_the_way' && cur.method !== 'delivery') return reply.code(409).send({ error: 'bad_transition', from: cur.status, to: b.data.status });
     if (!FLOW[cur.status].includes(b.data.status)) return reply.code(409).send({ error: 'bad_transition', from: cur.status, to: b.data.status });
     if (b.data.status === 'cancelled') await db.query("update lite_orders set status='cancelled', cancel_reason=$3, cancelled_by='seller', updated_at=now() where id=$1 and store_id=$2", [oid, sid, b.data.reason ?? '']);
-    else await db.query('update lite_orders set status=$3, updated_at=now() where id=$1 and store_id=$2', [oid, sid, b.data.status]);
+    else await db.query(`update lite_orders set status=$3, updated_at=now(),
+      confirmed_at = case when $3 in ('preparing','ready','on_the_way','delivered') then coalesce(confirmed_at, now()) else confirmed_at end,
+      confirmed_by = case when $3 in ('preparing','ready','on_the_way','delivered') then coalesce(confirmed_by, 'seller') else confirmed_by end,
+      shipped_at = case when $3='on_the_way' then now() else shipped_at end,
+      courier = case when $3='on_the_way' then $4 else courier end, tracking = case when $3='on_the_way' then $5 else tracking end,
+      delivered_at = case when $3='delivered' then now() else delivered_at end, returned_at = case when $3='returned' then now() else returned_at end
+      where id=$1 and store_id=$2`, [oid, sid, b.data.status, b.data.courier ?? '', b.data.tracking ?? '']);
     await audit(sid, (req as any).userId, 'lite.order.' + b.data.status, 'lite_order', oid, {});
     return { ok: true, status: b.data.status };
   });
@@ -511,16 +518,44 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     const col = /^#[0-9a-fA-F]{6}$/.test(o?.brand_color ?? '') ? o.brand_color : '#1b6b4f';
     const hd = o ? `<div class="h">${o.logo_url ? `<img src="${esc(imgOf(o.logo_url, 120))}" alt="" width="46" height="46">` : `<span class="lg">${esc(String(o.store_name).slice(0, 1).toUpperCase())}</span>`}<div><div class="sn">${esc(o.store_name)}</div><div class="m">Order confirmation</div></div></div>` : '';
     return reply.code(code).header('content-type', 'text/html; charset=utf-8').header('cache-control', 'no-store').header('x-robots-tag', 'noindex').send(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Confirm your order</title><style>:root{--c:${col}}*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4efe6;color:#1d1a16}.c{max-width:460px;margin:0 auto;padding:18px 16px 40px}.h{display:flex;align-items:center;gap:12px;padding:6px 2px 14px;border-bottom:3px solid var(--c)}.h img,.lg{width:46px;height:46px;border-radius:8px;object-fit:cover;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}.sn{font-weight:800;font-size:20px;line-height:1.2}.b{background:#fffdf8;border:2px solid #1d1a16;border-radius:6px;padding:16px;margin-top:16px;box-shadow:4px 4px 0 #1d1a16}h1{font-size:22px;margin:0 0 8px;font-weight:800}button{display:block;width:100%;border:2px solid #1d1a16;border-radius:6px;padding:14px;font:800 17px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin-top:12px;cursor:pointer}button:disabled{opacity:.6}.y{background:var(--c);color:#fff;box-shadow:3px 3px 0 #1d1a16}.n{background:#fffdf8;color:#b3261e;border-color:#b3261e}.m{color:#6b6257;font-size:14px}.r{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.t{border-top:2px dashed #1d1a16;margin-top:8px;padding-top:8px}select{width:100%;padding:12px;font:inherit;border-radius:6px;border:2px solid #1d1a16;margin-top:10px;background:#fff}</style></head><body><div class="c">${hd}${body}</div></body></html>`);
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Confirm your order</title><style>:root{--c:${col}}*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4efe6;color:#1d1a16}.c{max-width:460px;margin:0 auto;padding:18px 16px 40px}.h{display:flex;align-items:center;gap:12px;padding:6px 2px 14px;border-bottom:3px solid var(--c)}.h img,.lg{width:46px;height:46px;border-radius:8px;object-fit:cover;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}.sn{font-weight:800;font-size:20px;line-height:1.2}.b{background:#fffdf8;border:2px solid #1d1a16;border-radius:6px;padding:16px;margin-top:16px;box-shadow:4px 4px 0 #1d1a16}h1{font-size:22px;margin:0 0 8px;font-weight:800}button{display:block;width:100%;border:2px solid #1d1a16;border-radius:6px;padding:14px;font:800 17px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin-top:12px;cursor:pointer}button:disabled{opacity:.6}.y{background:var(--c);color:#fff;box-shadow:3px 3px 0 #1d1a16}.n{background:#fffdf8;color:#b3261e;border-color:#b3261e}.m{color:#6b6257;font-size:14px}.r{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.t{border-top:2px dashed #1d1a16;margin-top:8px;padding-top:8px}.tl{list-style:none;margin:10px 0 0;padding:0}.tl li{position:relative;display:flex;gap:12px;padding:0 0 16px;color:#9a9186}.tl li:last-child{padding-bottom:0}.tl li:not(:last-child):before{content:'';position:absolute;left:8px;top:18px;bottom:-2px;width:2px;background:#d8d0c2}.tl li.d{color:#1d1a16}.tl li.d:not(:last-child):before{background:var(--c)}.dt{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #cfc6b6;background:#fffdf8;margin-top:2px}.tl li.d .dt{background:var(--c);border-color:var(--c)}.tl li.cur .dt{box-shadow:0 0 0 4px #0002}.tl li.x .dt{background:#b3261e;border-color:#b3261e}.tl li.x b{color:#b3261e}a{text-decoration:none}select{width:100%;padding:12px;font:inherit;border-radius:6px;border:2px solid #1d1a16;margin-top:10px;background:#fff}</style></head><body><div class="c">${hd}${body}</div></body></html>`);
+  };
+  const fmtT = (d: any) => d ? new Date(d).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }) : '';
+  const timeline = (o: any) => {
+    const pickup = o.method !== 'delivery';
+    const st = o.status as string;
+    const dead = st === 'cancelled' || st === 'returned';
+    const steps: { label: string; at: any; note?: string }[] = [
+      { label: 'Order placed', at: o.created_at },
+      { label: 'Confirmed', at: o.confirmed_at ?? (['preparing', 'ready', 'on_the_way', 'delivered'].includes(st) ? o.updated_at : null) },
+      pickup ? { label: 'Ready for pickup', at: st === 'ready' || st === 'delivered' ? (st === 'ready' ? o.updated_at : o.delivered_at) : null }
+        : { label: 'Shipped', at: o.shipped_at ?? (st === 'on_the_way' || st === 'delivered' ? o.updated_at : null), note: [o.courier ? 'Courier: ' + o.courier : '', o.tracking ? 'Tracking: ' + o.tracking : ''].filter(Boolean).join(' | ') },
+      { label: pickup ? 'Picked up' : 'Delivered', at: o.delivered_at ?? (st === 'delivered' ? o.updated_at : null) },
+    ];
+    const rows = steps.map((x, k) => {
+      const done = !!x.at; const cur = done && !steps[k + 1]?.at && !dead;
+      return `<li class="${done ? 'd' : ''}${cur ? ' cur' : ''}"><span class="dt"></span><div><b>${esc(x.label)}</b>${done ? `<div class="m">${esc(fmtT(x.at))}</div>` : ''}${x.note && done ? `<div class="m">${esc(x.note)}</div>` : ''}</div></li>`;
+    }).join('');
+    const end = st === 'cancelled' ? `<li class="d x"><span class="dt"></span><div><b>Cancelled</b><div class="m">${esc(fmtT(o.updated_at))}${o.cancel_reason ? ' | ' + esc(o.cancel_reason) : ''}</div></div></li>`
+      : st === 'returned' ? `<li class="d x"><span class="dt"></span><div><b>Returned to the store</b><div class="m">${esc(fmtT(o.returned_at ?? o.updated_at))}</div></div></li>` : '';
+    return `<div class="b"><h1 style="font-size:18px">Order progress</h1><ol class="tl">${rows}${end}</ol></div>`;
   };
   app.get('/c/:token', async (req, reply) => {
     const t = (req.params as any).token; const o = tokOk(t) ? await byToken(t) : null;
     if (!o) return cpage(reply, 404, '<div class="b"><h1>Link not found</h1><p class="m">This link is not valid. Please contact the store.</p></div>');
     const items = (o.items as any[]).map((i) => `<div class="r"><span>${esc(`${i.qty} x ${i.title}${i.option || i.color ? ' (' + [i.option, i.color].filter(Boolean).join(', ') + ')' : ''}`)}</span><span>${esc(rs(i.unit_price_paise * i.qty))}</span></div>`).join('');
     const sum = `<div class="b"><h1>Order #${o.number}</h1><div class="m">${esc(o.customer_name)}</div>${items}<div class="r t"><b>Total (cash on ${o.method === 'delivery' ? 'delivery' : 'pickup'})</b><b>${esc(rs(Number(o.total_paise)))}</b></div>${o.method === 'delivery' ? `<p class="m">Deliver to: ${esc(o.address)}</p>` : '<p class="m">Pickup from the store</p>'}</div>`;
-    if (o.status === 'cancelled') return cpage(reply, 200, sum + '<div class="b"><h1>Order cancelled</h1><p class="m">This order was cancelled.</p></div>', o);
-    if (o.status !== 'new') return cpage(reply, 200, sum + '<div class="b"><h1>Order confirmed</h1><p class="m">Thank you. The store has your confirmation.</p></div>', o);
-    return cpage(reply, 200, sum + `<div class="b"><h1>Please confirm your order</h1><p class="m">Tap Confirm if you placed this order and the address is right.</p><button class="y" id="y">Yes, confirm my order</button><select id="r" aria-label="Reason"><option value="">If not, why? (optional)</option><option>I did not order this</option><option>Changed my mind</option><option>Wrong address or number</option><option>Ordered by mistake</option></select><button class="n" id="n">Cancel this order</button><p class="m" id="e" role="alert"></p></div><script>function go(a){var y=document.getElementById('y'),n=document.getElementById('n');y.disabled=n.disabled=true;fetch(location.pathname,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:a,reason:document.getElementById('r').value})}).then(function(r){return r.json()}).then(function(j){if(j.ok){location.reload()}else{document.getElementById('e').textContent='Could not save. Please try again.';y.disabled=n.disabled=false}}).catch(function(){document.getElementById('e').textContent='No connection. Please try again.';y.disabled=n.disabled=false})}document.getElementById('y').onclick=function(){go('confirm')};document.getElementById('n').onclick=function(){go('cancel')}</script>`, o);
+    const tl = timeline(o);
+    const wa = String(o.whatsapp_number ?? '').replace(/\D/g, '').slice(-10);
+    const help = /^[6-9]\d{9}$/.test(wa) ? `<p class="m" style="text-align:center;margin-top:18px">Questions? <a href="https://wa.me/91${wa}?text=${encodeURIComponent('Hi, about my order #' + o.number)}" style="color:var(--c);font-weight:700">Chat with ${esc(o.store_name)}</a></p>` : '';
+    const msg = (title: string, text: string) => `<div class="b"><h1>${esc(title)}</h1><p class="m">${esc(text)}</p></div>`;
+    if (o.status === 'cancelled') return cpage(reply, 200, msg('Order cancelled', 'This order was cancelled.') + sum + tl + help, o);
+    if (o.status === 'returned') return cpage(reply, 200, msg('Order returned', 'This parcel came back to the store.') + sum + tl + help, o);
+    if (o.status !== 'new') {
+      const head2 = o.status === 'delivered' ? msg(o.method === 'delivery' ? 'Delivered' : 'Picked up', 'Thank you for shopping with ' + o.store_name + '.') : o.status === 'on_the_way' ? msg('Your order is on the way', 'The store has shipped your order.') : msg('Order confirmed', 'Thank you. The store is getting your order ready.');
+      return cpage(reply, 200, head2 + tl + sum + help, o);
+    }
+    return cpage(reply, 200, `<div class="b"><h1>Please confirm your order</h1><p class="m">Tap Confirm if you placed this order and the address is right.</p><button class="y" id="y">Yes, confirm my order</button><select id="r" aria-label="Reason"><option value="">If not, why? (optional)</option><option>I did not order this</option><option>Changed my mind</option><option>Wrong address or number</option><option>Ordered by mistake</option></select><button class="n" id="n">Cancel this order</button><p class="m" id="e" role="alert"></p></div>` + sum + tl + help + `<script>function go(a){var y=document.getElementById('y'),n=document.getElementById('n');y.disabled=n.disabled=true;fetch(location.pathname,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:a,reason:document.getElementById('r').value})}).then(function(r){return r.json()}).then(function(j){if(j.ok){location.reload()}else{document.getElementById('e').textContent='Could not save. Please try again.';y.disabled=n.disabled=false}}).catch(function(){document.getElementById('e').textContent='No connection. Please try again.';y.disabled=n.disabled=false})}document.getElementById('y').onclick=function(){go('confirm')};document.getElementById('n').onclick=function(){go('cancel')}</script>`, o);
   });
   app.post('/c/:token', async (req, reply) => {
     const t = (req.params as any).token; const o = tokOk(t) ? await byToken(t) : null;

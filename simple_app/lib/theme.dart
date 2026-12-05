@@ -17,7 +17,7 @@ ThemeData buildTheme() {
     fontFamily: 'Inter',
     fontFamilyFallback: const ['Noto Sans Malayalam', 'Noto Sans'],
     textTheme: const TextTheme(
-      headlineMedium: TextStyle(fontSize: 30, fontWeight: FontWeight.w600, color: ink),
+      headlineMedium: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.5),
       titleMedium: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: ink),
       bodyLarge: TextStyle(fontSize: 17, color: ink),
       bodyMedium: TextStyle(fontSize: 16, color: ink),
@@ -95,9 +95,30 @@ class TabHead extends StatelessWidget {
   final ValueChanged<String>? onLang;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
         child: Row(children: [
           Expanded(child: Text(title, style: Theme.of(context).textTheme.headlineMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
         ]),
+      );
+}
+
+
+/// Calm empty state: icon, one line of title, one line of hint.
+class Empty extends StatelessWidget {
+  const Empty(this.icon, this.title, this.hint, {super.key});
+  final IconData icon;
+  final String title, hint;
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(36),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(width: 72, height: 72, decoration: BoxDecoration(color: lime, borderRadius: BorderRadius.circular(24)), child: Icon(icon, size: 32, color: ink)),
+            const SizedBox(height: 18),
+            Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: ink)),
+            const SizedBox(height: 6),
+            Text(hint, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: mut, height: 1.35)),
+          ]),
+        ),
       );
 }
