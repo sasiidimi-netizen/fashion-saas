@@ -340,10 +340,9 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
       ...(o.fee ? [`Delivery (${o.zone}): ${rs(o.fee)}`] : []), `Total: ${rs(o.total)} (cash on ${o.method === 'delivery' ? 'delivery' : 'pickup'})`, `Name: ${o.name}`, `Phone: ${o.phone}`,
       o.method === 'delivery' ? `Address: ${o.address}` : 'Pickup from the store', ...(o.note ? [`Note: ${o.note}`] : [])].join('\n');
   const orderItems = z.array(z.object({ product_id: z.string().max(60), qty: z.number().int().min(1).max(20), option: z.string().max(20).optional(), color: z.string().max(20).optional() })).min(1).max(30);
-  // Orders are taken on WhatsApp only. Nothing is stored or listed; old data stays in the database untouched.
-  // Set LITE_ORDERS=on in the environment to bring the order endpoints back.
+  // Orders are on by default. Set LITE_ORDERS=off in the environment to switch the order endpoints off (nothing stored or listed, data kept).
   app.addHook('preHandler', async (req, reply) => {
-    if (process.env.LITE_ORDERS === 'on') return;
+    if (process.env.LITE_ORDERS !== 'off') return;
     const path = req.url.split('?')[0];
     const list = /^\/v1\/stores\/[^/]+\/lite\/orders$/.test(path);
     const other = /^\/public\/[^/]+\/lite-orders$/.test(path) || /^\/v1\/stores\/[^/]+\/lite\/orders\//.test(path);

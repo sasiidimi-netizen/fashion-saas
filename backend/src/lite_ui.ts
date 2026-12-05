@@ -143,9 +143,9 @@ function detail(m,id){var p=prod(id);if(!p){m.appendChild(el('div',{class:'empty
  if((p.colors||[]).length){info.appendChild(el('div',{class:'lbl',text:'Colour'+(sel.col?': '+sel.col:'')}));var cc=el('div',{class:'chips',role:'group'});p.colors.forEach(function(o){var dot=el('i',{class:'sw'});dot.style.background=o.toLowerCase().replace(/[^a-z]/g,'');cc.appendChild(el('button',{class:sel.col===o?'on':'','aria-pressed':sel.col===o?'true':'false',onclick:function(){sel.col=o;draw()}},[dot,o]))});info.appendChild(cc)}
  var qv=[];function stepper(){var v=el('span',{text:String(qty)});qv.push(v);return el('div',{class:'q'},[el('button',{'aria-label':'Less',text:'−',onclick:function(){if(qty>1){qty--;qv.forEach(function(x){x.textContent=qty})}}}),v,el('button',{'aria-label':'More',text:'+',onclick:function(){if(qty<20){qty++;qv.forEach(function(x){x.textContent=qty})}}})])}
  function add(then){var ar=addToCart(id,sel.opt,qty,sel.col);if(ar===false){msg.textContent='Please choose a size first.';window.scrollTo({top:0,behavior:'smooth'});return}if(ar===0){msg.textContent='Please choose a colour first.';return}msg.textContent='';if(then==='buy')go('#/checkout');else{toast('Added to cart');openSheet('cart')}}
- var a1=el('button',{class:'btn alt',text:p.sold_out?'Sold out':'Add to cart',onclick:function(){add()}}),a2=el('button',{class:'btn bn',text:p.sold_out?'Sold out':'Buy now · order on WhatsApp',onclick:function(){add('buy')}});if(p.sold_out){a1.disabled=true;a2.disabled=true}
+ var a1=el('button',{class:'btn alt',text:p.sold_out?'Sold out':'Add to cart',onclick:function(){add()}}),a2=el('button',{class:'btn bn',text:p.sold_out?'Sold out':'Buy now',onclick:function(){add('buy')}});if(p.sold_out){a1.disabled=true;a2.disabled=true}
  info.appendChild(msg);info.appendChild(el('div',{class:'buy'},[stepper(),a1,a2]));
- var st=S.store,li=[];if(st.returns)li.push([I.ret,st.returns]);li.push([I.cash,'Cash on delivery or pickup']);li.push([I.chat,'Order confirmed with you on WhatsApp']);
+ var st=S.store,li=[];if(st.returns)li.push([I.ret,st.returns]);li.push([I.cash,'Cash on delivery or pickup']);li.push([I.chat,'We confirm your order by phone']);
  var ul=el('ul',{class:'info'});li.forEach(function(x){ul.appendChild(el('li',{},[ic(x[0]),el('span',{text:x[1]})]))});info.appendChild(ul);
  if(p.description){info.appendChild(el('div',{class:'tab'},[el('span',{text:'Description'})]));info.appendChild(el('p',{class:'desc',text:p.description}))}
  m.appendChild(el('div',{class:'pd'},[gl,info]));
@@ -161,7 +161,7 @@ function drawCart(){var b=$('cbody');b.textContent='';var f=$('cfoot');f.textCon
   b.appendChild(el('div',{class:'li'},[th,el('div',{class:'x'},[el('b',{text:p.title}),el('small',{text:[i.opt&&'Size: '+i.opt,i.col&&'Colour: '+i.col].filter(Boolean).join(' · ')}),el('small',{text:rs(p.price_paise)}),q]),el('button',{class:'ic','aria-label':'Remove',onclick:function(){cart.splice(cart.indexOf(i),1);save();upd();drawCart()}},[ic(I.bin)])]))});
  b.appendChild(el('div',{class:'tot'},[el('span',{text:'Subtotal'}),el('span',{text:rs(sub())})]));
  var sv=mrp()-sub();if(sv>0)b.appendChild(el('div',{class:'save',text:'You are saving '+rs(sv)+' on this order'}));
- f.appendChild(el('button',{class:'btn',text:'Order on WhatsApp · '+rs(sub()),onclick:function(){closeSheet();go('#/checkout')}}))}
+ f.appendChild(el('button',{class:'btn',text:'Checkout · '+rs(sub()),onclick:function(){closeSheet();go('#/checkout')}}))}
 function checkout(m){
  if(!cart.length){m.appendChild(el('div',{class:'empty',text:'Your cart is empty.'}));return}
  var st=S.store;if(!method)method=st.delivery?'delivery':'pickup';if(method==='delivery'&&S.zones.length&&!zone)zone=S.zones[0].id;
@@ -175,20 +175,16 @@ function checkout(m){
  var c4=el('div',{class:'box'},[el('h3',{text:'4. Notes'}),el('label',{class:'fld'},[el('span',{text:'Notes for the store (optional)'}),nt])]);
  var sm=el('div',{class:'box'},[el('h3',{text:'Your order'})]);cart.forEach(function(i){var p=prod(i.id);sm.appendChild(el('div',{class:'tot'},[el('span',{text:i.qty+' x '+p.title+(i.opt||i.col?' ('+[i.opt,i.col].filter(Boolean).join(', ')+')':'')}),el('span',{text:rs(p.price_paise*i.qty)})]))});
  sm.appendChild(el('div',{class:'tot'},[el('span',{text:'Subtotal'}),el('span',{text:rs(sub())})]));if(method==='delivery')sm.appendChild(el('div',{class:'tot'},[el('span',{text:'Delivery'}),el('span',{text:fee?rs(fee):'Free'})]));sm.appendChild(el('div',{class:'tot b'},[el('span',{text:'Total'}),el('span',{text:rs(sub()+fee)})]));
- var err=el('div',{class:'err',role:'alert'});var go2=el('button',{class:'btn wa',text:'Order on WhatsApp',onclick:place});
+ var err=el('div',{class:'err',role:'alert'});var go2=el('button',{class:'btn wa',text:'Place order',onclick:place});
  function place(){err.textContent='';var n=nm.value.trim(),p=ph.value.replace(/\D/g,'');if(!n){err.textContent='Please enter your name.';nm.focus();return}if(!/^[6-9]\d{9}$/.test(p)){err.textContent='Enter a valid 10 digit mobile number.';ph.focus();return}if(method==='delivery'&&ad.value.trim().length<6){err.textContent='Please enter your delivery address.';ad.focus();return}
-  if(!S.store.whatsapp){err.textContent='This shop has not set up WhatsApp ordering yet.';return}
-  var R=function(v){return rs(v).replace('₹','Rs ')};var L=['Hi, I want to place an order:',''];
-  cart.forEach(function(i){var q=prod(i.id);if(q)L.push(i.qty+' x '+q.title+(i.opt?' (Size '+i.opt+')':'')+' - '+R(q.price_paise*i.qty))});
-  L.push('');L.push('Subtotal: '+R(sub()));if(method==='delivery')L.push('Delivery: '+(fee?R(fee):'Free'));L.push('Total: '+R(sub()+fee));L.push('');
-  L.push(method==='delivery'?'Home delivery':'Pick up');L.push('Name: '+n);L.push('Phone: '+p);if(method==='delivery')L.push('Address: '+ad.value.trim());if(nt.value.trim())L.push('Note: '+nt.value.trim());
-  L.push('Payment: cash on '+(method==='delivery'?'delivery':'pickup'));L.push('');L.push(location.origin+'/s/'+SLUG);
-  var url='https://wa.me/'+S.store.whatsapp+'?text='+encodeURIComponent(L.join('\n'));
-  last={url:url};cart=[];save();upd();go('#/done');setTimeout(function(){location.href=url},60)}
+  if(!idem)idem='o'+Date.now()+Math.random().toString(36).slice(2,10);go2.disabled=true;go2.textContent='Placing order...';
+  var body={items:cart.map(function(i){return {product_id:i.id,qty:i.qty,option:i.opt||undefined,color:i.col||undefined}}),customer:{name:n,phone:p},method:method,address:method==='delivery'?ad.value.trim():'',note:nt.value.trim()};if(method==='delivery'&&S.zones.length)body.zone_id=zone;
+  fetch('/public/'+encodeURIComponent(SLUG)+'/lite-orders',{method:'POST',headers:{'content-type':'application/json','idempotency-key':idem},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){go2.disabled=false;go2.textContent='Place order';
+   if(!x.ok){var e=x.j&&x.j.error;err.textContent=e==='sold_out'?'Sorry, '+(x.j.title||'an item')+' just sold out.':e==='option_required'?'Please pick a size for '+(x.j.title||'an item')+'.':e==='color_required'?'Please pick a colour for '+(x.j.title||'an item')+'.':e==='store_unavailable'?'This store is not taking orders right now.':e==='zone_required'?'Please choose your delivery area.':'We could not place the order. Please check the details and try again.';return}
+   last=x.j;cart=[];idem=null;save();upd();go('#/done')}).catch(function(){go2.disabled=false;go2.textContent='Place order';err.textContent='No connection. Please try again.'})}
  m.appendChild(el('div',{class:'co'},[el('div',{},[c1,c2,c3,c4]),el('div',{},[sm,err,go2])]))}
 function done(m){if(!last){go('#/');return}
- var d=el('div',{class:'done'},[el('div',{class:'ok',text:'✓'}),el('h2',{text:'Your order is ready'}),el('p',{style:'color:var(--mut)',text:'WhatsApp opens with your order details. Press Send there so the shop gets it. If WhatsApp did not open, tap the button below.'})]);
- d.appendChild(el('a',{class:'btn wa',style:'max-width:360px;margin:16px auto 0',href:last.url,text:'Open WhatsApp and send order'}));
+ var d=el('div',{class:'done'},[el('div',{class:'ok',text:'✓'}),el('h2',{text:'Order #'+last.number+' placed'}),el('p',{style:'color:var(--mut)',text:'Thank you. '+S.store.name+' has received your order and will contact you on your phone number to confirm it.'})]);
  d.appendChild(el('p',{style:'margin-top:16px'},[el('a',{href:'#/',style:'color:var(--c);font-weight:700',text:'Back to the store'})]));m.appendChild(d)}
 function draw(){var m=$('main');m.textContent='';route=(location.hash||'#/').slice(1)||'/';var r=route.split('/');document.body.classList.toggle('pdp',r[1]==='p');var sb=$('sbar');sb.className='sbar';sb.textContent='';nav();
  if(!openNow()&&S.store.status.today)m.appendChild(el('div',{class:'note',text:'We are closed right now. You can still place an order and we will get back to you when we open.'}));
