@@ -266,7 +266,7 @@ function done(m){if(!last){go('#/');return}
 function draw(){var m=$('main');m.textContent='';var pv=route;route=(location.hash||'#/').slice(1)||'/';if(route!==pv){window.scrollTo(0,0);fcat='';fstock=false;fopen=false}var r=route.split('/');document.body.classList.toggle('pdp',r[1]==='p');var sb=$('sbar');sb.className='sbar';sb.textContent='';nav();
  if(!openNow()&&S.store.status.today)m.appendChild(el('div',{class:'note',text:'We are closed right now. You can still place an order and we will get back to you when we open.'}));
  var q=$('q').value.trim().toLowerCase();
- if(q){list(m,'Search results',S.products.filter(function(p){return p.title.toLowerCase().indexOf(q)>=0||(p.description||'').toLowerCase().indexOf(q)>=0}),true)}
+ if(q){list(m,'Search results',S.products.filter(function(p){var c=catOf(p.category_id);return p.title.toLowerCase().indexOf(q)>=0||(p.description||'').toLowerCase().indexOf(q)>=0||(c?c.name.toLowerCase().indexOf(q)>=0:false)}),true)}
  else if(r[1]==='p')detail(m,r[2]);else if(r[1]==='c'){var c=catOf(r[2]);list(m,c?c.name:'Products',S.products.filter(function(p){return p.category_id===r[2]}),true)}
  else if(r[1]==='all')list(m,'All Products',S.products,true);
  else if(r[1]==='fav')list(m,'Your favourites',S.products.filter(function(p){return favs.indexOf(p.id)>=0}),false);
