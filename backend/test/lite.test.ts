@@ -465,6 +465,8 @@ test('Lite dashboard checklist: brand follows logo + cover OR a live slideshow; 
   assert.match(litePage, /aspect-ratio:1100\/614/); // fixed 1100x614 cover frame
   assert.ok(!/fitAR\(bi/.test(litePage)); // hero band no longer follows the image ratio; slideshow keeps fitAR
   assert.match(litePage, /fitAR\(ss/);
+  assert.match(litePage, /inn\.children\.length<2\?'none':''/); // lone-tab strip hides itself
+  assert.match(litePage, /n&&route==='\/'\?' on'/); // View cart bar only on the main page
 
   // share: the app's share ping clears the item even with no clicks and no orders
   assert.equal((await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/lite/shared`, headers: h })).statusCode, 200);
