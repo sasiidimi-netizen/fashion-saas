@@ -29,8 +29,8 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-        working-directory: seller_app
+        working-directory: simple_app
       - run: flutter analyze --no-fatal-infos
-        working-directory: seller_app
+        working-directory: simple_app
       - run: flutter test --exclude-tags live
-        working-directory: seller_app
+        working-directory: simple_app
