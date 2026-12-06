@@ -112,13 +112,13 @@ class _ProductsTabState extends State<ProductsTab> {
         margin: const EdgeInsets.only(right: 10, top: 2, bottom: 2),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         decoration: BoxDecoration(
-          color: on ? lime : Colors.white,
+          color: on ? acc : Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: on ? ink : line, width: on ? 1.6 : 1.2),
+          border: Border.all(color: on ? acc : line, width: on ? 1.6 : 1.2),
         ),
         child: Text(
           label,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: on ? Colors.white : ink),
         ),
       ),
     );
@@ -162,8 +162,8 @@ class _ProductsTabState extends State<ProductsTab> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: lime,
-              foregroundColor: ink,
+              backgroundColor: acc,
+              foregroundColor: Colors.white,
               minimumSize: const Size(88, 44),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -321,7 +321,7 @@ class _ProductsTabState extends State<ProductsTab> {
                   fit: StackFit.expand,
                   children: [
                     Container(
-                      color: const Color(0xFFEFEDE6),
+                      color: const Color(0xFFEFEFEF),
                       child: img == null
                           ? const Icon(
                               Icons.image_outlined,
@@ -367,14 +367,14 @@ class _ProductsTabState extends State<ProductsTab> {
                           height: 26,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: on ? lime : Colors.white,
+                            color: on ? acc : Colors.white,
                             border: Border.all(
-                              color: on ? ink : line,
+                              color: on ? acc : line,
                               width: 1.4,
                             ),
                           ),
                           child: on
-                              ? const Icon(Icons.check, size: 17, color: ink)
+                              ? const Icon(Icons.check, size: 17, color: Colors.white)
                               : null,
                         ),
                       ),
@@ -433,13 +433,13 @@ class _ProductsTabState extends State<ProductsTab> {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFF1D6),
+                          color: const Color(0xFFFFEB78),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
                           t('onlyleft').replaceFirst('{n}', '${p['stock']}'),
                           style: const TextStyle(
-                            color: Color(0xFF8A5A00),
+                            color: Color(0xFF5E4200),
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
@@ -772,8 +772,8 @@ class _ManageCatsState extends State<ManageCats> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: lime,
-              foregroundColor: ink,
+              backgroundColor: acc,
+              foregroundColor: Colors.white,
               minimumSize: const Size(88, 44),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -843,7 +843,7 @@ class _ManageCatsState extends State<ManageCats> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFB3261E),
+              backgroundColor: const Color(0xFF8E0B21),
               foregroundColor: Colors.white,
               minimumSize: const Size(88, 44),
               shape: RoundedRectangleBorder(
@@ -981,7 +981,7 @@ class _ManageCatsState extends State<ManageCats> {
                       SqBtn(
                         key: Key('cat_del_$i'),
                         icon: Icons.delete_outline,
-                        color: const Color(0xFFB3261E),
+                        color: const Color(0xFF8E0B21),
                         onTap: () => del(cats[i] as Map),
                       ),
                     ],
@@ -999,7 +999,7 @@ class _ManageCatsState extends State<ManageCats> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: lime,
+                  color: acc,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
@@ -1007,6 +1007,7 @@ class _ManageCatsState extends State<ManageCats> {
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
+                    color: Colors.white,
                   ),
                 ),
               ),
@@ -1206,7 +1207,7 @@ class _ProductEditState extends State<ProductEdit> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFB3261E),
+              backgroundColor: const Color(0xFF8E0B21),
               foregroundColor: Colors.white,
               minimumSize: const Size(88, 44),
               shape: RoundedRectangleBorder(
@@ -1395,13 +1396,13 @@ class _ProductEditState extends State<ProductEdit> {
       constraints: const BoxConstraints(minWidth: 56, minHeight: 48),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       decoration: BoxDecoration(
-        color: on ? lime : Colors.white,
+        color: on ? acc : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: on ? ink : line, width: on ? 1.6 : 1.2),
+        border: Border.all(color: on ? acc : line, width: on ? 1.6 : 1.2),
       ),
       child: Text(
         s == 'Free' ? 'Free of size' : s,
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: on ? Colors.white : ink),
       ),
     ),
   );
@@ -1413,7 +1414,7 @@ class _ProductEditState extends State<ProductEdit> {
         height: 96,
         margin: const EdgeInsets.only(right: 10),
         decoration: BoxDecoration(
-          color: const Color(0xFFEFEDE6),
+          color: const Color(0xFFEFEFEF),
           borderRadius: BorderRadius.circular(16),
         ),
         clipBehavior: Clip.antiAlias,
@@ -1460,7 +1461,7 @@ class _ProductEditState extends State<ProductEdit> {
               child: Container(
                 height: 150,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFEDE6),
+                  color: const Color(0xFFEFEFEF),
                   borderRadius: BorderRadius.circular(22),
                 ),
                 child: Column(
@@ -1627,12 +1628,12 @@ class _ProductEditState extends State<ProductEdit> {
                 icon: const Icon(
                   Icons.delete_outline,
                   size: 18,
-                  color: Color(0xFFB3261E),
+                  color: Color(0xFF8E0B21),
                 ),
                 label: Text(
                   t('delcat'),
                   style: const TextStyle(
-                    color: Color(0xFFB3261E),
+                    color: Color(0xFF8E0B21),
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1688,8 +1689,8 @@ class _ProductEditState extends State<ProductEdit> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              activeThumbColor: ink,
-              activeTrackColor: lime,
+              activeThumbColor: Colors.white,
+              activeTrackColor: acc,
             ),
           ),
           Big(t('save'), save, busy: busy),

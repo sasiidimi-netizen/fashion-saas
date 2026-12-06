@@ -111,7 +111,7 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver {
         bottomNavigationBar: NavigationBar(
           height: 74,
           backgroundColor: Colors.white,
-          indicatorColor: lime,
+          indicatorColor: const Color(0xFFF6D8E3),
           selectedIndex: ix,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           onDestinationSelected: (i) { setState(() => ix = i); s.tab = i; s.tick.value++; },

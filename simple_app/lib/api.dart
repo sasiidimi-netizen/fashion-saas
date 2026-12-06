@@ -42,7 +42,7 @@ int? parseRupees(String input) {
   return v < 100 ? null : v;
 }
 
-/// Small client for the Shop Link server. Tokens are kept in secure storage.
+/// Small client for the Shopmate server. Tokens are kept in secure storage.
 class Api {
   Api(this.base, {http.Client? client, FlutterSecureStorage? storage})
       : _c = client ?? http.Client(),

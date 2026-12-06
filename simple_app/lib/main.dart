@@ -3,6 +3,7 @@ import 'api.dart';
 import 'auth.dart';
 import 'home.dart';
 import 'i18n.dart';
+import 'onboarding.dart';
 import 'theme.dart';
 
 final navKey = GlobalKey<NavigatorState>();
@@ -30,10 +31,10 @@ class ShopLinkApp extends StatelessWidget {
         valueListenable: lang,
         builder: (_, _, _) => MaterialApp(
           navigatorKey: navKey,
-          title: 'Shop Link',
+          title: 'Shopmate',
           debugShowCheckedModeBanner: false,
           theme: buildTheme(),
-          home: api.signedIn ? Gate(api) : AuthScreen(api),
+          home: api.signedIn ? Gate(api) : OnboardingScreen(api),
         ),
       );
 }

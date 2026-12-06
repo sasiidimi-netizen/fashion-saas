@@ -1,0 +1,105 @@
+import 'dart:convert';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shop_link/api.dart';
+import 'package:shop_link/onboarding.dart';
+
+void main() {
+  final calls = <String>[];
+
+  MockClient server() => MockClient((r) async {
+        final p = r.url.path;
+        calls.add('${r.method} $p');
+        if (p == '/v1/auth/register' || p == '/v1/auth/login') {
+          return http.Response(jsonEncode({'access_token': 'a', 'refresh_token': 'r'}), 200,
+              headers: {'content-type': 'application/json'});
+        }
+        if (p == '/v1/lite/stores') {
+          return http.Response(jsonEncode({'id': 's1', 'slug': 'fairy-fashion-ab12'}), 201,
+              headers: {'content-type': 'application/json'});
+        }
+        return http.Response('{}', 200, headers: {'content-type': 'application/json'});
+      });
+
+  Future<void> pumpOnboarding(WidgetTester t, Api api) async {
+    t.view.physicalSize = const Size(360, 780);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(home: OnboardingScreen(api)));
+    await t.pump(const Duration(milliseconds: 100));
+  }
+
+  Future<void> advance(WidgetTester t) async {
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 200)); // entrance + page animations; pulse repeats forever, so no pumpAndSettle
+    }
+  }
+
+  setUpAll(() => FlutterSecureStorage.setMockInitialValues({}));
+  setUp(calls.clear);
+
+  testWidgets('sign-up flow: welcome to all set, real calls made', (t) async {
+    final api = Api('https://x.test', client: server());
+    await pumpOnboarding(t, api);
+    await advance(t);
+    expect(find.text('Your shop, live in minutes.'), findsOneWidget);
+
+    await t.tap(find.text('Get started'));
+    await advance(t);
+    expect(find.text('Stop repeating yourself in chat.'), findsOneWidget);
+
+    await t.tap(find.text('Next'));
+    await advance(t);
+    expect(find.text('One link does the selling.'), findsOneWidget);
+
+    await t.tap(find.text('Next'));
+    await advance(t);
+    expect(find.text('Create your account'), findsOneWidget);
+
+    // short password is rejected before any network call
+    await t.enterText(find.byType(TextField).at(0), 'new@seller.com');
+    await t.enterText(find.byType(TextField).at(1), 'short');
+    await t.tap(find.text('Continue'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Password must be at least 10 characters.'), findsOneWidget);
+    expect(calls.where((c) => c.contains('register')), isEmpty);
+
+    await t.enterText(find.byType(TextField).at(1), 'a-long-enough-password');
+    await t.tap(find.text('Continue'));
+    await advance(t);
+    expect(calls, contains('POST /v1/auth/register'));
+    expect(find.text('Name your shop'), findsOneWidget);
+
+    // bad whatsapp number rejected
+    await t.enterText(find.byType(TextField).at(0), 'Fairy Fashion');
+    await t.enterText(find.byType(TextField).at(1), '123');
+    await t.tap(find.text('Continue'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Enter a valid 10-digit WhatsApp number.'), findsOneWidget);
+
+    await t.enterText(find.byType(TextField).at(1), '9876543210');
+    await t.tap(find.text('Continue'));
+    await advance(t);
+    expect(calls, contains('POST /v1/lite/stores'));
+    expect(find.text("You're all set!"), findsOneWidget);
+    expect(find.text('Go to home'), findsOneWidget);
+  });
+
+  testWidgets('sign-in path from welcome uses login', (t) async {
+    final api = Api('https://x.test', client: server());
+    await pumpOnboarding(t, api);
+    await advance(t);
+    await t.tap(find.text('I already have an account'));
+    await advance(t);
+    expect(find.text('Welcome back'), findsOneWidget);
+    await t.enterText(find.byType(TextField).at(0), 'old@seller.com');
+    await t.enterText(find.byType(TextField).at(1), 'a-long-enough-password');
+    await t.tap(find.text('Sign in'));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(calls, contains('POST /v1/auth/login'));
+    expect(calls.where((c) => c.contains('register')), isEmpty);
+  });
+}

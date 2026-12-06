@@ -88,7 +88,7 @@ class _SettingsTabState extends State<SettingsTab> {
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('dlg_cancel'), style: const TextStyle(color: mut, fontSize: 16))),
-          FilledButton(key: const Key('dlg_save'), style: FilledButton.styleFrom(backgroundColor: lime, foregroundColor: ink, minimumSize: const Size(96, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), onPressed: () async {
+          FilledButton(key: const Key('dlg_save'), style: FilledButton.styleFrom(backgroundColor: acc, foregroundColor: Colors.white, minimumSize: const Size(96, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), onPressed: () async {
             final ok = await onSave(c.text.trim());
             if (ok) { if (ctx.mounted) Navigator.pop(ctx); } else { setD(() => bad = t('checktyped')); }
           }, child: Text(t('save'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
@@ -140,7 +140,7 @@ class _SettingsTabState extends State<SettingsTab> {
         padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
         child: Row(children: [
           if (dot != null) ...[Container(width: 34, height: 34, alignment: Alignment.center, decoration: BoxDecoration(color: dot.withValues(alpha: 0.14), shape: BoxShape.circle), child: Container(width: 11, height: 11, decoration: BoxDecoration(color: dot, shape: BoxShape.circle))), const SizedBox(width: 12)],
-          if (icon != null) ...[Container(width: 34, height: 34, decoration: const BoxDecoration(color: Color(0xFFF1F2EC), shape: BoxShape.circle), child: Icon(icon, size: 19, color: ink)), const SizedBox(width: 12)],
+          if (icon != null) ...[Container(width: 34, height: 34, decoration: const BoxDecoration(color: Color(0xFFF2F2F2), shape: BoxShape.circle), child: Icon(icon, size: 19, color: ink)), const SizedBox(width: 12)],
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: ink)),
             if (sub != null) Text(sub, style: const TextStyle(fontSize: 13, color: mut)),
@@ -163,7 +163,7 @@ class _SettingsTabState extends State<SettingsTab> {
         ),
       );
 
-  Widget toggle(String text, bool v, ValueChanged<bool> on) => Card1(pad: 4, child: SwitchListTile(value: v, onChanged: on, title: Text(text, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)), activeThumbColor: ink, activeTrackColor: lime));
+  Widget toggle(String text, bool v, ValueChanged<bool> on) => Card1(pad: 4, child: SwitchListTile(value: v, onChanged: on, title: Text(text, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)), activeThumbColor: Colors.white, activeTrackColor: acc));
 
   @override
   Widget build(BuildContext context) {
@@ -177,7 +177,7 @@ class _SettingsTabState extends State<SettingsTab> {
             ? Padding(padding: const EdgeInsets.only(top: 60), child: Center(child: err == null ? const CircularProgressIndicator(color: ink) : Column(children: [Text(err!), const SizedBox(height: 12), Big(t('retry'), load)])))
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 group([
-                  swRow(paused ? t('paused_t') : t('open_t'), paused ? t('paused_s') : t('open_s'), !paused, (v) => quick('paused', !v), dot: paused ? const Color(0xFFE59A1A) : wagreen),
+                  swRow(paused ? t('paused_t') : t('open_t'), paused ? t('paused_s') : t('open_s'), !paused, (v) => quick('paused', !v), dot: paused ? const Color(0xFF5E4200) : wagreen),
                   swRow(t('notif_t'), notify ? t('notif_on') : t('notif_off'), notify, (v) => quick('notify', v), icon: Icons.notifications_none_rounded),
                 ]),
                 label(t('details')),

@@ -13,7 +13,7 @@ import 'theme.dart';
 Future<void> Function(Uint8List png, String name) saveToGallery = (png, name) async {
   final f = File('${(await getTemporaryDirectory()).path}/$name.png');
   await f.writeAsBytes(png, flush: true);
-  await Gal.putImage(f.path, album: 'Shop Link');
+  await Gal.putImage(f.path, album: 'Shopmate');
 };
 Future<void> Function(Uint8List png, String name) sharePng = (png, name) async {
   final f = File('${(await getTemporaryDirectory()).path}/$name.png');
@@ -34,7 +34,7 @@ class QrPoster extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Container(
             width: 72, height: 72,
-            decoration: const BoxDecoration(color: lime, shape: BoxShape.circle),
+            decoration: const BoxDecoration(color: acc, shape: BoxShape.circle),
             clipBehavior: Clip.antiAlias,
             alignment: Alignment.center,
             child: logo != null
@@ -52,8 +52,8 @@ class QrPoster extends StatelessWidget {
           const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
-            decoration: BoxDecoration(color: lime, borderRadius: BorderRadius.circular(24)),
-            child: const Text('Scan to shop', style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w800)),
+            decoration: BoxDecoration(color: acc, borderRadius: BorderRadius.circular(24)),
+            child: const Text('Scan to shop', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
           ),
           const SizedBox(height: 12),
           Text(url.replaceFirst('https://', ''), textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12)),

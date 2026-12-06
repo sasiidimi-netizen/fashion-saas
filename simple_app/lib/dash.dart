@@ -61,10 +61,10 @@ class _SalesCardState extends State<SalesCard> {
             saveText: 'Apply',
             builder: (c, w) => Theme(
               data: Theme.of(c).copyWith(
-                colorScheme: ColorScheme.fromSeed(seedColor: lime, brightness: Brightness.light).copyWith(primary: ink, onPrimary: Colors.white, surface: bg, secondaryContainer: lime, onSecondaryContainer: ink),
+                colorScheme: ColorScheme.fromSeed(seedColor: acc, brightness: Brightness.light).copyWith(primary: ink, onPrimary: Colors.white, surface: bg, secondaryContainer: acc, onSecondaryContainer: Colors.white),
                 datePickerTheme: DatePickerThemeData(
                   backgroundColor: bg,
-                  rangeSelectionBackgroundColor: lime,
+                  rangeSelectionBackgroundColor: const Color(0xFFF6D8E3),
                   rangePickerBackgroundColor: bg,
                   headerBackgroundColor: ink,
                   headerForegroundColor: Colors.white,
@@ -101,7 +101,7 @@ class _SalesCardState extends State<SalesCard> {
         onTap: () { if (key == 'custom') { pickCustom(); } else { setState(() { mode = key; data = null; }); load(); } },
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          decoration: BoxDecoration(color: on ? lime : Colors.white12, borderRadius: BorderRadius.circular(20)),
+          decoration: BoxDecoration(color: on ? Colors.white : Colors.white12, borderRadius: BorderRadius.circular(20)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (key == 'custom') Padding(padding: const EdgeInsets.only(right: 5), child: Icon(Icons.calendar_month_outlined, size: 16, color: on ? ink : Colors.white70)),
             Text(l, style: TextStyle(color: on ? ink : Colors.white70, fontWeight: FontWeight.w700, fontSize: 14)),
@@ -128,7 +128,7 @@ class _SalesCardState extends State<SalesCard> {
             for (var i = 0; i < bars.length; i++) Expanded(child: Padding(
               padding: EdgeInsets.symmetric(horizontal: bars.length > 10 ? 2 : 4),
               child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                Container(height: 6 + 40.0 * (bars[i].$2 / mx), decoration: BoxDecoration(color: (mode == 'today' || mode == '7d') ? (i == bars.length - 1 ? lime : Colors.white24) : lime.withValues(alpha: bars[i].$2 > 0 ? 1 : 0.35), borderRadius: BorderRadius.circular(6))),
+                Container(height: 6 + 40.0 * (bars[i].$2 / mx), decoration: BoxDecoration(color: (mode == 'today' || mode == '7d') ? (i == bars.length - 1 ? Colors.white : Colors.white24) : Colors.white.withValues(alpha: bars[i].$2 > 0 ? 1 : 0.35), borderRadius: BorderRadius.circular(6))),
                 const SizedBox(height: 6),
                 Text(bars.length > 9 && i % 2 == 1 ? '' : bars[i].$1, maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: const TextStyle(color: Colors.white54, fontSize: 10)),
               ]),
@@ -151,7 +151,7 @@ class ActionRow extends StatelessWidget {
         onTap: onTap,
         pad: 14,
         child: Row(children: [
-          Container(width: 44, height: 44, decoration: BoxDecoration(color: lime, borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: ink)),
+          Container(width: 44, height: 44, decoration: BoxDecoration(color: acc, borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: Colors.white)),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
@@ -179,7 +179,7 @@ class QuickActions extends StatelessWidget {
                 borderRadius: BorderRadius.circular(22),
                 onTap: items[i].$3,
                 child: Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Column(children: [
-                  Container(width: 46, height: 46, decoration: const BoxDecoration(color: lime, shape: BoxShape.circle), child: Icon(items[i].$1, color: ink)),
+                  Container(width: 46, height: 46, decoration: const BoxDecoration(color: acc, shape: BoxShape.circle), child: Icon(items[i].$1, color: Colors.white)),
                   const SizedBox(height: 8),
                   Text(items[i].$2, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                 ])),
@@ -225,7 +225,7 @@ class TopSellers extends StatelessWidget {
                   Stack(children: [
                     Container(
                       width: 132, height: 112,
-                      decoration: BoxDecoration(color: i == 0 ? lime : const Color(0xFFF1EFE8), borderRadius: BorderRadius.circular(16)),
+                      decoration: BoxDecoration(color: i == 0 ? acc : const Color(0xFFF1F1F1), borderRadius: BorderRadius.circular(16)),
                       clipBehavior: Clip.antiAlias,
                       alignment: Alignment.center,
                       child: img != null
@@ -274,7 +274,7 @@ void showAlerts(BuildContext context, List recent, void Function(String id) open
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Row(children: [
-              Container(width: 34, height: 34, decoration: BoxDecoration(color: o['status'] == 'new' ? lime : const Color(0xFFDDF3E4), shape: BoxShape.circle), child: Icon(o['status'] == 'new' ? Icons.shopping_bag_outlined : Icons.check_rounded, size: 19, color: o['status'] == 'new' ? ink : wagreen)),
+              Container(width: 34, height: 34, decoration: BoxDecoration(color: o['status'] == 'new' ? acc : const Color(0xFFCDFEE1), shape: BoxShape.circle), child: Icon(o['status'] == 'new' ? Icons.shopping_bag_outlined : Icons.check_rounded, size: 19, color: o['status'] == 'new' ? Colors.white : wagreen)),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(o['status'] == 'new' ? 'Order #${o['number']} from ${o['customer_name']}' : '${o['customer_name']} confirmed order #${o['number']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -314,7 +314,7 @@ class ActionList extends StatelessWidget {
               InkWell(
                 onTap: items[i].$4,
                 child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [
-                  Container(width: 44, height: 44, decoration: BoxDecoration(color: lime, borderRadius: BorderRadius.circular(14)), child: Icon(items[i].$1, color: ink)),
+                  Container(width: 44, height: 44, decoration: BoxDecoration(color: acc, borderRadius: BorderRadius.circular(14)), child: Icon(items[i].$1, color: Colors.white)),
                   const SizedBox(width: 14),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(items[i].$2, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),

@@ -274,7 +274,7 @@ class _StoreTabState extends State<StoreTab> {
                           width: 54,
                           height: 54,
                           decoration: BoxDecoration(
-                            color: lime,
+                            color: acc,
                             borderRadius: BorderRadius.circular(16),
                           ),
                           clipBehavior: Clip.antiAlias,
@@ -294,6 +294,7 @@ class _StoreTabState extends State<StoreTab> {
                                   style: const TextStyle(
                                     fontSize: 24,
                                     fontWeight: FontWeight.w700,
+                                    color: Colors.white,
                                   ),
                                 ),
                         ),
@@ -321,7 +322,7 @@ class _StoreTabState extends State<StoreTab> {
                               ? Icons.lock_clock_outlined
                               : Icons.timer_outlined,
                           color: plan['state'] == 'expired'
-                              ? const Color(0xFFB3261E)
+                              ? const Color(0xFF8E0B21)
                               : mut,
                         ),
                         const SizedBox(width: 12),
@@ -572,7 +573,7 @@ class _EditLookState extends State<EditLook> {
             key: const Key('slide_pending'),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              color: const Color(0xFFEFEDE6),
+              color: const Color(0xFFEFEFEF),
             ),
             clipBehavior: Clip.antiAlias,
             child: Stack(
@@ -605,7 +606,7 @@ class _EditLookState extends State<EditLook> {
             key: Key('slide_$i'),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              color: const Color(0xFFEFEDE6),
+              color: const Color(0xFFEFEFEF),
             ),
             clipBehavior: Clip.antiAlias,
             child: Stack(
@@ -653,7 +654,7 @@ class _EditLookState extends State<EditLook> {
         );
       }
       final need = on && i < 2; // the first 2 photos are required once Slideshow is on: the empty slot itself is marked red
-      const soft = Color(0xFFD97B7B);
+      const soft = Color(0xFF8E0B21);
       Widget box({required bool tappable}) => AspectRatio(
         aspectRatio: 1,
         child: GestureDetector(
@@ -663,13 +664,13 @@ class _EditLookState extends State<EditLook> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
               color: need
-                  ? const Color(0xFFFFF4F3)
+                  ? const Color(0xFFFEDAD9)
                   : (tappable
-                        ? lime.withValues(alpha: 0.35)
-                        : const Color(0xFFF1F2EC)),
+                        ? const Color(0xFFF6D8E3)
+                        : const Color(0xFFF2F2F2)),
               border: need
                   ? Border.all(color: soft.withValues(alpha: 0.95), width: 1.5)
-                  : (tappable ? Border.all(color: lime, width: 1.5) : null),
+                  : (tappable ? Border.all(color: acc, width: 1.5) : null),
             ),
             child: tappable
                 ? Icon(Icons.add, color: need ? soft : ink, size: 24)
@@ -691,7 +692,7 @@ class _EditLookState extends State<EditLook> {
                 width: 38,
                 height: 38,
                 decoration: const BoxDecoration(
-                  color: Color(0xFFF1F2EC),
+                  color: Color(0xFFF2F2F2),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -809,7 +810,7 @@ class _EditLookState extends State<EditLook> {
         width: w,
         height: h,
         decoration: BoxDecoration(
-          color: const Color(0xFFEFEDE6),
+          color: const Color(0xFFEFEFEF),
           borderRadius: BorderRadius.circular(22),
         ),
         clipBehavior: Clip.antiAlias,

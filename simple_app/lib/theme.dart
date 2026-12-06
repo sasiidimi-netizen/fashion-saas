@@ -1,16 +1,16 @@
 import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 
-const bg = Color(0xFFFAF8F3);
-const ink = Color(0xFF17181A);
-const mut = Color(0xFF6C7077);
-const line = Color(0xFFE8E9EC);
-const lime = Color(0xFFD9F36A);
+const bg = Color(0xFFF1F1F1);
+const ink = Color(0xFF303030);
+const mut = Color(0xFF616161);
+const line = Color(0xFFE3E3E3);
+const acc = Color(0xFFCC4F75);
 const wagreen = Color(0xFF1FA855);
 
 ThemeData buildTheme() {
   final base = ColorScheme.fromSeed(
-    seedColor: lime,
+    seedColor: acc,
     brightness: Brightness.light,
   ).copyWith(primary: ink, onPrimary: Colors.white, surface: bg);
   OutlineInputBorder b(Color c) => OutlineInputBorder(
@@ -84,6 +84,11 @@ ThemeData buildTheme() {
       enabledBorder: b(line),
       focusedBorder: b(ink),
     ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith((s) => Colors.white),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? acc : const Color(0xFFD5D7DB)),
+      trackOutlineColor: WidgetStateProperty.resolveWith((s) => Colors.transparent),
+    ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: ink,
@@ -97,7 +102,7 @@ ThemeData buildTheme() {
 InputDecoration badFieldDec(bool bad, {String? hintText}) {
   final b = OutlineInputBorder(
     borderRadius: BorderRadius.circular(18),
-    borderSide: const BorderSide(color: Color(0xFFB3261E), width: 1.4),
+    borderSide: const BorderSide(color: Color(0xFF8E0B21), width: 1.4),
   );
   return InputDecoration(
     hintText: hintText,
@@ -115,7 +120,7 @@ const unsavedChip = Padding(
       style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w700,
-        color: Color(0xFFB7791F),
+        color: Color(0xFF5E4200),
       ),
     ),
   ),
@@ -127,8 +132,8 @@ class Big extends StatelessWidget {
     this.label,
     this.onTap, {
     super.key,
-    this.color = lime,
-    this.fg = ink,
+    this.color = acc,
+    this.fg = Colors.white,
     this.border = false,
     this.busy = false,
     this.icon,
@@ -231,7 +236,7 @@ void toast(BuildContext c, String m) => ScaffoldMessenger.of(c)
 
 Color hexColor(String? h) {
   final s = (h ?? '').replaceAll('#', '');
-  if (s.length != 6) return const Color(0xFF1B6B4F);
+  if (s.length != 6) return const Color(0xFF29845A);
   return Color(int.parse('FF$s', radix: 16));
 }
 
@@ -277,10 +282,10 @@ class Empty extends StatelessWidget {
             width: 72,
             height: 72,
             decoration: BoxDecoration(
-              color: lime,
+              color: acc,
               borderRadius: BorderRadius.circular(24),
             ),
-            child: Icon(icon, size: 32, color: ink),
+            child: Icon(icon, size: 32, color: Colors.white),
           ),
           const SizedBox(height: 18),
           Text(
