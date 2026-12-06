@@ -735,8 +735,8 @@ class _EditLookState extends State<EditLook> {
               ),
             ],
           ),
-          // Slideshow off: photos stay visible but no upload is possible (no add slot). On: 4 slots, the missing required ones are outlined red.
-          if (on || n > 0) ...[
+          // Slideshow off: the photo tiles hide completely (photos stay saved and return when it is on). On: 4 slots, the missing required ones are outlined red.
+          if (on) ...[
             const SizedBox(height: 16),
             Row(
               children: [

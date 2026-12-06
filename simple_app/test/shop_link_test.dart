@@ -1240,12 +1240,9 @@ void main() {
       await t.pumpAndSettle();
       expect(bodies['PATCH /v1/stores/s1/lite/settings'], {'slideshow': false});
       expect(find.text('Required'), findsNothing);
-      expect(find.text('1 of 4 photos'), findsOneWidget);
+      expect(find.byKey(const Key('slide_count')), findsNothing); // off: the photo tiles hide completely (data kept)
+      expect(find.byKey(const Key('slide_0')), findsNothing);
       expect(find.byKey(const Key('slide_add')), findsNothing);
-      expect(
-        find.byKey(const Key('slide_x_0')),
-        findsNothing,
-      ); // off: tiles are greyed and cannot be managed until it is on again
       expect(find.text('Cover photo'), findsWidgets);
     },
   );
@@ -1272,9 +1269,8 @@ void main() {
       await t.runAsync(() => Future.delayed(const Duration(milliseconds: 400)));
       await t.pump();
       expect(find.text('Off. Your cover photo shows'), findsOneWidget);
-      expect(find.text('2 of 4 photos'), findsOneWidget);
-      expect(find.byKey(const Key('slide_0')), findsOneWidget);
-      expect(find.byKey(const Key('slide_x_0')), findsNothing);
+      expect(find.byKey(const Key('slide_count')), findsNothing); // off: tiles hidden, only the cover shows
+      expect(find.byKey(const Key('slide_0')), findsNothing);
       expect(find.byKey(const Key('slide_add')), findsNothing);
       expect(
         t.takeException(),
