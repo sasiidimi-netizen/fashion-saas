@@ -35,6 +35,16 @@ const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?: string; paymentSimulator?: boolean; media?: MediaProvider | null; billingChargeSucceeds?: boolean; rateLimit?: boolean }) {
   const app = Fastify({ logger: false, trustProxy: (_addr: string, hop: number) => hop < 3 });
   app.addHook('onSend', async (_req, reply) => { reply.header('x-content-type-options', 'nosniff'); reply.header('referrer-policy', 'strict-origin-when-cross-origin'); });
+  // Buyer storefront snapshots on static hosts (surge.sh) call the public store API cross-origin.
+  // Only /public/* gets CORS; those are unauthenticated guest endpoints by design.
+  app.addHook('onSend', async (req, reply) => { if (req.url.startsWith('/public/')) reply.header('access-control-allow-origin', '*'); });
+  app.options('/public/*', async (_req, reply) => {
+    reply.header('access-control-allow-origin', '*');
+    reply.header('access-control-allow-methods', 'GET,POST,OPTIONS');
+    reply.header('access-control-allow-headers', 'content-type,idempotency-key');
+    reply.header('access-control-max-age', '86400');
+    return reply.code(204).send();
+  });
   // The phone app used to send "content-type: json" on DELETE calls that have no body; Fastify answers 400 to that. Drop the header when there is no body.
   app.addHook('onRequest', async (req) => {
     if (req.method === 'DELETE' && !req.headers['transfer-encoding'] && (req.headers['content-length'] === undefined || req.headers['content-length'] === '0')) delete req.headers['content-type'];
