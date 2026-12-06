@@ -469,7 +469,12 @@ test('Lite dashboard checklist: brand follows logo + cover OR a live slideshow; 
   assert.match(litePage, /n&&route==='\/'\?' on'/); // View cart bar only on the main page
   assert.match(litePage, /\.gl\{flex-direction:row-reverse;position:sticky;top:24px\}/); // PDP gallery stays while the details panel scrolls
   assert.match(litePage, /\.pd>\*:last-child\{max-width:560px;max-height:calc\(100vh - 150px\);overflow-y:auto/); // details panel has its own scroll area on desktop
-  assert.match(litePage, /max-height:calc\(100vh - 140px\);max-width:calc\(\(100vh - 140px\)\/5\*4\)/); // height cap keeps the 4:5 ratio via a paired width cap, so the product image is never cropped tighter
+  assert.match(litePage, /max-height:calc\(100vh - 140px\);max-width:calc\(\(100vh - 140px\)\/10\*9\)/); // height cap keeps the 9:10 ratio via a paired width cap, so the product image is never cropped tighter
+  assert.match(litePage, /\.mi\{position:relative;flex:1;aspect-ratio:9\/10/); // PDP main image runs the reference page's 9:10 frame
+  assert.match(litePage, /\.th button\{width:64px;height:64px/); // square thumbnail rail buttons like the reference
+  assert.match(litePage, /\[mi,imgs\.length\?th:null\]/); // thumbnail rail shows even for a single photo
+  assert.match(litePage, /class:'acc','aria-expanded':'false'/); // description is a closed-by-default accordion
+  assert.match(litePage, /db\.style\.display='none'/); // accordion body starts hidden
   assert.match(litePage, /cs\.slice\(0,max\)\.forEach/); // category tabs render again
   assert.ok(!/\.tabs\{display:none/.test(litePage)); // tab strip exists on every width (hides itself under two tabs)
   assert.match(litePage, /\.tabs\.hid\{opacity:0;pointer-events:none\}/); // scroll-down hides the strip with a smooth tuck

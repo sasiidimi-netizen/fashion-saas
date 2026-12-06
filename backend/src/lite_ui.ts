@@ -41,11 +41,11 @@ a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer;color:in
 .fp{display:none;flex-wrap:wrap;gap:8px;margin:-6px 0 16px}.fp.on{display:flex}.fp button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:7px 14px}.fp button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .crumb{margin:18px 0 20px;font-size:13px;color:var(--mut);letter-spacing:.01em}.crumb a:hover{color:var(--ink)}.crumb b{color:var(--ink);font-weight:700;text-transform:uppercase}
 .pd{display:grid;gap:24px}@media(min-width:900px){.pd{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:48px;align-items:start}.pd>*:last-child{max-width:560px;max-height:calc(100vh - 150px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}}
-.gl{display:flex;flex-direction:column;gap:12px}@media(min-width:900px){.gl{flex-direction:row-reverse;position:sticky;top:24px}.gl .mi{flex:none;width:100%;max-height:calc(100vh - 140px);max-width:calc((100vh - 140px)/5*4);margin:0 auto}}
-.mi{position:relative;flex:1;aspect-ratio:4/5;background:var(--soft);overflow:hidden;border-radius:10px}.mi img{width:100%;height:100%;object-fit:cover}
+.gl{display:flex;flex-direction:column;gap:12px}@media(min-width:900px){.gl{flex-direction:row-reverse;position:sticky;top:24px}.gl .mi{flex:none;width:100%;max-height:calc(100vh - 140px);max-width:calc((100vh - 140px)/10*9);margin:0 auto}}
+.mi{position:relative;flex:1;aspect-ratio:9/10;background:var(--soft);overflow:hidden;border-radius:10px}.mi img{width:100%;height:100%;object-fit:cover}
 .shr{position:absolute;right:12px;top:12px;width:40px;height:40px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 6px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center}.shr svg{width:18px;height:18px}
 .th{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none}@media(min-width:900px){.th{flex-direction:column;width:68px;flex:none;overflow:visible}}
-.th button{width:64px;height:78px;flex:none;border:1.5px solid transparent;background:var(--soft);padding:0;border-radius:8px;overflow:hidden}.th button.on{border-color:var(--ink)}.th img{width:100%;height:100%;object-fit:cover}
+.th button{width:64px;height:64px;flex:none;border:1.5px solid transparent;background:var(--soft);padding:0;border-radius:8px;overflow:hidden}.th button.on{border-color:var(--ink)}.th img{width:100%;height:100%;object-fit:cover}
 .pt{margin:0;font-size:22px;font-weight:600;text-transform:uppercase;line-height:1.25;overflow-wrap:anywhere;letter-spacing:.01em}@media(min-width:900px){.pt{font-size:28px}}.ps{color:var(--mut);margin:3px 0 0;font-size:15px}
 .pr{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 0}.pr b{font-size:26px;font-weight:600}.pr s{color:var(--mut);font-size:20px}.pr em{font-style:normal;background:var(--c);color:#fff;font-weight:700;font-size:13px;padding:4px 8px;border-radius:3px}
 .stk{margin-left:auto;font-weight:700;color:#168a46;display:flex;align-items:center;gap:6px;font-size:14px}.stk i{width:10px;height:10px;border-radius:50%;background:#168a46;display:inline-block}.stk.no{color:var(--red)}.stk.no i{background:var(--red)}
@@ -54,7 +54,7 @@ a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer;color:in
 .info{list-style:none;margin:20px 0 0;padding:16px 0 0;border-top:1px solid var(--line);display:grid;gap:12px}.info li{display:flex;gap:12px;align-items:center}.info svg{width:22px;height:22px;flex:none}
 .buy{display:grid;grid-template-columns:auto 1fr;gap:12px;margin-top:20px}.buy .bn{grid-column:1/3}
 .q{display:inline-flex;align-items:center;border:1.5px solid #bdbdbd;border-radius:8px;height:48px}.q button{width:44px;height:100%;border:0;background:none;font-size:20px}.q span{min-width:34px;text-align:center;font-weight:600}
-.tab{margin-top:26px;border-bottom:1px solid var(--line)}.tab span{display:inline-block;padding:12px 0;border-bottom:2px solid var(--ink);font-weight:600}.desc{white-space:pre-wrap;overflow-wrap:anywhere;color:#4b5563;margin:12px 0 0;line-height:1.65;font-size:14.5px}
+.acc{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:26px;padding:12px 8px;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:none;font:inherit;font-size:15px;font-weight:500;cursor:pointer;color:var(--ink)}.acc .pl{font-style:normal;font-size:18px;line-height:1;color:#6b7280}.desc{white-space:pre-wrap;overflow-wrap:anywhere;color:#4b5563;margin:12px 0 0;padding:0 8px;line-height:1.65;font-size:14.5px}
 .err{color:#b3261e;font-size:14px;min-height:20px;margin:8px 0 0}
 .sbar{display:none}@media(max-width:899px){.sbar.on{display:grid;grid-template-columns:auto 1fr;gap:10px;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 16px;z-index:28}}
 .mask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:none}.mask.on{display:block}
@@ -201,8 +201,8 @@ function detail(m,id){var p=prod(id);if(!p){m.appendChild(el('div',{class:'empty
  var c=catOf(p.category_id);m.appendChild(el('div',{class:'crumb'},[el('a',{href:'#/',text:'Home'}),' / ',c?el('a',{href:'#/c/'+c.id,text:c.name}):el('a',{href:'#/all',text:'All products'}),' / ',el('b',{text:p.title})]));
  var imgs=p.images,cur=imgs[sel.img]||imgs[0];
  var mi=el('div',{class:'mi'},[cur?el('img',{src:cur.full,alt:p.title}):el('div',{class:'ph',text:'No photo'}),el('button',{class:'shr','aria-label':'Share',onclick:function(){var u=location.href;if(navigator.share)navigator.share({title:p.title,url:u}).catch(function(){});else if(navigator.clipboard){navigator.clipboard.writeText(u);toast('Link copied')}}},[ic(I.share)])]);
- var th=el('div',{class:'th'});if(imgs.length>1)imgs.forEach(function(i,k){th.appendChild(el('button',{class:k===(sel.img||0)?'on':'','aria-label':'Photo '+(k+1),onclick:function(){sel.img=k;draw()}},[el('img',{src:i.thumb,alt:''})]))});
- var gl=el('div',{class:'gl'},[mi,imgs.length>1?th:null]);
+ var th=el('div',{class:'th'});imgs.forEach(function(i,k){th.appendChild(el('button',{class:k===(sel.img||0)?'on':'','aria-label':'Photo '+(k+1),onclick:function(){sel.img=k;draw()}},[el('img',{src:i.thumb,alt:''})]))});
+ var gl=el('div',{class:'gl'},[mi,imgs.length?th:null]);
  var info=el('div',{},[el('h1',{class:'pt',text:p.title}),subtitle(p)?el('p',{class:'ps',text:subtitle(p)}):null]);
  var pr=el('div',{class:'pr'},[el('b',{text:rs(p.price_paise)}),p.compare_at_paise&&p.compare_at_paise>p.price_paise?el('s',{text:rs(p.compare_at_paise)}):null,pct(p)?el('em',{text:pct(p)+'% OFF'}):null,el('span',{class:'stk'+(p.sold_out?' no':'')},[el('i'),p.sold_out?'Sold out':left(p)||'In Stock'])]);info.appendChild(pr);if(left(p)){info.appendChild(el('div',{class:'hurry'},[el('b',{text:'Hurry, only '+p.stock+' left'}),el('div',{class:'hb'},[el('i',{style:'width:'+Math.max(12,p.stock*20)+'%'})])]))}
  var msg=el('div',{class:'err',role:'status'});
@@ -214,7 +214,7 @@ function detail(m,id){var p=prod(id);if(!p){m.appendChild(el('div',{class:'empty
  info.appendChild(msg);info.appendChild(el('div',{class:'buy'},[stepper(),a1,a2]));
  var st=S.store,li=[];if(st.returns)li.push([I.ret,st.returns]);li.push([I.cash,'Cash on delivery or pickup']);li.push([I.chat,'We confirm your order by phone']);
  var ul=el('ul',{class:'info'});li.forEach(function(x){ul.appendChild(el('li',{},[ic(x[0]),el('span',{text:x[1]})]))});info.appendChild(ul);
- if(p.description){info.appendChild(el('div',{class:'tab'},[el('span',{text:'Description'})]));info.appendChild(el('p',{class:'desc',text:p.description}))}
+ if(p.description){var db=el('p',{class:'desc',text:p.description});db.style.display='none';var pl=el('i',{class:'pl',text:'+'});var ah=el('button',{class:'acc','aria-expanded':'false',onclick:function(){var open=db.style.display!=='none';db.style.display=open?'none':'block';pl.textContent=open?'+':'−';ah.setAttribute('aria-expanded',String(!open));ah.classList.toggle('on',!open)}},[el('span',{text:'Description'}),pl]);info.appendChild(ah);info.appendChild(db)}
  m.appendChild(el('div',{class:'pd'},[gl,info]));
  var rel=S.products.filter(function(x){return x.id!==id&&x.category_id===p.category_id}).slice(0,4);
  if(rel.length){m.appendChild(el('div',{class:'sec'},[el('h2',{text:'You May Also Like'})]));m.appendChild(grid(rel))}
