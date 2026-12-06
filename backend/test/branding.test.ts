@@ -28,7 +28,8 @@ test('store branding: validation, roles, brand images, and the storefront reflec
   await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/brand-image?kind=logo`, headers: { ...h, 'content-type': 'image/png' }, payload: PNG });
   assert.equal(media.items.size, before); // replacing the logo removed the old file
   const page = (await app.inject({ method: 'GET', url: '/s/brand' })).body;
-  assert.match(page, /--pri:#7A1F3D/); assert.match(page, /class="hero img"/); assert.match(page, /Instagram @brand\.threads/); assert.match(page, /tel:\+919876543210/); assert.match(page, /Kalpetta, Wayanad/);
+  assert.match(page, /--pri:#7A1F3D/); assert.match(page, /class="hero img"/);
+  assert.match(page, /aspect-ratio:1100\/614/); assert.ok(!/min-height:420px/.test(page)); // fixed 1100x614 cover frame assert.match(page, /Instagram @brand\.threads/); assert.match(page, /tel:\+919876543210/); assert.match(page, /Kalpetta, Wayanad/);
   assert.ok(!/<b>weaves/.test(page)); assert.match(page, /&lt;b&gt;weaves/);
   const pol = (await app.inject({ method: 'GET', url: '/s/brand/policy/returns' })).body; assert.match(pol, /Exchange within 7 days/); assert.match(pol, /<p>Item must be unworn\.<\/p>/);
   const p = (await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/products`, headers: h, payload: { title: 'Tee', price_paise: 50000 } })).json();

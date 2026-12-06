@@ -58,12 +58,11 @@ body.v2 .hero{background:var(--tint);border-bottom:0;text-align:center}
 body.v2 .hero .wrap{padding:72px 15px}
 body.v2 .hero h1{color:var(--ink);margin:0 0 12px}
 body.v2 .hero p{margin:0 auto 26px;max-width:520px}
-body.v2 .hero.img{min-height:min(130vw,540px);align-items:center;justify-content:center;text-align:center;display:flex}
+body.v2 .hero.img{aspect-ratio:1100/614;max-height:min(72vh,560px);align-items:center;justify-content:center;text-align:center;display:flex}
 body.v2 .hero.img:after{background:linear-gradient(0deg,rgba(0,0,0,.38),rgba(0,0,0,.38))}
 body.v2 .hero.img .wrap{padding:40px 15px}
 body.v2 .hero.img h1,body.v2 .hero.img p{color:#fff}
 body.v2 .hero.img .btn.ov{background:transparent;border:1.5px solid #fff;color:#fff}
-@media(min-width:750px){body.v2 .hero.img{min-height:520px}}
 
 /* buttons + inputs */
 body.v2 .btn{min-height:47px;border-radius:var(--r);font-size:14px;letter-spacing:.1em;font-weight:500;padding:0 30px}

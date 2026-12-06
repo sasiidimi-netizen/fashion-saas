@@ -461,6 +461,10 @@ test('Lite dashboard checklist: brand follows logo + cover OR a live slideshow; 
   await db.query("update stores set hero_url='https://img.test/h.jpg' where id=$1", [st.id]);
   d = await dash();
   assert.equal(item(d, 'brand').done, true);
+  const litePage = (await app.inject({ method: 'GET', url: '/s/' + st.slug })).body;
+  assert.match(litePage, /aspect-ratio:1100\/614/); // fixed 1100x614 cover frame
+  assert.ok(!/fitAR\(bi/.test(litePage)); // hero band no longer follows the image ratio; slideshow keeps fitAR
+  assert.match(litePage, /fitAR\(ss/);
 
   // share: the app's share ping clears the item even with no clicks and no orders
   assert.equal((await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/lite/shared`, headers: h })).statusCode, 200);
