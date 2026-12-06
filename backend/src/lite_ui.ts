@@ -135,6 +135,7 @@ function cap(p){return p.stock==null?20:Math.min(20,p.stock)}
 function inCart(id){return cart.reduce(function(a,i){return a+(i.id===id?i.qty:0)},0)}
 function left(p){return p.stock!=null&&p.stock>0&&p.stock<=5?'Only '+p.stock+' left':''}
 function optsOf(p){return (p.options||[]).filter(function(o){return o!=='Free'})} // 'Free' alone means the product has no sizes to pick
+var SZORD=['XS','S','M','L','XL','XXL','2XL','3XL','4XL','5XL'];function defOpt(oo){var best='',bi=1e9;oo.forEach(function(o,i){var k=SZORD.indexOf(String(o).toUpperCase());if(k<0)k=100+i;if(k<bi){bi=k;best=o}});return best||oo[0]} // default pick: first size in S,M,L,XL order
 function addToCart(id,opt,q,col){var p=prod(id);if(!p||p.sold_out)return;if(p.stock!=null&&inCart(id)+q>p.stock){toast(p.stock-inCart(id)>0?'Only '+p.stock+' available':'You already have all of them in your cart');return true}if(optsOf(p).length&&!opt)return false;if((p.colors||[]).length&&!col)return 0;var f=cart.filter(function(i){return i.id===id&&(i.opt||'')===(opt||'')&&(i.col||'')===(col||'')})[0];if(f)f.qty=Math.min(20,f.qty+q);else cart.push({id:id,opt:opt||'',col:col||'',qty:q});save();upd();return true}
 function toast(m){var t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(function(){t.style.opacity=0},2200)}
 function go(h){if(location.hash===h)draw();else location.hash=h;window.scrollTo(0,0)}
@@ -194,7 +195,7 @@ function list(m,title,ps,allowFilter){
  if(!ps.length)col.appendChild(el('div',{class:'empty',text:q?'No products match your search.':'Nothing here yet.'}));else col.appendChild(grid(ps));
  m.appendChild(el('div',{class:'lp'},[sb,col]))}
 function detail(m,id){var p=prod(id);if(!p){m.appendChild(el('div',{class:'empty',text:'Product not found.'}));return}
- if(sel.id!==id){sel={id:id,opt:'',col:'',img:0};qty=1}
+ if(sel.id!==id){var od=optsOf(p);sel={id:id,opt:od.length?defOpt(od):'',col:'',img:0};qty=1}
  var c=catOf(p.category_id);m.appendChild(el('div',{class:'crumb'},[el('a',{href:'#/',text:'Home'}),' / ',c?el('a',{href:'#/c/'+c.id,text:c.name}):el('a',{href:'#/all',text:'All products'}),' / ',el('b',{text:p.title})]));
  var imgs=p.images,cur=imgs[sel.img]||imgs[0];
  var mi=el('div',{class:'mi'},[cur?el('img',{src:cur.full,alt:p.title}):el('div',{class:'ph',text:'No photo'}),el('button',{class:'shr','aria-label':'Share',onclick:function(){var u=location.href;if(navigator.share)navigator.share({title:p.title,url:u}).catch(function(){});else if(navigator.clipboard){navigator.clipboard.writeText(u);toast('Link copied')}}},[ic(I.share)])]);
@@ -222,7 +223,7 @@ function drawCart(){var b=$('cbody');b.textContent='';var f=$('cfoot');f.textCon
  if(!cart.length){b.appendChild(el('div',{class:'empty',text:'Your cart is empty.'}));return}
  cart.forEach(function(i){var p=prod(i.id);var th=el('div',{class:'tn'},[p.images[0]?el('img',{src:p.images[0].thumb,alt:''}):null]);
   var q=el('div',{class:'q'},[el('button',{'aria-label':'Less',text:'−',onclick:function(){i.qty--;if(i.qty<1)cart.splice(cart.indexOf(i),1);save();upd();drawCart()}}),el('span',{text:String(i.qty)}),el('button',{'aria-label':'More',text:'+',onclick:function(){var pp=prod(i.id);if(i.qty<20&&(pp.stock==null||inCart(i.id)<pp.stock))i.qty++;else if(pp.stock!=null)toast('Only '+pp.stock+' available');save();upd();drawCart()}})]);
-  var openP=function(){closeSheet();go('#/p/'+i.id)};th.style.cursor='pointer';th.setAttribute('role','link');th.setAttribute('aria-label','Open '+p.title);th.onclick=openP;var ttl=el('b',{text:p.title});ttl.style.cursor='pointer';ttl.onclick=openP;
+  var openP=function(){closeSheet();sel={id:i.id,opt:i.opt&&i.opt!=='Free'?i.opt:'',col:i.col||'',img:0};qty=1;go('#/p/'+i.id)};th.style.cursor='pointer';th.setAttribute('role','link');th.setAttribute('aria-label','Open '+p.title);th.onclick=openP;var ttl=el('b',{text:p.title});ttl.style.cursor='pointer';ttl.onclick=openP;
   b.appendChild(el('div',{class:'li'},[th,el('div',{class:'x'},[ttl,el('small',{text:[i.opt&&i.opt!=='Free'&&'Size: '+i.opt,i.col&&'Colour: '+i.col].filter(Boolean).join(' · ')}),el('small',{text:rs(p.price_paise)}),q]),el('button',{class:'ic','aria-label':'Remove',onclick:function(){cart.splice(cart.indexOf(i),1);save();upd();drawCart()}},[ic(I.bin)])]))});
  b.appendChild(el('div',{class:'tot'},[el('span',{text:'Subtotal'}),el('span',{text:rs(sub())})]));
  var sv=mrp()-sub();if(sv>0)b.appendChild(el('div',{class:'save',text:'You are saving '+rs(sv)+' on this order'}));
