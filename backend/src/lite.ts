@@ -427,7 +427,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
             const up = await tx.query<any>('update products set lite_stock=lite_stock-$2, sold_out=(lite_stock-$2=0) where id=$1 and lite_stock>=$2 returning lite_stock', [p.id, it.qty]);
             if (!up.rows.length) { const left = (await tx.query<any>('select lite_stock from products where id=$1', [p.id])).rows[0]?.lite_stock ?? 0; throw Object.assign(new Error('x'), { http: 409, body: { error: left > 0 ? 'not_enough_stock' : 'sold_out', product_id: p.id, title: p.title, left } }); }
           }
-          const opts: string[] = Array.isArray(p.lite_options) ? p.lite_options : [];
+          const opts: string[] = (Array.isArray(p.lite_options) ? p.lite_options : []).filter((o: string) => o !== 'Free'); // 'Free' alone means no size to pick
           if (opts.length && !(it.option && opts.includes(it.option))) throw Object.assign(new Error('x'), { http: 422, body: { error: 'option_required', product_id: p.id, title: p.title } });
           const cols: string[] = Array.isArray(p.lite_colors) ? p.lite_colors : [];
           items.push({ product_id: p.id, title: p.title, option: opts.length ? it.option : undefined, color: it.color && cols.includes(it.color) ? it.color : undefined, qty: it.qty, unit_price_paise: Number(p.price_paise) });
@@ -507,7 +507,7 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
         for (const it of d.items) {
           const p = (await tx.query<any>("select id,title,price_paise,lite_options,lite_colors from products where id=$1 and store_id=$2 and status='active'", [it.product_id, sid])).rows[0];
           if (!p) throw Object.assign(new Error('x'), { http: 422, body: { error: 'product_unavailable', product_id: it.product_id } });
-          const opts: string[] = Array.isArray(p.lite_options) ? p.lite_options : [];
+          const opts: string[] = (Array.isArray(p.lite_options) ? p.lite_options : []).filter((o: string) => o !== 'Free'); // 'Free' alone means no size to pick
           if (opts.length && !(it.option && opts.includes(it.option))) throw Object.assign(new Error('x'), { http: 422, body: { error: 'option_required', product_id: p.id, title: p.title } });
           const cols: string[] = Array.isArray(p.lite_colors) ? p.lite_colors : [];
           items.push({ product_id: p.id, title: p.title, option: opts.length ? it.option : undefined, color: it.color && cols.includes(it.color) ? it.color : undefined, qty: it.qty, unit_price_paise: Number(p.price_paise) });

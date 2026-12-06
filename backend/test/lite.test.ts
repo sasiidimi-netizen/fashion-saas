@@ -467,3 +467,15 @@ test('Lite dashboard checklist: brand follows logo + cover OR a live slideshow; 
   d = await dash();
   assert.equal(item(d, 'share').done, true);
 });
+
+test('Lite free size: a product whose only size is "Free" orders with no option and stores no size', async () => {
+  const { app, db } = await seed();
+  const h = { authorization: 'Bearer ' + (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: 'free@x.com', password: 'correct-horse-9' } })).json().access_token };
+  const st = (await app.inject({ method: 'POST', url: '/v1/lite/stores', headers: h, payload: { name: 'Kaftan Shop', whatsapp: '9876543210' } })).json();
+  const pr = (await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/lite/products`, headers: h, payload: { title: 'Kaftan Dress', price_paise: 49900, options: ['Free'] } })).json();
+  const r = await app.inject({ method: 'POST', url: `/public/${st.slug}/lite-orders`, headers: { 'idempotency-key': 'free-key-00001' }, payload: { items: [{ product_id: pr.id, qty: 1 }], customer: { name: 'Ravi', phone: '9000000002' }, method: 'pickup', address: '' } });
+  assert.equal(r.statusCode, 201, JSON.stringify(r.json()));
+  assert.equal(r.json().whatsapp_text.includes('(Free'), false);
+  const row = (await db.query<any>('select items from lite_orders where store_id=$1', [st.id])).rows[0];
+  assert.equal(row.items[0].option ?? null, null);
+});

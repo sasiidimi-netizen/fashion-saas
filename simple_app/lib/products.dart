@@ -281,7 +281,7 @@ class _ProductEditState extends State<ProductEdit> {
           constraints: const BoxConstraints(minWidth: 56, minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           decoration: BoxDecoration(color: on ? lime : Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: on ? ink : line, width: on ? 1.6 : 1.2)),
-          child: Text(s, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          child: Text(s == 'Free' ? 'Free of size' : s, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         ),
       );
 
