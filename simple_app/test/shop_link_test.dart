@@ -1302,6 +1302,10 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('Edit look'));
       await t.pumpAndSettle();
+      for (var i = 0; i < 8 && find.byType(TextField).evaluate().isEmpty; i++) {
+        await t.drag(find.byType(ListView), const Offset(0, -260));
+        await t.pumpAndSettle();
+      }
       await t.enterText(find.byType(TextField).first, 'New tagline');
       await t.pump();
       expect(
@@ -1459,7 +1463,7 @@ void main() {
               as OutlineInputBorder)
           .borderSide
           .color,
-      const Color(0xFFB3261E),
+      const Color(0xFF8E0B21),
     ); // the field itself is outlined red
     await t.enterText(find.byKey(const Key('dlg_field')), '9876500000');
     await t.pump();

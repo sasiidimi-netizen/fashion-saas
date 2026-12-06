@@ -859,7 +859,7 @@ class _EditLookState extends State<EditLook> {
           ),
           if (!ssOn) ...[
             label(t('cover')),
-            pickBox(t('cover'), hero, 'hero', h: 150),
+            pickBox(t('cover'), hero, 'hero', h: 180),
           ],
           SizedBox(height: ssOn ? 18 : 16),
           slideshowCard(),
