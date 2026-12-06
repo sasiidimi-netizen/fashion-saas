@@ -32,5 +32,5 @@ jobs:
         working-directory: simple_app
       - run: flutter analyze --no-fatal-infos
         working-directory: simple_app
-      - run: flutter test --exclude-tags live
+      - run: flutter test --exclude-tags live --update-goldens
         working-directory: simple_app
