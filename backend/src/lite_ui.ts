@@ -92,7 +92,6 @@ footer{border-top:1px solid var(--line);background:#fff;padding:40px 16px 110px;
 .flt input{accent-color:var(--c);width:16px;height:16px}
 .flt .cats2 a{display:block;padding:6px 0;font-size:14px}
 .flt .cats2 a.on{font-weight:700;color:var(--c)}
-.tb{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 0 18px}.tb button,.tb select{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 14px;min-height:42px}.tb button{display:flex;align-items:center;gap:8px;border:0;padding-left:0}
 .tb2{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px;flex-wrap:wrap}
 .tb2 .cap{font-size:15px}
 .tb2r{display:flex;align-items:center;gap:10px}
@@ -100,7 +99,6 @@ footer{border-top:1px solid var(--line);background:#fff;padding:40px 16px 110px;
 .fbtn2{display:none;border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 14px;min-height:44px;align-items:center;gap:8px;font:inherit;cursor:pointer}
 .fbtn2 svg{width:18px;height:18px}
 @media(max-width:899px){.fbtn2{display:inline-flex}}
-.co{display:grid;gap:20px}@media(min-width:760px){.co{grid-template-columns:1fr 1fr;gap:36px}}
 .co1{display:grid;gap:20px;max-width:600px;margin:0 auto;width:100%}
 .cli{margin-bottom:14px}.cli .tn{width:52px;height:64px}.cli .x b{font-size:13px}
 .lpr{font-weight:700;white-space:nowrap;font-size:14px;align-self:flex-start;margin-top:2px}
