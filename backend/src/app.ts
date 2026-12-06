@@ -29,10 +29,11 @@ import { registerStorefront } from './storefront.js';
 import { registerPayments, testProvider } from './payments.js';
 import { RateLimiter, defaultRules, rateLimitHook } from './ratelimit.js';
 import { registerMedia, cloudinaryFromUrl, type MediaProvider } from './media.js';
+import { registerFrontHooks } from './fronts.js';
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
-export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?: string; paymentSimulator?: boolean; media?: MediaProvider | null; billingChargeSucceeds?: boolean; rateLimit?: boolean }) {
+export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?: string; paymentSimulator?: boolean; media?: MediaProvider | null; billingChargeSucceeds?: boolean; rateLimit?: boolean; frontDebounceMs?: number; frontRefresh?: (db: Db, slug: string) => Promise<unknown> }) {
   const app = Fastify({ logger: false, trustProxy: (_addr: string, hop: number) => hop < 3 });
   app.addHook('onSend', async (_req, reply) => { reply.header('x-content-type-options', 'nosniff'); reply.header('referrer-policy', 'strict-origin-when-cross-origin'); });
   // Buyer storefront snapshots on static hosts (surge.sh) call the public store API cross-origin.
@@ -50,6 +51,7 @@ export async function buildApp(db: Db, opts: { jwtSecret: string; paymentSecret?
     if (req.method === 'DELETE' && !req.headers['transfer-encoding'] && (req.headers['content-length'] === undefined || req.headers['content-length'] === '0')) delete req.headers['content-type'];
   });
   if (opts.rateLimit) app.addHook('onRequest', rateLimitHook(new RateLimiter(), defaultRules));
+  registerFrontHooks(app, db, { debounceMs: opts.frontDebounceMs, refresh: opts.frontRefresh }); // static surge.sh mirrors; no-op unless FRONTS_JSON and SURGE_TOKEN are set
   const key = new TextEncoder().encode(opts.jwtSecret);
   const audit = (store_id: string | null, actor: string | null, action: string, entity: string, entity_id: string | null, detail: object = {}) =>
     db.query('insert into audit_log(store_id,actor_id,action,entity,entity_id,detail) values($1,$2,$3,$4,$5,$6)', [store_id, actor, action, entity, entity_id, JSON.stringify(detail)]);

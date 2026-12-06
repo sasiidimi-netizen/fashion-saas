@@ -1,9 +1,9 @@
 import { buildApp } from '../src/app.js';
 import { openTestDb } from './util.js';
 const svg = (c: string, t: string) => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000"><rect width="800" height="1000" fill="${c}"/><text x="400" y="520" font-size="64" text-anchor="middle" fill="#fff" font-family="sans-serif">${t}</text></svg>`);
-export async function seed() {
+export async function seed(opts: object = {}) {
   const db = await openTestDb();
-  const app = await buildApp(db, { jwtSecret: 'x'.repeat(40) });
+  const app = await buildApp(db, { jwtSecret: 'x'.repeat(40), ...opts });
   const tok = (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: 'sf@x.com', password: 'correct-horse-9' } })).json().access_token;
   const h = { authorization: 'Bearer ' + tok };
   const st = (await app.inject({ method: 'POST', url: '/v1/stores', headers: h, payload: { name: 'Mundakkal Threads', slug: 'mundakkal' } })).json();
