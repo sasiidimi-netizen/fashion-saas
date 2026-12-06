@@ -432,3 +432,38 @@ test('Stock and pause: stock caps orders, 0 is sold out, cancel returns stock; p
   const s = (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/settings`, headers: h })).json(); assert.equal(s.paused, false); assert.equal(s.notify, false);
   assert.equal((await order('sk-key-0007', unl.id, 1)).statusCode, 201);
 });
+
+test('Lite dashboard checklist: brand follows logo + cover OR a live slideshow; share clears on the app share ping', async () => {
+  const { app, db } = await seed();
+  const h = { authorization: 'Bearer ' + (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: 'dash@x.com', password: 'correct-horse-9' } })).json().access_token };
+  const st = (await app.inject({ method: 'POST', url: '/v1/lite/stores', headers: h, payload: { name: 'Check Shop', whatsapp: '9876543210' } })).json();
+  const dash = async () => (await app.inject({ method: 'GET', url: `/v1/stores/${st.id}/lite/dashboard`, headers: h })).json();
+  const item = (d: any, k: string) => d.checklist.find((c: any) => c.key === k);
+
+  let d = await dash();
+  assert.equal(item(d, 'brand').done, false); assert.equal(item(d, 'brand').logo, false); assert.equal(item(d, 'brand').cover, false);
+  assert.equal(item(d, 'share').done, false);
+
+  // logo only: still not done; the flags name the cover as the missing piece
+  await db.query("update stores set logo_url='https://img.test/image/upload/logo.jpg' where id=$1", [st.id]);
+  d = await dash();
+  assert.equal(item(d, 'brand').done, false); assert.equal(item(d, 'brand').logo, true); assert.equal(item(d, 'brand').cover, false);
+
+  // a live slideshow (2+ photos) counts as the cover: the app hides the cover box while Slideshow is on
+  await db.query("update stores set lite_slideshow=true, lite_slides='[{\"url\":\"https://img.test/a.jpg\"},{\"url\":\"https://img.test/b.jpg\"}]'::jsonb where id=$1", [st.id]);
+  d = await dash();
+  assert.equal(item(d, 'brand').cover, true); assert.equal(item(d, 'brand').done, true); assert.equal(item(d, 'brand').slideshow, true);
+
+  // slideshow on with only 1 photo is not live: cover still missing until a hero exists
+  await db.query("update stores set lite_slides='[{\"url\":\"https://img.test/a.jpg\"}]'::jsonb where id=$1", [st.id]);
+  d = await dash();
+  assert.equal(item(d, 'brand').cover, false);
+  await db.query("update stores set hero_url='https://img.test/h.jpg' where id=$1", [st.id]);
+  d = await dash();
+  assert.equal(item(d, 'brand').done, true);
+
+  // share: the app's share ping clears the item even with no clicks and no orders
+  assert.equal((await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/lite/shared`, headers: h })).statusCode, 200);
+  d = await dash();
+  assert.equal(item(d, 'share').done, true);
+});

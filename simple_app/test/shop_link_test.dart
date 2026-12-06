@@ -46,6 +46,7 @@ class FakeLauncher extends UrlLauncherPlatform with MockPlatformInterfaceMixin {
 
 List<String> fakeSlides = [];
 bool fakeSlideshow = false;
+bool shareDone = true;
 bool catGone = false;
 String? catDeleteCt = 'unset';
 String? deleteCt = 'unset';
@@ -72,7 +73,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
         final days = [for (var i = 0; i < n; i++) {'day': f.add(Duration(days: i)).toIso8601String().substring(0, 10), 'n': (i * 3 + 1) % 5, 'total_paise': ((i * 3 + 1) % 5) * 54900}];
         return j({'total_paise': days.fold<int>(0, (m, x) => m + (x['total_paise'] as int)), 'orders': days.fold<int>(0, (m, x) => m + (x['n'] as int)), 'trend': days});
       }
-      if (p == '/v1/stores/s1/lite/dashboard') return j({'today': {'total_paise': 133700, 'orders': 2}, 'week': {'total_paise': 482500, 'orders': 9}, 'total_orders': 14, 'checklist': [{'key': 'products', 'done': true}, {'key': 'brand', 'done': false}, {'key': 'share', 'done': true}], 'trend': [for (var i = 0; i < 7; i++) {'day': '2026-12-0${i + 1}', 'n': [1, 3, 2, 5, 0, 4, 2][i]}], 'top_products': noSales ? [] : [{'title': 'Cotton Kurta', 'qty': 12}, {'title': 'Palazzo', 'qty': 7}, {'title': 'Silk Dupatta', 'qty': 3}, {'title': 'Linen Shirt', 'qty': 2}], 'recent': [{'id': 'o1', 'number': 12, 'customer_name': 'Anu Mathew', 'total_paise': 133700, 'status': 'new'}, {'id': 'o2', 'number': 11, 'customer_name': 'Ravi', 'total_paise': 29900, 'status': 'preparing'}]});
+      if (p == '/v1/stores/s1/lite/dashboard') return j({'today': {'total_paise': 133700, 'orders': 2}, 'week': {'total_paise': 482500, 'orders': 9}, 'total_orders': 14, 'checklist': [{'key': 'products', 'done': true}, {'key': 'brand', 'done': false, 'logo': true, 'cover': false, 'slideshow': false}, {'key': 'share', 'done': shareDone}], 'trend': [for (var i = 0; i < 7; i++) {'day': '2026-12-0${i + 1}', 'n': [1, 3, 2, 5, 0, 4, 2][i]}], 'top_products': noSales ? [] : [{'title': 'Cotton Kurta', 'qty': 12}, {'title': 'Palazzo', 'qty': 7}, {'title': 'Silk Dupatta', 'qty': 3}, {'title': 'Linen Shirt', 'qty': 2}], 'recent': [{'id': 'o1', 'number': 12, 'customer_name': 'Anu Mathew', 'total_paise': 133700, 'status': 'new'}, {'id': 'o2', 'number': 11, 'customer_name': 'Ravi', 'total_paise': 29900, 'status': 'preparing'}]});
       if (p == '/v1/stores/s1/lite/orders') return j({'orders': orders, 'counts': {'new': 1, 'preparing': 2, 'on_the_way': 1}, 'today': {}});
       if (p.startsWith('/v1/stores/s1/lite/orders/') && p.endsWith('/status')) {
         final id = p.split('/')[6];
@@ -90,6 +91,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
       if (p == '/v1/stores/s1/lite/settings' && r.method == 'GET') {
         return j({'name': 'Kalpetta Threads', 'whatsapp': '9876543210', 'brand_color': '#B3214F', 'tagline': '', 'about': '', 'delivery': true, 'pickup': true, 'zones': [{'id': 'z1', 'name': 'Delivery', 'fee_paise': 4000}], 'categories': catGone ? [] : [{'id': 'c1', 'name': 'Kurtis'}], 'slides': fakeSlides, 'slideshow': fakeSlideshow, 'slideshow_live': fakeSlideshow && fakeSlides.length >= 2});
       }
+      if (p == '/v1/stores/s1/lite/shared' && r.method == 'POST') return j({'ok': true});
       if (p == '/v1/stores/s1/lite/settings' && r.method == 'PATCH') {
         final m = jsonDecode(r.body) as Map;
         if (m.containsKey('slideshow')) fakeSlideshow = m['slideshow'] == true;
@@ -504,7 +506,7 @@ void main() {
     expect([m['address'], m['instagram']], ['Main Road, Kalpetta', '@kalpetta.threads']);
   });
 
-  testWidgets('edit look: Slideshow can be switched on first, first 2 slots are Required, cover box stays until 2 photos (simulated photos)', (t) async {
+  testWidgets('edit look: Slideshow and cover are mutually exclusive; missing slots are marked red, never with words (simulated photos)', (t) async {
     fakeSlides = []; fakeSlideshow = false;
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
@@ -515,17 +517,21 @@ void main() {
     expect(find.text('Slideshow'), findsOneWidget);
     expect(find.text('Off. Your cover photo shows'), findsOneWidget);
     expect(find.text('Required'), findsNothing);
+    expect(find.byKey(const Key('slide_add')), findsNothing); // slideshow off: no upload possible
+    expect(find.byKey(const Key('slide_count')), findsNothing);
     expect(find.text('Cover photo'), findsWidgets);
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/10_look_empty.png'));
-    // switch on first, no photos yet
+    // switch on first, no photos yet: cover goes away at once, the missing slots are outlined red (no words)
     await t.tap(find.byKey(const Key('slideshow_switch'))); await t.pumpAndSettle();
     expect(bodies['PATCH /v1/stores/s1/lite/settings'], {'slideshow': true});
     expect(find.text('Add 2 photos to start'), findsOneWidget);
-    expect(find.text('Required'), findsNWidgets(2));
-    expect(find.text('0 of 4 photos. The first 2 are required'), findsOneWidget);
-    expect(find.text('Cover photo'), findsWidgets); // old cover box stays until 2 photos exist
+    expect(find.text('Required'), findsNothing);
+    expect(find.text('0 of 4 photos'), findsOneWidget);
+    expect(find.byKey(const Key('slide_add')), findsOneWidget);
+    expect(find.text('Cover photo'), findsNothing); // mutually exclusive: cover off while Slideshow is on
+    expect(find.byKey(const Key('cover_off_note')), findsOneWidget);
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/10_look_required.png'));
-    // 3 photos: live, cover box goes away, Required is gone
+    // 3 photos: live, no red marks
     fakeSlides = [ssPics[0], ssPics[1], ssPics[2]];
     await t.pageBack(); await t.pumpAndSettle();
     await t.tap(find.text('Edit look')); await t.pumpAndSettle();
@@ -544,14 +550,73 @@ void main() {
     expect(calls, contains('DELETE /v1/stores/s1/slides'));
     expect(deleteCt, isNull); // a DELETE with no body must not claim a JSON body (the server refused those)
     await t.tap(find.byKey(const Key('slide_x_0'))); await t.pumpAndSettle();
-    expect(find.text('1 of 4 photos. The first 2 are required'), findsOneWidget);
-    expect(find.text('Cover photo'), findsWidgets); // under 2 photos the old cover box is back, the choice is kept
+    expect(find.text('1 of 4 photos'), findsOneWidget);
+    expect(find.text('Cover photo'), findsNothing); // still on: cover stays off even with fewer than 2 photos, data kept
     expect(t.widget<Switch>(find.byKey(const Key('slideshow_switch'))).value, true);
     expect(calls.where((c) => c == 'GET /v1/stores/s1/lite/settings').length, before); // nothing was refetched
-    // switch off: instant
+    // switch off: instant; the photo stays visible but no upload is possible; the cover box is back
     await t.tap(find.byKey(const Key('slideshow_switch'))); await t.pumpAndSettle();
     expect(bodies['PATCH /v1/stores/s1/lite/settings'], {'slideshow': false});
     expect(find.text('Required'), findsNothing);
+    expect(find.text('1 of 4 photos'), findsOneWidget);
+    expect(find.byKey(const Key('slide_add')), findsNothing);
+    expect(find.text('Cover photo'), findsWidgets);
+  });
+
+  testWidgets('unsaved changes: leaving the Edit section with edits asks Save / Discard / Stay (phone back included)', (t) async {
+    fakeSlides = []; fakeSlideshow = false;
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.ensureVisible(find.text('Edit look'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Edit look'));
+    await t.pumpAndSettle();
+    // no edits: back just leaves
+    await t.pageBack(); await t.pumpAndSettle();
+    expect(find.text('Unsaved changes'), findsNothing);
+    // type a tagline: the Unsaved chip shows and the phone back button asks
+    await t.tap(find.text('Edit look')); await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).first, 'New tagline');
+    await t.pump();
+    expect(find.text('Unsaved'), findsOneWidget);
+    await t.pageBack(); await t.pumpAndSettle();
+    expect(find.text('Unsaved changes'), findsOneWidget);
+    // Stay keeps the form and the edits
+    await t.tap(find.byKey(const Key('ucs_stay'))); await t.pumpAndSettle();
+    expect(find.text('Unsaved'), findsOneWidget);
+    // back again, then Discard: nothing is sent, the screen closes
+    await t.pageBack(); await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('ucs_discard'))); await t.pumpAndSettle();
+    expect(find.text('Edit look'), findsOneWidget);
+    expect((bodies['PATCH /v1/stores/s1/lite/settings'] as Map?)?.containsKey('tagline') ?? false, false);
+    // once more, this time Save: the PATCH goes out and the screen closes
+    await t.tap(find.text('Edit look')); await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).first, 'New tagline');
+    await t.pump();
+    await t.pageBack(); await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('ucs_save'))); await t.pumpAndSettle();
+    expect((bodies['PATCH /v1/stores/s1/lite/settings'] as Map)['tagline'], 'New tagline');
+    expect(find.text('Edit look'), findsOneWidget);
+  });
+
+  testWidgets('action cards: brand names the missing piece; Share is remembered by the server', (t) async {
+    shareDone = false;
+    final fl = FakeLauncher();
+    UrlLauncherPlatform.instance = fl;
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.pumpAndSettle();
+    // the fake checklist has logo done, cover missing, slideshow off: the card asks only for the cover
+    expect(find.text('Add your cover photo'), findsOneWidget);
+    expect(find.text('Add your logo and cover'), findsNothing);
+    expect(find.text('Add your logo'), findsNothing);
+    await t.ensureVisible(find.text('Share your shop link'));
+    await t.pumpAndSettle();
+    await t.runAsync(() async { await t.tap(find.text('Share your shop link')); await Future<void>.delayed(const Duration(milliseconds: 400)); });
+    await t.pumpAndSettle();
+    expect(calls, contains('POST /v1/stores/s1/lite/shared'));
+    expect(fl.urls.single, contains('wa.me'));
+    shareDone = true;
   });
 
   testWidgets('add product: a category can be deleted after a yes; the product form then shows no category', (t) async {
@@ -600,7 +665,12 @@ void main() {
     await t.enterText(find.byKey(const Key('dlg_field')), '123');
     await t.tap(find.byKey(const Key('dlg_save')));
     await t.pumpAndSettle();
-    expect(find.text('Please check what you typed.'), findsOneWidget); // bad number keeps the popup open
+    expect(find.text('Please check what you typed.'), findsNothing); // no helper text under the field anymore
+    expect(find.byKey(const Key('dlg_field')), findsOneWidget); // bad number keeps the popup open
+    expect(((t.widget<TextField>(find.byKey(const Key('dlg_field'))).decoration!).enabledBorder! as OutlineInputBorder).borderSide.color, const Color(0xFFB3261E)); // the field itself is outlined red
+    await t.enterText(find.byKey(const Key('dlg_field')), '9876500000');
+    await t.pump();
+    expect(t.widget<TextField>(find.byKey(const Key('dlg_field'))).decoration!.enabledBorder, isNull); // red clears as soon as it is filled
     await t.tap(find.text('Cancel'));
     await t.pumpAndSettle();
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/6_settings.png'));

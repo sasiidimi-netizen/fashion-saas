@@ -120,7 +120,9 @@ class _ProductEditState extends State<ProductEdit> {
   bool soldOut = false, busy = false;
   List existing = [], cats = [];
   final List<Uint8List> fresh = [];
-  String? catId, err;
+  String? catId, badF; // badF: which field failed validation (red outline on that field, no helper text)
+  bool _dirty = false; // anything changed since the form opened or was last saved
+  void mark() { if (!_dirty) setState(() => _dirty = true); }
 
   String? get pid => widget.copy ? null : widget.product?['id'] as String?;
 
@@ -141,6 +143,7 @@ class _ProductEditState extends State<ProductEdit> {
       catId = p['category_id'] as String?;
       if (!widget.copy) loadImages();
     }
+    for (final c in [title, price, offer, stock, newCat]) c.addListener(mark); // after the initial values are set
     loadCats();
   }
 
@@ -163,7 +166,7 @@ class _ProductEditState extends State<ProductEdit> {
       final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200, imageQuality: 75);
       if (f == null) return;
       final b = await f.readAsBytes();
-      if (mounted) setState(() => fresh.add(b));
+      if (mounted) setState(() { fresh.add(b); mark(); });
     } catch (e) {
       if (mounted) toast(context, errText(e));
     }
@@ -172,6 +175,7 @@ class _ProductEditState extends State<ProductEdit> {
   Future<void> removeExisting(Map im) async {
     try {
       await widget.shop.api.call('DELETE', '${widget.shop.base}/products/$pid/images/${im['id']}');
+      mark();
       await loadImages();
     } catch (e) {
       if (mounted) toast(context, errText(e));
@@ -192,7 +196,7 @@ class _ProductEditState extends State<ProductEdit> {
     try {
       await widget.shop.api.call('DELETE', '${widget.shop.base}/lite/categories/$id');
       if (!mounted) return;
-      setState(() { cats = cats.where((c) => (c as Map)['id'] != id).toList(); catId = null; });
+      setState(() { cats = cats.where((c) => (c as Map)['id'] != id).toList(); catId = null; mark(); });
       toast(context, t('catdeleted'));
     } catch (e) {
       if (mounted) { toast(context, errText(e)); await loadCats(); }
@@ -206,7 +210,7 @@ class _ProductEditState extends State<ProductEdit> {
       final r = await widget.shop.api.call('POST', '${widget.shop.base}/lite/categories', {'name': n}) as Map;
       newCat.clear();
       await loadCats();
-      if (mounted) setState(() => catId = r['id'] as String?);
+      if (mounted) setState(() { catId = r['id'] as String?; mark(); });
     } catch (e) {
       if (mounted) toast(context, errText(e));
     }
@@ -214,13 +218,13 @@ class _ProductEditState extends State<ProductEdit> {
 
   Future<void> save() async {
     final paise = parseRupees(price.text);
-    if (title.text.trim().isEmpty) { setState(() => err = '${t('name')}?'); return; }
-    if (paise == null) { setState(() => err = '${t('price')}?'); return; }
+    if (title.text.trim().isEmpty) { setState(() => badF = 'title'); return; }
+    if (paise == null) { setState(() => badF = 'price'); return; }
     final offerPaise = offer.text.trim().isEmpty ? null : parseRupees(offer.text);
-    if (offer.text.trim().isNotEmpty && (offerPaise == null || offerPaise >= paise)) { setState(() => err = t('offer_bad')); return; }
+    if (offer.text.trim().isNotEmpty && (offerPaise == null || offerPaise >= paise)) { setState(() => badF = 'offer'); return; }
     final st = stock.text.trim();
-    if (st.isNotEmpty && (int.tryParse(st) == null || int.parse(st) < 0 || int.parse(st) > 100000)) { setState(() => err = t('stock_bad')); return; }
-    setState(() { busy = true; err = null; });
+    if (st.isNotEmpty && (int.tryParse(st) == null || int.parse(st) < 0 || int.parse(st) > 100000)) { setState(() => badF = 'stock'); return; }
+    setState(() { busy = true; badF = null; });
     final order = [..._sizeChoices, ...sizes.where((s) => !_sizeChoices.contains(s))];
     final body = {
       'title': title.text.trim(),
@@ -245,9 +249,10 @@ class _ProductEditState extends State<ProductEdit> {
       }
       if (!mounted) return;
       if (failed > 0) toast(context, errText(Exception('x'), 'photo'));
+      setState(() => _dirty = false); // saved: the guard must let this pop through
       Navigator.pop(context, true);
     } catch (e) {
-      if (mounted) setState(() { err = errText(e); busy = false; });
+      if (mounted) { toast(context, errText(e)); setState(() => busy = false); }
     }
   }
 
@@ -288,11 +293,11 @@ class _ProductEditState extends State<ProductEdit> {
   @override
   Widget build(BuildContext context) {
     final photoCount = existing.length + fresh.length;
-    return Scaffold(
+    return UnsavedGuard(dirty: _dirty, onSave: save, child: Scaffold(
       appBar: AppBar(
 
         title: Text(pid == null ? t('addproduct') : t('editproduct')),
-        actions: [if (pid != null) IconButton(onPressed: busy ? null : remove, icon: const Icon(Icons.delete_outline_rounded), tooltip: t('delete'))],
+        actions: [if (_dirty) unsavedChip, if (pid != null) IconButton(onPressed: busy ? null : remove, icon: const Icon(Icons.delete_outline_rounded), tooltip: t('delete'))],
       ),
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 40), children: [
         if (photoCount == 0)
@@ -309,25 +314,25 @@ class _ProductEditState extends State<ProductEdit> {
             height: 100,
             child: ListView(scrollDirection: Axis.horizontal, children: [
               for (final im in existing) photoBox(Image.network((im as Map)['thumb_url'] as String, fit: BoxFit.cover), () => removeExisting(im)),
-              for (var i = 0; i < fresh.length; i++) photoBox(Image.memory(fresh[i], fit: BoxFit.cover), () => setState(() => fresh.removeAt(i))),
+              for (var i = 0; i < fresh.length; i++) photoBox(Image.memory(fresh[i], fit: BoxFit.cover), () => setState(() { fresh.removeAt(i); mark(); })),
               if (photoCount < 6) GestureDetector(onTap: addPhoto, child: Container(width: 96, height: 96, decoration: BoxDecoration(border: Border.all(color: line, width: 1.5), borderRadius: BorderRadius.circular(16)), child: const Icon(Icons.add, size: 32, color: mut))),
             ]),
           ),
         label(t('name')),
-        TextField(controller: title, style: const TextStyle(fontSize: 17), maxLength: 100, buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null),
+        TextField(key: const Key('f_title'), controller: title, style: const TextStyle(fontSize: 17), maxLength: 100, onChanged: (_) { if (badF == 'title') setState(() => badF = null); }, decoration: badFieldDec(badF == 'title'), buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null),
         Padding(padding: const EdgeInsets.only(top: 6), child: Text(t('colourhint'), style: const TextStyle(color: mut, fontSize: 14))),
         label(t('price')),
-        TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), style: const TextStyle(fontSize: 17)),
+        TextField(key: const Key('f_price'), controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), style: const TextStyle(fontSize: 17), onChanged: (_) { if (badF == 'price') setState(() => badF = null); }, decoration: badFieldDec(badF == 'price')),
         label(t('offer')),
-        TextField(key: const Key('f_offer'), controller: offer, keyboardType: const TextInputType.numberWithOptions(decimal: true), style: const TextStyle(fontSize: 17), decoration: InputDecoration(hintText: t('offerhint'))),
+        TextField(key: const Key('f_offer'), controller: offer, keyboardType: const TextInputType.numberWithOptions(decimal: true), style: const TextStyle(fontSize: 17), onChanged: (_) { if (badF == 'offer') setState(() => badF = null); }, decoration: badFieldDec(badF == 'offer', hintText: t('offerhint'))),
         label(t('stock')),
-        TextField(controller: stock, keyboardType: TextInputType.number, style: const TextStyle(fontSize: 17), decoration: InputDecoration(hintText: t('stockhint'))),
+        TextField(controller: stock, keyboardType: TextInputType.number, style: const TextStyle(fontSize: 17), onChanged: (_) { if (badF == 'stock') setState(() => badF = null); }, decoration: badFieldDec(badF == 'stock', hintText: t('stockhint'))),
         label(t('sizes')),
-        Wrap(spacing: 10, runSpacing: 10, children: [for (final s in _sizeChoices) chip(s, sizes.contains(s), () => setState(() => sizes.contains(s) ? sizes.remove(s) : sizes.add(s)))]),
+        Wrap(spacing: 10, runSpacing: 10, children: [for (final s in _sizeChoices) chip(s, sizes.contains(s), () => setState(() { sizes.contains(s) ? sizes.remove(s) : sizes.add(s); mark(); }))]),
         label(t('category')),
         Wrap(spacing: 10, runSpacing: 10, children: [
-          chip(t('none'), catId == null, () => setState(() => catId = null)),
-          for (final c in cats) chip('${(c as Map)['name']}', catId == c['id'], () => setState(() => catId = c['id'] as String)),
+          chip(t('none'), catId == null, () => setState(() { catId = null; mark(); })),
+          for (final c in cats) chip('${(c as Map)['name']}', catId == c['id'], () => setState(() { catId = c['id'] as String; mark(); })),
         ]),
         if (catId != null) Align(alignment: Alignment.centerLeft, child: TextButton.icon(
           key: const Key('del_cat'),
@@ -342,8 +347,7 @@ class _ProductEditState extends State<ProductEdit> {
           SizedBox(width: 56, height: 56, child: Material(color: ink, borderRadius: BorderRadius.circular(16), child: InkWell(borderRadius: BorderRadius.circular(16), onTap: makeCat, child: const Icon(Icons.add, color: Colors.white)))),
         ]),
         const SizedBox(height: 14),
-        Card1(pad: 6, child: SwitchListTile(value: soldOut, onChanged: (v) => setState(() => soldOut = v), title: Text(t('soldout'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)), activeThumbColor: ink, activeTrackColor: lime)),
-        if (err != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(err!, style: const TextStyle(color: Color(0xFFB3261E), fontSize: 15))),
+        Card1(pad: 6, child: SwitchListTile(value: soldOut, onChanged: (v) => setState(() { soldOut = v; mark(); }), title: Text(t('soldout'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)), activeThumbColor: ink, activeTrackColor: lime)),
         Big(t('save'), save, busy: busy),
         if (pid != null) Padding(padding: const EdgeInsets.only(top: 12), child: OutlinedButton.icon(
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56), foregroundColor: ink, side: const BorderSide(color: line)),
@@ -353,6 +357,6 @@ class _ProductEditState extends State<ProductEdit> {
           },
           icon: const Icon(Icons.copy_outlined), label: Text(t('dup'), style: const TextStyle(fontSize: 16)))),
       ]),
-    );
+    ));
   }
 }

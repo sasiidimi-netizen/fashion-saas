@@ -35,6 +35,52 @@ ThemeData buildTheme() {
   );
 }
 
+/// Red outline for a field that is required but empty, or holds an invalid value.
+/// No helper text under the field; the red goes away as soon as the value is fixed.
+InputDecoration badFieldDec(bool bad, {String? hintText}) {
+  final b = OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: Color(0xFFB3261E), width: 1.4));
+  return InputDecoration(hintText: hintText, enabledBorder: bad ? b : null, focusedBorder: bad ? b : null);
+}
+
+/// Small amber "Unsaved" chip for an edit screen's app bar while there are unsaved edits.
+const unsavedChip = Padding(padding: EdgeInsets.only(right: 14), child: Center(child: Text('Unsaved', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFFB7791F)))));
+
+/// Shown when leaving a form with unsaved edits: Save / Discard / Stay.
+Future<String?> askSaveChanges(BuildContext context) => showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        title: const Text('Unsaved changes', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        content: const Text('Save your changes before leaving?', style: TextStyle(fontSize: 16)),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        actions: [
+          TextButton(key: const Key('ucs_stay'), onPressed: () => Navigator.pop(c), child: const Text('Stay', style: TextStyle(color: mut, fontSize: 16))),
+          TextButton(key: const Key('ucs_discard'), onPressed: () => Navigator.pop(c, 'discard'), child: const Text('Discard', style: TextStyle(color: Color(0xFFB3261E), fontSize: 16))),
+          FilledButton(key: const Key('ucs_save'), style: FilledButton.styleFrom(backgroundColor: lime, foregroundColor: ink, minimumSize: const Size(96, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), onPressed: () => Navigator.pop(c, 'save'), child: const Text('Save', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+        ],
+      ),
+    );
+
+/// Wraps an edit screen: leaving with unsaved edits (phone back button included) asks Save / Discard / Stay.
+class UnsavedGuard extends StatelessWidget {
+  const UnsavedGuard({super.key, required this.dirty, required this.onSave, required this.child});
+  final bool dirty;
+  final Future<void> Function() onSave;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => PopScope(
+        canPop: !dirty,
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop) return;
+          final a = await askSaveChanges(context);
+          if (a == 'discard') { if (context.mounted) Navigator.pop(context); }
+          if (a == 'save') await onSave();
+        },
+        child: child,
+      );
+}
+
 /// Big, easy-to-tap button used everywhere.
 class Big extends StatelessWidget {
   const Big(this.label, this.onTap, {super.key, this.color = lime, this.fg = ink, this.border = false, this.busy = false, this.icon});

@@ -54,6 +54,8 @@ class _StoreTabState extends State<StoreTab> {
   }
 
   Future<void> shareWa() async {
+    // Tapping Share is the action itself: the server remembers it and the checklist clears on the next reload.
+    () async { try { await widget.shop.api.call('POST', '${widget.shop.base}/lite/shared'); } catch (_) {} }();
     final nm = widget.shop.name.isEmpty ? 'Our shop' : widget.shop.name;
     final msg = '$nm is now online.\n\nSee our collection and order here:\n${widget.shop.url}';
     await openExternal(context, Uri.parse('https://wa.me/?text=${Uri.encodeComponent(msg)}'));
@@ -76,7 +78,23 @@ class _StoreTabState extends State<StoreTab> {
     final newCount = bell.length;
     int cnt(String k) => ((counts?[k]) as num?)?.toInt() ?? 0;
     final nShip = cnt('preparing') + cnt('ready');
-    final todo = {for (final c in ((dash?['checklist'] as List?) ?? [])) (c as Map)['key']: c['done'] == true};
+    final todo = {for (final c in ((dash?['checklist'] as List?) ?? [])) (c as Map)['key']: c};
+    // The brand action names only the piece still missing; on a server without the flags it asks for both.
+    final brand = todo['brand'];
+    final brandTitle = brand == null || (brand['logo'] != true && brand['cover'] != true)
+        ? 'Add your logo and cover'
+        : brand['logo'] != true
+            ? 'Add your logo'
+            : brand['slideshow'] == true
+                ? 'Add slideshow photos'
+                : 'Add your cover photo';
+    final brandSub = brand == null || (brand['logo'] != true && brand['cover'] != true)
+        ? 'Make the shop look yours'
+        : brand['logo'] != true
+            ? 'It sits next to your shop name'
+            : brand['slideshow'] == true
+                ? 'Two photos make the slideshow live'
+                : 'The big photo on top of your shop';
     List<(IconData, String, String, VoidCallback)> stockRows() {
       final low = [for (final p in prods) if ((p as Map)['sold_out'] == true) p];
       Future<void> open(Map p) async { await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => ProductEdit(widget.shop, p))); load(); }
@@ -89,9 +107,9 @@ class _StoreTabState extends State<StoreTab> {
     final actions = <(IconData, String, String, VoidCallback)>[
       if (nShip > 0) (Icons.local_shipping_outlined, 'Ship $nShip confirmed ${nShip == 1 ? 'order' : 'orders'}', 'Pack and mark as shipped', () => widget.shop.goTab.value = 2),
       ...stockRows(),
-      if (todo['products'] == false) (Icons.add_photo_alternate_outlined, 'Add your first product', 'Your shop is empty', () => widget.shop.goTab.value = 1),
-      if (todo['brand'] == false) (Icons.palette_outlined, 'Add your logo and cover', 'Make the shop look yours', edit),
-      if (todo['share'] == false) (Icons.send_outlined, 'Share your shop link', 'Your first order starts here', shareWa),
+      if (todo['products']?['done'] == false) (Icons.add_photo_alternate_outlined, 'Add your first product', 'Your shop is empty', () => widget.shop.goTab.value = 1),
+      if (todo['brand']?['done'] == false) (Icons.palette_outlined, brandTitle, brandSub, edit),
+      if (todo['share']?['done'] == false) (Icons.send_outlined, 'Share your shop link', 'Your first order starts here', shareWa),
     ];
     return RefreshIndicator(color: ink, onRefresh: () async { widget.shop.tick.value++; await load(); }, child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.only(bottom: 24), children: [
       Padding(
@@ -171,6 +189,8 @@ class _EditLookState extends State<EditLook> {
   Map? s;
   String color = '#B3214F';
   bool busy = false;
+  bool _dirty = false, _hooked = false; // _dirty: text/colour changed since the last save (logo, cover and slides save instantly)
+  void mark() { if (!_dirty) setState(() => _dirty = true); }
 
   @override
   void initState() { super.initState(); load(); }
@@ -186,7 +206,7 @@ class _EditLookState extends State<EditLook> {
         if (about.text.isEmpty) about.text = '${j['about'] ?? ''}';
         if (insta.text.isEmpty) insta.text = '${j['instagram'] ?? ''}';
         if (addr.text.isEmpty) addr.text = '${j['address'] ?? ''}';
-        
+        if (!_hooked) { _hooked = true; for (final c in [tag, about, insta, addr]) c.addListener(mark); }
       });
     } catch (e) {
       if (mounted) toast(context, errText(e));
@@ -292,7 +312,7 @@ class _EditLookState extends State<EditLook> {
           ]),
         ));
       }
-      final need = on && i < 2; // the first 2 photos are required once Slideshow is on
+      final need = on && i < 2; // the first 2 photos are required once Slideshow is on: the empty slot itself is marked red
       const soft = Color(0xFFD97B7B);
       Widget box({required bool tappable}) => AspectRatio(aspectRatio: 1, child: GestureDetector(
         key: tappable ? const Key('slide_add') : Key('slide_empty_$i'),
@@ -301,12 +321,9 @@ class _EditLookState extends State<EditLook> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             color: need ? const Color(0xFFFFF4F3) : (tappable ? lime.withValues(alpha: 0.35) : const Color(0xFFF1F2EC)),
-            border: need ? Border.all(color: soft.withValues(alpha: 0.75), width: 1.5) : (tappable ? Border.all(color: lime, width: 1.5) : null),
+            border: need ? Border.all(color: soft.withValues(alpha: 0.95), width: 1.5) : (tappable ? Border.all(color: lime, width: 1.5) : null),
           ),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            if (tappable) Icon(Icons.add, color: need ? soft : ink, size: 24),
-            if (need) Text('Required', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: soft.withValues(alpha: 0.95))),
-          ]),
+          child: tappable ? Icon(Icons.add, color: need ? soft : ink, size: 24) : null,
         ),
       ));
       return box(tappable: i == n);
@@ -322,10 +339,13 @@ class _EditLookState extends State<EditLook> {
         ])),
         Switch(key: const Key('slideshow_switch'), value: on, onChanged: slideOp ? null : setSlideshow, activeThumbColor: Colors.white, activeTrackColor: ink, inactiveThumbColor: Colors.white, inactiveTrackColor: const Color(0xFFD5D7DB), trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent)),
       ]),
-      const SizedBox(height: 16),
-      Row(children: [for (var i = 0; i < 4; i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: slot(i))]]),
-      const SizedBox(height: 12),
-      Text(on && n < 2 ? '$n of 4 photos. The first 2 are required' : '$n of 4 photos', key: const Key('slide_count'), style: TextStyle(fontSize: 13, color: on && n < 2 ? const Color(0xFFC25B5B) : mut, fontWeight: FontWeight.w600)),
+      // Slideshow off: photos stay visible but no upload is possible (no add slot). On: 4 slots, the missing required ones are outlined red.
+      if (on || n > 0) ...[
+        const SizedBox(height: 16),
+        Row(children: [for (var i = 0; i < (on ? 4 : n); i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: slot(i))]]),
+        const SizedBox(height: 12),
+        Text('$n of 4 photos', key: const Key('slide_count'), style: const TextStyle(fontSize: 13, color: mut, fontWeight: FontWeight.w600)),
+      ],
     ]));
   }
 
@@ -334,6 +354,7 @@ class _EditLookState extends State<EditLook> {
     try {
       await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/settings', {'brand_color': color, 'tagline': tag.text.trim(), 'about': about.text.trim(), 'instagram': insta.text.trim(), 'address': addr.text.trim()});
       if (!mounted) return;
+      setState(() => _dirty = false); // saved: the guard must let this pop through
       toast(context, t('saved'));
       Navigator.pop(context);
     } catch (e) {
@@ -346,7 +367,9 @@ class _EditLookState extends State<EditLook> {
   @override
   Widget build(BuildContext context) {
     final logo = s?['logo_url'] as String?, hero = s?['hero_url'] as String?;
-    final ssOn = s?['slideshow'] == true && slides.length >= 2; // cover box goes away only once the slideshow is really showing
+    // Slideshow and cover are mutually exclusive: while Slideshow is on the cover box goes away at once
+    // (saved cover and photos are kept; toggling back brings them back).
+    final ssOn = s?['slideshow'] == true;
     Widget pickBox(String text, String? url, String kind, {double h = 96, double? w}) => GestureDetector(
           onTap: busy ? null : () => pick(kind),
           child: Container(
@@ -358,8 +381,8 @@ class _EditLookState extends State<EditLook> {
                 : Column(mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(Icons.add_a_photo_outlined, color: mut), const SizedBox(height: 6), Text(text, style: const TextStyle(color: mut, fontWeight: FontWeight.w600))]),
           ),
         );
-    return Scaffold(
-      appBar: AppBar(title: Text(t('editshop'))),
+    return UnsavedGuard(dirty: _dirty, onSave: save, child: Scaffold(
+      appBar: AppBar(title: Text(t('editshop')), actions: [if (_dirty) unsavedChip]),
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 40), children: [
         label(t('logo')),
         Align(alignment: Alignment.centerLeft, child: pickBox(t('logo'), logo, 'logo', w: 96)),
@@ -374,7 +397,7 @@ class _EditLookState extends State<EditLook> {
         Wrap(spacing: 12, runSpacing: 12, children: [
           for (final h in swatches)
             GestureDetector(
-              onTap: () => setState(() => color = h),
+              onTap: () => setState(() { color = h; mark(); }),
               child: Container(width: 48, height: 48, decoration: BoxDecoration(color: hexColor(h), shape: BoxShape.circle, border: Border.all(color: color == h ? ink : Colors.transparent, width: 3)), child: color == h ? const Icon(Icons.check, color: Colors.white) : null),
             ),
         ]),
@@ -389,6 +412,6 @@ class _EditLookState extends State<EditLook> {
         const SizedBox(height: 24),
         Big(t('save'), save, busy: busy),
       ]),
-    );
+    ));
   }
 }

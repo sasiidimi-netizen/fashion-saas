@@ -19,7 +19,8 @@ class _SettingsTabState extends State<SettingsTab> {
   final name = TextEditingController(), wa = TextEditingController(), fee = TextEditingController(), ref = TextEditingController(), ret = TextEditingController();
   Map? set, ov;
   bool delivery = true, pickup = true, busy = false, loaded = false, paused = false, notify = true;
-  String? err, payErr;
+  String? err;
+  bool payBad = false; // invalid UPI ref: the field itself is outlined red, no helper text
 
   @override
   void initState() { super.initState(); load(); }
@@ -82,8 +83,7 @@ class _SettingsTabState extends State<SettingsTab> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         title: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(key: const Key('dlg_field'), controller: c, autofocus: true, keyboardType: kb, style: const TextStyle(fontSize: 17)),
-          if (bad != null) Padding(padding: const EdgeInsets.only(top: 8), child: Align(alignment: Alignment.centerLeft, child: Text(bad!, style: const TextStyle(color: Color(0xFFB3261E), fontSize: 14)))),
+          TextField(key: const Key('dlg_field'), controller: c, autofocus: true, keyboardType: kb, style: const TextStyle(fontSize: 17), onChanged: (_) { if (bad != null) setD(() => bad = null); }, decoration: badFieldDec(bad != null)),
         ]),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
         actions: [
@@ -100,13 +100,14 @@ class _SettingsTabState extends State<SettingsTab> {
   String w10(String x) { final w = x.replaceAll(RegExp(r'\D'), ''); return w.length > 10 ? w.substring(w.length - 10) : w; }
 
   Future<void> sendRef() async {
-    setState(() { busy = true; payErr = null; });
+    setState(() { busy = true; payBad = false; });
     try {
       await widget.shop.api.call('POST', '${widget.shop.base}/billing/lite-payments', {'upi_ref': ref.text.trim()});
       ref.clear();
       await load();
     } catch (e) {
-      if (mounted) setState(() => payErr = e is ApiError && e.code == 'invalid' ? t('upiref') : errText(e));
+      if (!mounted) return;
+      if (e is ApiError && e.code == 'invalid') { setState(() => payBad = true); } else { toast(context, errText(e)); }
     }
     if (mounted) setState(() => busy = false);
   }
@@ -206,8 +207,7 @@ class _SettingsTabState extends State<SettingsTab> {
                           ]),
                           const SizedBox(height: 8),
                           if (pending) Text(t('pending'), style: const TextStyle(color: mut, fontSize: 15)) else ...[
-                            TextField(controller: ref, style: const TextStyle(fontSize: 17), decoration: InputDecoration(hintText: t('upiref'))),
-                            if (payErr != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(payErr!, style: const TextStyle(color: Color(0xFFB3261E)))),
+                            TextField(controller: ref, style: const TextStyle(fontSize: 17), onChanged: (_) { if (payBad) setState(() => payBad = false); }, decoration: badFieldDec(payBad, hintText: t('upiref'))),
                             const SizedBox(height: 10),
                             Big(t('sendref'), sendRef, busy: busy),
                           ],

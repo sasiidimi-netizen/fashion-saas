@@ -313,15 +313,26 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     const trend = (await db.query<any>("select to_char(d::date,'YYYY-MM-DD') as day, (select count(*) from lite_orders o where o.store_id=$1 and o.status not in ('cancelled','returned') and (o.created_at at time zone 'Asia/Kolkata')::date=d::date)::int as n from generate_series((now() at time zone 'Asia/Kolkata')::date-6,(now() at time zone 'Asia/Kolkata')::date,interval '1 day') d", [sid])).rows;
     const top = (await db.query<any>("select (array_agg(i->>'title' order by o.created_at desc))[1] title, sum((i->>'qty')::int)::int qty from lite_orders o, jsonb_array_elements(o.items) i where o.store_id=$1 and o.status not in ('cancelled','returned') group by coalesce(i->>'product_id', i->>'title') order by 2 desc limit 5", [sid])).rows;
     const recent = (await db.query<any>('select id,number,customer_name,total_paise,status,created_at from lite_orders where store_id=$1 order by created_at desc limit 5', [sid])).rows;
-    const st = await one('select logo_url,hero_url,lite_hours,lite_pay_note from stores where id=$1');
+    const st = await one('select logo_url,hero_url,lite_slideshow,lite_slides,lite_hours,lite_pay_note,lite_shared_at from stores where id=$1');
     const prods = Number((await one("select count(*) c from products where store_id=$1 and status='active'")).c);
     const zones = Number((await one('select count(*) c from lite_zones where store_id=$1')).c);
-    const shared = Number((await one('select count(*) c from lite_clicks where store_id=$1')).c) > 0 || tot.n > 0;
+    const shared = Number((await one('select count(*) c from lite_clicks where store_id=$1')).c) > 0 || tot.n > 0 || !!st.lite_shared_at;
+    // Brand needs the logo plus what the storefront actually shows on top: a cover photo, or an active slideshow (2+ photos).
+    // Asking for a cover when the slideshow replaced it made this item impossible to finish.
+    const logoDone = !!st.logo_url;
+    const coverDone = !!st.hero_url || (st.lite_slideshow === true && Array.isArray(st.lite_slides) && st.lite_slides.length >= 2);
     return { week: { total_paise: Number(wk.t), orders: wk.n }, today: { total_paise: Number(day.t), orders: day.n }, total_orders: tot.n, trend, top_products: top,
       recent: recent.map((r) => ({ ...r, total_paise: Number(r.total_paise) })),
       checklist: [
-        { key: 'products', done: prods > 0 }, { key: 'brand', done: !!st.logo_url && !!st.hero_url }, { key: 'payments', done: !!st.lite_pay_note },
+        { key: 'products', done: prods > 0 }, { key: 'brand', done: logoDone && coverDone, logo: logoDone, cover: coverDone, slideshow: st.lite_slideshow == true }, { key: 'payments', done: !!st.lite_pay_note },
         { key: 'zones', done: zones > 0 }, { key: 'share', done: shared }, { key: 'hours', done: !!st.lite_hours, optional: true }] };
+  });
+
+  // The seller tapped Share in the app: remember it so the share checklist item clears at once,
+  // even before the first storefront click or order comes in.
+  app.post('/v1/stores/:storeId/lite/shared', async (req) => {
+    await db.query('update stores set lite_shared_at=coalesce(lite_shared_at, now()) where id=$1', [(req.params as any).storeId]);
+    return { ok: true };
   });
 
 
