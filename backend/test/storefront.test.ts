@@ -12,6 +12,17 @@ test('storefront pages render server-side with real data, filters and no empty s
   const av = await get(app, '/s/mundakkal/shop?avail=1'); assert.ok(!/Printed Palazzo/.test(av.body));
   const pdp = await get(app, `/s/mundakkal/p/${kurta.id}`); assert.equal(pdp.statusCode, 200);
   assert.match(pdp.body, /data-size="L"/); assert.match(pdp.body, /application\/ld\+json/); assert.match(pdp.body, /class="buy"/); assert.match(pdp.body, /link rel="canonical"/);
+  assert.match(pdp.body, /aspect-ratio:9\/10/); // PDP gallery runs the reference page's 9:10 frame
+  assert.match(pdp.body, /\.pdp>div:first-child\{display:flex;flex-direction:row-reverse/); // thumbnail rail sits left of the gallery on desktop
+  assert.match(pdp.body, /<details><summary>Description<\/summary>/); // description accordion starts closed, like the reference
+  assert.ok(!/<details open><summary>Description/.test(pdp.body));
+  // thumbnail rail shows even for a single photo
+  const solo = (await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/products`, headers: h, payload: { title: 'One Shot Tee', price_paise: 39900, description: 'Single photo product.' } })).json();
+  await db.query("update products set status='active' where id=$1", [solo.id]);
+  await db.query("insert into product_images(id,store_id,product_id,provider,public_id,url,position) values('isolo',$1,$2,'test','isolo',$3,0)", [st.id, solo.id, 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000"></svg>')]);
+  const soloPdp = (await get(app, `/s/mundakkal/p/${solo.id}`)).body;
+  assert.equal([...soloPdp.matchAll(/<div class="thumbs">/g)].length, 1);
+  assert.equal([...soloPdp.matchAll(/<a href="#g\d+" aria-label="Photo /g)].length, 1); // exactly one thumbnail for one photo
   for (const url of ['/s/mundakkal/cart', '/s/mundakkal/checkout', `/s/mundakkal/p/${kurta.id}`]) {
     const b = (await get(app, url)).body; const m = [...b.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((x) => x[1]);
     for (const code of m) assert.doesNotThrow(() => new Function(code), url); // inline scripts parse

@@ -101,9 +101,9 @@ body.v2 .pgn a,body.v2 .pgn span{display:inline-flex;align-items:center;justify-
 body.v2 .pgn span.cur{text-decoration:underline;text-underline-offset:4px}
 
 /* product page */
-@media(min-width:750px){body.v2 .pdp{grid-template-columns:1.05fr 1fr;gap:48px}}
+@media(min-width:750px){body.v2 .pdp{grid-template-columns:1.05fr 1fr;gap:48px}body.v2 .pdp>div:first-child{display:flex;flex-direction:row-reverse;gap:12px;align-items:flex-start}body.v2 .pdp>div:first-child>.galw{flex:1;min-width:0}body.v2 .thumbs{flex-direction:column;margin-top:0;flex:none}}
 body.v2 .gal{border-radius:var(--r)}
-body.v2 .gal .s{aspect-ratio:1}
+body.v2 .gal .s{aspect-ratio:9/10}
 body.v2 .galw{position:relative}
 body.v2 .galnav{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:10px;color:var(--mut);font-size:13px;letter-spacing:.05em}
 body.v2 .galnav button{border:0;background:none;color:var(--ink);font-size:20px;cursor:pointer;min-width:44px;min-height:44px}
