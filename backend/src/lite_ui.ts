@@ -293,9 +293,10 @@ function boot(j){S=j;var st=S.store;S.products.forEach(function(p){p.colors=[]})
  if(!history.state&&/^\/s\/[^/]+\/p\/([^/?#]+)/.test(location.pathname)&&!location.hash){location.hash='#/p/'+RegExp.$1}
  draw()}
 window.addEventListener('hashchange',function(){closeSheet();draw()});
-var lastSY=-1;window.addEventListener('scroll',function(){var tb=document.getElementById('tabs');if(!tb||tb.style.display==='none')return;var y=scrollY;
- if(y>160&&y>lastSY+4){if(!tb.classList.contains('hid')){tb.style.marginTop=(-tb.offsetHeight)+'px';tb.classList.add('hid')}}
- else if(y<lastSY-4||y<=160){tb.style.marginTop='';tb.classList.remove('hid')}
+var lastSY=-1,tabLock=0;window.addEventListener('scroll',function(){var tb=document.getElementById('tabs');if(!tb||tb.style.display==='none')return;var y=scrollY,now=Date.now();
+ if(now<tabLock){lastSY=y;return} // header height changes with the toggle; ignore the anchoring events that shift fires back
+ if(y>160&&y>lastSY+4){if(!tb.classList.contains('hid')){tb.style.marginTop=(-tb.offsetHeight)+'px';tb.classList.add('hid');tabLock=now+340}}
+ else if(y<lastSY-4||y<=160){if(tb.classList.contains('hid')){tb.style.marginTop='';tb.classList.remove('hid');tabLock=now+340}}
  lastSY=y},{passive:true}); // tab strip tucks away on scroll down, returns on scroll up, always visible at the top
 function onq(){if(route.split('/')[1]!=='all'&&$('q').value.trim()&&location.hash!=='#/all'){}draw()}
 $('q').addEventListener('input',onq);$('q2').addEventListener('input',function(){$('q').value=$('q2').value;draw()});

@@ -475,6 +475,7 @@ test('Lite dashboard checklist: brand follows logo + cover OR a live slideshow; 
   assert.match(litePage, /\.tabs\.hid\{opacity:0;pointer-events:none\}/); // scroll-down hides the strip with a smooth tuck
   assert.match(litePage, /tb\.style\.marginTop=\(-tb\.offsetHeight\)/); // hide uses the strip's real measured height
   assert.match(litePage, /y<lastSY-4\|\|y<=160/); // scroll up, or reaching the top, brings it back
+  assert.match(litePage, /now<tabLock/); // anchoring feedback after a toggle cannot retrigger the strip
 
   // share: the app's share ping clears the item even with no clicks and no orders
   assert.equal((await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/lite/shared`, headers: h })).statusCode, 200);
