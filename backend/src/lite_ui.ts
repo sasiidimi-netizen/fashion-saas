@@ -58,7 +58,7 @@ a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer;color:in
 .err{color:#b3261e;font-size:14px;min-height:20px;margin:8px 0 0}
 .sbar{display:none}@media(max-width:899px){.sbar.on{display:grid;grid-template-columns:auto 1fr;gap:10px;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 16px;z-index:28}}
 .mask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:none}.mask.on{display:block}
-.sheet{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:#fff;z-index:50;transform:translateX(105%);transition:transform .22s;display:flex;flex-direction:column}.sheet.on{transform:none}.sheet.l{right:auto;left:0;transform:translateX(-105%);width:min(340px,82%);bottom:auto;max-height:92vh;border-bottom-right-radius:14px}.sheet.l.on{transform:none}.sheet.l .sb{flex:0 1 auto}
+.sheet{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:#fff;z-index:50;transform:translateX(105%);transition:transform .22s;display:flex;flex-direction:column}.sheet.on{transform:none}.sheet.l{right:auto;left:0;transform:translateX(-105%);width:min(340px,82%)}.sheet.l.on{transform:none}.sheet.l .sb{flex:0 1 auto}
 .sheet h3{margin:0;padding:18px 16px;text-align:center;border-bottom:1px solid var(--line);font-size:18px;position:relative}.sheet h3 button{position:absolute;right:8px;top:8px}
 .sb{flex:1;overflow:auto;padding:18px 20px}.sf{padding:18px 20px;border-top:1px solid var(--line)}
 .dr a{display:block;padding:14px 6px;font-size:16px;border-bottom:1px solid var(--soft)}.dr a:hover{color:var(--c)}.dr a.on{font-weight:700;color:var(--c)}
