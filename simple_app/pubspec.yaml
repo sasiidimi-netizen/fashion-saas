@@ -1,7 +1,7 @@
 name: shop_link
 description: "Shop Link: a simple online shop for local clothing stores."
 publish_to: 'none'
-version: 2.9.1+40
+version: 2.9.2+41
 environment:
   sdk: ^3.14.0
 dependencies:

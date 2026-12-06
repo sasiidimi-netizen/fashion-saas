@@ -67,7 +67,7 @@ class _ProductsTabState extends State<ProductsTab> {
         constraints: const BoxConstraints(minHeight: 44),
         margin: const EdgeInsets.only(right: 10, top: 2, bottom: 2),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-        decoration: BoxDecoration(color: on ? lime : Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: on ? ink : line, width: on ? 1.6 : 1.2)),
+        decoration: BoxDecoration(color: on ? lime : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: on ? ink : line, width: on ? 1.6 : 1.2)),
         child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
       ),
     );
@@ -76,11 +76,14 @@ class _ProductsTabState extends State<ProductsTab> {
   Future<void> newCategory() async {
     final c = TextEditingController();
     final name = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
-      title: Text(t('newcat')),
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text(t('newcat'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
       content: TextField(key: const Key('newcat_name'), controller: c, autofocus: true, maxLength: 40, buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('no'))),
-        FilledButton(style: FilledButton.styleFrom(backgroundColor: lime, foregroundColor: ink, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), onPressed: () => Navigator.pop(ctx, c.text.trim()), child: Text(t('save'), style: const TextStyle(fontWeight: FontWeight.w700))),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('no'), style: const TextStyle(color: mut, fontSize: 16))),
+        FilledButton(style: FilledButton.styleFrom(backgroundColor: lime, foregroundColor: ink, minimumSize: const Size(88, 44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), onPressed: () => Navigator.pop(ctx, c.text.trim()), child: Text(t('save'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
       ],
     ));
     if (name == null || name.isEmpty) return;
@@ -97,16 +100,24 @@ class _ProductsTabState extends State<ProductsTab> {
 
   Future<void> movePicked() async {
     final id = await showModalBottomSheet<String>(context: context, builder: (ctx) => SafeArea(child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Center(child: Container(width: 36, height: 4, decoration: BoxDecoration(color: line, borderRadius: BorderRadius.circular(2)))),
+        const SizedBox(height: 16),
         Text(t('movecat'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
-        const SizedBox(height: 12),
-        for (final Map c in [{'id': '', 'name': t('uncat')}, ...cats]) ListTile(
-          key: Key('movecat_${c['id']}'),
-          contentPadding: EdgeInsets.zero,
-          title: Text('${c['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-          onTap: () => Navigator.pop(ctx, '${c['id']}'),
-        ),
+        const SizedBox(height: 8),
+        for (final Map c in [{'id': '', 'name': t('uncat')}, ...cats]) Column(children: [
+          const Divider(height: 1, thickness: 1, color: line),
+          InkWell(
+            key: Key('movecat_${c['id']}'),
+            onTap: () => Navigator.pop(ctx, '${c['id']}'),
+            child: Padding(padding: const EdgeInsets.symmetric(vertical: 15), child: Row(children: [
+              Expanded(child: Text('${c['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+              const Icon(Icons.arrow_forward_ios, size: 14, color: mut),
+            ])),
+          ),
+        ]),
+        const Divider(height: 1, thickness: 1, color: line),
       ]),
     )));
     if (id == null) return;
@@ -190,7 +201,7 @@ class _ProductsTabState extends State<ProductsTab> {
                 constraints: const BoxConstraints(minHeight: 44),
                 margin: const EdgeInsets.only(right: 10, top: 2, bottom: 2),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: line, width: 1.2)),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: line, width: 1.2)),
                 child: const Row(children: [Icon(Icons.add, size: 18, color: mut), SizedBox(width: 4), Text('New', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: mut))]),
               ),
             ),
@@ -200,7 +211,7 @@ class _ProductsTabState extends State<ProductsTab> {
               child: Container(
                 width: 46, height: 46,
                 margin: const EdgeInsets.only(top: 2, bottom: 2),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: line, width: 1.2)),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: line, width: 1.2)),
                 child: const Icon(Icons.tune, size: 20, color: ink),
               ),
             ),
@@ -232,7 +243,6 @@ class _ProductsTabState extends State<ProductsTab> {
                       : list.isEmpty
                           ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
                               Text(sel == 'unc' && searchC.text.trim().isEmpty ? t('allcatd') : searchC.text.trim().isNotEmpty ? t('nomatch') : t('nochere'), style: const TextStyle(color: mut, fontSize: 15), textAlign: TextAlign.center),
-                              if (searchC.text.trim().isEmpty && sel != 'unc') ...[const SizedBox(height: 14), Big(t('addproduct'), () => open())],
                             ])))
                           : RefreshIndicator(
                               color: ink,
@@ -250,6 +260,20 @@ class _ProductsTabState extends State<ProductsTab> {
           : Big('+  ${t('addproduct')}', () => open())),
     ]);
   }
+}
+
+/// Small crisp square icon button used on the Manage categories rows.
+class SqBtn extends StatelessWidget {
+  const SqBtn({super.key, required this.icon, required this.onTap, this.color = ink});
+  final IconData icon;
+  final VoidCallback? onTap;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 40, height: 44,
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line, width: 1)),
+        child: InkWell(borderRadius: BorderRadius.circular(12), onTap: onTap, child: Icon(icon, size: 19, color: onTap == null ? line : color)),
+      );
 }
 
 class ManageCats extends StatefulWidget {
@@ -280,11 +304,14 @@ class _ManageCatsState extends State<ManageCats> {
   Future<void> rename(Map c) async {
     final ctl = TextEditingController(text: '${c['name']}');
     final name = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
-      title: Text(t('renq')),
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text(t('renq'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
       content: TextField(key: const Key('rename_field'), controller: ctl, autofocus: true, maxLength: 40, buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('no'))),
-        FilledButton(style: FilledButton.styleFrom(backgroundColor: lime, foregroundColor: ink, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: Text(t('save'), style: const TextStyle(fontWeight: FontWeight.w700))),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('no'), style: const TextStyle(color: mut, fontSize: 16))),
+        FilledButton(style: FilledButton.styleFrom(backgroundColor: lime, foregroundColor: ink, minimumSize: const Size(88, 44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: Text(t('save'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
       ],
     ));
     if (name == null || name.isEmpty || name == c['name']) return;
@@ -299,8 +326,15 @@ class _ManageCatsState extends State<ManageCats> {
 
   Future<void> del(Map c) async {
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: Text(t('delcatq')),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('no'))), TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t('yes')))],
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text(t('delcatq'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+      content: Text(t('delcatb'), style: const TextStyle(fontSize: 15, color: mut, height: 1.35)),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('no'), style: const TextStyle(color: mut, fontSize: 16))),
+        FilledButton(style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB3261E), foregroundColor: Colors.white, minimumSize: const Size(88, 44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), onPressed: () => Navigator.pop(ctx, true), child: Text(t('yes'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+      ],
     ));
     if (ok != true) return;
     try { await widget.shop.api.call('DELETE', '${widget.shop.base}/lite/categories/${c['id']}'); if (mounted) toast(context, t('catdeleted')); await load(); }
@@ -321,32 +355,47 @@ class _ManageCatsState extends State<ManageCats> {
         ? const Center(child: CircularProgressIndicator(color: ink))
         : ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 40), children: [
             for (var i = 0; i < cats.length; i++) ...[
-              Card1(pad: 6, child: Row(children: [
-                const SizedBox(width: 10),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${(cats[i] as Map)['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                  Text(t('prodsn').replaceFirst('{n}', '${countOf('${(cats[i] as Map)['id']}')}'), style: const TextStyle(fontSize: 13, color: mut)),
-                ])),
-                IconButton(key: Key('cat_edit_$i'), onPressed: () => rename(cats[i] as Map), icon: const Icon(Icons.edit_outlined, size: 20, color: mut)),
-                Column(children: [
-                  SizedBox(height: 22, child: IconButton(key: Key('cat_up_$i'), padding: EdgeInsets.zero, onPressed: i == 0 ? null : () => move(cats[i] as Map, 'up'), icon: const Icon(Icons.keyboard_arrow_up, size: 22, color: ink))),
-                  SizedBox(height: 22, child: IconButton(key: Key('cat_down_$i'), padding: EdgeInsets.zero, onPressed: i == cats.length - 1 ? null : () => move(cats[i] as Map, 'down'), icon: const Icon(Icons.keyboard_arrow_down, size: 22, color: ink))),
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: line, width: 1)),
+                child: Row(children: [
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${(cats[i] as Map)['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text(t('prodsn').replaceFirst('{n}', '${countOf('${(cats[i] as Map)['id']}')}'), style: const TextStyle(fontSize: 13, color: mut)),
+                  ])),
+                  SqBtn(key: Key('cat_edit_$i'), icon: Icons.edit_outlined, onTap: () => rename(cats[i] as Map)),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 40, height: 44,
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line, width: 1)),
+                    child: Column(children: [
+                      Expanded(child: InkWell(key: Key('cat_up_$i'), onTap: i == 0 ? null : () => move(cats[i] as Map, 'up'), child: Icon(Icons.keyboard_arrow_up, size: 20, color: i == 0 ? line : ink))),
+                      const Divider(height: 1, thickness: 1, color: line),
+                      Expanded(child: InkWell(key: Key('cat_down_$i'), onTap: i == cats.length - 1 ? null : () => move(cats[i] as Map, 'down'), child: Icon(Icons.keyboard_arrow_down, size: 20, color: i == cats.length - 1 ? line : ink))),
+                    ]),
+                  ),
+                  const SizedBox(width: 8),
+                  SqBtn(key: Key('cat_del_$i'), icon: Icons.delete_outline, color: const Color(0xFFB3261E), onTap: () => del(cats[i] as Map)),
                 ]),
-                IconButton(key: Key('cat_del_$i'), onPressed: () => del(cats[i] as Map), icon: const Icon(Icons.delete_outline, size: 20, color: Color(0xFFC25B5B))),
-              ])),
-              const SizedBox(height: 10),
+              ),
             ],
             if (cats.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(t('nochere'), style: const TextStyle(color: mut, fontSize: 15))),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: lime, borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: lime, borderRadius: BorderRadius.circular(14)),
               child: Text(t('catnote'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
             ),
             const SizedBox(height: 14),
             Row(children: [
-              Expanded(child: TextField(controller: newC, style: const TextStyle(fontSize: 16), decoration: InputDecoration(hintText: t('newcat')), maxLength: 40, buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null, onSubmitted: (_) => add())),
+              Expanded(child: TextField(controller: newC, style: const TextStyle(fontSize: 16), decoration: InputDecoration(
+                hintText: t('newcat'),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: line, width: 1.2)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: ink, width: 1.4)),
+              ), maxLength: 40, buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null, onSubmitted: (_) => add())),
               const SizedBox(width: 10),
-              SizedBox(width: 56, height: 56, child: Material(color: ink, borderRadius: BorderRadius.circular(16), child: InkWell(key: const Key('cat_add'), borderRadius: BorderRadius.circular(16), onTap: add, child: const Icon(Icons.add, color: Colors.white)))),
+              SizedBox(width: 56, height: 56, child: Material(color: ink, borderRadius: BorderRadius.circular(14), child: InkWell(key: const Key('cat_add'), borderRadius: BorderRadius.circular(14), onTap: add, child: const Icon(Icons.add, color: Colors.white)))),
             ]),
           ]),
   );
@@ -435,8 +484,15 @@ class _ProductEditState extends State<ProductEdit> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(t('delcatq')),
-        actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('no'))), TextButton(onPressed: () => Navigator.pop(c, true), child: Text(t('yes')))],
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(t('delcatq'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+        content: Text(t('delcatb'), style: const TextStyle(fontSize: 15, color: mut, height: 1.35)),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('no'), style: const TextStyle(color: mut, fontSize: 16))),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB3261E), foregroundColor: Colors.white, minimumSize: const Size(88, 44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), onPressed: () => Navigator.pop(c, true), child: Text(t('yes'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+        ],
       ),
     );
     if (ok != true) return;
@@ -584,8 +640,8 @@ class _ProductEditState extends State<ProductEdit> {
         if (catId != null) Align(alignment: Alignment.centerLeft, child: TextButton.icon(
           key: const Key('del_cat'),
           onPressed: deleteCat,
-          icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFC25B5B)),
-          label: Text(t('delcat'), style: const TextStyle(color: Color(0xFFC25B5B), fontSize: 14, fontWeight: FontWeight.w600)),
+          icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFB3261E)),
+          label: Text(t('delcat'), style: const TextStyle(color: Color(0xFFB3261E), fontSize: 14, fontWeight: FontWeight.w600)),
         )),
         const SizedBox(height: 10),
         Row(children: [

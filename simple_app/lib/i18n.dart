@@ -104,7 +104,8 @@ const Map<String, List<String>> _t = {
 
   'stock_bad': ['Stock must be a whole number, like 5. Leave it empty for unlimited.'],
   'delcat': ['Delete this category'],
-  'delcatq': ['Delete this category? Products in it move to "None".'],
+  'delcatq': ['Delete this category?'],
+  'delcatb': ['Products in it move to Uncategorised.'],
   'catdeleted': ['Category deleted'],
   'soldout': ['Sold out'],
   'save': ['Save'],

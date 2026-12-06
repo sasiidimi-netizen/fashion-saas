@@ -357,6 +357,8 @@ void main() {
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/3b_bulk_move.png'));
     await t.tap(find.text('Move 2 products to category'));
     await t.pumpAndSettle();
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/3e_move_sheet.png'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Kurtis').last);
     await t.pumpAndSettle();
     final mv = bodies['POST /v1/stores/s1/lite/products/bulk-category'] as Map;
@@ -375,6 +377,8 @@ void main() {
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/3c_manage_cats.png'));
     // delete with a yes empties the category list
     await t.tap(find.byKey(const Key('cat_del_0')));
+    await t.pumpAndSettle();
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/3d_delete_dialog.png'));
     await t.pumpAndSettle();
     await t.tap(find.text('Yes'));
     await t.pumpAndSettle();
