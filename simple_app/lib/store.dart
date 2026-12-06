@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+
 import 'dash.dart';
 import 'home.dart';
 import 'products.dart';
@@ -8,12 +9,22 @@ import 'qr.dart';
 import 'i18n.dart';
 import 'theme.dart';
 
-const swatches = ['#B3214F', '#1B6B4F', '#1F4E9C', '#7A3FA0', '#C2570C', '#17181A', '#0E7C86', '#9C6B1F'];
+const swatches = [
+  '#B3214F',
+  '#1B6B4F',
+  '#1F4E9C',
+  '#7A3FA0',
+  '#C2570C',
+  '#17181A',
+  '#0E7C86',
+  '#9C6B1F',
+];
 
 /// Tab 1: the shop link, share buttons, QR and the way into editing the storefront.
 class StoreTab extends StatefulWidget {
   const StoreTab(this.shop, {super.key, this.pickRange});
   final Shop shop;
+
   /// Test hook for the calendar sheet.
   final Future<DateTimeRange?> Function(BuildContext)? pickRange;
   @override
@@ -28,25 +39,65 @@ class _StoreTabState extends State<StoreTab> {
 
   // Reloads while this tab is on screen, and at once when a new order arrives.
   final ValueNotifier<int> refresher = ValueNotifier(0);
-  void _tick() { if (widget.shop.tab == 0) refresher.value++; }
+  void _tick() {
+    if (widget.shop.tab == 0) refresher.value++;
+  }
+
   void _order() => refresher.value++;
   void _again() => load(quiet: true);
   @override
-  void initState() { super.initState(); load(); refresher.addListener(_again); widget.shop.tick.addListener(_tick); widget.shop.orderPing.addListener(_order); }
+  void initState() {
+    super.initState();
+    load();
+    refresher.addListener(_again);
+    widget.shop.tick.addListener(_tick);
+    widget.shop.orderPing.addListener(_order);
+  }
+
   @override
-  void dispose() { widget.shop.tick.removeListener(_tick); widget.shop.orderPing.removeListener(_order); refresher.removeListener(_again); refresher.dispose(); super.dispose(); }
+  void dispose() {
+    widget.shop.tick.removeListener(_tick);
+    widget.shop.orderPing.removeListener(_order);
+    refresher.removeListener(_again);
+    refresher.dispose();
+    super.dispose();
+  }
 
   // All four reads start together (they used to run one after another), each fills its part of the screen when it lands.
   Future<void> load({bool quiet = false}) async {
     final api = widget.shop.api, base = widget.shop.base;
     final others = <Future<void>>[
-      api.call('GET', '$base/lite/dashboard').then((d) { if (mounted) setState(() => dash = d as Map); }).catchError((_) {}),
-      api.call('GET', '$base/lite/orders').then((o) { if (mounted) setState(() { counts = ((o as Map)['counts'] as Map?) ?? {}; allOrders = (o['orders'] as List?) ?? []; }); }).catchError((_) {}),
-      api.call('GET', '$base/lite/products').then((pr) { if (mounted) setState(() => prods = ((pr as Map)['products'] as List?) ?? []); }).catchError((_) {}),
+      api
+          .call('GET', '$base/lite/dashboard')
+          .then((d) {
+            if (mounted) setState(() => dash = d as Map);
+          })
+          .catchError((_) {}),
+      api
+          .call('GET', '$base/lite/orders')
+          .then((o) {
+            if (mounted)
+              setState(() {
+                counts = ((o as Map)['counts'] as Map?) ?? {};
+                allOrders = (o['orders'] as List?) ?? [];
+              });
+          })
+          .catchError((_) {}),
+      api
+          .call('GET', '$base/lite/products')
+          .then((pr) {
+            if (mounted)
+              setState(() => prods = ((pr as Map)['products'] as List?) ?? []);
+          })
+          .catchError((_) {}),
     ];
     try {
       final j = await api.call('GET', '$base/lite') as Map;
-      if (mounted) setState(() { ov = j; err = null; });
+      if (mounted)
+        setState(() {
+          ov = j;
+          err = null;
+        });
     } catch (e) {
       if (mounted && !quiet) setState(() => err = errText(e));
     }
@@ -55,14 +106,23 @@ class _StoreTabState extends State<StoreTab> {
 
   Future<void> shareWa() async {
     // Tapping Share is the action itself: the server remembers it and the checklist clears on the next reload.
-    () async { try { await widget.shop.api.call('POST', '${widget.shop.base}/lite/shared'); } catch (_) {} }();
+    () async {
+      try {
+        await widget.shop.api.call('POST', '${widget.shop.base}/lite/shared');
+      } catch (_) {}
+    }();
     final nm = widget.shop.name.isEmpty ? 'Our shop' : widget.shop.name;
-    final msg = '$nm is now online.\n\nSee our collection and order here:\n${widget.shop.url}';
-    await openExternal(context, Uri.parse('https://wa.me/?text=${Uri.encodeComponent(msg)}'));
+    final msg =
+        '$nm is now online.\n\nSee our collection and order here:\n${widget.shop.url}';
+    await openExternal(
+      context,
+      Uri.parse('https://wa.me/?text=${Uri.encodeComponent(msg)}'),
+    );
   }
 
   Future<void> edit() async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditLook(widget.shop)));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => EditLook(widget.shop)));
     load();
   }
 
@@ -72,107 +132,275 @@ class _StoreTabState extends State<StoreTab> {
     final store = ov?['store'] as Map?;
     // bell: orders waiting for the owner, plus orders the buyer has just confirmed (not shipped yet)
     final bell = [
-      for (final o in allOrders) if ((o as Map)['status'] == 'new') o,
-      for (final o in allOrders) if ((o as Map)['status'] == 'preparing' && o['confirmed_by'] == 'customer') o,
+      for (final o in allOrders)
+        if ((o as Map)['status'] == 'new') o,
+      for (final o in allOrders)
+        if ((o as Map)['status'] == 'preparing' &&
+            o['confirmed_by'] == 'customer')
+          o,
     ];
     final newCount = bell.length;
     int cnt(String k) => ((counts?[k]) as num?)?.toInt() ?? 0;
     final nShip = cnt('preparing') + cnt('ready');
-    final todo = {for (final c in ((dash?['checklist'] as List?) ?? [])) (c as Map)['key']: c};
+    final todo = {
+      for (final c in ((dash?['checklist'] as List?) ?? []))
+        (c as Map)['key']: c,
+    };
     // The brand action names only the piece still missing; on a server without the flags it asks for both.
     final brand = todo['brand'];
-    final brandTitle = brand == null || (brand['logo'] != true && brand['cover'] != true)
+    final brandTitle =
+        brand == null || (brand['logo'] != true && brand['cover'] != true)
         ? 'Add your logo and cover'
         : brand['logo'] != true
-            ? 'Add your logo'
-            : brand['slideshow'] == true
-                ? 'Add slideshow photos'
-                : 'Add your cover photo';
-    final brandSub = brand == null || (brand['logo'] != true && brand['cover'] != true)
+        ? 'Add your logo'
+        : brand['slideshow'] == true
+        ? 'Add slideshow photos'
+        : 'Add your cover photo';
+    final brandSub =
+        brand == null || (brand['logo'] != true && brand['cover'] != true)
         ? 'Make the shop look yours'
         : brand['logo'] != true
-            ? 'It sits next to your shop name'
-            : brand['slideshow'] == true
-                ? 'Two photos make the slideshow live'
-                : 'The big photo on top of your shop';
+        ? 'It sits next to your shop name'
+        : brand['slideshow'] == true
+        ? 'Two photos make the slideshow live'
+        : 'The big photo on top of your shop';
     List<(IconData, String, String, VoidCallback)> stockRows() {
-      final low = [for (final p in prods) if ((p as Map)['sold_out'] == true) p];
-      Future<void> open(Map p) async { await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => ProductEdit(widget.shop, p))); load(); }
+      final low = [
+        for (final p in prods)
+          if ((p as Map)['sold_out'] == true) p,
+      ];
+      Future<void> open(Map p) async {
+        await Navigator.of(context).push<bool>(
+          MaterialPageRoute(builder: (_) => ProductEdit(widget.shop, p)),
+        );
+        load();
+      }
+
       return [
         for (final p in low.take(2).cast<Map>())
-          (Icons.remove_shopping_cart_outlined, '${p['title']} is sold out', 'Add stock or keep it hidden', () => open(p)),
-        if (low.length > 2) (Icons.remove_shopping_cart_outlined, '${low.length - 2} more products sold out', 'Open Products', () => widget.shop.goTab.value = 1),
+          (
+            Icons.remove_shopping_cart_outlined,
+            '${p['title']} is sold out',
+            'Add stock or keep it hidden',
+            () => open(p),
+          ),
+        if (low.length > 2)
+          (
+            Icons.remove_shopping_cart_outlined,
+            '${low.length - 2} more products sold out',
+            'Open Products',
+            () => widget.shop.goTab.value = 1,
+          ),
       ];
     }
+
     final actions = <(IconData, String, String, VoidCallback)>[
-      if (nShip > 0) (Icons.local_shipping_outlined, 'Ship $nShip confirmed ${nShip == 1 ? 'order' : 'orders'}', 'Pack and mark as shipped', () => widget.shop.goTab.value = 2),
+      if (nShip > 0)
+        (
+          Icons.local_shipping_outlined,
+          'Ship $nShip confirmed ${nShip == 1 ? 'order' : 'orders'}',
+          'Pack and mark as shipped',
+          () => widget.shop.goTab.value = 2,
+        ),
       ...stockRows(),
-      if (todo['products']?['done'] == false) (Icons.add_photo_alternate_outlined, 'Add your first product', 'Your shop is empty', () => widget.shop.goTab.value = 1),
-      if (todo['brand']?['done'] == false) (Icons.palette_outlined, brandTitle, brandSub, edit),
-      if (todo['share']?['done'] == false) (Icons.send_outlined, 'Share your shop link', 'Your first order starts here', shareWa),
+      if (todo['products']?['done'] == false)
+        (
+          Icons.add_photo_alternate_outlined,
+          'Add your first product',
+          'Your shop is empty',
+          () => widget.shop.goTab.value = 1,
+        ),
+      if (todo['brand']?['done'] == false)
+        (Icons.palette_outlined, brandTitle, brandSub, edit),
+      if (todo['share']?['done'] == false)
+        (
+          Icons.send_outlined,
+          'Share your shop link',
+          'Your first order starts here',
+          shareWa,
+        ),
     ];
-    return RefreshIndicator(color: ink, onRefresh: () async { widget.shop.tick.value++; await load(); }, child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.only(bottom: 24), children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 14, 14),
-        child: Row(children: [
-          Expanded(child: Text(t('mystore'), style: Theme.of(context).textTheme.headlineMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
-          IconButton(
-            key: const Key('bell'),
-            onPressed: () => showAlerts(context, bell, (id) { widget.shop.focusOrder.value = id; widget.shop.goTab.value = 2; }),
-            icon: Badge(isLabelVisible: newCount > 0, label: Text('$newCount'), child: const Icon(Icons.notifications_none_rounded, size: 28)),
-          ),
-        ]),
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (err != null) Card1(child: Text(err!)),
-          if (store != null)
-            Card1(
-              child: Row(children: [
-                Container(
-                  width: 54, height: 54,
-                  decoration: BoxDecoration(color: lime, borderRadius: BorderRadius.circular(16)),
-                  clipBehavior: Clip.antiAlias,
-                  alignment: Alignment.center,
-                  child: store['logo_url'] != null
-                      ? Image.network('${store['logo_url']}', fit: BoxFit.cover, width: 54, height: 54, errorBuilder: (_, _, _) => const Icon(Icons.storefront))
-                      : Text('${store['name']}'.characters.first.toUpperCase(), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+    return RefreshIndicator(
+      color: ink,
+      onRefresh: () async {
+        widget.shop.tick.value++;
+        await load();
+      },
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 24),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 14, 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    t('mystore'),
+                    style: Theme.of(context).textTheme.headlineMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                const SizedBox(width: 14),
-                Expanded(child: Text('${store['name']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis)),
-              ]),
+                IconButton(
+                  key: const Key('bell'),
+                  onPressed: () => showAlerts(context, bell, (id) {
+                    widget.shop.focusOrder.value = id;
+                    widget.shop.goTab.value = 2;
+                  }),
+                  icon: Badge(
+                    isLabelVisible: newCount > 0,
+                    label: Text('$newCount'),
+                    child: const Icon(
+                      Icons.notifications_none_rounded,
+                      size: 28,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          if (plan != null && plan['state'] == 'expired')
-            Card1(
-              child: Row(children: [
-                Icon(plan['state'] == 'expired' ? Icons.lock_clock_outlined : Icons.timer_outlined, color: plan['state'] == 'expired' ? const Color(0xFFB3261E) : mut),
-                const SizedBox(width: 12),
-                Expanded(child: Text(plan['state'] == 'expired' ? t('expired') : '${plan['days_left']} ${t('daysleft')}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-              ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (err != null) Card1(child: Text(err!)),
+                if (store != null)
+                  Card1(
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 54,
+                          height: 54,
+                          decoration: BoxDecoration(
+                            color: lime,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          alignment: Alignment.center,
+                          child: store['logo_url'] != null
+                              ? Image.network(
+                                  '${store['logo_url']}',
+                                  fit: BoxFit.cover,
+                                  width: 54,
+                                  height: 54,
+                                  errorBuilder: (_, _, _) =>
+                                      const Icon(Icons.storefront),
+                                )
+                              : Text(
+                                  '${store['name']}'.characters.first
+                                      .toUpperCase(),
+                                  style: const TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text(
+                            '${store['name']}',
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (plan != null && plan['state'] == 'expired')
+                  Card1(
+                    child: Row(
+                      children: [
+                        Icon(
+                          plan['state'] == 'expired'
+                              ? Icons.lock_clock_outlined
+                              : Icons.timer_outlined,
+                          color: plan['state'] == 'expired'
+                              ? const Color(0xFFB3261E)
+                              : mut,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            plan['state'] == 'expired'
+                                ? t('expired')
+                                : '${plan['days_left']} ${t('daysleft')}',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (dash != null) ...[
+                  SalesCard(
+                    (from, to) async => await widget.shop.api.call(
+                      'GET',
+                      '${widget.shop.base}/lite/sales?from=$from&to=$to',
+                    ) as Map,
+                    pickRange: widget.pickRange,
+                    refresh: refresher,
+                  ),
+                ],
+                if (dash != null && counts != null) ActionList(actions),
+                QuickActions([
+                  (
+                    Icons.storefront_outlined,
+                    'See my store',
+                    () => openExternal(context, Uri.parse(widget.shop.url)),
+                  ),
+                  (Icons.share_outlined, 'Share', shareWa),
+                  (Icons.palette_outlined, 'Edit look', edit),
+                ]),
+                if (dash != null)
+                  TopSellers((dash!['top_products'] as List?) ?? [], prods),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Big(
+                        t('copy'),
+                        () async {
+                          await Clipboard.setData(
+                            ClipboardData(text: widget.shop.url),
+                          );
+                          if (context.mounted) toast(context, t('copied'));
+                        },
+                        color: Colors.white,
+                        border: true,
+                        icon: Icons.copy_outlined,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Center(
+                  child: TextButton.icon(
+                    onPressed: () => showQrSheet(
+                      context,
+                      name: '${store?['name'] ?? widget.shop.name}',
+                      url: widget.shop.url,
+                      logo: store?['logo_url'] as String?,
+                    ),
+                    icon: const Icon(Icons.qr_code_2, color: mut),
+                    label: Text(
+                      t('showqr'),
+                      style: const TextStyle(color: mut, fontSize: 15),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          if (dash != null) ...[
-            SalesCard((from, to) async => await widget.shop.api.call('GET', '${widget.shop.base}/lite/sales?from=$from&to=$to') as Map, pickRange: widget.pickRange, refresh: refresher),
-          ],
-          if (dash != null && counts != null) ActionList(actions),
-          QuickActions([
-            (Icons.storefront_outlined, 'See my store', () => openExternal(context, Uri.parse(widget.shop.url))),
-            (Icons.share_outlined, 'Share', shareWa),
-            (Icons.palette_outlined, 'Edit look', edit),
-          ]),
-          if (dash != null) TopSellers((dash!['top_products'] as List?) ?? [], prods),
-          Row(children: [
-            Expanded(child: Big(t('copy'), () async { await Clipboard.setData(ClipboardData(text: widget.shop.url)); if (context.mounted) toast(context, t('copied')); }, color: Colors.white, border: true, icon: Icons.copy_outlined)),
-          ]),
-          const SizedBox(height: 6),
-          Center(child: TextButton.icon(
-            onPressed: () => showQrSheet(context, name: '${store?['name'] ?? widget.shop.name}', url: widget.shop.url, logo: store?['logo_url'] as String?),
-            icon: const Icon(Icons.qr_code_2, color: mut),
-            label: Text(t('showqr'), style: const TextStyle(color: mut, fontSize: 15)),
-          )),
-        ]),
+          ),
+        ],
       ),
-    ]));
+    );
   }
 }
 
@@ -185,19 +413,31 @@ class EditLook extends StatefulWidget {
 }
 
 class _EditLookState extends State<EditLook> {
-  final tag = TextEditingController(), about = TextEditingController(), insta = TextEditingController(), addr = TextEditingController(), ret = TextEditingController();
+  final tag = TextEditingController(),
+      about = TextEditingController(),
+      insta = TextEditingController(),
+      addr = TextEditingController(),
+      ret = TextEditingController();
   Map? s;
   String color = '#B3214F';
   bool busy = false;
   bool _dirty = false, _hooked = false; // _dirty: text/colour changed since the last save (logo, cover and slides save instantly)
-  void mark() { if (!_dirty) setState(() => _dirty = true); }
+  void mark() {
+    if (!_dirty) setState(() => _dirty = true);
+  }
 
   @override
-  void initState() { super.initState(); load(); }
+  void initState() {
+    super.initState();
+    load();
+  }
 
   Future<void> load() async {
     try {
-      final j = await widget.shop.api.call('GET', '${widget.shop.base}/lite/settings') as Map;
+      final j = await widget.shop.api.call(
+        'GET',
+        '${widget.shop.base}/lite/settings',
+      ) as Map;
       if (!mounted) return;
       setState(() {
         s = j;
@@ -206,7 +446,10 @@ class _EditLookState extends State<EditLook> {
         if (about.text.isEmpty) about.text = '${j['about'] ?? ''}';
         if (insta.text.isEmpty) insta.text = '${j['instagram'] ?? ''}';
         if (addr.text.isEmpty) addr.text = '${j['address'] ?? ''}';
-        if (!_hooked) { _hooked = true; for (final c in [tag, about, insta, addr]) c.addListener(mark); }
+        if (!_hooked) {
+          _hooked = true;
+          for (final c in [tag, about, insta, addr]) c.addListener(mark);
+        }
       });
     } catch (e) {
       if (mounted) toast(context, errText(e));
@@ -215,10 +458,17 @@ class _EditLookState extends State<EditLook> {
 
   Future<void> pick(String kind) async {
     try {
-      final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: kind == 'hero' ? 1400 : 600, imageQuality: 78);
+      final f = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: kind == 'hero' ? 1400 : 600,
+        imageQuality: 78,
+      );
       if (f == null) return;
       setState(() => busy = true);
-      await widget.shop.api.upload('${widget.shop.base}/brand-image?kind=$kind', await f.readAsBytes());
+      await widget.shop.api.upload(
+        '${widget.shop.base}/brand-image?kind=$kind',
+        await f.readAsBytes(),
+      );
       await load();
     } catch (e) {
       if (mounted) toast(context, errText(e));
@@ -226,11 +476,13 @@ class _EditLookState extends State<EditLook> {
     if (mounted) setState(() => busy = false);
   }
 
-  List<String> get slides => ((s?['slides'] as List?) ?? const []).map((e) => '$e').toList();
+  List<String> get slides =>
+      ((s?['slides'] as List?) ?? const []).map((e) => '$e').toList();
 
   // Slideshow actions are instant on screen: the change shows at once, the server call runs behind it,
   // and the screen goes back to the old state with a clear message if the server says no. No full reload.
-  Uint8List? pendingSlide; // a photo being uploaded: shown at once with a spinner
+  Uint8List?
+  pendingSlide; // a photo being uploaded: shown at once with a spinner
   bool slideOp = false; // one slideshow action at a time, so indexes cannot shift under a running call
 
   void setLocal(void Function(Map<String, dynamic>) f) {
@@ -242,17 +494,32 @@ class _EditLookState extends State<EditLook> {
   Future<void> addSlide() async {
     if (slideOp || slides.length >= 4) return;
     try {
-      final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200, imageQuality: 72);
+      final f = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1200,
+        imageQuality: 72,
+      );
       if (f == null) return;
       final bytes = await f.readAsBytes();
       if (!mounted) return;
-      setState(() { slideOp = true; pendingSlide = bytes; });
-      final r = await widget.shop.api.upload('${widget.shop.base}/slides', bytes) as Map;
-      if (mounted) setLocal((m) => m['slides'] = List<dynamic>.from(r['slides'] as List));
+      setState(() {
+        slideOp = true;
+        pendingSlide = bytes;
+      });
+      final r = await widget.shop.api.upload(
+        '${widget.shop.base}/slides',
+        bytes,
+      ) as Map;
+      if (mounted)
+        setLocal((m) => m['slides'] = List<dynamic>.from(r['slides'] as List));
     } catch (e) {
       if (mounted) toast(context, errText(e));
     }
-    if (mounted) setState(() { slideOp = false; pendingSlide = null; });
+    if (mounted)
+      setState(() {
+        slideOp = false;
+        pendingSlide = null;
+      });
   }
 
   Future<void> removeSlide(int i) async {
@@ -262,10 +529,17 @@ class _EditLookState extends State<EditLook> {
     setState(() => slideOp = true);
     setLocal((m) => m['slides'] = [...before]..removeAt(i));
     try {
-      final r = await widget.shop.api.call('DELETE', '${widget.shop.base}/slides?i=$i') as Map;
-      if (mounted) setLocal((m) => m['slides'] = List<dynamic>.from(r['slides'] as List));
+      final r = await widget.shop.api.call(
+        'DELETE',
+        '${widget.shop.base}/slides?i=$i',
+      ) as Map;
+      if (mounted)
+        setLocal((m) => m['slides'] = List<dynamic>.from(r['slides'] as List));
     } catch (e) {
-      if (mounted) { setLocal((m) => m['slides'] = before); toast(context, errText(e)); }
+      if (mounted) {
+        setLocal((m) => m['slides'] = before);
+        toast(context, errText(e));
+      }
     }
     if (mounted) setState(() => slideOp = false);
   }
@@ -276,9 +550,14 @@ class _EditLookState extends State<EditLook> {
     setState(() => slideOp = true);
     setLocal((m) => m['slideshow'] = v);
     try {
-      await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/settings', {'slideshow': v});
+      await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/settings', {
+        'slideshow': v,
+      });
     } catch (e) {
-      if (mounted) { setLocal((m) => m['slideshow'] = was); toast(context, errText(e)); }
+      if (mounted) {
+        setLocal((m) => m['slideshow'] = was);
+        toast(context, errText(e));
+      }
     }
     if (mounted) setState(() => slideOp = false);
   }
@@ -287,82 +566,230 @@ class _EditLookState extends State<EditLook> {
     final list = slides, on = s?['slideshow'] == true, n = list.length;
     Widget slot(int i) {
       if (i == n && pendingSlide != null) {
-        return AspectRatio(aspectRatio: 1, child: Container(
-          key: const Key('slide_pending'),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: const Color(0xFFEFEDE6)),
-          clipBehavior: Clip.antiAlias,
-          child: Stack(fit: StackFit.expand, children: [
-            Opacity(opacity: 0.55, child: Image.memory(pendingSlide!, fit: BoxFit.cover)),
-            const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: ink))),
-          ]),
-        ));
+        return AspectRatio(
+          aspectRatio: 1,
+          child: Container(
+            key: const Key('slide_pending'),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              color: const Color(0xFFEFEDE6),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Opacity(
+                  opacity: 0.55,
+                  child: Image.memory(pendingSlide!, fit: BoxFit.cover),
+                ),
+                const Center(
+                  child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.4,
+                      color: ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
       }
       if (i < n) {
-        return AspectRatio(aspectRatio: 1, child: Container(
-          key: Key('slide_$i'),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: const Color(0xFFEFEDE6)),
-          clipBehavior: Clip.antiAlias,
-          child: Stack(fit: StackFit.expand, children: [
-            list[i].startsWith('data:') ? Image.memory(UriData.parse(list[i]).contentAsBytes(), fit: BoxFit.cover) : Image.network(list[i], fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.image_outlined, color: mut)),
-            Positioned(top: 5, right: 5, child: GestureDetector(
-              key: Key('slide_x_$i'),
-              onTap: slideOp ? null : () => removeSlide(i),
-              child: Container(width: 26, height: 26, decoration: BoxDecoration(color: ink.withValues(alpha: 0.62), shape: BoxShape.circle), child: const Icon(Icons.close, size: 15, color: Colors.white)),
-            )),
-          ]),
-        ));
+        // Slideshow off: the saved photos stay visible but greyed, and the X goes away - managing photos needs Slideshow on.
+        return AspectRatio(
+          aspectRatio: 1,
+          child: Container(
+            key: Key('slide_$i'),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              color: const Color(0xFFEFEDE6),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Opacity(
+                  opacity: on ? 1 : 0.45,
+                  child: list[i].startsWith('data:')
+                      ? Image.memory(
+                          UriData.parse(list[i]).contentAsBytes(),
+                          fit: BoxFit.cover,
+                        )
+                      : Image.network(
+                          list[i],
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) =>
+                              const Icon(Icons.image_outlined, color: mut),
+                        ),
+                ),
+                if (on)
+                  Positioned(
+                    top: 5,
+                    right: 5,
+                    child: GestureDetector(
+                      key: Key('slide_x_$i'),
+                      onTap: slideOp ? null : () => removeSlide(i),
+                      child: Container(
+                        width: 26,
+                        height: 26,
+                        decoration: BoxDecoration(
+                          color: ink.withValues(alpha: 0.62),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.close,
+                          size: 15,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
       }
       final need = on && i < 2; // the first 2 photos are required once Slideshow is on: the empty slot itself is marked red
       const soft = Color(0xFFD97B7B);
-      Widget box({required bool tappable}) => AspectRatio(aspectRatio: 1, child: GestureDetector(
-        key: tappable ? const Key('slide_add') : Key('slide_empty_$i'),
-        onTap: (!tappable || slideOp) ? null : addSlide,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            color: need ? const Color(0xFFFFF4F3) : (tappable ? lime.withValues(alpha: 0.35) : const Color(0xFFF1F2EC)),
-            border: need ? Border.all(color: soft.withValues(alpha: 0.95), width: 1.5) : (tappable ? Border.all(color: lime, width: 1.5) : null),
+      Widget box({required bool tappable}) => AspectRatio(
+        aspectRatio: 1,
+        child: GestureDetector(
+          key: tappable ? const Key('slide_add') : Key('slide_empty_$i'),
+          onTap: (!tappable || slideOp) ? null : addSlide,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              color: need
+                  ? const Color(0xFFFFF4F3)
+                  : (tappable
+                        ? lime.withValues(alpha: 0.35)
+                        : const Color(0xFFF1F2EC)),
+              border: need
+                  ? Border.all(color: soft.withValues(alpha: 0.95), width: 1.5)
+                  : (tappable ? Border.all(color: lime, width: 1.5) : null),
+            ),
+            child: tappable
+                ? Icon(Icons.add, color: need ? soft : ink, size: 24)
+                : null,
           ),
-          child: tappable ? Icon(Icons.add, color: need ? soft : ink, size: 24) : null,
         ),
-      ));
+      );
       return box(tappable: i == n);
     }
-    return Card1(pad: 16, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        Container(width: 38, height: 38, decoration: const BoxDecoration(color: Color(0xFFF1F2EC), shape: BoxShape.circle), child: const Icon(Icons.view_carousel_outlined, size: 20, color: ink)),
-        const SizedBox(width: 12),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(t('slideshow'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: ink)),
-          const SizedBox(height: 2),
-          Text(!on ? t('ss_off') : (n < 2 ? t('ss_need') : t('ss_on')), style: const TextStyle(fontSize: 13, color: mut)),
-        ])),
-        Switch(key: const Key('slideshow_switch'), value: on, onChanged: slideOp ? null : setSlideshow, activeThumbColor: Colors.white, activeTrackColor: ink, inactiveThumbColor: Colors.white, inactiveTrackColor: const Color(0xFFD5D7DB), trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent)),
-      ]),
-      // Slideshow off: photos stay visible but no upload is possible (no add slot). On: 4 slots, the missing required ones are outlined red.
-      if (on || n > 0) ...[
-        const SizedBox(height: 16),
-        Row(children: [for (var i = 0; i < (on ? 4 : n); i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: slot(i))]]),
-        const SizedBox(height: 12),
-        Text('$n of 4 photos', key: const Key('slide_count'), style: const TextStyle(fontSize: 13, color: mut, fontWeight: FontWeight.w600)),
-      ],
-    ]));
+
+    return Card1(
+      pad: 16,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF1F2EC),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.view_carousel_outlined,
+                  size: 20,
+                  color: ink,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t('slideshow'),
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      !on ? t('ss_off') : (n < 2 ? t('ss_need') : t('ss_on')),
+                      style: const TextStyle(fontSize: 13, color: mut),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                key: const Key('slideshow_switch'),
+                value: on,
+                onChanged: slideOp ? null : setSlideshow,
+                activeThumbColor: Colors.white,
+                activeTrackColor: ink,
+                inactiveThumbColor: Colors.white,
+                inactiveTrackColor: const Color(0xFFD5D7DB),
+                trackOutlineColor: const WidgetStatePropertyAll(
+                  Colors.transparent,
+                ),
+              ),
+            ],
+          ),
+          // Slideshow off: photos stay visible but no upload is possible (no add slot). On: 4 slots, the missing required ones are outlined red.
+          if (on || n > 0) ...[
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                for (var i = 0; i < (on ? 4 : n); i++) ...[
+                  if (i > 0) const SizedBox(width: 10),
+                  Expanded(child: slot(i)),
+                ],
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '$n of 4 photos',
+              key: const Key('slide_count'),
+              style: const TextStyle(
+                fontSize: 13,
+                color: mut,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   Future<void> save() async {
     setState(() => busy = true);
     try {
-      await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/settings', {'brand_color': color, 'tagline': tag.text.trim(), 'about': about.text.trim(), 'instagram': insta.text.trim(), 'address': addr.text.trim()});
+      await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/settings', {
+        'brand_color': color,
+        'tagline': tag.text.trim(),
+        'about': about.text.trim(),
+        'instagram': insta.text.trim(),
+        'address': addr.text.trim(),
+      });
       if (!mounted) return;
-      setState(() => _dirty = false); // saved: the guard must let this pop through
+      setState(
+        () => _dirty = false,
+      ); // saved: the guard must let this pop through
       toast(context, t('saved'));
       Navigator.pop(context);
     } catch (e) {
-      if (mounted) { toast(context, errText(e)); setState(() => busy = false); }
+      if (mounted) {
+        toast(context, errText(e));
+        setState(() => busy = false);
+      }
     }
   }
 
-  Widget label(String x) => Padding(padding: const EdgeInsets.only(left: 4, bottom: 8, top: 18), child: Text(x, style: const TextStyle(color: mut, fontSize: 14)));
+  Widget label(String x) => Padding(
+    padding: const EdgeInsets.only(left: 4, bottom: 8, top: 18),
+    child: Text(x, style: const TextStyle(color: mut, fontSize: 14)),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -370,48 +797,167 @@ class _EditLookState extends State<EditLook> {
     // Slideshow and cover are mutually exclusive: while Slideshow is on the cover box goes away at once
     // (saved cover and photos are kept; toggling back brings them back).
     final ssOn = s?['slideshow'] == true;
-    Widget pickBox(String text, String? url, String kind, {double h = 96, double? w}) => GestureDetector(
-          onTap: busy ? null : () => pick(kind),
-          child: Container(
-            width: w, height: h,
-            decoration: BoxDecoration(color: const Color(0xFFEFEDE6), borderRadius: BorderRadius.circular(22)),
-            clipBehavior: Clip.antiAlias,
-            child: url != null
-                ? Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.image_outlined))
-                : Column(mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(Icons.add_a_photo_outlined, color: mut), const SizedBox(height: 6), Text(text, style: const TextStyle(color: mut, fontWeight: FontWeight.w600))]),
+    Widget pickBox(
+      String text,
+      String? url,
+      String kind, {
+      double h = 96,
+      double? w,
+    }) => GestureDetector(
+      onTap: busy ? null : () => pick(kind),
+      child: Container(
+        width: w,
+        height: h,
+        decoration: BoxDecoration(
+          color: const Color(0xFFEFEDE6),
+          borderRadius: BorderRadius.circular(22),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: url != null
+            ? (url.startsWith('data:')
+                  ? Image.memory(
+                      UriData.parse(url).contentAsBytes(),
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
+                    )
+                  : Image.network(
+                      url,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
+                      errorBuilder: (_, _, _) =>
+                          const Icon(Icons.image_outlined),
+                    ))
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.add_a_photo_outlined, color: mut),
+                  const SizedBox(height: 6),
+                  Text(
+                    text,
+                    style: const TextStyle(
+                      color: mut,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(t('editshop')),
+        actions: [if (_dirty) unsavedChip],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
+        children: [
+          label(t('logo')),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: pickBox(t('logo'), logo, 'logo', w: 96),
           ),
-        );
-    return UnsavedGuard(dirty: _dirty, onSave: save, child: Scaffold(
-      appBar: AppBar(title: Text(t('editshop')), actions: [if (_dirty) unsavedChip]),
-      body: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 40), children: [
-        label(t('logo')),
-        Align(alignment: Alignment.centerLeft, child: pickBox(t('logo'), logo, 'logo', w: 96)),
-        if (!ssOn) ...[
-          label(t('cover')),
-          pickBox(t('cover'), hero, 'hero', h: 150),
-        ],
-        SizedBox(height: ssOn ? 18 : 16),
-        slideshowCard(),
-        if (ssOn) Padding(padding: const EdgeInsets.only(left: 6, bottom: 4), child: Text(t('ss_cover_off'), key: const Key('cover_off_note'), style: const TextStyle(fontSize: 13, color: mut))),
-        label(t('colour')),
-        Wrap(spacing: 12, runSpacing: 12, children: [
-          for (final h in swatches)
-            GestureDetector(
-              onTap: () => setState(() { color = h; mark(); }),
-              child: Container(width: 48, height: 48, decoration: BoxDecoration(color: hexColor(h), shape: BoxShape.circle, border: Border.all(color: color == h ? ink : Colors.transparent, width: 3)), child: color == h ? const Icon(Icons.check, color: Colors.white) : null),
+          if (!ssOn) ...[
+            label(t('cover')),
+            pickBox(t('cover'), hero, 'hero', h: 150),
+          ],
+          SizedBox(height: ssOn ? 18 : 16),
+          slideshowCard(),
+          if (ssOn)
+            Padding(
+              padding: const EdgeInsets.only(left: 6, bottom: 4),
+              child: Text(
+                t('ss_cover_off'),
+                key: const Key('cover_off_note'),
+                style: const TextStyle(fontSize: 13, color: mut),
+              ),
             ),
-        ]),
-        label(t('tagline')),
-        TextField(controller: tag, maxLength: 120, style: const TextStyle(fontSize: 17), buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null),
-        label(t('about')),
-        TextField(controller: about, maxLines: 4, maxLength: 400, style: const TextStyle(fontSize: 17), buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null),
-        label(t('address')),
-        TextField(key: const Key('f_addr'), controller: addr, maxLines: 2, maxLength: 200, style: const TextStyle(fontSize: 17), buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null),
-        label(t('insta')),
-        TextField(key: const Key('f_insta'), controller: insta, maxLength: 120, keyboardType: TextInputType.url, style: const TextStyle(fontSize: 17), decoration: const InputDecoration(hintText: '@yourshop'), buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null),
-        const SizedBox(height: 24),
-        Big(t('save'), save, busy: busy),
-      ]),
-    ));
+          label(t('colour')),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final h in swatches)
+                GestureDetector(
+                  onTap: () => setState(() {
+                    color = h;
+                    mark();
+                  }),
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: hexColor(h),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: color == h ? ink : Colors.transparent,
+                        width: 3,
+                      ),
+                    ),
+                    child: color == h
+                        ? const Icon(Icons.check, color: Colors.white)
+                        : null,
+                  ),
+                ),
+            ],
+          ),
+          label(t('tagline')),
+          TextField(
+            controller: tag,
+            maxLength: 120,
+            style: const TextStyle(fontSize: 17),
+            buildCounter: (
+              _, {
+              required currentLength,
+              required isFocused,
+              maxLength,
+            }) => null,
+          ),
+          label(t('about')),
+          TextField(
+            controller: about,
+            maxLines: 4,
+            maxLength: 400,
+            style: const TextStyle(fontSize: 17),
+            buildCounter: (
+              _, {
+              required currentLength,
+              required isFocused,
+              maxLength,
+            }) => null,
+          ),
+          label(t('address')),
+          TextField(
+            key: const Key('f_addr'),
+            controller: addr,
+            maxLines: 2,
+            maxLength: 200,
+            style: const TextStyle(fontSize: 17),
+            buildCounter: (
+              _, {
+              required currentLength,
+              required isFocused,
+              maxLength,
+            }) => null,
+          ),
+          label(t('insta')),
+          TextField(
+            key: const Key('f_insta'),
+            controller: insta,
+            maxLength: 120,
+            keyboardType: TextInputType.url,
+            style: const TextStyle(fontSize: 17),
+            decoration: const InputDecoration(hintText: '@yourshop'),
+            buildCounter: (
+              _, {
+              required currentLength,
+              required isFocused,
+              maxLength,
+            }) => null,
+          ),
+          const SizedBox(height: 24),
+          Big(t('save'), save, busy: busy),
+        ],
+      ),
+    );
   }
 }
