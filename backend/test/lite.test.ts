@@ -468,9 +468,13 @@ test('Lite dashboard checklist: brand follows logo + cover OR a live slideshow; 
   assert.match(litePage, /inn\.children\.length<2\?'none':''/); // lone-tab strip hides itself
   assert.match(litePage, /n&&route==='\/'\?' on'/); // View cart bar only on the main page
   assert.match(litePage, /\.gl\{flex-direction:row-reverse;position:sticky;top:24px\}/); // PDP gallery stays while the details panel scrolls
+  assert.match(litePage, /\.pd>\*:last-child\{max-width:560px;max-height:calc\(100vh - 150px\);overflow-y:auto/); // details panel has its own scroll area on desktop
   assert.match(litePage, /max-height:calc\(100vh - 140px\);max-width:calc\(\(100vh - 140px\)\/5\*4\)/); // height cap keeps the 4:5 ratio via a paired width cap, so the product image is never cropped tighter
   assert.match(litePage, /cs\.slice\(0,max\)\.forEach/); // category tabs render again
   assert.ok(!/\.tabs\{display:none/.test(litePage)); // tab strip exists on every width (hides itself under two tabs)
+  assert.match(litePage, /\.tabs\.hid\{opacity:0;pointer-events:none\}/); // scroll-down hides the strip with a smooth tuck
+  assert.match(litePage, /tb\.style\.marginTop=\(-tb\.offsetHeight\)/); // hide uses the strip's real measured height
+  assert.match(litePage, /y<lastSY-4\|\|y<=160/); // scroll up, or reaching the top, brings it back
 
   // share: the app's share ping clears the item even with no clicks and no orders
   assert.equal((await app.inject({ method: 'POST', url: `/v1/stores/${st.id}/lite/shared`, headers: h })).statusCode, 200);
