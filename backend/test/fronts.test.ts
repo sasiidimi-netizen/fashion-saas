@@ -1,13 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seed } from './seed.js';
-import { frontsFromEnv, injectFront } from '../src/fronts.js';
+import { frontsFromEnv, frontDomains, injectFront } from '../src/fronts.js';
 
 test('frontsFromEnv parses only a plain object', () => {
   assert.deepEqual(frontsFromEnv({} as any), {});
   assert.deepEqual(frontsFromEnv({ FRONTS_JSON: 'not json' } as any), {});
   assert.deepEqual(frontsFromEnv({ FRONTS_JSON: '[1,2]' } as any), {});
   assert.deepEqual(frontsFromEnv({ FRONTS_JSON: '{"a-1":"a.surge.sh"}' } as any), { 'a-1': 'a.surge.sh' });
+  // a slug can map to several domains
+  assert.deepEqual(frontsFromEnv({ FRONTS_JSON: '{"a-1":["a.surge.sh","b.surge.sh"]}' } as any), { 'a-1': ['a.surge.sh', 'b.surge.sh'] });
+});
+
+test('frontDomains normalizes one domain or many', () => {
+  assert.deepEqual(frontDomains('a.surge.sh'), ['a.surge.sh']);
+  assert.deepEqual(frontDomains(['a.surge.sh', 'b.surge.sh']), ['a.surge.sh', 'b.surge.sh']);
+  assert.deepEqual(frontDomains([]), []);
+  assert.deepEqual(frontDomains(['a.surge.sh', '', 5 as any]), ['a.surge.sh']);
+  assert.deepEqual(frontDomains(undefined), []);
+  assert.deepEqual(frontDomains('' as any), []);
 });
 
 test('injectFront adds the api bridge and seo tags', () => {
