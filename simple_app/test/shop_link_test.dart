@@ -103,6 +103,10 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
         return j({'slides': fakeSlides});
       }
       if (p == '/v1/stores/s1/lite/categories/c1' && r.method == 'DELETE') { catDeleteCt = r.headers['content-type']; catGone = true; return j({'ok': true}); }
+      if (p == '/v1/stores/s1/lite/categories' && r.method == 'POST') return j({'id': 'c2', 'name': (jsonDecode(r.body) as Map)['name']}, 201);
+      if (p == '/v1/stores/s1/lite/categories/c1' && r.method == 'PATCH') return j({'ok': true});
+      if (p == '/v1/stores/s1/lite/categories/c1/move' && r.method == 'POST') return j({'ok': true});
+      if (p == '/v1/stores/s1/lite/products/bulk-category' && r.method == 'POST') return j({'ok': true, 'moved': ((jsonDecode(r.body) as Map)['product_ids'] as List).length});
       if (p.startsWith('/v1/stores/s1/lite/zones/')) return j({'ok': true});
       return j({'error': 'not_found'}, 404);
     });
@@ -322,6 +326,61 @@ void main() {
     expect(b['sold_out'], false);
   });
 
+  testWidgets('categories: chip filter, search, bulk move and the manage screen', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    // chip filter: Kurtis has no products, Uncategorised has both
+    await t.tap(find.text('Kurtis'));
+    await t.pumpAndSettle();
+    expect(find.text('No products here yet'), findsOneWidget);
+    expect(find.text('Cotton Kurta'), findsNothing);
+    await t.tap(find.text('Uncategorised'));
+    await t.pumpAndSettle();
+    expect(find.text('Cotton Kurta'), findsOneWidget);
+    expect(find.text('Palazzo'), findsOneWidget);
+    // search within the category
+    await t.enterText(find.byKey(const Key('prod_search')), 'pala');
+    await t.pumpAndSettle();
+    expect(find.text('Palazzo'), findsOneWidget);
+    expect(find.text('Cotton Kurta'), findsNothing);
+    await t.enterText(find.byKey(const Key('prod_search')), '');
+    await t.pumpAndSettle();
+    // bulk move: long-press starts selection, taps add, sheet picks the target
+    await t.longPress(find.text('Cotton Kurta'));
+    await t.pumpAndSettle();
+    expect(find.text('1 selected'), findsOneWidget);
+    await t.tap(find.text('Palazzo'));
+    await t.pumpAndSettle();
+    expect(find.text('2 selected'), findsOneWidget);
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/3b_bulk_move.png'));
+    await t.tap(find.text('Move 2 products to category'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Kurtis').last);
+    await t.pumpAndSettle();
+    final mv = bodies['POST /v1/stores/s1/lite/products/bulk-category'] as Map;
+    expect((mv['product_ids'] as List).toSet(), {'p1', 'p2'});
+    expect(mv['category_id'], 'c1');
+    expect(find.text('Products'), findsWidgets); // selection mode closed
+    // manage screen: row, count, note, add box
+    await t.ensureVisible(find.byKey(const Key('cats_manage'), skipOffstage: false));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('cats_manage')));
+    await t.pumpAndSettle();
+    expect(find.text('Manage categories'), findsOneWidget);
+    expect(find.text('Kurtis'), findsOneWidget);
+    expect(find.text('0 products'), findsOneWidget);
+    expect(find.textContaining('never deletes products'), findsOneWidget);
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/3c_manage_cats.png'));
+    // delete with a yes empties the category list
+    await t.tap(find.byKey(const Key('cat_del_0')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Yes'));
+    await t.pumpAndSettle();
+    expect(calls, contains('DELETE /v1/stores/s1/lite/categories/c1'));
+  });
+
   testWidgets('duplicate product: copy keeps name, price and sizes, drops colours, saves as a new product', (t) async {
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
@@ -460,10 +519,14 @@ void main() {
     await t.pumpAndSettle();
     expect(n('/v1/stores/s1/lite/dashboard'), greaterThan(b4));
     // 5. while the app is in the background nothing is polled
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     final b5 = calls.length;
     await t.pump(const Duration(seconds: 60));
     expect(calls.length, b5);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await t.pumpAndSettle();
   });

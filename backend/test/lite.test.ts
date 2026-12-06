@@ -479,3 +479,46 @@ test('Lite free size: a product whose only size is "Free" orders with no option 
   const row = (await db.query<any>('select items from lite_orders where store_id=$1', [st.id])).rows[0];
   assert.equal(row.items[0].option ?? null, null);
 });
+
+test('Lite categories: reorder swaps positions, bulk-category moves products and clears to uncategorised', async () => {
+  const { app } = await seed();
+  const h = { authorization: 'Bearer ' + (await app.inject({ method: 'POST', url: '/v1/auth/register', payload: { email: 'catmv@x.com', password: 'correct-horse-9' } })).json().access_token };
+  const call = (m: string, u: string, payload?: unknown) => app.inject({ method: m as any, url: u, headers: h, payload: payload as any });
+  const st = (await call('POST', '/v1/lite/stores', { name: 'Move Shop', whatsapp: '9876543210' })).json(); const B = `/v1/stores/${st.id}/lite`;
+  const c1 = (await call('POST', `${B}/categories`, { name: 'Shirts' })).json();
+  const c2 = (await call('POST', `${B}/categories`, { name: 'Pants' })).json();
+  const c3 = (await call('POST', `${B}/categories`, { name: 'Kurtas' })).json();
+  const order = async () => ((await call('GET', `${B}/settings`)).json().categories as any[]).map((c) => c.name).join(',');
+  assert.equal(await order(), 'Shirts,Pants,Kurtas');
+  // reorder: edge moves are no-ops, middle swap exchanges positions
+  assert.equal((await call('POST', `${B}/categories/${c1.id}/move`, { dir: 'up' })).statusCode, 200);
+  assert.equal(await order(), 'Shirts,Pants,Kurtas');
+  assert.equal((await call('POST', `${B}/categories/${c2.id}/move`, { dir: 'down' })).statusCode, 200);
+  assert.equal(await order(), 'Shirts,Kurtas,Pants');
+  assert.equal((await call('POST', `${B}/categories/${c3.id}/move`, { dir: 'up' })).statusCode, 200);
+  assert.equal(await order(), 'Kurtas,Shirts,Pants');
+  assert.equal((await call('POST', `${B}/categories/nope/move`, { dir: 'up' })).statusCode, 404);
+  assert.equal((await call('POST', `${B}/categories/${c1.id}/move`, { dir: 'sideways' })).statusCode, 400);
+  // public catalogue follows the new order
+  const pub = () => call('GET', `/public/${st.slug}/lite-store`, undefined);
+  assert.equal(((await (await pub()).json()).categories as any[]).map((c) => c.name).join(','), 'Kurtas,Shirts,Pants');
+  // bulk move
+  const p1 = (await call('POST', `${B}/products`, { title: 'Tee', price_paise: 10000 })).json();
+  const p2 = (await call('POST', `${B}/products`, { title: 'Polo', price_paise: 20000 })).json();
+  const p3 = (await call('POST', `${B}/products`, { title: 'Kurta', price_paise: 30000 })).json();
+  assert.equal((await call('POST', `${B}/products/bulk-category`, { product_ids: [], category_id: c1.id })).statusCode, 400);
+  const mv = await call('POST', `${B}/products/bulk-category`, { product_ids: [p1.id, p2.id], category_id: c1.id });
+  assert.equal(mv.statusCode, 200); assert.equal(mv.json().moved, 2);
+  let prods = (await call('GET', `${B}/products`)).json().products;
+  assert.equal(prods.find((x: any) => x.id === p1.id).category_id, c1.id);
+  assert.equal(prods.find((x: any) => x.id === p2.id).category_id, c1.id);
+  assert.equal(prods.find((x: any) => x.id === p3.id).category_id, null);
+  // unknown category id clears to null (same rule as single-product save), never a wrong store's category
+  await call('POST', `${B}/products/bulk-category`, { product_ids: [p1.id], category_id: 'nope' });
+  prods = (await call('GET', `${B}/products`)).json().products;
+  assert.equal(prods.find((x: any) => x.id === p1.id).category_id, null);
+  // bulk back to uncategorised
+  await call('POST', `${B}/products/bulk-category`, { product_ids: [p2.id, p3.id], category_id: null });
+  prods = (await call('GET', `${B}/products`)).json().products;
+  assert.equal(prods.find((x: any) => x.id === p2.id).category_id, null);
+});

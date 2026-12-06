@@ -260,6 +260,27 @@ export function registerLite(app: FastifyInstance, db: Db, audit: Audit) {
     const r = await db.query('delete from lite_categories where id=$1 and store_id=$2 returning id', [cid, sid]);
     return r.rows.length ? { ok: true } : reply.code(404).send({ error: 'not_found' });
   });
+  app.post('/v1/stores/:storeId/lite/categories/:cid/move', async (req, reply) => {
+    const sid = (req.params as any).storeId; const cid = (req.params as any).cid;
+    const b = z.object({ dir: z.enum(['up', 'down']) }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid' });
+    const cats = (await db.query<any>('select id,position from lite_categories where store_id=$1 order by position,created_at', [sid])).rows;
+    const i = cats.findIndex((c) => c.id === cid);
+    if (i < 0) return reply.code(404).send({ error: 'not_found' });
+    const j = b.data.dir === 'up' ? i - 1 : i + 1;
+    if (j < 0 || j >= cats.length) return { ok: true };
+    await db.query('update lite_categories set position=$3 where id=$1 and store_id=$2', [cats[i].id, sid, cats[j].position]);
+    await db.query('update lite_categories set position=$3 where id=$1 and store_id=$2', [cats[j].id, sid, cats[i].position]);
+    return { ok: true };
+  });
+  app.post('/v1/stores/:storeId/lite/products/bulk-category', async (req, reply) => {
+    const sid = (req.params as any).storeId;
+    const b = z.object({ product_ids: z.array(z.string().max(60)).min(1).max(100), category_id: z.string().max(60).nullable() }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'invalid' });
+    const cat = await catOk(sid, b.data.category_id);
+    const r = await db.query('update products set lite_category_id=$3, version=version+1 where store_id=$1 and id=any($2) returning id', [sid, b.data.product_ids, cat]);
+    return { ok: true, moved: r.rows.length };
+  });
   const zoneSchema = z.object({ name: z.string().trim().min(1).max(40), fee_paise: z.number().int().min(0).max(1_000_000) });
   app.post('/v1/stores/:storeId/lite/zones', async (req, reply) => {
     const sid = (req.params as any).storeId;

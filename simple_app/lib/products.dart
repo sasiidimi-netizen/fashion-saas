@@ -17,23 +17,40 @@ class ProductsTab extends StatefulWidget {
 }
 
 class _ProductsTabState extends State<ProductsTab> {
-  List items = [];
+  List items = [], cats = [];
   bool loading = true;
   String? err;
+  String sel = 'all'; // 'all' | 'unc' | category id
+  final searchC = TextEditingController();
+  bool selecting = false;
+  final Set<String> picked = {};
 
   @override
-  void initState() { super.initState(); load(); widget.shop.tick.addListener(_tick); widget.shop.orderPing.addListener(load); }
+  void initState() { super.initState(); load(); widget.shop.tick.addListener(_tick); widget.shop.orderPing.addListener(load); searchC.addListener(() { if (mounted) setState(() {}); }); }
   void _tick() { if (widget.shop.tab == 1) load(); }
   @override
-  void dispose() { widget.shop.tick.removeListener(_tick); widget.shop.orderPing.removeListener(load); super.dispose(); }
+  void dispose() { widget.shop.tick.removeListener(_tick); widget.shop.orderPing.removeListener(load); searchC.dispose(); super.dispose(); }
 
   Future<void> load() async {
     try {
       final j = await widget.shop.api.call('GET', '${widget.shop.base}/lite/products') as Map;
-      if (mounted) setState(() { items = j['products'] as List; loading = false; err = null; });
+      final st = await widget.shop.api.call('GET', '${widget.shop.base}/lite/settings') as Map;
+      if (mounted) setState(() {
+        items = j['products'] as List; cats = st['categories'] as List; loading = false; err = null;
+        if (sel != 'all' && sel != 'unc' && !cats.any((c) => (c as Map)['id'] == sel)) sel = 'all';
+      });
     } catch (e) {
       if (mounted) setState(() { loading = false; err = errText(e); });
     }
+  }
+
+  List get shown {
+    final q = searchC.text.trim().toLowerCase();
+    return items.where((p0) {
+      final p = p0 as Map;
+      final okC = sel == 'all' ? true : sel == 'unc' ? p['category_id'] == null : p['category_id'] == sel;
+      return okC && (q.isEmpty || (p['title'] as String? ?? '').toLowerCase().contains(q));
+    }).toList();
   }
 
   Future<void> open([Map? p]) async {
@@ -41,68 +58,298 @@ class _ProductsTabState extends State<ProductsTab> {
     if (changed == true) load();
   }
 
-  Widget tile(Map p) {
-    final img = p['thumb_url'] as String?;
-    return Card1(
-      pad: 0,
-      onTap: () => open(p),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        AspectRatio(
-          aspectRatio: 1.15,
-          child: ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-            child: Stack(fit: StackFit.expand, children: [
-              Container(color: const Color(0xFFEFEDE6), child: img == null ? const Icon(Icons.image_outlined, color: mut, size: 34) : Image.network(img, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.image_outlined, color: mut))),
-              if (p['sold_out'] == true) Positioned(left: 8, top: 8, child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(12)), child: Text(t('soldout'), style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)))),
-            ]),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${p['title']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 2),
-            Row(children: [
-              Text(rupees(p['price_paise'] as num), style: TextStyle(color: p['compare_at_paise'] != null ? ink : mut, fontSize: 15, fontWeight: p['compare_at_paise'] != null ? FontWeight.w700 : FontWeight.w400)),
-              if (p['compare_at_paise'] != null && (p['compare_at_paise'] as num) > (p['price_paise'] as num)) ...[const SizedBox(width: 6), Text(rupees(p['compare_at_paise'] as num), style: const TextStyle(color: mut, fontSize: 13, decoration: TextDecoration.lineThrough))],
-            ]),
-            if (p['stock'] != null && p['sold_out'] != true) ...[
-              const SizedBox(height: 6),
-              if ((p['stock'] as num) <= 5)
-                Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: const Color(0xFFFFF1D6), borderRadius: BorderRadius.circular(10)), child: Text(t('onlyleft').replaceFirst('{n}', '${p['stock']}'), style: const TextStyle(color: Color(0xFF8A5A00), fontSize: 12, fontWeight: FontWeight.w700)))
-              else
-                Text(t('instock').replaceFirst('{n}', '${p['stock']}'), style: const TextStyle(color: mut, fontSize: 13)),
-            ],
-          ]),
+  Widget catChip(String key, String label) {
+    final on = sel == key;
+    return GestureDetector(
+      key: Key('catchip_$key'),
+      onTap: () => setState(() => sel = key),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        margin: const EdgeInsets.only(right: 10, top: 2, bottom: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+        decoration: BoxDecoration(color: on ? lime : Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: on ? ink : line, width: on ? 1.6 : 1.2)),
+        child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+      ),
+    );
+  }
+
+  Future<void> newCategory() async {
+    final c = TextEditingController();
+    final name = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(t('newcat')),
+      content: TextField(key: const Key('newcat_name'), controller: c, autofocus: true, maxLength: 40, buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('no'))),
+        FilledButton(style: FilledButton.styleFrom(backgroundColor: lime, foregroundColor: ink, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), onPressed: () => Navigator.pop(ctx, c.text.trim()), child: Text(t('save'), style: const TextStyle(fontWeight: FontWeight.w700))),
+      ],
+    ));
+    if (name == null || name.isEmpty) return;
+    try {
+      await widget.shop.api.call('POST', '${widget.shop.base}/lite/categories', {'name': name});
+      await load();
+    } catch (e) { if (mounted) toast(context, errText(e)); }
+  }
+
+  Future<void> manageCats() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ManageCats(widget.shop)));
+    load();
+  }
+
+  Future<void> movePicked() async {
+    final id = await showModalBottomSheet<String>(context: context, builder: (ctx) => SafeArea(child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(t('movecat'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+        const SizedBox(height: 12),
+        for (final Map c in [{'id': '', 'name': t('uncat')}, ...cats]) ListTile(
+          key: Key('movecat_${c['id']}'),
+          contentPadding: EdgeInsets.zero,
+          title: Text('${c['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          onTap: () => Navigator.pop(ctx, '${c['id']}'),
         ),
       ]),
+    )));
+    if (id == null) return;
+    try {
+      await widget.shop.api.call('POST', '${widget.shop.base}/lite/products/bulk-category', {'product_ids': picked.toList(), 'category_id': id.isEmpty ? null : id});
+      if (mounted) { setState(() { selecting = false; picked.clear(); }); toast(context, t('movedok')); await load(); }
+    } catch (e) { if (mounted) toast(context, errText(e)); }
+  }
+
+  Widget tile(Map p) {
+    final img = p['thumb_url'] as String?;
+    final id = '${p['id']}';
+    final on = picked.contains(id);
+    return GestureDetector(
+      onLongPress: () => setState(() { selecting = true; picked.add(id); }),
+      child: Card1(
+        pad: 0,
+        onTap: () { if (selecting) { setState(() { on ? picked.remove(id) : picked.add(id); if (picked.isEmpty) selecting = false; }); } else { open(p); } },
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          AspectRatio(
+            aspectRatio: 1.15,
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+              child: Stack(fit: StackFit.expand, children: [
+                Container(color: const Color(0xFFEFEDE6), child: img == null ? const Icon(Icons.image_outlined, color: mut, size: 34) : Image.network(img, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.image_outlined, color: mut))),
+                if (p['sold_out'] == true) Positioned(left: 8, top: 8, child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(12)), child: Text(t('soldout'), style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)))),
+                if (selecting) Positioned(right: 8, top: 8, child: Container(
+                  width: 26, height: 26,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: on ? lime : Colors.white, border: Border.all(color: on ? ink : line, width: 1.4)),
+                  child: on ? const Icon(Icons.check, size: 17, color: ink) : null,
+                )),
+              ]),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${p['title']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Row(children: [
+                Text(rupees(p['price_paise'] as num), style: TextStyle(color: p['compare_at_paise'] != null ? ink : mut, fontSize: 15, fontWeight: p['compare_at_paise'] != null ? FontWeight.w700 : FontWeight.w400)),
+                if (p['compare_at_paise'] != null && (p['compare_at_paise'] as num) > (p['price_paise'] as num)) ...[const SizedBox(width: 6), Text(rupees(p['compare_at_paise'] as num), style: const TextStyle(color: mut, fontSize: 13, decoration: TextDecoration.lineThrough))],
+              ]),
+              if (p['stock'] != null && p['sold_out'] != true) ...[
+                const SizedBox(height: 6),
+                if ((p['stock'] as num) <= 5)
+                  Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: const Color(0xFFFFF1D6), borderRadius: BorderRadius.circular(10)), child: Text(t('onlyleft').replaceFirst('{n}', '${p['stock']}'), style: const TextStyle(color: Color(0xFF8A5A00), fontSize: 12, fontWeight: FontWeight.w700)))
+                else
+                  Text(t('instock').replaceFirst('{n}', '${p['stock']}'), style: const TextStyle(color: mut, fontSize: 13)),
+              ],
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 
   @override
-  Widget build(BuildContext context) => Stack(children: [
-        Column(children: [
+  Widget build(BuildContext context) {
+    final list = shown;
+    return Stack(children: [
+      Column(children: [
+        if (selecting)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+            child: Row(children: [
+              IconButton(key: const Key('sel_close'), onPressed: () => setState(() { selecting = false; picked.clear(); }), icon: const Icon(Icons.close, color: ink)),
+              Text(t('seln').replaceFirst('{n}', '${picked.length}'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+            ]),
+          )
+        else ...[
           ValueListenableBuilder<String>(valueListenable: lang, builder: (_, v, _) => TabHead(t('products'), lang: v, onLang: (c) => setLang(widget.shop.api, c))),
-          Expanded(
-            child: loading
-                ? const Center(child: CircularProgressIndicator(color: ink))
-                : err != null
-                    ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(err!), const SizedBox(height: 12), Big(t('retry'), load)])))
-                    : items.isEmpty
-                        ? Empty(Icons.checkroom_outlined, t('noproducts_t'), t('noproducts'))
-                        : RefreshIndicator(
-                            color: ink,
-                            onRefresh: load,
-                            child: GridView.count(
-                              crossAxisCount: 2, mainAxisSpacing: 0, crossAxisSpacing: 12, childAspectRatio: 0.62,
-                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
-                              children: [for (final p in items) tile(p as Map)],
-                            ),
-                          ),
+          SizedBox(height: 52, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 20), children: [
+            catChip('all', t('all')),
+            catChip('unc', t('uncat')),
+            for (final Map c in cats) catChip('${c['id']}', '${c['name']}'),
+            GestureDetector(
+              key: const Key('catchip_new'),
+              onTap: newCategory,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 44),
+                margin: const EdgeInsets.only(right: 10, top: 2, bottom: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: line, width: 1.2)),
+                child: const Row(children: [Icon(Icons.add, size: 18, color: mut), SizedBox(width: 4), Text('New', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: mut))]),
+              ),
+            ),
+            GestureDetector(
+              key: const Key('cats_manage'),
+              onTap: manageCats,
+              child: Container(
+                width: 46, height: 46,
+                margin: const EdgeInsets.only(top: 2, bottom: 2),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: line, width: 1.2)),
+                child: const Icon(Icons.tune, size: 20, color: ink),
+              ),
+            ),
+          ])),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+            child: TextField(
+              key: const Key('prod_search'),
+              controller: searchC,
+              style: const TextStyle(fontSize: 16),
+              decoration: InputDecoration(
+                hintText: t('searchp'),
+                prefixIcon: const Icon(Icons.search, color: mut),
+                filled: true, fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: line, width: 1.2)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: ink, width: 1.4)),
+              ),
+            ),
           ),
-        ]),
-        Positioned(right: 20, bottom: 16, left: 20, child: Big('+  ${t('addproduct')}', () => open())),
-      ]);
+        ],
+        Expanded(
+          child: loading
+              ? const Center(child: CircularProgressIndicator(color: ink))
+              : err != null
+                  ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(err!), const SizedBox(height: 12), Big(t('retry'), load)])))
+                  : items.isEmpty
+                      ? Empty(Icons.checkroom_outlined, t('noproducts_t'), t('noproducts'))
+                      : list.isEmpty
+                          ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+                              Text(sel == 'unc' && searchC.text.trim().isEmpty ? t('allcatd') : searchC.text.trim().isNotEmpty ? t('nomatch') : t('nochere'), style: const TextStyle(color: mut, fontSize: 15), textAlign: TextAlign.center),
+                              if (searchC.text.trim().isEmpty && sel != 'unc') ...[const SizedBox(height: 14), Big(t('addproduct'), () => open())],
+                            ])))
+                          : RefreshIndicator(
+                              color: ink,
+                              onRefresh: load,
+                              child: GridView.count(
+                                crossAxisCount: 2, mainAxisSpacing: 0, crossAxisSpacing: 12, childAspectRatio: 0.62,
+                                padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+                                children: [for (final p in list) tile(p as Map)],
+                              ),
+                            ),
+        ),
+      ]),
+      Positioned(right: 20, bottom: 16, left: 20, child: selecting
+          ? Big(t('movebtn').replaceFirst('{n}', '${picked.length}'), picked.isEmpty ? () {} : movePicked)
+          : Big('+  ${t('addproduct')}', () => open())),
+    ]);
+  }
+}
+
+class ManageCats extends StatefulWidget {
+  const ManageCats(this.shop, {super.key});
+  final Shop shop;
+  @override
+  State<ManageCats> createState() => _ManageCatsState();
+}
+
+class _ManageCatsState extends State<ManageCats> {
+  List cats = [], prods = [];
+  bool loading = true;
+  final newC = TextEditingController();
+
+  @override
+  void initState() { super.initState(); load(); }
+
+  Future<void> load() async {
+    try {
+      final st = await widget.shop.api.call('GET', '${widget.shop.base}/lite/settings') as Map;
+      final j = await widget.shop.api.call('GET', '${widget.shop.base}/lite/products') as Map;
+      if (mounted) setState(() { cats = st['categories'] as List; prods = j['products'] as List; loading = false; });
+    } catch (e) { if (mounted) { setState(() => loading = false); toast(context, errText(e)); } }
+  }
+
+  int countOf(String id) => prods.where((p) => (p as Map)['category_id'] == id).length;
+
+  Future<void> rename(Map c) async {
+    final ctl = TextEditingController(text: '${c['name']}');
+    final name = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(t('renq')),
+      content: TextField(key: const Key('rename_field'), controller: ctl, autofocus: true, maxLength: 40, buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('no'))),
+        FilledButton(style: FilledButton.styleFrom(backgroundColor: lime, foregroundColor: ink, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: Text(t('save'), style: const TextStyle(fontWeight: FontWeight.w700))),
+      ],
+    ));
+    if (name == null || name.isEmpty || name == c['name']) return;
+    try { await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/categories/${c['id']}', {'name': name}); await load(); }
+    catch (e) { if (mounted) toast(context, errText(e)); }
+  }
+
+  Future<void> move(Map c, String dir) async {
+    try { await widget.shop.api.call('POST', '${widget.shop.base}/lite/categories/${c['id']}/move', {'dir': dir}); await load(); }
+    catch (e) { if (mounted) toast(context, errText(e)); }
+  }
+
+  Future<void> del(Map c) async {
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(t('delcatq')),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('no'))), TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t('yes')))],
+    ));
+    if (ok != true) return;
+    try { await widget.shop.api.call('DELETE', '${widget.shop.base}/lite/categories/${c['id']}'); if (mounted) toast(context, t('catdeleted')); await load(); }
+    catch (e) { if (mounted) toast(context, errText(e)); }
+  }
+
+  Future<void> add() async {
+    final n = newC.text.trim();
+    if (n.isEmpty) return;
+    try { await widget.shop.api.call('POST', '${widget.shop.base}/lite/categories', {'name': n}); newC.clear(); await load(); }
+    catch (e) { if (mounted) toast(context, errText(e)); }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(t('mancats'))),
+    body: loading
+        ? const Center(child: CircularProgressIndicator(color: ink))
+        : ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 40), children: [
+            for (var i = 0; i < cats.length; i++) ...[
+              Card1(pad: 6, child: Row(children: [
+                const SizedBox(width: 10),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${(cats[i] as Map)['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  Text(t('prodsn').replaceFirst('{n}', '${countOf('${(cats[i] as Map)['id']}')}'), style: const TextStyle(fontSize: 13, color: mut)),
+                ])),
+                IconButton(key: Key('cat_edit_$i'), onPressed: () => rename(cats[i] as Map), icon: const Icon(Icons.edit_outlined, size: 20, color: mut)),
+                Column(children: [
+                  SizedBox(height: 22, child: IconButton(key: Key('cat_up_$i'), padding: EdgeInsets.zero, onPressed: i == 0 ? null : () => move(cats[i] as Map, 'up'), icon: const Icon(Icons.keyboard_arrow_up, size: 22, color: ink))),
+                  SizedBox(height: 22, child: IconButton(key: Key('cat_down_$i'), padding: EdgeInsets.zero, onPressed: i == cats.length - 1 ? null : () => move(cats[i] as Map, 'down'), icon: const Icon(Icons.keyboard_arrow_down, size: 22, color: ink))),
+                ]),
+                IconButton(key: Key('cat_del_$i'), onPressed: () => del(cats[i] as Map), icon: const Icon(Icons.delete_outline, size: 20, color: Color(0xFFC25B5B))),
+              ])),
+              const SizedBox(height: 10),
+            ],
+            if (cats.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(t('nochere'), style: const TextStyle(color: mut, fontSize: 15))),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: lime, borderRadius: BorderRadius.circular(16)),
+              child: Text(t('catnote'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+            ),
+            const SizedBox(height: 14),
+            Row(children: [
+              Expanded(child: TextField(controller: newC, style: const TextStyle(fontSize: 16), decoration: InputDecoration(hintText: t('newcat')), maxLength: 40, buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null, onSubmitted: (_) => add())),
+              const SizedBox(width: 10),
+              SizedBox(width: 56, height: 56, child: Material(color: ink, borderRadius: BorderRadius.circular(16), child: InkWell(key: const Key('cat_add'), borderRadius: BorderRadius.circular(16), onTap: add, child: const Icon(Icons.add, color: Colors.white)))),
+            ]),
+          ]),
+  );
 }
 
 class ProductEdit extends StatefulWidget {
