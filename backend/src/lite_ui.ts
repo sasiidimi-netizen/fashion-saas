@@ -174,7 +174,7 @@ function home(m){var st=S.store;
  if(S.products.length>8)m.appendChild(el('div',{style:'text-align:center;margin-top:26px'},[el('a',{class:'btn pill',href:'#/all',text:'View All →'})]));
  if(st.about)m.appendChild(el('div',{class:'band'},[el('h2',{text:'About us'}),el('p',{class:'sub',style:'white-space:pre-wrap',text:st.about})]));
  trust(m)}
-function trust(m){var st=S.store;var t=el('div',{class:'trust'},[el('div',{},[ic(I.cash),el('b',{text:'Cash on delivery'}),el('small',{text:'Pay when your order arrives.'})]),el('div',{},[ic(I.chat),el('b',{text:'Order on WhatsApp'}),el('small',{text:'Your order is confirmed with you personally.'})])]);m.appendChild(t)}
+function trust(m){var st=S.store;var t=el('div',{class:'trust'},[el('div',{},[ic(I.cash),el('b',{text:'Cash on delivery'}),el('small',{text:'Pay when your order arrives.'})]),el('div',{},[ic(I.chat),el('b',{text:'Order now'}),el('small',{text:'Your order is confirmed with you personally.'})])]);m.appendChild(t)}
 function list(m,title,ps,allowFilter){
  var q=$('q').value.trim();m.appendChild(el('div',{class:'bandT'},[el('h1',{text:title})]));
  if(!allowFilter){if(!ps.length){m.appendChild(el('div',{class:'empty',text:'Nothing here yet.'}));return}m.appendChild(grid(ps));return}

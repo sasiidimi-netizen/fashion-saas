@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seed } from './seed.js';
 
-test('Order on WhatsApp: off by default, validated, scripts parse in all themes, link carries number', async () => {
+test('Order now over WhatsApp: off by default, validated, scripts parse in all themes, link carries number', async () => {
   const { app, st, kurta, db, h } = await seed();
   const get = async (p: string) => (await app.inject({ method: 'GET', url: '/s/mundakkal' + p })).body;
   // Off by default: existing stores are unchanged.
-  for (const p of [`/p/${kurta.id}`, '/cart']) assert.ok(!/Order on WhatsApp|wa\.me/.test(await get(p)), 'default off ' + p);
+  for (const p of [`/p/${kurta.id}`, '/cart']) assert.ok(!/Order now|wa\.me/.test(await get(p)), 'default off ' + p);
   // Seller turns it on: validation.
   const u = `/v1/stores/${st.id}/branding`;
   for (const bad of [{ whatsapp_number: '12345' }, { whatsapp_number: '+919876543210' }, { whatsapp_order_enabled: 'yes' }]) assert.equal((await app.inject({ method: 'PATCH', url: u, headers: h, payload: bad })).statusCode, 400, JSON.stringify(bad));
@@ -27,5 +27,5 @@ test('Order on WhatsApp: off by default, validated, scripts parse in all themes,
   await db.query("update stores set whatsapp_number='', contact_phone='9123456789' where id=$1", [st.id]);
   assert.ok((await get(`/p/${kurta.id}`)).includes('wa.me/919123456789'));
   await db.query("update stores set whatsapp_number='123', contact_phone='' where id=$1", [st.id]);
-  assert.ok(!/Order on WhatsApp/.test(await get(`/p/${kurta.id}`)));
+  assert.ok(!/Order now/.test(await get(`/p/${kurta.id}`)));
 });
