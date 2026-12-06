@@ -13,7 +13,16 @@ void main() {
   MockClient server() => MockClient((r) async {
         final p = r.url.path;
         calls.add('${r.method} $p');
-        if (p == '/v1/auth/register' || p == '/v1/auth/login') {
+        if (p == '/v1/auth/register') {
+          final seen = calls.where((c) => c == 'POST /v1/auth/register').length > 1;
+          if (seen) {
+            return http.Response(jsonEncode({'error': 'email_taken'}), 409,
+                headers: {'content-type': 'application/json'});
+          }
+          return http.Response(jsonEncode({'access_token': 'a', 'refresh_token': 'r'}), 200,
+              headers: {'content-type': 'application/json'});
+        }
+        if (p == '/v1/auth/login') {
           return http.Response(jsonEncode({'access_token': 'a', 'refresh_token': 'r'}), 200,
               headers: {'content-type': 'application/json'});
         }
@@ -86,6 +95,58 @@ void main() {
     expect(calls, contains('POST /v1/lite/stores'));
     expect(find.text("You're all set!"), findsOneWidget);
     expect(find.text('Go to home'), findsOneWidget);
+  });
+
+  testWidgets('Android back steps one page at a time and never drops the account', (t) async {
+    final api = Api('https://x.test', client: server());
+    await pumpOnboarding(t, api);
+    await advance(t);
+
+    await t.tap(find.text('Get started'));
+    await advance(t);
+    expect(find.text('Stop repeating yourself in chat.'), findsOneWidget);
+
+    // system back: page 1 -> welcome, app does not close
+    await t.binding.handlePopRoute();
+    await advance(t);
+    expect(find.text('Your shop, live in minutes.'), findsOneWidget);
+
+    await t.tap(find.text('Get started'));
+    await advance(t);
+    await t.tap(find.text('Next'));
+    await advance(t);
+    expect(find.text('One link does the selling.'), findsOneWidget);
+
+    // page 2 -> page 1
+    await t.binding.handlePopRoute();
+    await advance(t);
+    expect(find.text('Stop repeating yourself in chat.'), findsOneWidget);
+
+    // forward to the auth page and register
+    await t.tap(find.text('Next'));
+    await advance(t);
+    await t.tap(find.text('Next'));
+    await advance(t);
+    await t.enterText(find.byType(TextField).at(0), 'new@seller.com');
+    await t.enterText(find.byType(TextField).at(1), 'a-long-enough-password');
+    await t.tap(find.text('Continue'));
+    await advance(t);
+    expect(calls, contains('POST /v1/auth/register'));
+    expect(find.text('Name your shop'), findsOneWidget);
+
+    // back from Name-your-shop: returns to the auth page, account intact
+    await t.binding.handlePopRoute();
+    await advance(t);
+    expect(find.text('Create your account'), findsOneWidget);
+    expect(calls.where((c) => c.contains('register')).length, 1);
+    expect(calls.where((c) => c.contains('logout')), isEmpty);
+
+    // and forward again: register 409s, the login fallback signs the same account in
+    await t.enterText(find.byType(TextField).at(1), 'a-long-enough-password');
+    await t.tap(find.text('Continue'));
+    await advance(t);
+    expect(find.text('Name your shop'), findsOneWidget);
+    expect(calls, contains('POST /v1/auth/login'));
   });
 
   testWidgets('sign-in path from welcome uses login', (t) async {

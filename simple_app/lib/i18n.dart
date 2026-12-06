@@ -19,6 +19,8 @@ const Map<String, List<String>> _t = {
   'askconf': ['Ask to confirm'],
   'verb': ['Verified by you'],
   'colourhint': ['One product for each colour. Put the colour in the name, like Linen Shirt - Red.'],
+  'pdesc': ['Description (optional)'],
+  'pdeschint': ['Shown on the product page. Fabric, fit, care - anything buyers ask about.'],
   'dup': ['Add another colour (copy this product)'],
   'markdone': ['Mark delivered'],
   'cancel': ['Cancel order'],

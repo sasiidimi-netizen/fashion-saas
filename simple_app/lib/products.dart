@@ -1072,6 +1072,7 @@ class ProductEdit extends StatefulWidget {
 
 class _ProductEditState extends State<ProductEdit> {
   final title = TextEditingController(),
+      desc = TextEditingController(),
       price = TextEditingController(),
       newColour = TextEditingController(),
       newCat = TextEditingController(),
@@ -1096,6 +1097,7 @@ class _ProductEditState extends State<ProductEdit> {
     final p = widget.product;
     if (p != null) {
       title.text = '${p['title']}';
+      desc.text = '${p['description'] ?? ''}';
       final pr = p['price_paise'] as num;
       String rs(num v) =>
           v % 100 == 0 ? '${v ~/ 100}' : (v / 100).toStringAsFixed(2);
@@ -1115,7 +1117,7 @@ class _ProductEditState extends State<ProductEdit> {
       catId = p['category_id'] as String?;
       if (!widget.copy) loadImages();
     }
-    for (final c in [title, price, offer, stock, newCat])
+    for (final c in [title, desc, price, offer, stock, newCat])
       c.addListener(mark); // after the initial values are set
     loadCats();
   }
@@ -1301,6 +1303,7 @@ class _ProductEditState extends State<ProductEdit> {
     ];
     final body = {
       'title': title.text.trim(),
+      'description': desc.text.trim(),
       'price_paise': offerPaise ?? paise,
       'compare_at_paise': offerPaise == null ? null : paise,
       'options': [
@@ -1544,6 +1547,28 @@ class _ProductEditState extends State<ProductEdit> {
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               t('colourhint'),
+              style: const TextStyle(color: mut, fontSize: 14),
+            ),
+          ),
+          label(t('pdesc')),
+          TextField(
+            key: const Key('f_desc'),
+            controller: desc,
+            style: const TextStyle(fontSize: 16),
+            minLines: 3,
+            maxLines: 6,
+            maxLength: 1000,
+            buildCounter: (
+              _, {
+              required currentLength,
+              required isFocused,
+              maxLength,
+            }) => null,
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              t('pdeschint'),
               style: const TextStyle(color: mut, fontSize: 14),
             ),
           ),

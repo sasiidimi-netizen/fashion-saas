@@ -663,14 +663,19 @@ void main() {
         find.byKey(const Key('shot')),
         matchesGoldenFile('goldens/4_add_product.png'),
       );
-      await t.enterText(find.byType(TextField).at(0), 'Linen Shirt');
-      await t.enterText(find.byType(TextField).at(1), '649');
-      await t.enterText(find.byType(TextField).at(2), '499');
+      await t.enterText(find.byKey(const Key('f_title')), 'Linen Shirt');
+      await t.enterText(find.byKey(const Key('f_desc')), 'Soft handloom linen.');
+      await t.enterText(find.byKey(const Key('f_price')), '649');
+      await t.enterText(find.byKey(const Key('f_offer')), '499');
       await t.pump();
       await expectLater(
         find.byKey(const Key('shot')),
         matchesGoldenFile('goldens/4b_add_offer.png'),
       );
+      for (var i = 0; i < 8 && find.text('M').evaluate().isEmpty; i++) {
+        await t.drag(find.byType(ListView).last, const Offset(0, -260));
+        await t.pumpAndSettle();
+      }
       await t.ensureVisible(find.text('M').first);
       await t.pumpAndSettle();
       await t.tap(find.text('M').first);
@@ -685,6 +690,7 @@ void main() {
       await t.pumpAndSettle();
       final b = bodies['POST /v1/stores/s1/lite/products'] as Map;
       expect(b['title'], 'Linen Shirt');
+      expect(b['description'], 'Soft handloom linen.');
       expect(b['price_paise'], 49900);
       expect(b['compare_at_paise'], 64900);
       expect(b['options'], ['M', 'L']);

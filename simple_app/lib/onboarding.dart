@@ -25,7 +25,7 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> with TickerProviderStateMixin {
-  final pager = PageController();
+  int dir = 1; // 1 = moving forward, -1 = stepping back (drives the transition feel)
   late final AnimationController entrance = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..forward();
   late final AnimationController pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat(reverse: true);
   int page = 0;
@@ -42,13 +42,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
 
   @override
   void dispose() {
-    pager.dispose(); entrance.dispose(); pulse.dispose();
+    entrance.dispose(); pulse.dispose();
     email.dispose(); pw.dispose(); shopName.dispose(); wa.dispose();
     super.dispose();
   }
 
   void goPage(int p) {
-    pager.animateToPage(p, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic);
+    if (p == page) return;
+    setState(() { dir = p > page ? 1 : -1; page = p; });
+    entrance.forward(from: 0);
   }
 
   void done() {
@@ -103,14 +105,33 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: _bg,
-        body: SafeArea(
-          child: PageView(
-            controller: pager,
-            physics: const NeverScrollableScrollPhysics(),
-            onPageChanged: (p) { setState(() => page = p); entrance.forward(from: 0); },
-            children: [welcome(), problem(), howItWorks(), auth(), shop(), allSet()],
+  Widget build(BuildContext context) => PopScope(
+        // Android back steps one page at a time; only the first page lets the app close.
+        canPop: page == 0,
+        onPopInvokedWithResult: (didPop, _) { if (!didPop && page > 0) goPage(page - 1); },
+        child: Scaffold(
+          backgroundColor: _bg,
+          body: SafeArea(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 400),
+              reverseDuration: const Duration(milliseconds: 280),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, anim) {
+                final a = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+                return FadeTransition(
+                  opacity: a,
+                  child: SlideTransition(
+                    position: Tween(begin: Offset(0, 0.028 * dir), end: Offset.zero).animate(a),
+                    child: ScaleTransition(scale: Tween(begin: 0.988, end: 1.0).animate(a), child: child),
+                  ),
+                );
+              },
+              child: KeyedSubtree(
+                key: ValueKey(page),
+                child: [welcome(), problem(), howItWorks(), auth(), shop(), allSet()][page],
+              ),
+            ),
           ),
         ),
       );
@@ -130,7 +151,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   }
 
   Widget cta(String label, VoidCallback? onTap, {bool busy = false}) => Padding(
-        padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
+        padding: const EdgeInsets.fromLTRB(22, 0, 22, 26),
         child: pressable(busy ? null : onTap, Container(
           width: double.infinity, height: 58,
           decoration: BoxDecoration(color: _pink, borderRadius: BorderRadius.circular(16), boxShadow: const [
@@ -283,11 +304,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         const SizedBox(height: 26),
         st(1, Text('S H O P M A T E', style: _ts(12, FontWeight.w800, _faint, ls: 2))),
         const SizedBox(height: 14),
-        st(2, head('Your shop, live in minutes.', 'Catalogue, orders and checkout, all behind one simple link.')),
+        st(2, head('Your shop, live in minutes.', 'Your own online clothing store, without the cost or complexity of building a website.')),
         const Spacer(flex: 40),
         st(3, cta('Get started', () => goPage(1))),
         st(4, Padding(
-          padding: const EdgeInsets.only(bottom: 22),
+          padding: const EdgeInsets.only(bottom: 34),
           child: GestureDetector(
             onTap: () { setState(() => signin = true); goPage(3); },
             child: Text('I already have an account', style: _ts(14.5, FontWeight.w700, _ink)),
@@ -301,11 +322,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 22),
           child: Column(children: [
-            st(0, bubble('Hi, is this kurta available in M?', false)),
-            st(1, bubble('Price?', false)),
-            st(2, bubble('Can you send more photos?', false)),
-            const SizedBox(height: 6),
-            st(3, bubble('Yes, all of it is on my shop link. Sizes, price, photos, everything.', true)),
+            st(0, const ChatPlay(items: [
+              ('Hi, is this kurta available in M?', false),
+              ('Price?', false),
+              ('Can you send more photos?', false),
+              ('Yes, all of it is on my shop link. Sizes, price, photos, everything.', true),
+            ])),
           ]),
         ),
         const Spacer(flex: 16),
@@ -373,6 +395,124 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         const Spacer(flex: 40),
         st(2, cta('Go to home', done)),
       ]);
+}
+
+/// Chat mock that plays like a real conversation: typing dots, then each bubble in turn.
+/// Replays every time it is built (each visit to the page).
+class ChatPlay extends StatefulWidget {
+  const ChatPlay({super.key, required this.items});
+  final List<(String, bool)> items;
+  @override
+  State<ChatPlay> createState() => _ChatPlayState();
+}
+
+class _ChatPlayState extends State<ChatPlay> with SingleTickerProviderStateMixin {
+  static const slotMs = 1250; // per message: typing window, then the bubble lands
+  static const typeMs = 620;
+  late final AnimationController c = AnimationController(
+      vsync: this, duration: Duration(milliseconds: slotMs * widget.items.length + 500))
+    ..forward();
+
+  @override
+  void dispose() { c.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: c,
+        builder: (_, _) {
+          final ms = c.value * (slotMs * widget.items.length + 500);
+          final kids = <Widget>[];
+          for (var i = 0; i < widget.items.length; i++) {
+            final start = i * slotMs;
+            final local = ms - start;
+            if (local <= 0) break;
+            final mine = widget.items[i].$2;
+            if (local < typeMs) {
+              kids.add(Align(
+                alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+                child: TypingDots(mine: mine),
+              ));
+            } else {
+              final land = ((local - typeMs) / 320).clamp(0.0, 1.0);
+              final ease = Curves.easeOutCubic.transform(land);
+              kids.add(Opacity(
+                opacity: ease,
+                child: Transform.translate(
+                  offset: Offset(0, 8 * (1 - ease)),
+                  child: _ChatBubble(text: widget.items[i].$1, mine: mine),
+                ),
+              ));
+            }
+          }
+          return Column(children: kids);
+        },
+      );
+}
+
+class _ChatBubble extends StatelessWidget {
+  const _ChatBubble({required this.text, required this.mine});
+  final String text;
+  final bool mine;
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          constraints: const BoxConstraints(maxWidth: 280),
+          decoration: BoxDecoration(
+            color: mine ? _pink : Colors.white,
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(16), topRight: const Radius.circular(16),
+              bottomLeft: Radius.circular(mine ? 16 : 4), bottomRight: Radius.circular(mine ? 4 : 16),
+            ),
+            border: mine ? null : Border.all(color: _line),
+          ),
+          child: Text(text, style: _ts(13.5, FontWeight.w600, mine ? Colors.white : _ink, h: 1.35)),
+        ),
+      );
+}
+
+/// Three dots bouncing like a typing indicator.
+class TypingDots extends StatefulWidget {
+  const TypingDots({super.key, this.mine = false});
+  final bool mine;
+  @override
+  State<TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<TypingDots> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat();
+  @override
+  void dispose() { c.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: widget.mine ? _pink : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: widget.mine ? null : Border.all(color: _line),
+        ),
+        child: AnimatedBuilder(
+          animation: c,
+          builder: (_, _) => Row(mainAxisSize: MainAxisSize.min, children: [
+            for (var i = 0; i < 3; i++) ...[
+              if (i > 0) const SizedBox(width: 4),
+              Transform.translate(
+                offset: Offset(0, -2.4 * (0.5 - (0.5 - ((c.value * 3 - i) % 1.0)).abs()) * 2),
+                child: Container(
+                  width: 6, height: 6,
+                  decoration: BoxDecoration(
+                    color: widget.mine ? Colors.white.withValues(alpha: 0.85) : _faint,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ],
+          ]),
+        ),
+      );
 }
 
 /// Press feedback: gentle scale down while held.
