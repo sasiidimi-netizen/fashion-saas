@@ -5,6 +5,8 @@ import 'auth.dart';
 import 'home.dart';
 import 'push.dart';
 import 'i18n.dart';
+import 'countries.dart';
+import 'phone_field.dart';
 import 'theme.dart';
 
 /// Tab 4: shop details, delivery, plan and language.
@@ -33,7 +35,7 @@ class _SettingsTabState extends State<SettingsTab> {
       setState(() {
         set = a; ov = b; loaded = true; err = null;
         name.text = '${a['name']}';
-        wa.text = '${a['whatsapp'] ?? ''}';
+        wa.text = '${a['whatsapp_full'] ?? a['whatsapp'] ?? ''}';
         delivery = a['delivery'] == true;
         pickup = a['pickup'] == true;
         ret.text = RegExp(r'\d+').firstMatch('${a['returns'] ?? ''}')?.group(0) ?? '';
@@ -48,16 +50,25 @@ class _SettingsTabState extends State<SettingsTab> {
   }
 
   Future<void> patch(Map<String, dynamic> body) async {
+    // Show the change and the saved note at once; a failure reloads the real values.
+    if (mounted) {
+      setState(() {
+        if (body['name'] is String) name.text = body['name'] as String;
+        if (body['returns'] is String) ret.text = RegExp(r'\d+').firstMatch(body['returns'] as String)?.group(0) ?? '';
+        if (body['whatsapp'] is String) wa.text = body['whatsapp'] as String;
+      });
+      toast(context, t('saved'));
+    }
     try {
       await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/settings', body);
       await load();
-      if (mounted) toast(context, t('saved'));
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) { toast(context, errText(e)); await load(); }
     }
   }
 
   Future<void> saveFee(int f) async {
+    if (mounted) { setState(() => fee.text = '$f'); toast(context, t('saved')); }
     try {
       final z = (set?['zones'] as List?) ?? [];
       if (z.isEmpty) {
@@ -91,6 +102,34 @@ class _SettingsTabState extends State<SettingsTab> {
           FilledButton(key: const Key('dlg_save'), style: FilledButton.styleFrom(backgroundColor: acc, foregroundColor: Colors.white, minimumSize: const Size(96, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), onPressed: () async {
             final ok = await onSave(c.text.trim());
             if (ok) { if (ctx.mounted) Navigator.pop(ctx); } else { setD(() => bad = t('checktyped')); }
+          }, child: Text(t('save'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+        ],
+      )),
+    );
+  }
+
+  String shownWa() { final (c, n) = splitStored(wa.text); return n.isEmpty ? '' : '${c.flag} +${c.dial} $n'; }
+
+  Future<void> editWa() async {
+    final (c0, n0) = splitStored(wa.text);
+    final c = TextEditingController(text: n0);
+    final cc = ValueNotifier<Country>(c0);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        title: Text(t('wa_short'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        content: SingleChildScrollView(child: PhoneField(controller: c, country: cc, label: '')),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('dlg_cancel'), style: const TextStyle(color: mut, fontSize: 16))),
+          FilledButton(key: const Key('dlg_save'), style: FilledButton.styleFrom(backgroundColor: acc, foregroundColor: Colors.white, minimumSize: const Size(96, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), onPressed: () {
+            if (checkNational(cc.value, c.text) != null) { setD(() {}); return; }
+            final full = fullNumber(cc.value, c.text);
+            setState(() => wa.text = full);
+            patch({'whatsapp': full});
+            Navigator.pop(ctx);
           }, child: Text(t('save'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
         ],
       )),
@@ -183,7 +222,7 @@ class _SettingsTabState extends State<SettingsTab> {
                 label(t('details')),
                 group([
                   tapRow(t('shopname'), name.text, () => editRow(t('shopname'), name.text, (v) async { if (v.length < 2) return false; patch({'name': v}); return true; })),
-                  tapRow(t('wa_short'), wa.text, () => editRow(t('wa_short'), wa.text, (v) async { final w = w10(v); if (!RegExp(r'^[6-9]\d{9}$').hasMatch(w)) return false; patch({'whatsapp': w}); return true; }, kb: TextInputType.phone)),
+                  tapRow(t('wa_short'), shownWa(), editWa),
                   if (delivery) tapRow(t('fee_short'), fee.text, () => editRow(t('fee_short'), fee.text, (v) async { final f = int.tryParse(v.isEmpty ? '0' : v); if (f == null || f < 0) return false; saveFee(f); return true; }, kb: TextInputType.number)),
                   tapRow(t('retdays'), ret.text.isEmpty ? t('none') : ret.text, () => editRow(t('retdays'), ret.text, (v) async { final n = int.tryParse(v.isEmpty ? '0' : v); if (n == null || n < 0 || n > 365) return false; patch({'returns': n > 0 ? '$n days return' : ''}); return true; }, kb: TextInputType.number)),
                   swRow(t('delivery_on'), null, delivery, (v) { if (!v && !pickup) return; setState(() => delivery = v); patch({'delivery': v}); }),

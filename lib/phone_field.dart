@@ -1,0 +1,174 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'countries.dart';
+
+const _ink = Color(0xFF212121), _mut = Color(0xFF4A4A4A), _faint = Color(0xFF666666), _line = Color(0xFFD6D6D6), _pink = Color(0xFFCC4F75), _red = Color(0xFF8E0B21);
+
+/// Country picker sheet: flags, search by name or code, India first.
+Future<Country?> pickCountry(BuildContext context, Country current) {
+  return showModalBottomSheet<Country>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (ctx) => _CountrySheet(current),
+  );
+}
+
+class _CountrySheet extends StatefulWidget {
+  const _CountrySheet(this.current);
+  final Country current;
+  @override
+  State<_CountrySheet> createState() => _CountrySheetState();
+}
+
+class _CountrySheetState extends State<_CountrySheet> {
+  final q = TextEditingController();
+  @override
+  void dispose() { q.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = q.text.trim().toLowerCase().replaceAll('+', '');
+    final list = [
+      for (final c in countries) if (s.isEmpty || c.name.toLowerCase().contains(s) || c.dial.startsWith(s) || c.iso.toLowerCase() == s) c,
+    ];
+    final h = MediaQuery.of(context).size.height;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SizedBox(
+        height: h * 0.72,
+        child: Column(children: [
+          const SizedBox(height: 10),
+          Container(width: 38, height: 4, decoration: BoxDecoration(color: _line, borderRadius: BorderRadius.circular(2))),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(22, 16, 22, 4),
+            child: Align(alignment: Alignment.centerLeft, child: Text('Select country', style: TextStyle(fontFamily: 'Manrope', fontSize: 20, fontWeight: FontWeight.w800, color: _ink))),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
+            child: TextField(
+              key: const Key('country_search'),
+              controller: q,
+              onChanged: (_) => setState(() {}),
+              style: const TextStyle(fontFamily: 'Manrope', fontSize: 15, fontWeight: FontWeight.w600, color: _ink),
+              decoration: InputDecoration(
+                hintText: 'Search country or code',
+                hintStyle: const TextStyle(fontFamily: 'Manrope', fontSize: 14.5, color: _faint),
+                prefixIcon: const Icon(Icons.search_rounded, color: _faint),
+                filled: true, fillColor: const Color(0xFFF4F4F4),
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _pink, width: 1.4)),
+              ),
+            ),
+          ),
+          Expanded(
+            child: list.isEmpty
+                ? const Center(child: Text('No country found', style: TextStyle(fontFamily: 'Manrope', color: _faint, fontSize: 14.5)))
+                : ListView.builder(
+                    itemCount: list.length,
+                    itemBuilder: (_, i) {
+                      final c = list[i];
+                      final on = c.iso == widget.current.iso;
+                      return InkWell(
+                        key: Key('country_${c.iso}'),
+                        onTap: () => Navigator.pop(context, c),
+                        child: Container(
+                          color: on ? const Color(0x14CC4F75) : null,
+                          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
+                          child: Row(children: [
+                            Text(c.flag, style: const TextStyle(fontSize: 24)),
+                            const SizedBox(width: 14),
+                            Expanded(child: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'Manrope', fontSize: 15, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: _ink))),
+                            Text('+${c.dial}', style: const TextStyle(fontFamily: 'Manrope', fontSize: 14.5, fontWeight: FontWeight.w700, color: _mut)),
+                            if (on) const Padding(padding: EdgeInsets.only(left: 8), child: Icon(Icons.check_rounded, size: 20, color: _pink)),
+                          ]),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Country chip plus number box with a live length check. Read `country` and the controller text.
+class PhoneField extends StatefulWidget {
+  const PhoneField({super.key, required this.controller, required this.country, this.label = 'WhatsApp number', this.action, this.onSubmit, this.onChanged, this.errorText});
+  final TextEditingController controller;
+  final ValueNotifier<Country> country;
+  final String label;
+  final TextInputAction? action;
+  final VoidCallback? onSubmit;
+  final VoidCallback? onChanged;
+  final String? errorText;
+  @override
+  State<PhoneField> createState() => _PhoneFieldState();
+}
+
+class _PhoneFieldState extends State<PhoneField> {
+  bool touched = false;
+  @override
+  void initState() { super.initState(); widget.country.addListener(_r); }
+  @override
+  void dispose() { widget.country.removeListener(_r); super.dispose(); }
+  void _r() { if (mounted) setState(() {}); }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.country.value;
+    final hint = checkNational(c, widget.controller.text);
+    final showHint = touched && widget.controller.text.isNotEmpty && hint != null;
+    final err = widget.errorText ?? (showHint ? hint : null);
+    final maxLen = c.lens.last;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(padding: const EdgeInsets.only(left: 2, bottom: 7), child: Text(widget.label, style: const TextStyle(fontFamily: 'Manrope', fontSize: 13, fontWeight: FontWeight.w700, color: _ink))),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        GestureDetector(
+          key: const Key('country_chip'),
+          onTap: () async {
+            FocusManager.instance.primaryFocus?.unfocus();
+            final p = await pickCountry(context, c);
+            if (p != null) { widget.country.value = p; widget.onChanged?.call(); }
+          },
+          child: Container(
+            height: 52, padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: err != null ? _red : _line)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(c.flag, style: const TextStyle(fontSize: 22)),
+              const SizedBox(width: 6),
+              Text('+${c.dial}', style: const TextStyle(fontFamily: 'Manrope', fontSize: 15, fontWeight: FontWeight.w700, color: _ink)),
+              const SizedBox(width: 2),
+              const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: _faint),
+            ]),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: TextField(
+            controller: widget.controller,
+            keyboardType: TextInputType.phone,
+            textInputAction: widget.action,
+            onSubmitted: (_) => widget.onSubmit?.call(),
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]')), LengthLimitingTextInputFormatter(maxLen + 4)],
+            onChanged: (_) { HapticFeedback.selectionClick(); setState(() => touched = true); widget.onChanged?.call(); },
+            style: const TextStyle(fontFamily: 'Manrope', fontSize: 15, fontWeight: FontWeight.w600, color: _ink),
+            decoration: InputDecoration(
+              hintText: c.iso == 'IN' ? '98765 43210' : 'Phone number',
+              hintStyle: const TextStyle(fontFamily: 'Manrope', fontSize: 14.5, fontWeight: FontWeight.w500, color: _faint),
+              filled: true, fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: err != null ? _red : _line)),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: err != null ? _red : _pink, width: 1.4)),
+              suffixIcon: checkNational(c, widget.controller.text) == null ? const Icon(Icons.check_circle_rounded, color: Color(0xFF008060), size: 20) : null,
+            ),
+          ),
+        ),
+      ]),
+      if (err != null) Padding(padding: const EdgeInsets.only(left: 2, top: 6), child: Text(err, style: const TextStyle(fontFamily: 'Manrope', fontSize: 12.5, fontWeight: FontWeight.w600, color: _red))),
+    ]);
+  }
+}

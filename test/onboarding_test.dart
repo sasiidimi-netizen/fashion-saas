@@ -87,7 +87,7 @@ void main() {
     await t.enterText(find.byType(TextField).at(1), '123');
     await t.tap(find.text('Continue'));
     await t.pump(const Duration(milliseconds: 300));
-    expect(find.text('Enter a valid 10-digit WhatsApp number.'), findsOneWidget);
+    expect(find.text('India numbers have 10 digits.'), findsWidgets);
 
     await t.enterText(find.byType(TextField).at(1), '9876543210');
     await t.tap(find.text('Continue'));

@@ -95,10 +95,26 @@ class _ProductsTabState extends State<ProductsTab> {
   }
 
   Future<void> open([Map? p]) async {
-    final changed = await Navigator.of(context).push<bool>(
+    final changed = await Navigator.of(context).push<Object>(
       MaterialPageRoute(builder: (_) => ProductEdit(widget.shop, p)),
     );
-    if (changed == true) load();
+    if (changed is SaveJob) {
+      // Show the saved product in the list at once; the server confirms in the background.
+      if (mounted) {
+        setState(() {
+          final i = items.indexWhere((x) => (x as Map)['id'] == changed.id);
+          if (changed.body['_deleted'] == true) { items = [for (final x in items) if ((x as Map)['id'] != changed.id) x]; return; }
+          final row = {...(i >= 0 ? items[i] as Map : {'id': changed.id ?? 'pending-${DateTime.now().microsecondsSinceEpoch}'}), ...changed.body};
+          items = i >= 0 ? [...items.sublist(0, i), row, ...items.sublist(i + 1)] : [row, ...items];
+        });
+      }
+      final ok = await changed.done;
+      if (!mounted) return;
+      if (!ok) toast(context, errText(changed.error ?? Exception('x')));
+      load();
+    } else if (changed == true) {
+      load();
+    }
   }
 
   Widget catChip(String key, String label) {
@@ -795,6 +811,7 @@ class _ManageCatsState extends State<ManageCats> {
       ),
     );
     if (name == null || name.isEmpty || name == c['name']) return;
+    if (mounted) setState(() => cats = [for (final x in cats) (x as Map)['id'] == c['id'] ? {...x, 'name': name} : x]);
     try {
       await widget.shop.api.call(
         'PATCH',
@@ -803,11 +820,16 @@ class _ManageCatsState extends State<ManageCats> {
       );
       await load();
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) { toast(context, errText(e)); await load(); }
     }
   }
 
   Future<void> move(Map c, String dir) async {
+    final i = cats.indexWhere((x) => (x as Map)['id'] == c['id']);
+    final j = dir == 'up' ? i - 1 : i + 1;
+    if (i >= 0 && j >= 0 && j < cats.length && mounted) {
+      setState(() { final l = [...cats]; final tmp = l[i]; l[i] = l[j]; l[j] = tmp; cats = l; });
+    }
     try {
       await widget.shop.api.call(
         'POST',
@@ -816,7 +838,7 @@ class _ManageCatsState extends State<ManageCats> {
       );
       await load();
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) { toast(context, errText(e)); await load(); }
     }
   }
 
@@ -866,31 +888,32 @@ class _ManageCatsState extends State<ManageCats> {
       ),
     );
     if (ok != true) return;
+    if (mounted) { setState(() => cats = [for (final x in cats) if ((x as Map)['id'] != c['id']) x]); toast(context, t('catdeleted')); }
     try {
       await widget.shop.api.call(
         'DELETE',
         '${widget.shop.base}/lite/categories/${c['id']}',
       );
-      if (mounted) toast(context, t('catdeleted'));
       await load();
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) { toast(context, errText(e)); await load(); }
     }
   }
 
   Future<void> add() async {
     final n = newC.text.trim();
     if (n.isEmpty) return;
+    newC.clear();
+    if (mounted) setState(() => cats = [...cats, {'id': 'pending-${DateTime.now().microsecondsSinceEpoch}', 'name': n, 'position': 9999}]);
     try {
       await widget.shop.api.call(
         'POST',
         '${widget.shop.base}/lite/categories',
         {'name': n},
       );
-      newC.clear();
       await load();
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) { toast(context, errText(e)); await load(); }
     }
   }
 
@@ -1065,6 +1088,15 @@ class _ManageCatsState extends State<ManageCats> {
             ],
           ),
   );
+}
+
+/// A product save running in the background after the form has closed.
+class SaveJob {
+  SaveJob(this.id, this.body, this.done);
+  final String? id;
+  final Map<String, dynamic> body;
+  final Future<bool> done;
+  Object? error;
 }
 
 class ProductEdit extends StatefulWidget {
@@ -1323,46 +1355,43 @@ class _ProductEditState extends State<ProductEdit> {
           : int.tryParse(stock.text.trim()),
       'category_id': catId,
     };
-    try {
-      var id = pid;
-      if (id == null) {
-        id =
-            (await widget.shop.api.call(
-                  'POST',
-                  '${widget.shop.base}/lite/products',
-                  body,
-                ) as Map)['id']
-                as String;
-      } else {
-        await widget.shop.api.call(
-          'PATCH',
-          '${widget.shop.base}/lite/products/$id',
-          body,
-        );
-      }
-      // all photos go up at the same time (the old loop sent them one after another)
-      final results = await Future.wait(fresh.asMap().entries.map((en) async {
-        final b = en.value;
-        try {
-          await widget.shop.api.upload('${widget.shop.base}/products/$id/images?order=${en.key}', b);
-          return true;
-        } catch (_) {
-          return false;
+    // Close the form at once; the server work finishes in the background and the list shows the result.
+    final photos = List<Uint8List>.of(fresh);
+    final shop = widget.shop;
+    final editing = pid;
+    final job = SaveJob(editing, {
+      'title': body['title'], 'description': body['description'], 'price_paise': body['price_paise'],
+      'compare_at_paise': body['compare_at_paise'], 'options': body['options'], 'colors': body['colors'],
+      'sold_out': body['sold_out'], 'stock': body['stock'], 'category_id': body['category_id'],
+    }, Future.value(true));
+    final done = () async {
+      try {
+        var id = editing;
+        if (id == null) {
+          id = (await shop.api.call('POST', '${shop.base}/lite/products', body) as Map)['id'] as String;
+        } else {
+          await shop.api.call('PATCH', '${shop.base}/lite/products/$id', body);
         }
-      }));
-      final failed = results.where((ok) => !ok).length;
-      if (!mounted) return;
-      if (failed > 0) toast(context, errText(Exception('x'), 'photo'));
-      setState(
-        () => _dirty = false,
-      ); // saved: the guard must let this pop through
-      Navigator.pop(context, true);
-    } catch (e) {
-      if (mounted) {
-        toast(context, errText(e));
-        setState(() => busy = false);
+        final results = await Future.wait(photos.asMap().entries.map((en) async {
+          try {
+            await shop.api.upload('${shop.base}/products/$id/images?order=${en.key}', en.value);
+            return true;
+          } catch (_) {
+            return false;
+          }
+        }));
+        if (results.any((ok) => !ok)) { job.error = Exception('photo'); return false; }
+        return true;
+      } catch (e) {
+        job.error = e;
+        return false;
       }
-    }
+    }();
+    final real = SaveJob(editing, job.body, done)..error = null;
+    // keep error reporting on the object the parent holds
+    done.then((_) => real.error = job.error);
+    setState(() => _dirty = false);
+    Navigator.pop(context, real);
   }
 
   Future<void> remove() async {
@@ -1383,15 +1412,16 @@ class _ProductEditState extends State<ProductEdit> {
       ),
     );
     if (ok != true) return;
-    try {
-      await widget.shop.api.call(
-        'DELETE',
-        '${widget.shop.base}/lite/products/$pid',
-      );
-      if (mounted) Navigator.pop(context, true);
-    } catch (e) {
-      if (mounted) toast(context, errText(e));
-    }
+    final shop = widget.shop, id = pid;
+    final job = SaveJob(id, {'_deleted': true}, () async {
+      try {
+        await shop.api.call('DELETE', '${shop.base}/lite/products/$id');
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }());
+    if (mounted) Navigator.pop(context, job);
   }
 
   Widget label(String s) => Padding(
@@ -1735,14 +1765,14 @@ class _ProductEditState extends State<ProductEdit> {
                   side: const BorderSide(color: line),
                 ),
                 onPressed: () async {
-                  final ok = await Navigator.of(context).push<bool>(
+                  final ok = await Navigator.of(context).push<Object>(
                     MaterialPageRoute(
                       builder: (_) =>
                           ProductEdit(widget.shop, widget.product, copy: true),
                     ),
                   );
-                  if (ok == true && context.mounted)
-                    Navigator.pop(context, true);
+                  if (ok != null && context.mounted)
+                    Navigator.pop(context, ok);
                 },
                 icon: const Icon(Icons.copy_outlined),
                 label: Text(t('dup'), style: const TextStyle(fontSize: 16)),

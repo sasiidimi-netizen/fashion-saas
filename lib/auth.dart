@@ -4,6 +4,8 @@ import 'api.dart';
 import 'home.dart';
 import 'i18n.dart';
 import 'theme.dart';
+import 'countries.dart';
+import 'phone_field.dart';
 
 void setLang(Api api, String v) {
   lang.value = v;
@@ -34,6 +36,7 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   final name = TextEditingController(), wa = TextEditingController(), email = TextEditingController(), pw = TextEditingController();
+  final waCountry = ValueNotifier<Country>(countryOf('IN'));
   late bool signin = widget.startSignin;
   bool busy = false, gbusy = false, show = false;
   String? err;
@@ -55,11 +58,11 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> go() async {
     if (busy || gbusy) return;
-    final n = name.text.trim(), w = wa.text.replaceAll(RegExp(r'\D'), '');
-    final w10 = w.length > 10 ? w.substring(w.length - 10) : w;
+    final n = name.text.trim();
+    final w10 = fullNumber(waCountry.value, wa.text);
     final e = email.text.trim(), p = pw.text;
     if (!signin && n.length < 2) { setState(() => err = '${t('shopname')}?'); return; }
-    if (!signin && !RegExp(r'^[6-9]\d{9}$').hasMatch(w10)) { setState(() => err = '${t('wanumber')}: 10'); return; }
+    if (!signin) { final bad = checkNational(waCountry.value, wa.text); if (bad != null) { setState(() => err = bad); return; } }
     if (!widget.createOnly && (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$').hasMatch(e) || p.isEmpty || (!signin && p.length < 10))) { setState(() => err = signin ? '${t('email')} / ${t('password')}' : '${t('email')} / ${t('password')} (10+)'); return; }
     setState(() { busy = true; err = null; });
     try {
@@ -101,7 +104,7 @@ class _AuthScreenState extends State<AuthScreen> {
             ]),
             if (!signin) Padding(padding: const EdgeInsets.only(top: 6, bottom: 18), child: Text(t('startsub'), style: const TextStyle(color: mut, fontSize: 16))) else const SizedBox(height: 22),
             if (!signin) field(t('shopname'), name, hint: 'Fairy Fashion'),
-            if (!signin) field(t('wanumber'), wa, kb: TextInputType.phone, hint: '98765 43210'),
+            if (!signin) PhoneField(controller: wa, country: waCountry, label: t('wanumber')),
             if (!widget.createOnly) field(t('email'), email, kb: TextInputType.emailAddress, hint: 'you@example.com'),
             if (!widget.createOnly) field(t('password'), pw, secret: true),
             if (err != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(err!, style: const TextStyle(color: Color(0xFF8E0B21), fontSize: 15))),

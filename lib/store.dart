@@ -51,7 +51,7 @@ class _StoreTabState extends State<StoreTab> {
     final api = widget.shop.api, base = widget.shop.base;
     final d0 = api.peek('$base/lite/dashboard'), o0 = api.peek('$base/lite'), ord0 = api.peek('$base/lite/orders'), p0 = api.peek('$base/lite/products');
     if (d0 is Map) dash = d0;
-    if (o0 is Map) ov = o0;
+    if (o0 is Map) { ov = o0; widget.shop.front = o0['front_url'] as String?; }
     if (ord0 is Map) { counts = (ord0['counts'] as Map?) ?? {}; allOrders = (ord0['orders'] as List?) ?? []; }
     if (p0 is Map) prods = (p0['products'] as List?) ?? [];
     load();
@@ -102,6 +102,7 @@ class _StoreTabState extends State<StoreTab> {
       if (mounted)
         setState(() {
           ov = j;
+          widget.shop.front = j['front_url'] as String?;
           err = null;
         });
     } catch (e) {

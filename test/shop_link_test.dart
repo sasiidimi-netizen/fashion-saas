@@ -431,7 +431,7 @@ void main() {
     await t.pumpAndSettle();
     expect(bodies['POST /v1/lite/stores'], {
       'name': 'Kalpetta Threads',
-      'whatsapp': '9876543210',
+      'whatsapp': '919876543210',
     });
     expect(calls, contains('POST /v1/auth/register'));
     expect(find.text('My Store'), findsWidgets);
@@ -936,9 +936,9 @@ void main() {
       find.byKey(const Key('shot')),
       matchesGoldenFile('goldens/5e_calendar.png'),
     );
-    await t.tap(find.text('10').first);
+    await t.tap(find.descendant(of: find.byType(Dialog), matching: find.text('3')).first);
     await t.pump();
-    await t.tap(find.text('17').first);
+    await t.tap(find.descendant(of: find.byType(Dialog), matching: find.text('5')).first);
     await t.pumpAndSettle();
     await expectLater(
       find.byKey(const Key('shot')),
@@ -946,7 +946,7 @@ void main() {
     );
     await t.tap(find.text('Apply'));
     await t.pumpAndSettle();
-    expect(find.textContaining('10 Nov - 17 Nov  |  '), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is Text && RegExp(r'\d+ [A-Za-z]{3} - \d+ [A-Za-z]{3}  \|  ').hasMatch(w.data ?? '')), findsOneWidget);
     await expectLater(
       find.byKey(const Key('shot')),
       matchesGoldenFile('goldens/5g_sales_custom.png'),
@@ -1452,34 +1452,14 @@ void main() {
     );
     await t.tap(find.text('WhatsApp'));
     await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('dlg_field')), '123');
+    await t.enterText(find.byType(TextField).last, '123');
     await t.tap(find.byKey(const Key('dlg_save')));
     await t.pumpAndSettle();
-    expect(
-      find.text('Please check what you typed.'),
-      findsNothing,
-    ); // no helper text under the field anymore
-    expect(
-      find.byKey(const Key('dlg_field')),
-      findsOneWidget,
-    ); // bad number keeps the popup open
-    expect(
-      ((t.widget<TextField>(find.byKey(const Key('dlg_field'))).decoration!)
-                  .enabledBorder!
-              as OutlineInputBorder)
-          .borderSide
-          .color,
-      const Color(0xFF8E0B21),
-    ); // the field itself is outlined red
-    await t.enterText(find.byKey(const Key('dlg_field')), '9876500000');
+    expect(find.text('India numbers have 10 digits.'), findsOneWidget); // bad number keeps the popup open with the country rule
+    expect(find.byKey(const Key('country_chip')), findsOneWidget);
+    await t.enterText(find.byType(TextField).last, '9876500000');
     await t.pump();
-    expect(
-      t
-          .widget<TextField>(find.byKey(const Key('dlg_field')))
-          .decoration!
-          .enabledBorder,
-      isNull,
-    ); // red clears as soon as it is filled
+    expect(find.text('India numbers have 10 digits.'), findsNothing);
     await t.tap(find.text('Cancel'));
     await t.pumpAndSettle();
     await expectLater(

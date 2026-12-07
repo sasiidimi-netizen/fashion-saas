@@ -16,7 +16,9 @@ class Shop {
   final Api api;
   final String id, slug, name;
   String get base => '/v1/stores/$id';
-  String get url => '${api.base}/s/$slug';
+  /// The shop's own surge.sh address once it exists; until then the worker link.
+  String? front;
+  String get url => (front != null && front!.isNotEmpty) ? front! : '${api.base}/s/$slug';
   /// The tab on screen (0 store, 1 products, 2 orders, 3 settings). Hidden tabs skip their timed reload.
   int tab = 0;
   final ValueNotifier<int> orderBadge = ValueNotifier(0);

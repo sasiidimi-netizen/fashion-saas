@@ -5,6 +5,8 @@ import 'auth.dart';
 import 'home.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'i18n.dart';
+import 'countries.dart';
+import 'phone_field.dart';
 
 // Onboarding palette (option B: pink accent on Polaris base). LIVE pill stays green.
 const _bg = Color(0xFFF1F1F1);
@@ -41,6 +43,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
 
   // page 4 (shop)
   final shopName = TextEditingController(), wa = TextEditingController();
+  final waCountry = ValueNotifier<Country>(countryOf('IN'));
   bool shopBusy = false;
   String? shopErr;
 
@@ -121,10 +124,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
 
   Future<void> shopGo() async {
     final n = shopName.text.trim();
-    final w = wa.text.replaceAll(RegExp(r'\D'), '');
-    final w10 = w.length > 10 ? w.substring(w.length - 10) : w;
+    final bad = checkNational(waCountry.value, wa.text);
+    final w10 = fullNumber(waCountry.value, wa.text);
     if (n.length < 2) { setState(() => shopErr = 'Enter your shop name.'); return; }
-    if (!RegExp(r'^[6-9]\d{9}$').hasMatch(w10)) { setState(() => shopErr = 'Enter a valid 10-digit WhatsApp number.'); return; }
+    if (bad != null) { setState(() => shopErr = bad); return; }
     setState(() { shopBusy = true; shopErr = null; });
     try {
       try {
@@ -415,7 +418,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         ]))),
         const SizedBox(height: 20),
         st(2, field('Shop name', shopName, hint: 'Fairy Fashion', onChanged: (_) => setState(() {}), action: TextInputAction.next)),
-        st(3, field('WhatsApp number', wa, kb: TextInputType.phone, hint: '98765 43210', action: TextInputAction.done, onSubmit: shopGo)),
+        st(3, PhoneField(controller: wa, country: waCountry, action: TextInputAction.done, onSubmit: shopGo)),
         errLine(shopErr),
         const SizedBox(height: 6),
         cta('Continue', shopGo, busy: shopBusy),
