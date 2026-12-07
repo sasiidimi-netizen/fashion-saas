@@ -22,4 +22,19 @@ void main() {
     await api.logout();
     expect(api.peek('/a'), isNull);
   });
+
+  test('saved answers survive a restart and are wiped on logout', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final mk = MockClient((r) async => http.Response(jsonEncode({'orders': [1]}), 200, headers: {'content-type': 'application/json'}));
+    final a = Api('https://x.test', client: mk);
+    await a.call('GET', '/v1/stores/s1/lite/orders');
+    await Future.delayed(const Duration(milliseconds: 50));
+    final b = Api('https://x.test', client: mk);
+    await b.restore();
+    expect((b.peek('/v1/stores/s1/lite/orders') as Map)['orders'], [1]);
+    await b.logout();
+    final c = Api('https://x.test', client: mk);
+    await c.restore();
+    expect(c.peek('/v1/stores/s1/lite/orders'), isNull);
+  });
 }

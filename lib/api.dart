@@ -66,6 +66,17 @@ class Api {
   Future<void> restore() async {
     _access = await read('access');
     _refresh = await read('refresh');
+    // Screens open with the last answers saved on this phone, then refresh behind them.
+    try {
+      final idx = await read('cache_index');
+      if (idx != null) {
+        for (final p in (jsonDecode(idx) as List).cast<String>()) {
+          _onDisk.add(p);
+          final v = await read('c:$p');
+          if (v != null) { try { _seen[p] = jsonDecode(v); } catch (_) {} }
+        }
+      }
+    } catch (_) {}
     // A free server sleeps when idle. Waking it now, while the app opens, saves the wait on the first real screen.
     unawaited(_c.get(Uri.parse('$base/health')).timeout(const Duration(seconds: 60)).then((_) {}, onError: (_) {}));
   }
@@ -80,6 +91,9 @@ class Api {
   Future<void> logout() async {
     _access = _refresh = null;
     _seen.clear();
+    for (final p in _onDisk.toList()) { await write('c:$p', null); }
+    _onDisk.clear();
+    await write('cache_index', null);
     await write('access', null);
     await write('refresh', null);
   }
@@ -133,8 +147,20 @@ class Api {
   dynamic peek(String path) => _seen[path];
   Future<dynamic> call(String method, String path, [Object? body]) async {
     final j = await _finish(_send(method, path, body));
-    if (method == 'GET') { _seen[path] = j; } else if (!path.startsWith('/v1/auth/')) { _seen.clear(); }
+    if (method == 'GET') {
+      _seen[path] = j;
+      if (_persist.hasMatch(path)) { _disk(path, j); }
+    } else if (!path.startsWith('/v1/auth/')) { _seen.clear(); }
     return j;
+  }
+
+  static final _persist = RegExp(r'/lite(/products|/settings|/orders|/dashboard)?$');
+  final Set<String> _onDisk = {};
+  void _disk(String path, dynamic j) {
+    try {
+      write('c:$path', jsonEncode(j));
+      if (_onDisk.add(path)) { write('cache_index', jsonEncode(_onDisk.toList())); }
+    } catch (_) {}
   }
   Future<dynamic> upload(String path, Uint8List bytes) async => _finish(_send('POST', path, null, bytes: await photoForUpload(bytes), type: 'image/jpeg'));
 

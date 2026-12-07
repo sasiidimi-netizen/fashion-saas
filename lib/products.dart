@@ -178,6 +178,8 @@ class _ProductsTabState extends State<ProductsTab> {
       ),
     );
     if (name == null || name.isEmpty) return;
+    // Show the new category at once; the server answer replaces it, and a failure puts things back.
+    if (mounted) setState(() => cats = [...cats, {'id': 'pending-${DateTime.now().microsecondsSinceEpoch}', 'name': name, 'position': 9999}]);
     try {
       await widget.shop.api.call(
         'POST',
@@ -186,7 +188,7 @@ class _ProductsTabState extends State<ProductsTab> {
       );
       await load();
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) { toast(context, errText(e)); await load(); }
     }
   }
 
@@ -267,22 +269,27 @@ class _ProductsTabState extends State<ProductsTab> {
       ),
     );
     if (id == null) return;
+    // Move the products on screen first, then confirm with the server; on failure reload the real state.
+    final ids = picked.toList();
+    if (mounted) {
+      setState(() {
+        items = [for (final x in items) ids.contains((x as Map)['id']) ? {...x, 'category_id': id.isEmpty ? null : id} : x];
+        selecting = false;
+        picked.clear();
+      });
+    }
     try {
       await widget.shop.api.call(
         'POST',
         '${widget.shop.base}/lite/products/bulk-category',
-        {'product_ids': picked.toList(), 'category_id': id.isEmpty ? null : id},
+        {'product_ids': ids, 'category_id': id.isEmpty ? null : id},
       );
       if (mounted) {
-        setState(() {
-          selecting = false;
-          picked.clear();
-        });
         toast(context, t('movedok'));
         await load();
       }
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) { toast(context, errText(e)); await load(); }
     }
   }
 
