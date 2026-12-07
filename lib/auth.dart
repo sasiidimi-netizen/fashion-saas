@@ -99,19 +99,10 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget build(BuildContext context) => Scaffold(
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 30), children: [
-            Container(
-              margin: const EdgeInsets.only(bottom: 18),
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-              decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF3A1B2B), Color(0xFF6B2745)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(22), boxShadow: softShadow),
-              child: Row(children: [
-                Container(width: 46, height: 46, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFE8739A), Color(0xFFCC4F75)])), child: const Icon(Icons.storefront_rounded, color: Colors.white, size: 24)),
-                const SizedBox(width: 14),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(signin ? t('signin') : t('start'), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
-                  if (!signin) Padding(padding: const EdgeInsets.only(top: 2), child: Text(t('startsub'), style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 14))),
-                ])),
-              ]),
-            ),
+            Row(children: [
+              Expanded(child: Text(signin ? t('signin') : t('start'), style: Theme.of(context).textTheme.headlineMedium)),
+            ]),
+            if (!signin) Padding(padding: const EdgeInsets.only(top: 6, bottom: 18), child: Text(t('startsub'), style: const TextStyle(color: mut, fontSize: 16))) else const SizedBox(height: 22),
             if (!signin) field(t('shopname'), name),
             if (!signin) Padding(padding: const EdgeInsets.only(bottom: 14), child: PhoneField(controller: wa, country: waCountry, label: t('wanumber'))),
             if (!widget.createOnly) field(t('email'), email, kb: TextInputType.emailAddress),

@@ -334,7 +334,7 @@ class _ProductsTabState extends State<ProductsTab> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AspectRatio(
-              aspectRatio: 0.95,
+              aspectRatio: 1.15,
               child: ClipRRect(
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(20),
@@ -357,22 +357,6 @@ class _ProductsTabState extends State<ProductsTab> {
                               errorBuilder: (_, _, _) =>
                                   const Icon(Icons.image_outlined, color: mut),
                             ),
-                    ),
-                    Positioned(
-                      left: 10,
-                      bottom: 10,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 3))],
-                        ),
-                        child: Text(
-                          rupees(p['price_paise'] as num),
-                          style: const TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: -0.2),
-                        ),
-                      ),
                     ),
                     if (p['sold_out'] == true)
                       Positioned(
@@ -431,17 +415,27 @@ class _ProductsTabState extends State<ProductsTab> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.2,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Row(
                     children: [
+                      Text(
+                        rupees(p['price_paise'] as num),
+                        style: TextStyle(
+                          color: p['compare_at_paise'] != null ? ink : mut,
+                          fontSize: 15,
+                          fontWeight: p['compare_at_paise'] != null
+                              ? FontWeight.w700
+                              : FontWeight.w400,
+                        ),
+                      ),
                       if (p['compare_at_paise'] != null &&
                           (p['compare_at_paise'] as num) >
                               (p['price_paise'] as num)) ...[
+                        const SizedBox(width: 6),
                         Text(
                           rupees(p['compare_at_paise'] as num),
                           style: const TextStyle(
@@ -666,7 +660,7 @@ class _ProductsTabState extends State<ProductsTab> {
                         crossAxisCount: 2,
                         mainAxisSpacing: 0,
                         crossAxisSpacing: 12,
-                        childAspectRatio: 0.56 / (1 + (MediaQuery.textScalerOf(context).scale(14) / 14 - 1).clamp(0.0, 1.0) * 0.55),
+                        childAspectRatio: 0.62 / (1 + (MediaQuery.textScalerOf(context).scale(14) / 14 - 1).clamp(0.0, 1.0) * 0.55),
                         padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
                         children: [for (final p in list) tile(p as Map)],
                       ),
@@ -1432,8 +1426,8 @@ class _ProductEditState extends State<ProductEdit> {
   }
 
   Widget label(String s) => Padding(
-    padding: const EdgeInsets.only(left: 4, bottom: 8, top: 20),
-    child: Text(s, style: const TextStyle(color: ink, fontSize: 13.5, fontWeight: FontWeight.w700, letterSpacing: 0.1)),
+    padding: const EdgeInsets.only(left: 4, bottom: 8, top: 16),
+    child: Text(s, style: const TextStyle(color: mut, fontSize: 14)),
   );
 
   Widget chip(String s, bool on, VoidCallback tap) => GestureDetector(

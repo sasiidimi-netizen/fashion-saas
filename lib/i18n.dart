@@ -10,7 +10,7 @@ const Map<String, List<String>> _t = {
   'mystore': ['My Store'],
   'settings': ['Settings'],
   'newo': ['Pending'],
-  'unconf': ['Waiting for the buyer to confirm'],
+  'unconf': ['Waiting for the buyer. Send the confirm link on WhatsApp. It turns Confirmed by itself when the buyer taps it, or you can confirm by hand.'],
   'unconfb': ['Unconfirmed order'],
   'confirmed': ['Confirmed'],
   'done': ['Delivered'],

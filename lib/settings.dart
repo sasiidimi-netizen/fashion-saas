@@ -200,7 +200,7 @@ class _SettingsTabState extends State<SettingsTab> {
     if (mounted) setState(() => busy = false);
   }
 
-  Widget label(String x) => Padding(padding: const EdgeInsets.only(left: 4, bottom: 8, top: 16), child: Text(x.toUpperCase(), style: const TextStyle(color: mut, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1)));
+  Widget label(String x) => Padding(padding: const EdgeInsets.only(left: 4, bottom: 8, top: 16), child: Text(x, style: const TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w800)));
 
   bool showPlan = false;
 
@@ -215,7 +215,7 @@ class _SettingsTabState extends State<SettingsTab> {
   }
 
   Widget group(List<Widget> rows) => Container(
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: softShadow),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: line)),
         child: Column(children: [
           for (var i = 0; i < rows.length; i++) ...[
             if (i > 0) const Divider(height: 1, thickness: 1, color: line, indent: 16, endIndent: 16),
@@ -237,13 +237,12 @@ class _SettingsTabState extends State<SettingsTab> {
         ]),
       );
 
-  Widget tapRow(String title, String value, VoidCallback onTap, {IconData icon = Icons.tune_rounded}) => InkWell(
+  Widget tapRow(String title, String value, VoidCallback onTap) => InkWell(
         borderRadius: BorderRadius.circular(22),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
           child: Row(children: [
-            Container(width: 34, height: 34, margin: const EdgeInsets.only(right: 12), decoration: BoxDecoration(color: accSoft, shape: BoxShape.circle), child: Icon(icon, size: 19, color: accDeep)),
             Flexible(flex: 0, child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: mut))),
             const SizedBox(width: 12),
             Expanded(child: Text(value, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
@@ -266,30 +265,16 @@ class _SettingsTabState extends State<SettingsTab> {
         child: !loaded
             ? Padding(padding: const EdgeInsets.only(top: 60), child: Center(child: err == null ? const CircularProgressIndicator(color: ink) : Column(children: [Text(err!), const SizedBox(height: 12), Big(t('retry'), load)])))
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Container(
-                  margin: const EdgeInsets.only(bottom: 14),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF3A1B2B), Color(0xFF6B2745)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(20)),
-                  child: Row(children: [
-                    Container(width: 52, height: 52, alignment: Alignment.center, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFE8739A), Color(0xFFCC4F75)])), child: Text((name.text.trim().isEmpty ? 'S' : name.text.trim().characters.first).toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800))),
-                    const SizedBox(width: 14),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(name.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
-                      const SizedBox(height: 2),
-                      Text(paused ? 'Orders paused' : 'Accepting orders', style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13)),
-                    ])),
-                  ]),
-                ),
                 group([
                   swRow(paused ? t('paused_t') : t('open_t'), paused ? t('paused_s') : t('open_s'), !paused, (v) => quick('paused', !v), dot: paused ? const Color(0xFF5E4200) : wagreen),
                   swRow(t('notif_t'), notify ? t('notif_on') : t('notif_off'), notify, (v) => quick('notify', v), icon: Icons.notifications_none_rounded),
                 ]),
                 label(t('details')),
                 group([
-                  tapRow(t('shopname'), name.text, () => editRow(t('shopname'), name.text, (v) async { if (v.length < 2) return false; patch({'name': v}); return true; }), icon: Icons.storefront_outlined),
-                  tapRow(t('wa_short'), shownWa(), editWa, icon: Icons.chat_outlined),
-                  if (delivery) tapRow(t('fee_short'), fee.text, () => editRow(t('fee_short'), fee.text, (v) async { final f = int.tryParse(v.isEmpty ? '0' : v); if (f == null || f < 0) return false; saveFee(f); return true; }, kb: TextInputType.number), icon: Icons.local_shipping_outlined),
-                  tapRow(t('retdays'), ret.text.isEmpty ? t('none') : ret.text, () => editRow(t('retdays'), ret.text, (v) async { final n = int.tryParse(v.isEmpty ? '0' : v); if (n == null || n < 0 || n > 365) return false; patch({'returns': n > 0 ? '$n days return' : ''}); return true; }, kb: TextInputType.number), icon: Icons.assignment_return_outlined),
+                  tapRow(t('shopname'), name.text, () => editRow(t('shopname'), name.text, (v) async { if (v.length < 2) return false; patch({'name': v}); return true; })),
+                  tapRow(t('wa_short'), shownWa(), editWa),
+                  if (delivery) tapRow(t('fee_short'), fee.text, () => editRow(t('fee_short'), fee.text, (v) async { final f = int.tryParse(v.isEmpty ? '0' : v); if (f == null || f < 0) return false; saveFee(f); return true; }, kb: TextInputType.number)),
+                  tapRow(t('retdays'), ret.text.isEmpty ? t('none') : ret.text, () => editRow(t('retdays'), ret.text, (v) async { final n = int.tryParse(v.isEmpty ? '0' : v); if (n == null || n < 0 || n > 365) return false; patch({'returns': n > 0 ? '$n days return' : ''}); return true; }, kb: TextInputType.number)),
                   swRow(t('delivery_on'), null, delivery, (v) { if (!v && !pickup) return; setState(() => delivery = v); patch({'delivery': v}); }),
                   swRow(t('pickup_on'), null, pickup, (v) { if (!v && !delivery) return; setState(() => pickup = v); patch({'pickup': v}); }),
                 ]),
