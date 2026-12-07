@@ -458,20 +458,29 @@ class _EditLookState extends State<EditLook> {
     try {
       final f = await ImagePicker().pickImage(
         source: ImageSource.gallery,
-        maxWidth: kind == 'hero' ? 1400 : 600,
-        imageQuality: 78,
+        maxWidth: kind == 'hero' ? 1200 : 512,
+        imageQuality: kind == 'hero' ? 70 : 72,
       );
       if (f == null) return;
-      setState(() => busy = true);
-      await widget.shop.api.upload(
-        '${widget.shop.base}/brand-image?kind=$kind',
-        await f.readAsBytes(),
-      );
-      await load();
+      final bytes = await f.readAsBytes();
+      if (!mounted) return;
+      // Instant: the new picture shows at once, the upload runs behind it. A failure puts the old picture back with a message.
+      final key = kind == 'logo' ? 'logo_url' : 'hero_url';
+      final old = s?[key];
+      setLocal((m) => m[key] = Uri.dataFromBytes(bytes, mimeType: 'image/jpeg').toString());
+      try {
+        await widget.shop.api.upload('${widget.shop.base}/brand-image?kind=$kind', bytes);
+      } catch (e) {
+        if (mounted) {
+          setLocal((m) => m[key] = old);
+          toast(context, errText(e));
+        }
+        return;
+      }
+      widget.shop.api.forgetCache();
     } catch (e) {
       if (mounted) toast(context, errText(e));
     }
-    if (mounted) setState(() => busy = false);
   }
 
   List<String> get slides =>

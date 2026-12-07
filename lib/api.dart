@@ -169,7 +169,12 @@ class Api {
     if (status.value != 0) { status.value = 0; reconnected.value++; }
   }
 
+  /// A store delete running behind the screen. Every other call waits for it so a new store never races it.
+  Future<void>? pendingDelete;
+
   Future<dynamic> call(String method, String path, [Object? body]) async {
+    final pd = pendingDelete;
+    if (pd != null && !path.contains('/lite/delete')) await pd;
     dynamic j;
     try {
       j = await _finish(_send(method, path, body));

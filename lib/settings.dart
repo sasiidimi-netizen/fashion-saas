@@ -146,15 +146,21 @@ class _SettingsTabState extends State<SettingsTab> {
       )),
     );
     if (ok != true || !mounted) return;
-    try {
-      await widget.shop.api.call('POST', '${widget.shop.base}/lite/delete', {'confirm_name': shopName});
-    } catch (e) {
-      if (mounted) toast(context, errText(e));
-      return;
-    }
-    await Push.stop(widget.shop);
-    widget.shop.api.forgetCache();
-    if (mounted) Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => Gate(widget.shop.api)), (_) => false);
+    // Instant: leave the screen now, the delete runs behind it. If the server says no, the store comes back with a message.
+    final shop = widget.shop;
+    final job = () async {
+      try {
+        await shop.api.call('POST', '${shop.base}/lite/delete', {'confirm_name': shopName});
+        await Push.stop(shop);
+        shop.api.forgetCache();
+        return null as String?;
+      } catch (e) {
+        return 'Could not delete the store: ${errText(e)}';
+      }
+    }();
+    shop.api.pendingDelete = job.then((_) {});
+    shop.api.forgetCache();
+    if (mounted) Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => Gate(shop.api, deleting: job)), (_) => false);
   }
 
   Future<void> editWa() async {

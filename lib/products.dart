@@ -363,12 +363,6 @@ class _ProductsTabState extends State<ProductsTab> {
                                   const Icon(Icons.image_outlined, color: mut),
                             ),
                     ),
-                    if (p['_saving'] == true)
-                      const Positioned(
-                        right: 8,
-                        bottom: 8,
-                        child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.white)),
-                      ),
                     if (p['sold_out'] == true)
                       Positioned(
                         left: 8,

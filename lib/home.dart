@@ -35,8 +35,10 @@ class Shop {
 
 /// Loads the shop after sign in, then shows the tabs.
 class Gate extends StatefulWidget {
-  const Gate(this.api, {super.key});
+  const Gate(this.api, {super.key, this.deleting});
   final Api api;
+  /// A store delete that is still running: the screen shows the no-store state at once.
+  final Future<String?>? deleting;
   @override
   State<Gate> createState() => _GateState();
 }
@@ -45,6 +47,7 @@ class _GateState extends State<Gate> {
   Shop? shop;
   String? err;
   bool noShop = false;
+  bool _delSeen = false;
 
   @override
   void initState() { super.initState(); widget.api.reconnected.addListener(_back); load(); }
@@ -59,6 +62,17 @@ class _GateState extends State<Gate> {
   }
 
   Future<void> load() async {
+    if (widget.deleting != null && !_delSeen) {
+      _delSeen = true;
+      setState(() => noShop = true);
+      unawaited(widget.deleting!.then((e) {
+        if (e == null || !mounted) return;
+        setState(() => noShop = false);
+        toast(context, e);
+        load();
+      }));
+      return;
+    }
     setState(() => err = null);
     // The last known shop opens the tabs at once; the fresh answer is checked behind it.
     final c = widget.api.peek('/v1/stores');

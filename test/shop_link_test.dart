@@ -1781,6 +1781,7 @@ void main() {
     final b = bodies['POST /v1/stores/s1/lite/products'] as Map;
     final id = b['id'] as String;
     expect(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$').hasMatch(id), isTrue);
+    await t.pump(const Duration(seconds: 4));
     await t.pumpAndSettle();
     final ups = calls.where((c) => c.startsWith('POST /v1/stores/s1/products/') && c.endsWith('/images')).toList();
     expect(ups.length, greaterThanOrEqualTo(2)); // copied photos plus the new one
