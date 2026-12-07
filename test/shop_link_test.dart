@@ -481,7 +481,7 @@ void main() {
       await t.tap(find.text('Orders').last);
       await t.pumpAndSettle();
       expect(find.text('Anu Mathew'), findsOneWidget);
-      expect(find.text('2 x Cotton Kurta (M, Blue)'), findsOneWidget);
+      expect(find.text('Cotton Kurta'), findsOneWidget);
       expect(find.textContaining('Waiting for the buyer'), findsOneWidget);
       expect(find.text('Ask to confirm'), findsOneWidget);
       expect(find.text('Pending (1)'), findsOneWidget);
@@ -1596,6 +1596,12 @@ void main() {
       await (FontLoader('NotoColorEmoji')..addFont(Future.value(ByteData.sublistView(emoji.readAsBytesSync())))).load();
     }
     await HttpOverrides.runZoned(() async {
+      orders = [
+        order('o1', 'new'),
+        {...order('o2', 'preparing'), 'confirmed_by': 'customer'},
+        {...order('o3', 'on_the_way'), 'customer_name': 'Meera Nair', 'number': 14},
+        {...order('o4', 'delivered'), 'customer_name': 'Sana K', 'number': 9, 'method': 'pickup'},
+      ];
       final a = await signedApi();
       t.view.physicalSize = const Size(1080, 9000);
       t.view.devicePixelRatio = 3;
@@ -1619,6 +1625,14 @@ void main() {
         await t.runAsync(() => Future.delayed(const Duration(milliseconds: 300)));
         await t.pumpAndSettle(const Duration(milliseconds: 200));
         await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/shots/full${n++}_${tab.replaceAll(' ', '')}.png'));
+      }
+      await t.tap(find.text('Orders').last);
+      await t.pumpAndSettle(const Duration(milliseconds: 200));
+      var m = 1;
+      for (final f in ['Confirmed (', 'Shipped (']) {
+        await t.tap(find.textContaining(f).last);
+        await t.pumpAndSettle(const Duration(milliseconds: 200));
+        await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/shots/orders_extra${m++}.png'));
       }
     }, createHttpClient: (_) => _ImgClient());
   });

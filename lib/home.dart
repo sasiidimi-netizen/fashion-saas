@@ -180,8 +180,8 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver {
       builder: (_, _, _) => Scaffold(
         body: SafeArea(bottom: false, child: Column(children: [OfflineBanner(s.api), Expanded(child: IndexedStack(index: ix, children: pages))])),
         bottomNavigationBar: DecoratedBox(
-         decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x14000000), blurRadius: 20, offset: Offset(0, -4))]),
-         child: NavigationBar(
+         decoration: const BoxDecoration(borderRadius: BorderRadius.vertical(top: Radius.circular(26)), boxShadow: [BoxShadow(color: Color(0x1F000000), blurRadius: 24, offset: Offset(0, -6))]),
+         child: ClipRRect(borderRadius: const BorderRadius.vertical(top: Radius.circular(26)), child: NavigationBar(
           height: 74,
           elevation: 0,
           backgroundColor: Colors.white,
@@ -200,7 +200,7 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver {
             ),
             NavigationDestination(icon: const Icon(Icons.settings_outlined, size: 26), selectedIcon: const Icon(Icons.settings, size: 26), label: t('settings')),
           ],
-         ),
+         )),
         ),
       ),
     );
