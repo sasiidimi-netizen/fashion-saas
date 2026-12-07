@@ -114,6 +114,8 @@ Map<String, dynamic> versionReply = {};
 String? renamedTo;
 bool planLocked = false;
 bool planSubscribe = false;
+String planStateOverride = '';
+Map<String, dynamic> planExtra = const {};
 
 MockClient server({bool hasShop = true}) => MockClient((r) async {
   final p = r.url.path;
@@ -145,6 +147,9 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
           : [],
     });
   }
+  if (p == '/v1/stores/s1/billing/subscribe/cancel') {
+    return j({'ok': true});
+  }
   if (p == '/v1/stores/s1/billing/subscribe') {
     return j({'checkout_url': 'https://rzp.io/i/test123', 'mode': 'test', 'gateway': 'razorpay'});
   }
@@ -156,7 +161,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
         'name': renamedTo ?? 'Kalpetta Threads',
         'logo_url': null,
       },
-      'plan': {'state': planLocked ? 'expired' : 'trial', 'days_left': 6, 'price_paise': 5900, 'enforced': planLocked, 'locked': planLocked, 'subscribe': planSubscribe},
+      'plan': {'state': planStateOverride.isNotEmpty ? planStateOverride : (planLocked ? 'expired' : 'trial'), 'days_left': 6, 'price_paise': 6900, 'enforced': planLocked, 'locked': planLocked, 'subscribe': planSubscribe, 'renews_at': '2026-12-14T00:00:00Z', ...planExtra},
       'pay': {'upi_id': 'shop@upi', 'payee': 'Shop Link'},
       'payments': [],
     });
@@ -1585,6 +1590,72 @@ void main() {
     expect(find.text('Kalpetta Threads'), findsNothing);
   });
 
+  testWidgets('renders: trial start screen and settings plan card', (t) async {
+    addTearDown(() { planStateOverride = ''; planExtra = const {}; planSubscribe = false; planLocked = false; });
+    // trial start (pending + gateway): the lock screen becomes the start-trial layout
+    planLocked = true;
+    planSubscribe = true;
+    planStateOverride = 'pending';
+    planExtra = {'gateway': 'razorpay:test'};
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a, key: UniqueKey())), h: 2400, animated: true);
+    await t.pump(const Duration(seconds: 3));
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/11_trial_start.png'));
+    // settings plan card: trial days only
+    planLocked = false;
+    planStateOverride = 'trial';
+    planExtra = {'days_left': 5, 'gateway': 'razorpay:test'};
+    final a2 = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a2, key: UniqueKey())), h: 2400);
+    await t.pump(const Duration(seconds: 3));
+    (t.widget(find.byType(Tabs)) as Tabs).shop.goTab.value = 3;
+    await t.pump(const Duration(seconds: 2));
+    await t.scrollUntilVisible(find.text('Free trial, 5 days left'), 240, scrollable: find.byType(Scrollable).first);
+    await t.pump(const Duration(seconds: 1));
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/12_settings_plan.png'));
+  });
+
+  testWidgets('plan screens: minimal trial prompt and settings trial days', (t) async {
+    addTearDown(() { planStateOverride = ''; planExtra = const {}; planSubscribe = false; planLocked = false; });
+    final fl = FakeLauncher();
+    UrlLauncherPlatform.instance = fl;
+
+    // pending + gateway: the minimal trial prompt - one visual, headline, price line, button, disclosure
+    planLocked = true;
+    planSubscribe = true;
+    planStateOverride = 'pending';
+    planExtra = {'gateway': 'razorpay:test'};
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a, key: UniqueKey())), animated: true);
+    await t.pump(const Duration(seconds: 3));
+    expect(find.text('Try Shopmate free', findRichText: true), findsOneWidget);
+    expect(find.textContaining('per month'), findsNothing); // price appears only on the UPI approval screen
+    expect(find.text('Start free trial'), findsOneWidget);
+    expect(find.textContaining('after free trial'), findsNothing); // price stays only in the subline
+    expect(find.text('How your trial works'), findsNothing);
+    expect(find.byKey(const Key('plan_price')), findsNothing);
+    await t.runAsync(() async {
+      await t.tap(find.byKey(const Key('plan_subscribe')));
+      for (var i = 0; i < 120 && fl.urls.isEmpty; i++) { await Future<void>.delayed(const Duration(milliseconds: 50)); await t.pump(); }
+    });
+    expect(fl.urls, ['https://rzp.io/i/test123']);
+
+    // trial: Settings shows only the trial days, nothing else
+    planLocked = false;
+    planStateOverride = 'trial';
+    planExtra = {'days_left': 2, 'gateway': 'razorpay:test', 'receipts': [{'type': 'activated', 'at': '2026-12-07T10:00:00Z'}]};
+    final a2 = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a2, key: UniqueKey())));
+    await t.pump(const Duration(seconds: 3));
+    expect(find.textContaining('Free trial ends in'), findsNothing); // no banner
+    (t.widget(find.byType(Tabs)) as Tabs).shop.goTab.value = 3;
+    await t.pump(const Duration(seconds: 2));
+    expect(find.text('Free trial, 2 days left'), findsOneWidget);
+    expect(find.textContaining('First debit'), findsNothing);
+    expect(find.text('History'), findsNothing);
+    expect(find.byKey(const Key('plan_cancel')), findsNothing);
+  });
+
   testWidgets('plans off: tabs open as usual. plans on and no plan: lock screen, Settings stays open, unlocks by itself', (t) async {
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
@@ -1597,7 +1668,7 @@ void main() {
     await t.pump(const Duration(seconds: 3));
     expect(find.text('Choose a plan'), findsOneWidget);
     expect(find.byKey(const Key('plan_price')), findsOneWidget);
-    expect(find.text('\u20B959/mo'), findsOneWidget);
+    expect(find.text('\u20B969/mo'), findsOneWidget);
     await t.tap(find.text('Products').last);
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Choose a plan'), findsOneWidget);

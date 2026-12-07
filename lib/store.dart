@@ -109,6 +109,15 @@ class _StoreTabState extends State<StoreTab> {
           if (pl is Map) {
             widget.shop.locked.value = pl['locked'] == true;
             widget.shop.subscribeAvailable = pl['subscribe'] == true;
+            widget.shop.planState = '${pl['state'] ?? ''}';
+            final dl = pl['days_left'];
+            widget.shop.planDaysLeft = dl is num ? dl.toInt() : 0;
+            widget.shop.planRenewsAt = '${pl['renews_at'] ?? ''}';
+            widget.shop.planCancelPending = pl['cancel_at_period_end'] == true;
+            widget.shop.planCheckoutUrl = '${pl['checkout_url'] ?? ''}';
+            widget.shop.planTestMode = '${pl['gateway'] ?? ''}'.endsWith(':test');
+            final rc = pl['receipts'];
+            widget.shop.planReceipts = rc is List ? rc : const [];
             final pp = pl['price_paise'];
             if (pp is num) widget.shop.priceRupees = (pp / 100).round();
           }

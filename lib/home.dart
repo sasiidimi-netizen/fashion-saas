@@ -74,6 +74,16 @@ class Shop {
   int? priceRupees;
   /// True when the platform has a payment gateway configured (test or live).
   bool subscribeAvailable = false;
+  /// Plan billing state from the server: pending (no mandate yet), trial, active, past_due, expired.
+  String planState = '';
+  int planDaysLeft = 0;
+  /// Next debit date, or the trial end date during the trial. ISO text from the server.
+  String planRenewsAt = '';
+  bool planCancelPending = false;
+  String planCheckoutUrl = '';
+  /// True while the gateway runs in test mode: screens say so, no real money moves.
+  bool planTestMode = false;
+  List<dynamic> planReceipts = const [];
   /// Order opened from the bell: the Orders tab shows it first, highlighted.
   final ValueNotifier<String?> focusOrder = ValueNotifier(null);
 }
