@@ -314,6 +314,11 @@ class Empty extends StatelessWidget {
   );
 }
 
+/// Opens a web page outside the app. False if nothing could open it.
+Future<bool> openPage(Uri u) async {
+  try { return await launchUrl(u, mode: LaunchMode.externalApplication); } catch (_) { return false; }
+}
+
 /// Opens WhatsApp, the phone dialer or a web page. If nothing can open it, say so instead of failing silently.
 Future<void> openExternal(BuildContext c, Uri u) async {
   try {

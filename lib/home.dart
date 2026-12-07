@@ -9,38 +9,40 @@ import 'products.dart';
 import 'settings.dart';
 import 'store.dart';
 import 'theme.dart';
+import 'updater.dart';
 
 bool updateShown = false;
 
 /// Asks the server for the newest and the minimum supported build. A newer build gives a dismissible prompt; a build below the minimum must update.
-Future<void> checkForUpdate(BuildContext context, Api api) async {
-  if (updateShown) return;
+/// With [manual] it always answers: the box, or "latest version" / "could not check".
+Future<String?> checkForUpdate(BuildContext context, Api api, {bool manual = false}) async {
+  if (updateShown && !manual) return null;
   try {
     final r = await api.call('GET', '/v1/app/version');
-    if (r is! Map) return;
+    if (r is! Map) return manual ? 'Could not check right now.' : null;
     final latest = (r['latest_code'] as num?)?.toInt() ?? 0;
     final min = (r['min_code'] as num?)?.toInt() ?? 0;
     final url = Uri.tryParse('${r['url'] ?? ''}');
-    if (url == null || !context.mounted) return;
+    if (url == null || !context.mounted) return null;
     final force = kBuildCode < min;
-    if (!force && kBuildCode >= latest) return;
+    if (!force && kBuildCode >= latest) return manual ? 'You have the latest version.' : null;
     updateShown = true;
+    final apk = Uri.tryParse('${r['apk_url'] ?? ''}');
     await showDialog<void>(
       context: context,
-      barrierDismissible: !force,
-      builder: (d) => PopScope(
-        canPop: !force,
-        child: AlertDialog(
-          title: Text(force ? 'Update required' : 'Update available'),
-          content: Text(force ? 'This version can no longer be used. Please install the new version. Your shop and orders are safe.' : 'Version ${r['latest_name'] ?? ''} is ready. Your shop and orders stay as they are.'),
-          actions: [
-            if (!force) TextButton(onPressed: () => Navigator.pop(d), child: const Text('Later')),
-            TextButton(onPressed: () => openExternal(d, url), child: const Text('Update')),
-          ],
-        ),
-      ),
+      barrierDismissible: false,
+      builder: (_) => UpdateDialog(UpdateInfo(
+        page: url,
+        apk: apk != null && apk.scheme == 'https' ? apk : null,
+        sha256: '${r['apk_sha256'] ?? ''}',
+        name: '${r['latest_name'] ?? ''}',
+        force: force,
+      )),
     );
-  } catch (_) {/* no network: skip the check */}
+    return null;
+  } catch (_) {
+    return manual ? 'Could not check. Try again when online.' : null; // no network: the automatic check stays silent
+  }
 }
 
 /// Everything the four tabs share about the signed-in shop.

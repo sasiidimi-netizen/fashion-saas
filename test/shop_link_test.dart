@@ -1525,7 +1525,7 @@ void main() {
       await t.pump(const Duration(seconds: 1));
       expect(find.text(force ? 'Update required' : 'Update available'), findsOneWidget);
       expect(find.text('Later'), force ? findsNothing : findsOneWidget);
-      expect(find.text('Update'), findsOneWidget);
+      expect(find.text('Update now'), findsOneWidget);
     });
   }
 
