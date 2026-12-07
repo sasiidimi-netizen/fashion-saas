@@ -105,6 +105,12 @@ class _StoreTabState extends State<StoreTab> {
         setState(() {
           ov = j;
           widget.shop.front = j['front_url'] as String?;
+          final pl = j['plan'];
+          if (pl is Map) {
+            widget.shop.locked.value = pl['locked'] == true;
+            final pp = pl['price_paise'];
+            if (pp is num) widget.shop.priceRupees = (pp / 100).round();
+          }
           final st = j['store'];
           if (st is Map && '${st['slug'] ?? ''}'.isNotEmpty) widget.shop.slug = '${st['slug']}';
           err = null;

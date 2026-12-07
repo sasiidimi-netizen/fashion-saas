@@ -10,6 +10,7 @@ import 'settings.dart';
 import 'store.dart';
 import 'theme.dart';
 import 'updater.dart';
+import 'planlock.dart';
 
 bool updateShown = false;
 
@@ -67,6 +68,10 @@ class Shop {
   /// Bumped every ~20 s while the app is open, and when it comes back to the front. Every tab reloads on it.
   final ValueNotifier<int> tick = ValueNotifier(0);
   final ValueNotifier<int> goTab = ValueNotifier(-1);
+  /// True when plans are switched on and this shop has no plan left. Store, Products and Orders show the lock screen.
+  final ValueNotifier<bool> locked = ValueNotifier(false);
+  /// Monthly price in rupees, from the server.
+  int? priceRupees;
   /// Order opened from the bell: the Orders tab shows it first, highlighted.
   final ValueNotifier<String?> focusOrder = ValueNotifier(null);
 }
@@ -222,14 +227,25 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver {
   }
   void jump() { final v = widget.shop.goTab.value; if (v >= 0 && mounted) { setState(() => ix = v); widget.shop.tab = v; widget.shop.tick.value++; widget.shop.goTab.value = -1; } }
   void _back() { widget.shop.tick.value++; }
+  /// While locked the Store tab is not on screen, so this checks on every tick whether the plan is back (paid, or the switch turned off).
+  Future<void> _unlockCheck() async {
+    final s = widget.shop;
+    if (!s.locked.value) return;
+    try {
+      final j = await s.api.call('GET', '${s.base}/lite') as Map;
+      final pl = j['plan'];
+      if (pl is Map && mounted) s.locked.value = pl['locked'] == true;
+    } catch (_) {/* stays locked until the next try */}
+  }
   @override
-  void initState() { super.initState(); widget.shop.api.reconnected.addListener(_back); widget.shop.goTab.addListener(jump); WidgetsBinding.instance.addObserver(this); startPoll(); }
+  void initState() { super.initState(); widget.shop.api.reconnected.addListener(_back); widget.shop.goTab.addListener(jump); widget.shop.tick.addListener(_unlockCheck); WidgetsBinding.instance.addObserver(this); startPoll(); }
   @override
-  void dispose() { widget.shop.api.reconnected.removeListener(_back); poll?.cancel(); WidgetsBinding.instance.removeObserver(this); widget.shop.goTab.removeListener(jump); super.dispose(); }
+  void dispose() { widget.shop.api.reconnected.removeListener(_back); poll?.cancel(); WidgetsBinding.instance.removeObserver(this); widget.shop.goTab.removeListener(jump); widget.shop.tick.removeListener(_unlockCheck); super.dispose(); }
   @override
   Widget build(BuildContext context) {
     final s = widget.shop;
-    final pages = [StoreTab(s), ProductsTab(s), OrdersTab(s), SettingsTab(s)];
+    Widget gated(Widget page) => ValueListenableBuilder<bool>(valueListenable: s.locked, builder: (_, l, _) => l ? PlanLock(s) : page);
+    final pages = [gated(StoreTab(s)), gated(ProductsTab(s)), gated(OrdersTab(s)), SettingsTab(s)];
     return ValueListenableBuilder<String>(
       valueListenable: lang,
       builder: (_, _, _) => Scaffold(

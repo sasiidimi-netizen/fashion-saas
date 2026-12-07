@@ -112,6 +112,7 @@ int deleteStatus = 200;
 
 Map<String, dynamic> versionReply = {};
 String? renamedTo;
+bool planLocked = false;
 
 MockClient server({bool hasShop = true}) => MockClient((r) async {
   final p = r.url.path;
@@ -151,7 +152,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
         'name': renamedTo ?? 'Kalpetta Threads',
         'logo_url': null,
       },
-      'plan': {'state': 'trial', 'days_left': 6, 'price_paise': 5900},
+      'plan': {'state': planLocked ? 'expired' : 'trial', 'days_left': 6, 'price_paise': 5900, 'enforced': planLocked, 'locked': planLocked},
       'pay': {'upi_id': 'shop@upi', 'payee': 'Shop Link'},
       'payments': [],
     });
@@ -1578,6 +1579,35 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Moon Boutique'), findsWidgets);
     expect(find.text('Kalpetta Threads'), findsNothing);
+  });
+
+  testWidgets('plans off: tabs open as usual. plans on and no plan: lock screen, Settings stays open, unlocks by itself', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    expect(find.text('Choose a plan'), findsNothing);
+    // plans switched on for a shop without a plan
+    planLocked = true;
+    addTearDown(() => planLocked = false);
+    final a2 = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a2, key: UniqueKey())));
+    await t.pump(const Duration(seconds: 3));
+    expect(find.text('Choose a plan'), findsOneWidget);
+    expect(find.byKey(const Key('plan_price')), findsOneWidget);
+    expect(find.text('\u20B959/mo'), findsOneWidget);
+    await t.tap(find.text('Products').last);
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Choose a plan'), findsOneWidget);
+    await t.tap(find.text('Settings').last);
+    await t.pumpAndSettle();
+    expect(find.text('Choose a plan'), findsNothing);
+    expect(find.text('Shop name'), findsOneWidget);
+    // paid (or switch turned off): the next check opens the shop again
+    planLocked = false;
+    await t.tap(find.text('My Store').last);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 31));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Choose a plan'), findsNothing);
   });
 
   testWidgets('settings saves delivery fee', (t) async {
