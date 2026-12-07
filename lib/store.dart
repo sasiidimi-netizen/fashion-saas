@@ -243,7 +243,7 @@ class _StoreTabState extends State<StoreTab> {
             margin: const EdgeInsets.only(bottom: 18),
             padding: const EdgeInsets.fromLTRB(20, 22, 14, 24),
             decoration: const BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2A1520), Color(0xFF5A2038)]),
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFCE6EE), Color(0xFFF5C6D6)]),
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
             ),
             child: Row(
@@ -254,7 +254,6 @@ class _StoreTabState extends State<StoreTab> {
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE0668C), acc]),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white24, width: 2),
                   ),
                   clipBehavior: Clip.antiAlias,
                   alignment: Alignment.center,
@@ -270,24 +269,24 @@ class _StoreTabState extends State<StoreTab> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(t('mystore'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+                      Text(t('mystore'), style: const TextStyle(color: Color(0xFF8A2C4B), fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
                       const SizedBox(height: 3),
                       Text(
                         '${store?['name'] ?? widget.shop.name}',
-                        style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.6, height: 1.1),
+                        style: const TextStyle(color: Color(0xFF2A1520), fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.6, height: 1.1),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 4),
                       Text(
                         DateTime.now().hour < 12 ? 'Good morning' : DateTime.now().hour < 17 ? 'Good afternoon' : 'Good evening',
-                        style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13.5, fontWeight: FontWeight.w500),
+                        style: const TextStyle(color: Color(0xFF6B2A41), fontSize: 13.5, fontWeight: FontWeight.w500),
                       ),
                     ],
                   ),
                 ),
                 Container(
-                  decoration: const BoxDecoration(color: Color(0x26FFFFFF), shape: BoxShape.circle),
+                  decoration: const BoxDecoration(color: Color(0x40FFFFFF), shape: BoxShape.circle),
                   child: IconButton(
                     key: const Key('bell'),
                     onPressed: () => showAlerts(context, bell, (id) {
@@ -297,7 +296,7 @@ class _StoreTabState extends State<StoreTab> {
                     icon: Badge(
                       isLabelVisible: newCount > 0,
                       label: Text('$newCount'),
-                      child: const Icon(Icons.notifications_none_rounded, size: 26, color: Colors.white),
+                      child: const Icon(Icons.notifications_none_rounded, size: 26, color: Color(0xFF7A2742)),
                     ),
                   ),
                 ),

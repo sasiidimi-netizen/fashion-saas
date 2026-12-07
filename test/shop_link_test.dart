@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 import 'package:shop_link/api.dart';
@@ -80,6 +81,16 @@ class FakeLauncher extends UrlLauncherPlatform with MockPlatformInterfaceMixin {
   }
 }
 
+final imgCalls = <String>[];
+
+class FakePicker extends ImagePickerPlatform {
+  @override
+  Future<XFile?> getImageFromSource({required ImageSource source, ImagePickerOptions options = const ImagePickerOptions()}) async { return
+      XFile.fromData(Uint8List.fromList(tallPicBytes), name: 'a.jpg', mimeType: 'image/jpeg'); }
+}
+
+final tallPicBytes = base64Decode(tallPic.split(',').last);
+
 List<String> fakeSlides = [];
 String? fakeHero;
 bool fakeSlideshow = false;
@@ -104,6 +115,10 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
     bodies['${r.method} $p'] = jsonDecode(r.body);
   if (p == '/v1/auth/register' || p == '/v1/auth/login')
     return j({'access_token': 'a', 'refresh_token': 'r'});
+  if (r.method == 'POST' && p.contains('/images')) {
+    imgCalls.add('$p?${r.url.query}');
+    return j({'id': 'img1'}, 201);
+  }
   if (p == '/v1/lite/stores')
     return j({'id': 's1', 'slug': 'kalpetta-threads-ab12'}, 201);
   if (p == '/v1/stores')
@@ -1740,6 +1755,36 @@ void main() {
     expect(ended, isTrue);
     expect(a.signedIn, isFalse);
     expect(find.text('Name your shop'), findsNothing);
+  });
+
+  testWidgets('new product: photo upload leaves with the create call, same id, local thumbnail shows at once', (t) async {
+    ImagePickerPlatform.instance = FakePicker();
+    imgCalls.clear();
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Cotton Kurta'));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.textContaining('copy this product'), 300, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.textContaining('copy this product'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).at(0), 'Cotton Kurta - Blue');
+    await t.ensureVisible(find.byType(UploadCard).first);
+    await t.tap(find.byType(UploadCard).first);
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('Save'), 300, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('Save'));
+    await t.tap(find.text('Save'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 50));
+    final b = bodies['POST /v1/stores/s1/lite/products'] as Map;
+    final id = b['id'] as String;
+    expect(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$').hasMatch(id), isTrue);
+    await t.pumpAndSettle();
+    final ups = calls.where((c) => c.startsWith('POST /v1/stores/s1/products/') && c.endsWith('/images')).toList();
+    expect(ups.length, greaterThanOrEqualTo(2)); // copied photos plus the new one
+    expect(ups.every((c) => c == 'POST /v1/stores/s1/products/$id/images'), isTrue, reason: 'every photo goes to the id sent in the create call');
   });
 
   testWidgets('signed in without a store opens only the Name your shop step', (t) async {

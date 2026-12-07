@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -110,6 +111,8 @@ class _ProductsTabState extends State<ProductsTab> {
       }
       final ok = await changed.done;
       if (!mounted) return;
+      // the spinner goes away the moment the server confirms; the fresh list follows behind it
+      setState(() { items = [for (final x in items) (x as Map)['id'] == changed.id ? ({...x}..remove('_saving')) : x]; });
       if (!ok) toast(context, errText(changed.error ?? Exception('x')));
       load();
     } else if (changed == true) {
@@ -344,7 +347,9 @@ class _ProductsTabState extends State<ProductsTab> {
                   children: [
                     Container(
                       color: const Color(0xFFEFEFEF),
-                      child: img == null
+                      child: img == null && p['_local'] is Uint8List
+                          ? Image.memory(p['_local'] as Uint8List, cacheWidth: 480, fit: BoxFit.cover)
+                          : img == null
                           ? const Icon(
                               Icons.image_outlined,
                               color: mut,
@@ -358,6 +363,12 @@ class _ProductsTabState extends State<ProductsTab> {
                                   const Icon(Icons.image_outlined, color: mut),
                             ),
                     ),
+                    if (p['_saving'] == true)
+                      const Positioned(
+                        right: 8,
+                        bottom: 8,
+                        child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.white)),
+                      ),
                     if (p['sold_out'] == true)
                       Positioned(
                         left: 8,
@@ -732,14 +743,11 @@ class _ManageCatsState extends State<ManageCats> {
 
   Future<void> load() async {
     try {
-      final st = await widget.shop.api.call(
-        'GET',
-        '${widget.shop.base}/lite/settings',
-      ) as Map;
-      final j = await widget.shop.api.call(
-        'GET',
-        '${widget.shop.base}/lite/products',
-      ) as Map;
+      final both = await Future.wait([
+        widget.shop.api.call('GET', '${widget.shop.base}/lite/settings'),
+        widget.shop.api.call('GET', '${widget.shop.base}/lite/products'),
+      ]);
+      final st = both[0] as Map, j = both[1] as Map;
       if (mounted)
         setState(() {
           cats = st['categories'] as List;
@@ -1092,6 +1100,12 @@ class _ManageCatsState extends State<ManageCats> {
 }
 
 /// A product save running in the background after the form has closed.
+String _newId() {
+  final r = math.Random.secure();
+  String h(int n) => List.generate(n, (_) => r.nextInt(16).toRadixString(16)).join();
+  return '${h(8)}-${h(4)}-4${h(3)}-${'89ab'[r.nextInt(4)]}${h(3)}-${h(12)}';
+}
+
 class SaveJob {
   SaveJob(this.id, this.body, this.done);
   final String? id;
@@ -1189,8 +1203,8 @@ class _ProductEditState extends State<ProductEdit> {
     try {
       final f = await ImagePicker().pickImage(
         source: ImageSource.gallery,
-        maxWidth: 1200,
-        imageQuality: 75,
+        maxWidth: 1080,
+        imageQuality: 72,
       );
       if (f == null) return;
       final b = await f.readAsBytes();
@@ -1360,27 +1374,36 @@ class _ProductEditState extends State<ProductEdit> {
     final photos = List<Uint8List>.of(fresh);
     final shop = widget.shop;
     final editing = pid;
-    final job = SaveJob(editing, {
+    final newId = editing ?? _newId();
+    final job = SaveJob(newId, {
       'title': body['title'], 'description': body['description'], 'price_paise': body['price_paise'],
       'compare_at_paise': body['compare_at_paise'], 'options': body['options'], 'colors': body['colors'],
       'sold_out': body['sold_out'], 'stock': body['stock'], 'category_id': body['category_id'],
+      if (photos.isNotEmpty) '_local': photos.first, '_saving': true,
     }, Future.value(true));
+    // The id is chosen here so the photos leave at the same moment as the create call (no waiting for the product first).
+    if (editing == null) body['id'] = newId;
     final done = () async {
       try {
-        var id = editing;
-        if (id == null) {
-          id = (await shop.api.call('POST', '${shop.base}/lite/products', body) as Map)['id'] as String;
-        } else {
-          await shop.api.call('PATCH', '${shop.base}/lite/products/$id', body);
-        }
-        final results = await Future.wait(photos.asMap().entries.map((en) async {
-          try {
-            await shop.api.upload('${shop.base}/products/$id/images?order=${en.key}', en.value);
-            return true;
-          } catch (_) {
-            return false;
+        Future<bool> one(int n, Uint8List bytes) async {
+          for (var tries = 0; tries < 3; tries++) {
+            try {
+              await shop.api.upload('${shop.base}/products/$newId/images?order=$n', bytes);
+              return true;
+            } on ApiError catch (e) {
+              if (e.status != 502 && e.status != 404 && e.status != 0) return false; // only provider hiccups and "product not there yet" are retried
+            } catch (_) {}
+            await Future.delayed(Duration(milliseconds: 600 * (tries + 1)));
           }
-        }));
+          return false;
+        }
+        final photoJobs = [for (final en in photos.asMap().entries) one(en.key, en.value)];
+        if (editing == null) {
+          await shop.api.call('POST', '${shop.base}/lite/products', body);
+        } else {
+          await shop.api.call('PATCH', '${shop.base}/lite/products/$newId', body);
+        }
+        final results = await Future.wait(photoJobs);
         if (results.any((ok) => !ok)) { job.error = Exception('photo'); return false; }
         return true;
       } catch (e) {
@@ -1388,7 +1411,7 @@ class _ProductEditState extends State<ProductEdit> {
         return false;
       }
     }();
-    final real = SaveJob(editing, job.body, done)..error = null;
+    final real = SaveJob(newId, job.body, done)..error = null;
     // keep error reporting on the object the parent holds
     done.then((_) => real.error = job.error);
     setState(() => _dirty = false);

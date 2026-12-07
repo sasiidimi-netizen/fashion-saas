@@ -348,8 +348,8 @@ class UploadCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: const Color(0xFFFCEFF3),
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: acc, width: 1.6),
-            boxShadow: const [BoxShadow(color: Color(0x1ACC4F75), blurRadius: 14, offset: Offset(0, 5))],
+            border: has ? null : Border.all(color: acc, width: 1.6), // a photo needs no outline; the empty slot keeps its dashed-look border
+            boxShadow: has ? null : const [BoxShadow(color: Color(0x1ACC4F75), blurRadius: 14, offset: Offset(0, 5))],
           ),
           child: has
               ? Stack(fit: StackFit.expand, children: [
