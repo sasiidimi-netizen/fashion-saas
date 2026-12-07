@@ -1,6 +1,12 @@
+import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'home.dart';
 import 'theme.dart';
+
+/// Plan billing entry points. The trial-start screen is one premium hero: a bold pink gradient
+/// with floating fashion art (hanger, bag, tag, sparkles - all vector, no assets), big type,
+/// the price in the subline only, and one rounded button. Nothing here charges money by itself;
+/// the worker talks to the gateway, and until the owner adds gateway keys every subscribe call stays off.
 
 /// Starts the online subscription: the worker creates the gateway subscription and returns its checkout page, which opens in the browser.
 Future<void> subscribeOnline(BuildContext context, Shop shop) async {
@@ -8,7 +14,7 @@ Future<void> subscribeOnline(BuildContext context, Shop shop) async {
     final r = await shop.api.call('POST', '${shop.base}/billing/subscribe', <String, dynamic>{}) as Map;
     final u = Uri.tryParse('${r['checkout_url'] ?? ''}');
     if (u != null && u.scheme == 'https' && await openPage(u) && context.mounted) {
-      toast(context, r['mode'] == 'test' ? 'Test mode: no real money moves.' : 'Finish the payment in your UPI app.');
+      toast(context, r['mode'] == 'test' ? 'Test mode: no real money moves.' : 'Approve the AutoPay in your UPI app, then come back.');
       return;
     }
   } catch (_) {/* fall through to the message below */}
@@ -23,6 +29,8 @@ class PlanLock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // No plan yet and online subscribe exists: the trial prompt.
+    if (shop.planState == 'pending' && shop.subscribeAvailable) return TrialStartScreen(shop, key: const Key('trial_start'));
     final price = shop.priceRupees;
     return Center(
       child: SingleChildScrollView(
@@ -80,6 +88,114 @@ class PlanLock extends StatelessWidget {
           ]),
         ),
       ),
+    );
+  }
+}
+
+/// One floating fashion chip: a soft white disc with a pink line icon, drifting slowly up and down.
+class _FloatChip extends StatelessWidget {
+  const _FloatChip({required this.icon, required this.size, required this.phase, required this.t, this.angle = 0, this.faded = false});
+  final IconData icon;
+  final double size;
+  final double phase; // 0..1, offsets the drift so the chips don't move in lockstep
+  final double t; // 0..1 animation value
+  final double angle;
+  final bool faded;
+
+  @override
+  Widget build(BuildContext context) {
+    final dy = math.sin((t + phase) * 2 * math.pi) * 7;
+    final op = faded ? 0.2 : 0.97;
+    return Transform.translate(
+      offset: Offset(0, dy),
+      child: Transform.rotate(
+        angle: angle,
+        child: Container(
+          width: size, height: size,
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: op), shape: BoxShape.circle, boxShadow: faded ? null : const [BoxShadow(color: Color(0x407A1F3D), blurRadius: 18, offset: Offset(0, 8))]),
+          child: Icon(icon, size: size * 0.56, color: faded ? Colors.white : const Color(0xFFBE3E66)),
+        ),
+      ),
+    );
+  }
+}
+
+/// The trial prompt: hero art, then a white sheet with rounded top corners overlapping it.
+class TrialStartScreen extends StatefulWidget {
+  const TrialStartScreen(this.shop, {super.key});
+  final Shop shop;
+  @override
+  State<TrialStartScreen> createState() => _TrialStartState();
+}
+
+class _TrialStartState extends State<TrialStartScreen> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
+  @override
+  void dispose() { c.dispose(); super.dispose(); }
+
+  Widget art(double t, {double scale = 1}) => LayoutBuilder(builder: (_, bc) {
+        final w = bc.maxWidth;
+        return Stack(children: [
+          // soft glow discs behind the chips
+          Positioned(left: w * 0.08, top: 40, child: Container(width: 190 * scale, height: 190 * scale, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x1FFFFFFF)))),
+          Positioned(right: w * 0.02, top: 120 * scale, child: Container(width: 130 * scale, height: 130 * scale, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x14FFFFFF)))),
+          Positioned(left: w * 0.16, top: 70 * scale, child: _FloatChip(icon: Icons.checkroom_outlined, size: 92 * scale, phase: 0, t: t, angle: -0.12)),
+          Positioned(right: w * 0.14, top: 44 * scale, child: _FloatChip(icon: Icons.shopping_bag_outlined, size: 66 * scale, phase: 0.35, t: t, angle: 0.1)),
+          Positioned(left: w * 0.52, top: 150 * scale, child: _FloatChip(icon: Icons.local_offer_outlined, size: 54 * scale, phase: 0.6, t: t, angle: 0.35)),
+          Positioned(left: w * 0.08, top: 190 * scale, child: _FloatChip(icon: Icons.auto_awesome, size: 44 * scale, phase: 0.8, t: t, faded: true)),
+          Positioned(right: w * 0.06, top: 200 * scale, child: _FloatChip(icon: Icons.auto_awesome, size: 34 * scale, phase: 0.2, t: t, faded: true)),
+        ]);
+      });
+
+  static const heroGrad = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFEF7BA2), Color(0xFFD4537C), Color(0xFF9E2C54)], stops: [0.0, 0.55, 1.0]);
+
+  Widget cta(BuildContext context, {bool dark = true}) => SizedBox(
+        height: 56,
+        child: FilledButton(
+          key: const Key('plan_subscribe'),
+          style: FilledButton.styleFrom(backgroundColor: dark ? ink : Colors.white, foregroundColor: dark ? Colors.white : acc, elevation: 10, shadowColor: const Color(0x4D9E2C54), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
+          onPressed: () => subscribeOnline(context, widget.shop),
+          child: const Text('Start free trial', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: c,
+      builder: (_, _) {
+        final t = c.value;
+        // variant 3: hero art, white sheet overlapping with rounded top corners
+        return Container(
+          decoration: const BoxDecoration(gradient: heroGrad),
+          child: Column(children: [
+            Expanded(flex: 10, child: art(t, scale: 1.05)),
+            Expanded(
+              flex: 9,
+              child: Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(36)), boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 24, offset: Offset(0, -6))]),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const Spacer(flex: 2),
+                    RichText(
+                      textAlign: TextAlign.center,
+                      text: TextSpan(style: DefaultTextStyle.of(context).style.copyWith(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: -1, height: 1.1), children: const [
+                        TextSpan(text: 'Try Shopmate ', style: TextStyle(color: ink)),
+                        TextSpan(text: 'free', style: TextStyle(color: acc)),
+                      ]),
+                    ),
+                    const Spacer(flex: 3),
+                    cta(context),
+                    const SizedBox(height: 30),
+                  ]),
+                ),
+              ),
+            ),
+          ]),
+        );
+      },
     );
   }
 }

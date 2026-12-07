@@ -10,7 +10,32 @@ import 'countries.dart';
 import 'phone_field.dart';
 import 'theme.dart';
 
+
 /// Tab 4: shop details, delivery, plan and language.
+
+String fmtPlanDate(String iso) {
+  final d = DateTime.tryParse(iso);
+  if (d == null) return '';
+  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return '${d.day} ${m[d.month - 1]}';
+}
+
+String planStatusText(Map plan) {
+  switch ('${plan['state']}') {
+    case 'pending':
+      return 'No plan yet';
+    case 'trial':
+      return 'Free trial, ${plan['days_left']} ${t('daysleft')}';
+    case 'active':
+      return 'Active, ${plan['days_left']} ${t('daysleft')}';
+    case 'past_due':
+      return 'Payment failed';
+    case 'expired':
+      return t('expired');
+    default:
+      return t('freeacct');
+  }
+}
 class SettingsTab extends StatefulWidget {
   const SettingsTab(this.shop, {super.key});
   final Shop shop;
@@ -290,9 +315,11 @@ class _SettingsTabState extends State<SettingsTab> {
                   label(t('plan')),
                   Card1(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [Expanded(child: Text(plan['state'] == 'active' ? '${plan['days_left']} ${t('daysleft')}' : plan['state'] == 'expired' ? t('expired') : t('freeacct'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-                        if (plan['state'] == 'trial') TextButton(onPressed: () => setState(() => showPlan = !showPlan), child: Text(t('upgrade'), style: const TextStyle(color: mut))),
+                      Row(children: [Expanded(child: Text(planStatusText(plan), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+                        if (plan['state'] == 'trial' && plan['subscribe'] != true) TextButton(onPressed: () => setState(() => showPlan = !showPlan), child: Text(t('upgrade'), style: const TextStyle(color: mut))),
                       ]),
+                      if ('${plan['cancel_at_period_end']}' == 'true')
+                        const Padding(padding: EdgeInsets.only(top: 4), child: Text('Cancelled. No more payments will be taken.', style: TextStyle(fontSize: 13, color: mut))),
                       if (plan['state'] == 'expired' || showPlan) ...[
                         const SizedBox(height: 12),
                         if (pay != null && '${pay['upi_id']}'.isNotEmpty) ...[
