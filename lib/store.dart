@@ -359,7 +359,7 @@ class _StoreTabState extends State<StoreTab> {
                   (Icons.palette_outlined, 'Edit look', edit),
                 ]),
                 if (dash != null)
-                  TopSellers((dash!['top_products'] as List?) ?? [], prods),
+                  TopSellers((dash!['top_products'] as List?) ?? [], prods, orders: (dash!['counted_orders'] as num?)?.toInt() ?? 0),
                 if (hasProd) Row(
                   children: [
                     Expanded(

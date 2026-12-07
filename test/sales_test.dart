@@ -33,6 +33,7 @@ Future<void> pump(WidgetTester t, Future<Map> Function(String, String) f) async 
 }
 
 void main() {
+  bestSellerTests();
   test('growthPct: known numbers', () {
     expect(growthPct(150, 100), 50);
     expect(growthPct(50, 100), -50);
@@ -89,5 +90,30 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Rs 700'), findsOneWidget);
     expect(find.byKey(const Key('growth_chip')), findsNothing);
+  });
+}
+
+Future<void> pumpTop(WidgetTester t, int orders) async {
+  final top = [for (var i = 0; i < 10; i++) {'title': 'Item $i', 'qty': 20 - i}];
+  await t.pumpWidget(MaterialApp(theme: buildTheme(), home: Scaffold(body: ListView(children: [TopSellers(top, const [], orders: orders)]))));
+  await t.pumpAndSettle();
+}
+
+void bestSellerTests() {
+  testWidgets('best sellers: hidden with 7 orders', (t) async {
+    await pumpTop(t, 7);
+    expect(find.text('Best sellers'), findsNothing);
+  });
+  testWidgets('best sellers: shown with 8 orders', (t) async {
+    await pumpTop(t, 8);
+    expect(find.text('Best sellers'), findsOneWidget);
+    expect(find.text('Item 0'), findsOneWidget);
+  });
+  testWidgets('best sellers: 20 orders and 10 products list only the top 6', (t) async {
+    await pumpTop(t, 20);
+    expect(find.text('Best sellers'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is Text && (w.data ?? '').startsWith('Item ')).evaluate().length, lessThanOrEqualTo(6));
+    expect(find.text('Item 0'), findsOneWidget);
+    expect(find.text('Item 9'), findsNothing);
   });
 }

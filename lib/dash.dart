@@ -243,12 +243,14 @@ class QuickActions extends StatelessWidget {
 
 /// Best sellers: ranked cards you swipe sideways, with the product photo.
 class TopSellers extends StatelessWidget {
-  const TopSellers(this.top, this.prods, {super.key});
+  const TopSellers(this.top, this.prods, {super.key, this.orders = 0});
   final List top, prods;
+  /// Orders that count as sales so far. The section shows from 8 on.
+  final int orders;
   @override
   Widget build(BuildContext context) {
-    final l = [for (final x in top) if (((x as Map)['qty'] as num? ?? 0) >= 1) x].take(5).toList();
-    if (l.isEmpty) return const SizedBox.shrink();
+    final l = [for (final x in top) if (((x as Map)['qty'] as num? ?? 0) >= 1) x].take(6).toList();
+    if (orders < 8 || l.isEmpty) return const SizedBox.shrink();
     String? thumb(String title) {
       for (final p in prods) { if ((p as Map)['title'] == title && p['thumb_url'] != null) return '${p['thumb_url']}'; }
       return null;

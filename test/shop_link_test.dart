@@ -153,6 +153,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
       'today': {'total_paise': 133700, 'orders': 2},
       'week': {'total_paise': 482500, 'orders': 9},
       'total_orders': 14,
+      'counted_orders': 14,
       'checklist': [
         {'key': 'products', 'done': true},
         {
