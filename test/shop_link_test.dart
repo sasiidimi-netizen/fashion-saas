@@ -106,12 +106,20 @@ const ssPics = [
   'data:image/jpeg;base64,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',
 ];
 
+List<Map<String, dynamic>> extraProducts = [];
+Completer<void>? deleteGate; // holds the delete call open so a test can look at the screen meanwhile
+int deleteStatus = 200;
+
+Map<String, dynamic> versionReply = {};
+String? renamedTo;
+
 MockClient server({bool hasShop = true}) => MockClient((r) async {
   final p = r.url.path;
   calls.add('${r.method} $p');
   if (r.body.isNotEmpty && r.headers['content-type'] == 'application/json') {
     bodies['${r.method} $p'] = jsonDecode(r.body);
   }
+  if (p == '/v1/app/version') return j(versionReply, versionReply.isEmpty ? 404 : 200);
   if (p == '/v1/auth/register' || p == '/v1/auth/login') {
     return j({'access_token': 'a', 'refresh_token': 'r'});
   }
@@ -140,7 +148,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
       'store': {
         'id': 's1',
         'slug': 'kalpetta-threads-ab12',
-        'name': 'Kalpetta Threads',
+        'name': renamedTo ?? 'Kalpetta Threads',
         'logo_url': null,
       },
       'plan': {'state': 'trial', 'days_left': 6, 'price_paise': 5900},
@@ -231,6 +239,10 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
     ];
     return j({'ok': true});
   }
+  if (p == '/v1/stores/s1/lite/delete' && r.method == 'POST') {
+    await deleteGate?.future;
+    return j(deleteStatus == 200 ? {'ok': true} : {'error': 'server_busy'}, deleteStatus);
+  }
   if (p == '/v1/stores/s1/lite/products' && r.method == 'GET') {
     return j({
       'products': [
@@ -255,6 +267,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
           'thumb_url': shotThumb == null ? null : '$shotThumb/b.jpg',
           'category_id': null,
         },
+        ...extraProducts,
       ],
     });
   }
@@ -263,7 +276,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
   }
   if (p == '/v1/stores/s1/lite/settings' && r.method == 'GET') {
     return j({
-      'name': 'Kalpetta Threads',
+      'name': renamedTo ?? 'Kalpetta Threads',
       'whatsapp': '9876543210',
       'brand_color': '#B3214F',
       'tagline': '',
@@ -289,6 +302,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
   }
   if (p == '/v1/stores/s1/lite/settings' && r.method == 'PATCH') {
     final m = jsonDecode(r.body) as Map;
+    if (m['name'] is String) renamedTo = m['name'] as String;
     if (m.containsKey('slideshow')) fakeSlideshow = m['slideshow'] == true;
     return j({'ok': true});
   }
@@ -1471,8 +1485,99 @@ void main() {
     await t.pump();
     expect(t.widget<FilledButton>(find.byKey(const Key('delete_go'))).onPressed, isNotNull);
     await t.tap(find.byKey(const Key('delete_go')));
-    await t.pumpAndSettle();
+    await t.pump(const Duration(seconds: 1)); // the next screen animates forever, so no settle
     expect(bodies['POST /v1/stores/s1/lite/delete'], {'confirm_name': 'Kalpetta Threads'});
+  });
+
+  testWidgets('delete store leaves the screen at once while the server is still working', (t) async {
+    deleteGate = Completer<void>();
+    addTearDown(() { deleteGate = null; deleteStatus = 200; });
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Settings').last);
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('delete_store')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('delete_store')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('delete_confirm')), 'Kalpetta Threads');
+    await t.pump();
+    await t.tap(find.byKey(const Key('delete_go')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(milliseconds: 600));
+    // the server has not answered yet, but the store screen is already gone
+    expect(deleteGate!.isCompleted, isFalse);
+    expect(find.text('Delete this store'), findsNothing);
+    expect(find.text('Name your shop'), findsOneWidget);
+    deleteGate!.complete();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Name your shop'), findsOneWidget);
+  });
+
+  for (final force in [false, true]) {
+    testWidgets('update check: ${force ? 'below minimum must update' : 'newer build is optional'}', (t) async {
+      updateShown = false;
+      versionReply = {'latest_code': 99, 'latest_name': '9.9.9', 'min_code': force ? 90 : 1, 'url': 'https://example.test/app.apk'};
+      addTearDown(() { versionReply = {}; updateShown = false; });
+      final a = await signedApi();
+      await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+      await t.pump(const Duration(seconds: 1));
+      expect(find.text(force ? 'Update required' : 'Update available'), findsOneWidget);
+      expect(find.text('Later'), force ? findsNothing : findsOneWidget);
+      expect(find.text('Update'), findsOneWidget);
+    });
+  }
+
+  testWidgets('update check: current build and a failed check show nothing', (t) async {
+    for (final reply in [<String, dynamic>{'latest_code': kBuildCode, 'min_code': 1, 'url': 'https://example.test'}, <String, dynamic>{}]) {
+      updateShown = false;
+      versionReply = reply;
+      final a = await signedApi();
+      await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+      await t.pump(const Duration(seconds: 1));
+      expect(find.textContaining('Update'), findsNothing);
+    }
+    versionReply = {};
+  });
+
+  testWidgets('delete store refused by the server brings the store back with a message', (t) async {
+    deleteStatus = 500;
+    addTearDown(() => deleteStatus = 200);
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Settings').last);
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('delete_store')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('delete_store')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('delete_confirm')), 'Kalpetta Threads');
+    await t.pump();
+    await t.tap(find.byKey(const Key('delete_go')));
+    await t.pump(const Duration(seconds: 4));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Could not delete the store'), findsWidgets);
+    expect(find.text('Products'), findsWidgets);
+  });
+
+  testWidgets('renaming the shop updates the settings row, the home header and the save request', (t) async {
+    addTearDown(() => renamedTo = null);
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Settings').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Shop name'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('dlg_field')), 'Moon Boutique');
+    await t.tap(find.byKey(const Key('dlg_save')));
+    await t.pumpAndSettle();
+    expect((bodies['PATCH /v1/stores/s1/lite/settings'] as Map)['name'], 'Moon Boutique');
+    expect(find.text('Moon Boutique'), findsWidgets);
+    await t.tap(find.text('My Store').last);
+    await t.pumpAndSettle();
+    expect(find.text('Moon Boutique'), findsWidgets);
+    expect(find.text('Kalpetta Threads'), findsNothing);
   });
 
   testWidgets('settings saves delivery fee', (t) async {
@@ -1796,6 +1901,60 @@ void main() {
     final ups = calls.where((c) => c.startsWith('POST /v1/stores/s1/products/') && c.endsWith('/images')).toList();
     expect(ups.length, greaterThanOrEqualTo(2)); // copied photos plus the new one
     expect(ups.every((c) => c == 'POST /v1/stores/s1/products/$id/images'), isTrue, reason: 'every photo goes to the id sent in the create call');
+  });
+
+  testWidgets('stress: 150 products with very long names and prices scroll with no layout error', (t) async {
+    extraProducts = [
+      for (var i = 0; i < 150; i++)
+        {
+          'id': 'x$i',
+          'title': i % 3 == 0 ? 'A${'very' * 40} long product name $i' : (i % 3 == 1 ? 'Emoji \u2728 tee ${'W' * 90} $i' : 'Shirt $i'),
+          'price_paise': 99999999 + i,
+          'sold_out': i % 5 == 0,
+          'stock': i % 7 == 0 ? 0 : 5,
+          'options': ['S', 'M', 'L', 'XL', 'XXL', 'Free size with a long label'],
+          'colors': ['Blue', 'Red'],
+          'thumb_url': null,
+          'category_id': null,
+        },
+    ];
+    addTearDown(() => extraProducts = []);
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    for (var i = 0; i < 6; i++) {
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -900));
+      await t.pump();
+    }
+    expect(t.takeException(), isNull);
+    expect(find.textContaining('Cotton Kurta'), findsWidgets);
+  });
+
+  testWidgets('stress: 120 orders with long names, addresses and notes list with no layout error', (t) async {
+    orders = [
+      for (var i = 0; i < 120; i++)
+        {
+          ...order('o1', ['new', 'preparing', 'ready', 'on_the_way', 'delivered', 'cancelled'][i % 6]),
+          'id': 'z$i',
+          'number': 1000 + i,
+          'customer_name': 'Name ${'Longname' * 12} $i',
+          'address': 'Flat ${'9' * 60}, ${'Road ' * 40}',
+          'note': 'Note ${'please call before coming ' * 8}',
+          'total_paise': 99999999900,
+        },
+    ];
+    addTearDown(() => orders = []);
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Orders').last);
+    await t.pumpAndSettle();
+    expect(find.textContaining('Longname'), findsWidgets);
+    for (var i = 0; i < 6; i++) {
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -900));
+      await t.pump();
+    }
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('signed in without a store opens only the Name your shop step', (t) async {

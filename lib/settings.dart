@@ -36,6 +36,7 @@ class _SettingsTabState extends State<SettingsTab> {
       setState(() {
         set = a; ov = b; loaded = true; err = null;
         name.text = '${a['name']}';
+        if (name.text.trim().isNotEmpty) widget.shop.name = name.text;
         wa.text = '${a['whatsapp_full'] ?? a['whatsapp'] ?? ''}';
         delivery = a['delivery'] == true;
         pickup = a['pickup'] == true;
@@ -54,7 +55,7 @@ class _SettingsTabState extends State<SettingsTab> {
     // Show the change and the saved note at once; a failure reloads the real values.
     if (mounted) {
       setState(() {
-        if (body['name'] is String) name.text = body['name'] as String;
+        if (body['name'] is String) { name.text = body['name'] as String; widget.shop.name = name.text; }
         if (body['returns'] is String) ret.text = RegExp(r'\d+').firstMatch(body['returns'] as String)?.group(0) ?? '';
         if (body['whatsapp'] is String) wa.text = body['whatsapp'] as String;
       });

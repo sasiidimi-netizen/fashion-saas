@@ -10,11 +10,48 @@ import 'settings.dart';
 import 'store.dart';
 import 'theme.dart';
 
+bool updateShown = false;
+
+/// Asks the server for the newest and the minimum supported build. A newer build gives a dismissible prompt; a build below the minimum must update.
+Future<void> checkForUpdate(BuildContext context, Api api) async {
+  if (updateShown) return;
+  try {
+    final r = await api.call('GET', '/v1/app/version');
+    if (r is! Map) return;
+    final latest = (r['latest_code'] as num?)?.toInt() ?? 0;
+    final min = (r['min_code'] as num?)?.toInt() ?? 0;
+    final url = Uri.tryParse('${r['url'] ?? ''}');
+    if (url == null || !context.mounted) return;
+    final force = kBuildCode < min;
+    if (!force && kBuildCode >= latest) return;
+    updateShown = true;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: !force,
+      builder: (d) => PopScope(
+        canPop: !force,
+        child: AlertDialog(
+          title: Text(force ? 'Update required' : 'Update available'),
+          content: Text(force ? 'This version can no longer be used. Please install the new version. Your shop and orders are safe.' : 'Version ${r['latest_name'] ?? ''} is ready. Your shop and orders stay as they are.'),
+          actions: [
+            if (!force) TextButton(onPressed: () => Navigator.pop(d), child: const Text('Later')),
+            TextButton(onPressed: () => openExternal(d, url), child: const Text('Update')),
+          ],
+        ),
+      ),
+    );
+  } catch (_) {/* no network: skip the check */}
+}
+
 /// Everything the four tabs share about the signed-in shop.
 class Shop {
   Shop(this.api, this.id, this.slug, [this.name = '']);
   final Api api;
-  final String id, slug, name;
+  final String id;
+  /// The worker address name. It changes when the shop is renamed.
+  String slug;
+  /// The shop name as the seller last saved it. Rename updates it so every screen and message uses the new one.
+  String name;
   String get base => '/v1/stores/$id';
   /// The shop's own surge.sh address once it exists; until then the worker link.
   String? front;
@@ -49,7 +86,7 @@ class _GateState extends State<Gate> {
   bool _delSeen = false;
 
   @override
-  void initState() { super.initState(); widget.api.reconnected.addListener(_back); load(); }
+  void initState() { super.initState(); widget.api.reconnected.addListener(_back); load(); WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) unawaited(checkForUpdate(context, widget.api)); }); }
   @override
   void dispose() { widget.api.reconnected.removeListener(_back); super.dispose(); }
   void _back() { if (shop == null && !noShop && mounted) load(); }
@@ -101,6 +138,8 @@ class _GateState extends State<Gate> {
       if (!mounted) return;
       if (list.isEmpty) { setState(() { shop = null; noShop = true; }); return; }
       final s = list.first as Map;
+      if (shop != null && shop!.id == s['id'] && '${s['name'] ?? ''}'.isNotEmpty) shop!.name = '${s['name']}';
+      if (shop != null && shop!.id == s['id'] && '${s['slug'] ?? ''}'.isNotEmpty) shop!.slug = '${s['slug']}';
       if (shop != null && shop!.id != s['id']) setState(() => shop = null); // a different shop than the saved one: reopen
       if (shop == null) _open(s);
     } catch (_) {/* the saved shop stays on screen */}

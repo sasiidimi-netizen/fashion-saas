@@ -43,6 +43,9 @@ int? parseRupees(String input) {
   return v < 100 ? null : v;
 }
 
+/// Build number of this app. Keep in step with flutter.versionCode.
+const int kBuildCode = 55;
+
 /// Small client for the Shopmate server. Tokens are kept in secure storage.
 class Api {
   Api(this.base, {http.Client? client, FlutterSecureStorage? storage})

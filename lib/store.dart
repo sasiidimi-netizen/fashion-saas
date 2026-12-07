@@ -105,6 +105,8 @@ class _StoreTabState extends State<StoreTab> {
         setState(() {
           ov = j;
           widget.shop.front = j['front_url'] as String?;
+          final st = j['store'];
+          if (st is Map && '${st['slug'] ?? ''}'.isNotEmpty) widget.shop.slug = '${st['slug']}';
           err = null;
         });
       }
@@ -263,7 +265,7 @@ class _StoreTabState extends State<StoreTab> {
                   child: store?['logo_url'] != null
                       ? Image.network('${store!['logo_url']}', cacheWidth: 160, fit: BoxFit.cover, width: 58, height: 58, errorBuilder: (_, _, _) => const Icon(Icons.storefront, color: Colors.white))
                       : Text(
-                          ('${store?['name'] ?? widget.shop.name}'.trim().isEmpty ? 'S' : '${store?['name'] ?? widget.shop.name}'.trim().characters.first).toUpperCase(),
+                          ('${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}'.trim().isEmpty ? 'S' : '${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}'.trim().characters.first).toUpperCase(),
                           style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
                         ),
                 ),
@@ -275,7 +277,7 @@ class _StoreTabState extends State<StoreTab> {
                       Text(t('mystore'), style: const TextStyle(color: Color(0xFF8A2C4B), fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
                       const SizedBox(height: 3),
                       Text(
-                        '${store?['name'] ?? widget.shop.name}',
+                        '${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}',
                         style: const TextStyle(color: Color(0xFF2A1520), fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.6, height: 1.1),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -385,7 +387,7 @@ class _StoreTabState extends State<StoreTab> {
                   child: TextButton.icon(
                     onPressed: () => showQrSheet(
                       context,
-                      name: '${store?['name'] ?? widget.shop.name}',
+                      name: '${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}',
                       url: widget.shop.url,
                       logo: store?['logo_url'] as String?,
                     ),
