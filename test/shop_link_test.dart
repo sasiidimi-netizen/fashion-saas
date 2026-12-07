@@ -1418,6 +1418,28 @@ void main() {
     },
   );
 
+  testWidgets('delete store needs the typed name, then calls the server', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Settings').last);
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('delete_store')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('delete_store')));
+    await t.pumpAndSettle();
+    expect(find.text('Delete this store?'), findsOneWidget);
+    expect(t.widget<FilledButton>(find.byKey(const Key('delete_go'))).onPressed, isNull);
+    await t.enterText(find.byKey(const Key('delete_confirm')), 'wrong name');
+    await t.pump();
+    expect(t.widget<FilledButton>(find.byKey(const Key('delete_go'))).onPressed, isNull);
+    await t.enterText(find.byKey(const Key('delete_confirm')), 'kalpetta threads');
+    await t.pump();
+    expect(t.widget<FilledButton>(find.byKey(const Key('delete_go'))).onPressed, isNotNull);
+    await t.tap(find.byKey(const Key('delete_go')));
+    await t.pumpAndSettle();
+    expect(bodies['POST /v1/stores/s1/lite/delete'], {'confirm_name': 'Kalpetta Threads'});
+  });
+
   testWidgets('settings saves delivery fee', (t) async {
     final a = await signedApi();
     await pumpApp(

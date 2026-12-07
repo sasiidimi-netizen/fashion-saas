@@ -84,6 +84,13 @@ class Api {
     await write('refresh', _refresh);
   }
 
+  /// Forget every saved answer (memory and phone) while staying signed in, e.g. after the shop is deleted.
+  void forgetCache() {
+    _seen.clear();
+    _onDisk.clear();
+    write('cache_blob', null);
+  }
+
   Future<void> logout() async {
     _access = _refresh = null;
     _seen.clear();

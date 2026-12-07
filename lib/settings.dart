@@ -110,6 +110,52 @@ class _SettingsTabState extends State<SettingsTab> {
 
   String shownWa() { final (c, n) = splitStored(wa.text); return n.isEmpty ? '' : '${c.flag} +${c.dial} $n'; }
 
+  Future<void> deleteStore() async {
+    final typed = TextEditingController();
+    final shopName = name.text.trim();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        title: const Text('Delete this store?', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('This permanently erases:', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            const Text('- all products and photos\n- all orders and customers\n- categories, delivery areas and settings\n- notifications and the store link (your shopname.surge.sh page)', style: TextStyle(height: 1.4)),
+            const SizedBox(height: 8),
+            const Text('It cannot be undone. Your account stays, and you can create a new store afterwards.', style: TextStyle(color: Color(0xFFD82C0D), fontWeight: FontWeight.w600)),
+            const SizedBox(height: 14),
+            Text('Type "$shopName" to confirm', style: const TextStyle(fontSize: 13, color: Color(0xFF6D7175))),
+            const SizedBox(height: 6),
+            TextField(key: const Key('delete_confirm'), controller: typed, onChanged: (_) => setD(() {}), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('dlg_cancel'), style: const TextStyle(color: mut, fontSize: 16))),
+          FilledButton(
+            key: const Key('delete_go'),
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD82C0D), foregroundColor: Colors.white),
+            onPressed: typed.text.trim().toLowerCase() == shopName.toLowerCase() && shopName.isNotEmpty ? () => Navigator.pop(ctx, true) : null,
+            child: const Text('Delete forever'),
+          ),
+        ],
+      )),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await widget.shop.api.call('POST', '${widget.shop.base}/lite/delete', {'confirm_name': shopName});
+    } catch (e) {
+      if (mounted) toast(context, errText(e));
+      return;
+    }
+    await Push.stop(widget.shop);
+    widget.shop.api.forgetCache();
+    if (mounted) Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => Gate(widget.shop.api)), (_) => false);
+  }
+
   Future<void> editWa() async {
     final (c0, n0) = splitStored(wa.text);
     final c = TextEditingController(text: n0);
@@ -119,6 +165,9 @@ class _SettingsTabState extends State<SettingsTab> {
       builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 24),
+        titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 6),
+        contentPadding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
         title: Text(t('wa_short'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
         content: SingleChildScrollView(child: PhoneField(controller: c, country: cc, label: '')),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
@@ -258,6 +307,20 @@ class _SettingsTabState extends State<SettingsTab> {
                 ],
                 const SizedBox(height: 10),
                 Big(t('logout'), () async { await Push.stop(widget.shop); await widget.shop.api.logout(); if (context.mounted) Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => AuthScreen(widget.shop.api)), (_) => false); }, color: Colors.white, border: true),
+                const SizedBox(height: 28),
+                const Padding(padding: EdgeInsets.only(left: 2, bottom: 8), child: Text('Danger zone', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFFD82C0D)))),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: const Color(0xFFFFF4F4), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFFED3D1))),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Delete this store', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    const Text('Removes the store and everything in it for good. This cannot be undone.', style: TextStyle(fontSize: 13, color: Color(0xFF6D7175))),
+                    const SizedBox(height: 12),
+                    Big('Delete store', deleteStore, key: const Key('delete_store'), color: Colors.white, fg: const Color(0xFFD82C0D), border: true),
+                  ]),
+                ),
+                const SizedBox(height: 24),
               ]),
       ),
     ]);
