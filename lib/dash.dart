@@ -1,0 +1,332 @@
+import 'package:material_ui/material_ui.dart';
+import 'api.dart';
+import 'theme.dart';
+
+/// Sales card: dark, one big number, a bar chart. Today, 7 days or a custom date range.
+class SalesCard extends StatefulWidget {
+  const SalesCard(this.fetch, {super.key, this.pickRange, this.refresh});
+  /// Reload when this fires (the app's refresh tick or a push).
+  final Listenable? refresh;
+  /// Returns {total_paise, orders, trend:[{day,n,total_paise}]} for the days from..to (yyyy-mm-dd).
+  final Future<Map> Function(String from, String to) fetch;
+  /// Test hook: replaces the calendar sheet.
+  final Future<DateTimeRange?> Function(BuildContext)? pickRange;
+  @override
+  State<SalesCard> createState() => _SalesCardState();
+}
+
+String _ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+const _mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+String _dm(DateTime d) => '${d.day} ${_mon[d.month - 1]}';
+
+class _SalesCardState extends State<SalesCard> {
+  String mode = 'today';
+  DateTimeRange? custom;
+  Map? data;
+  bool failed = false;
+  int _seq = 0; // only the newest request may fill the card (quick taps on Today / 7 days / Custom)
+
+  @override
+  void initState() { super.initState(); load(); widget.refresh?.addListener(load); }
+  @override
+  void dispose() { widget.refresh?.removeListener(load); super.dispose(); }
+
+  DateTime get _today { final n = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30)); return DateTime(n.year, n.month, n.day); }
+
+  Future<void> load() async {
+    final t0 = _today;
+    final DateTime from, to;
+    if (mode == 'custom' && custom != null) { from = custom!.start; to = custom!.end; }
+    else if (mode == '7d') { from = t0.subtract(const Duration(days: 6)); to = t0; }
+    else { from = t0.subtract(const Duration(days: 6)); to = t0; }
+    final my = ++_seq;
+    try {
+      final d = await widget.fetch(_ymd(from), _ymd(to));
+      if (mounted && my == _seq) setState(() { data = d; failed = false; });
+    } catch (_) {
+      if (mounted && my == _seq) setState(() => failed = true);
+    }
+  }
+
+  Future<void> pickCustom() async {
+    final t0 = _today;
+    final r = widget.pickRange != null
+        ? await widget.pickRange!(context)
+        : await showDateRangePicker(
+            context: context,
+            firstDate: t0.subtract(const Duration(days: 365)), // the server answers up to 366 days
+            lastDate: t0,
+            initialDateRange: custom ?? DateTimeRange(start: t0.subtract(const Duration(days: 6)), end: t0),
+            helpText: 'Pick dates',
+            saveText: 'Apply',
+            builder: (c, w) => Theme(
+              data: Theme.of(c).copyWith(
+                colorScheme: ColorScheme.fromSeed(seedColor: acc, brightness: Brightness.light).copyWith(primary: ink, onPrimary: Colors.white, surface: bg, secondaryContainer: acc, onSecondaryContainer: Colors.white),
+                datePickerTheme: DatePickerThemeData(
+                  backgroundColor: bg,
+                  rangeSelectionBackgroundColor: const Color(0xFFF6D8E3),
+                  rangePickerBackgroundColor: bg,
+                  headerBackgroundColor: ink,
+                  headerForegroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+                ),
+              ),
+              child: w!,
+            ),
+          );
+    if (r == null || !mounted) return;
+    setState(() { custom = r; mode = 'custom'; data = null; });
+    load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final trend = [for (final x in (data?['trend'] as List? ?? [])) (x as Map)];
+    final shown = mode == 'today' ? trend.skip(trend.length > 1 ? trend.length - 1 : 0).toList() : trend;
+    final total = shown.fold<num>(0, (m, x) => m + ((x['total_paise'] as num?) ?? 0));
+    final orders = shown.fold<int>(0, (m, x) => m + ((x['n'] as num?)?.toInt() ?? 0));
+    // chart: bars per day; long ranges are grouped so there are never more than 14 bars
+    final per = (trend.length / 14).ceil().clamp(1, 1000);
+    final bars = <(String, num)>[];
+    for (var i = 0; i < trend.length; i += per) {
+      final grp = trend.sublist(i, (i + per).clamp(0, trend.length));
+      final p = DateTime.tryParse('${grp.first['day']}');
+      final label = p == null ? '' : (per == 1 ? (trend.length <= 7 ? const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][p.weekday - 1] : '${p.day}') : _dm(p));
+      bars.add((label, grp.fold<num>(0, (m, x) => m + ((x['total_paise'] as num?) ?? 0))));
+    }
+    final mx = bars.fold<num>(1, (m, x) => x.$2 > m ? x.$2 : m);
+    Widget chip(String key, String l) {
+      final on = mode == key;
+      return GestureDetector(
+        onTap: () { if (key == 'custom') { pickCustom(); } else { setState(() { mode = key; data = null; }); load(); } },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(color: on ? Colors.white : Colors.white12, borderRadius: BorderRadius.circular(20)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (key == 'custom') Padding(padding: const EdgeInsets.only(right: 5), child: Icon(Icons.calendar_month_outlined, size: 16, color: on ? ink : Colors.white)),
+            Text(l, style: TextStyle(color: on ? ink : Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
+          ]),
+        ),
+      );
+    }
+    final sub = mode == 'custom' && custom != null ? '${_dm(custom!.start)} - ${_dm(custom!.end)}' : (mode == '7d' ? 'Last 7 days' : 'Today');
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(28)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('SALES', style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1.4)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [chip('today', 'Today'), chip('7d', '7 days'), chip('custom', 'Custom')]),
+        const SizedBox(height: 16),
+        Text(data == null ? (failed ? '-' : '...') : rupees(total), style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: -1)),
+        const SizedBox(height: 2),
+        Text('$sub  |  $orders ${orders == 1 ? 'order' : 'orders'}', style: const TextStyle(color: Colors.white, fontSize: 16)),
+        if (bars.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          SizedBox(height: 96, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            for (var i = 0; i < bars.length; i++) Expanded(child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: bars.length > 10 ? 2 : 4),
+              child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                Container(height: 6 + 40.0 * (bars[i].$2 / mx), decoration: BoxDecoration(color: (mode == 'today' || mode == '7d') ? (i == bars.length - 1 ? Colors.white : Colors.white24) : Colors.white.withValues(alpha: bars[i].$2 > 0 ? 1 : 0.35), borderRadius: BorderRadius.circular(6))),
+                const SizedBox(height: 6),
+                Text(bars.length > 9 && i % 2 == 1 ? '' : bars[i].$1, maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: const TextStyle(color: Colors.white70, fontSize: 10)),
+              ]),
+            )),
+          ])),
+        ],
+      ]),
+    );
+  }
+}
+
+/// A row that needs the owner: icon, text, arrow.
+class ActionRow extends StatelessWidget {
+  const ActionRow(this.icon, this.title, this.sub, this.onTap, {super.key});
+  final IconData icon;
+  final String title, sub;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Card1(
+        onTap: onTap,
+        pad: 14,
+        child: Row(children: [
+          Container(width: 44, height: 44, decoration: BoxDecoration(color: acc, borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: Colors.white)),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            Text(sub, style: const TextStyle(fontSize: 14, color: mut)),
+          ])),
+          const Icon(Icons.chevron_right, color: mut),
+        ]),
+      );
+}
+
+/// Three round shortcuts.
+class QuickActions extends StatelessWidget {
+  const QuickActions(this.items, {super.key});
+  final List<(IconData, String, VoidCallback)> items;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const SizedBox(width: 10),
+            Expanded(child: Material(
+              color: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: line)),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(22),
+                onTap: items[i].$3,
+                child: Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Column(children: [
+                  Container(width: 46, height: 46, decoration: const BoxDecoration(color: acc, shape: BoxShape.circle), child: Icon(items[i].$1, color: Colors.white)),
+                  const SizedBox(height: 8),
+                  Text(items[i].$2, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                ])),
+              ),
+            )),
+          ],
+        ]),
+      );
+}
+
+/// Best sellers: ranked cards you swipe sideways, with the product photo.
+class TopSellers extends StatelessWidget {
+  const TopSellers(this.top, this.prods, {super.key});
+  final List top, prods;
+  @override
+  Widget build(BuildContext context) {
+    final l = [for (final x in top) if (((x as Map)['qty'] as num? ?? 0) >= 1) x].take(5).toList();
+    if (l.isEmpty) return const SizedBox.shrink();
+    String? thumb(String title) {
+      for (final p in prods) { if ((p as Map)['title'] == title && p['thumb_url'] != null) return '${p['thumb_url']}'; }
+      return null;
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Padding(padding: EdgeInsets.fromLTRB(4, 4, 4, 10), child: Text('Best sellers', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+        SizedBox(
+          height: 206,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            itemCount: l.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (_, i) {
+              final x = l[i];
+              final title = '${x['title']}';
+              final img = thumb(title);
+              return Container(
+                width: 148,
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: line)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Stack(children: [
+                    Container(
+                      width: 132, height: 112,
+                      decoration: BoxDecoration(color: i == 0 ? acc : const Color(0xFFF1F1F1), borderRadius: BorderRadius.circular(16)),
+                      clipBehavior: Clip.antiAlias,
+                      alignment: Alignment.center,
+                      child: img != null
+                          ? Image.network(img, width: 132, height: 112, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.checkroom, size: 34, color: mut))
+                          : Text(title.characters.first.toUpperCase(), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w800, color: ink)),
+                    ),
+                    Positioned(left: 8, top: 8, child: Container(
+                      width: 28, height: 28,
+                      decoration: BoxDecoration(color: i == 0 ? ink : Colors.white, shape: BoxShape.circle),
+                      alignment: Alignment.center,
+                      child: Text('${i + 1}', style: TextStyle(color: i == 0 ? Colors.white : ink, fontWeight: FontWeight.w800, fontSize: 14)),
+                    )),
+                  ]),
+                  const SizedBox(height: 10),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+                  const SizedBox(height: 2),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text('${x['qty']} sold', style: const TextStyle(fontSize: 14, color: mut, fontWeight: FontWeight.w600))),
+                ]),
+              );
+            },
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+
+/// Bell: orders waiting for the owner. Each row opens that order.
+void showAlerts(BuildContext context, List recent, void Function(String id) openOrder) {
+  final fresh = recent;
+  showModalBottomSheet(
+    context: context,
+    backgroundColor: bg,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    builder: (c) => SafeArea(child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('Notifications', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        if (fresh.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Text('Nothing yet. New and confirmed orders show up here.', style: TextStyle(color: mut, fontSize: 16)))
+        else for (final o in fresh) InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () { Navigator.pop(c); openOrder('${o['id']}'); },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(children: [
+              Container(width: 34, height: 34, decoration: BoxDecoration(color: o['status'] == 'new' ? acc : const Color(0xFFCDFEE1), shape: BoxShape.circle), child: Icon(o['status'] == 'new' ? Icons.shopping_bag_outlined : Icons.check_rounded, size: 19, color: o['status'] == 'new' ? Colors.white : wagreen)),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(o['status'] == 'new' ? 'Order #${o['number']} from ${o['customer_name']}' : '${o['customer_name']} confirmed order #${o['number']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text('${rupees((o['total_paise'] as num?) ?? 0)}  |  ${o['status'] == 'new' ? 'Tap to confirm' : 'Ready to ship'}', style: const TextStyle(fontSize: 14, color: mut)),
+              ])),
+              const Icon(Icons.chevron_right, color: mut),
+            ]),
+          ),
+        ),
+      ]),
+    )),
+  );
+}
+
+/// "Action needed": a to-do list of what the owner should do next. Hidden when empty.
+class ActionList extends StatelessWidget {
+  const ActionList(this.items, {super.key});
+  final List<(IconData, String, String, VoidCallback)> items;
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(padding: const EdgeInsets.fromLTRB(4, 4, 4, 10), child: Row(children: [
+          const Text('Action needed', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          const SizedBox(width: 10),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2), decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(12)), child: Text('${items.length}', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))),
+        ])),
+        Material(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: line)),
+          clipBehavior: Clip.antiAlias,
+          child: Column(children: [
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0) const Divider(height: 1, color: line, indent: 74),
+              InkWell(
+                onTap: items[i].$4,
+                child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [
+                  Container(width: 44, height: 44, decoration: BoxDecoration(color: acc, borderRadius: BorderRadius.circular(14)), child: Icon(items[i].$1, color: Colors.white)),
+                  const SizedBox(width: 14),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(items[i].$2, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    Text(items[i].$3, style: const TextStyle(fontSize: 14, color: mut)),
+                  ])),
+                  const Icon(Icons.chevron_right, color: mut),
+                ])),
+              ),
+            ],
+          ]),
+        ),
+      ]),
+    );
+  }
+}

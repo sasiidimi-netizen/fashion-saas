@@ -1,0 +1,317 @@
+import 'dart:async';
+import 'package:material_ui/material_ui.dart';
+import 'api.dart';
+import 'auth.dart';
+import 'home.dart';
+import 'i18n.dart';
+import 'theme.dart';
+
+String groupOf(String status) => switch (status) { 'new' => 'new', 'preparing' || 'ready' => 'confirmed', 'on_the_way' => 'shipped', 'delivered' => 'done', 'cancelled' => 'cancelled', 'returned' => 'returned', _ => 'confirmed' };
+
+const _chipCol = {'new': Color(0xFF5E4200), 'confirmed': Color(0xFF29845A), 'shipped': Color(0xFF00527C), 'done': Color(0xFF29845A), 'cancelled': Color(0xFF8E0B21), 'returned': Color(0xFF5E4200)};
+
+
+String itemLine(Map i) {
+  final extra = [i['option'], i['color']].where((x) => x != null && '$x'.isNotEmpty).join(', ');
+  return '${i['qty']} x ${i['title']}${extra.isEmpty ? '' : ' ($extra)'}';
+}
+
+class OrdersTab extends StatefulWidget {
+  const OrdersTab(this.shop, {super.key});
+  final Shop shop;
+  @override
+  State<OrdersTab> createState() => _OrdersTabState();
+}
+
+class _OrdersTabState extends State<OrdersTab> {
+  List orders = [];
+  List older = [];
+  bool more = false, loadingOlder = false;
+  bool loading = true;
+  String? err, filter = 'new';
+  String? busyId;
+  Timer? timer;
+
+  @override
+  void initState() {
+    super.initState();
+    final oj = widget.shop.api.peek('${widget.shop.base}/lite/orders');
+    if (oj is Map) { orders = oj['orders'] as List; more = oj['more'] == true; loading = false; }
+    load();
+    widget.shop.orderPing.addListener(_ping);
+    widget.shop.tick.addListener(_ping);
+    widget.shop.focusOrder.addListener(_focus);
+  }
+
+  void _ping() => load(quiet: true);
+  void _focus() {
+    final id = widget.shop.focusOrder.value;
+    if (id == null) return;
+    final o = orders.where((x) => x['id'] == id);
+    if (o.isNotEmpty) setState(() => filter = groupOf('${o.first['status']}'));
+    load(quiet: true);
+  }
+
+  @override
+  void dispose() { widget.shop.orderPing.removeListener(_ping); widget.shop.tick.removeListener(_ping); widget.shop.focusOrder.removeListener(_focus); timer?.cancel(); super.dispose(); }
+
+  List get all => [...orders, ...older];
+
+  Future<void> loadOlder() async {
+    if (loadingOlder || all.isEmpty) return;
+    setState(() => loadingOlder = true);
+    try {
+      final before = Uri.encodeQueryComponent('${(all.last as Map)['created_at']}');
+      final j = await widget.shop.api.call('GET', '${widget.shop.base}/lite/orders?before=$before') as Map;
+      if (!mounted) return;
+      final got = j['orders'] as List;
+      final ids = {for (final o in all) (o as Map)['id']};
+      setState(() { older = [...older, for (final o in got) if (!ids.contains((o as Map)['id'])) o]; more = j['more'] == true; });
+    } catch (e) {
+      if (mounted) toast(context, errText(e));
+    }
+    if (mounted) setState(() => loadingOlder = false);
+  }
+
+  Future<void> load({bool quiet = false}) async {
+    try {
+      final j = await widget.shop.api.call('GET', '${widget.shop.base}/lite/orders') as Map;
+      if (!mounted) return;
+      final ids = {for (final o in (j['orders'] as List)) (o as Map)['id']};
+      setState(() {
+        orders = j['orders'] as List; loading = false; err = null;
+        older = [for (final o in older) if (!ids.contains((o as Map)['id'])) o];
+        if (older.isEmpty) more = j['more'] == true;
+      });
+      widget.shop.orderBadge.value = ((j['counts'] as Map?)?['new'] as num?)?.toInt() ?? orders.where((o) => o['status'] == 'new').length;
+    } catch (e) {
+      if (mounted && !quiet) setState(() { loading = false; err = errText(e); });
+    }
+  }
+
+  Future<String?> askReason() => showDialog<String>(
+        context: context,
+        builder: (c) => SimpleDialog(title: Text(t('cwhy')), children: [
+          for (final k in ['r1', 'r2', 'r3', 'r4', 'r5']) SimpleDialogOption(onPressed: () => Navigator.pop(c, t(k)), child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(t(k), style: const TextStyle(fontSize: 17)))),
+        ]),
+      );
+
+  Future<bool> askYes(String title) async => (await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(title: Text(title), actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('back'))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(t('yes'))),
+        ]),
+      )) == true;
+
+  Future<void> step(Map o, String kind) async {
+    String? reason;
+    if (kind == 'cancel') {
+      reason = await askReason();
+      if (reason == null || !mounted) return;
+    } else if (kind == 'return') {
+      if (!await askYes(t('retq')) || !mounted) return;
+    }
+    setState(() => busyId = o['id'] as String);
+    try {
+      final status = switch (kind) { 'confirm' => 'preparing', 'ship' => 'on_the_way', 'return' => 'returned', 'cancel' => 'cancelled', _ => 'delivered' };
+      await widget.shop.api.call('POST', '${widget.shop.base}/lite/orders/${o['id']}/status', {
+        'status': status,
+        'reason': ?reason,
+      });
+      final oi = older.indexWhere((x) => (x as Map)['id'] == o['id']);
+      if (oi >= 0) setState(() => older[oi] = {...(older[oi] as Map), 'status': status});
+      await load();
+    } catch (e) {
+      if (mounted) { toast(context, errText(e)); if (e is ApiError && e.status == 409) await load(quiet: true); }
+    }
+    if (mounted) setState(() => busyId = null);
+  }
+
+  String tenOf(Map o) {
+    final p = '${o['customer_phone']}'.replaceAll(RegExp(r'\D'), '');
+    return p.length > 10 ? p.substring(p.length - 10) : p;
+  }
+
+  /// Opens WhatsApp to the buyer with the right update for the order's current step. The seller taps send.
+  Future<void> sendUpdate(Map o) async {
+    final link = '${o['confirm_url'] ?? ''}';
+    final n = '${o['customer_name']}', no = '${o['number']}';
+    final shop = widget.shop.name.isEmpty ? '' : widget.shop.name;
+    final items = [for (final i in (o['items'] as List)) itemLine(i as Map)].join('\n');
+    final total = o['total_paise'] is num ? '\nTotal: ${rupees(o['total_paise'] as num)}' : '';
+    final track = link.isEmpty ? '' : '\n\nTrack your order:\n$link';
+    final sign = shop.isEmpty ? '' : '\n\n$shop';
+    final String msg;
+    switch ('${o['status']}') {
+      case 'on_the_way':
+        msg = 'Hello $n,\n\nYour order #$no has been shipped.$track$sign';
+      case 'delivered':
+        msg = 'Hello $n,\n\nYour order #$no has been delivered.\n\nThank you for shopping with ${shop.isEmpty ? 'us' : shop}.';
+      case 'returned':
+        msg = 'Hello $n,\n\nYour order #$no has come back to us.\n\nIf you still want it, please message us and we will help.$sign';
+      default:
+        msg = 'Hello $n,\n\nYour order #$no is confirmed.\n\n$items$total$track$sign';
+    }
+    await openExternal(context, Uri.parse('https://wa.me/91${tenOf(o)}?text=${Uri.encodeComponent(msg)}'));
+  }
+
+  Widget timelineRow(Map o) {
+    final st = '${o['status']}';
+    final pickup = o['method'] != 'delivery';
+    final reached = switch (st) { 'new' => 0, 'preparing' || 'ready' => 1, 'on_the_way' => 2, 'delivered' => 3, _ => -1 };
+    final labels = [t('tl1'), t('tl2'), pickup ? t('tl3p') : t('tl3'), t('tl4')];
+    if (reached < 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(children: [
+        for (var k = 0; k < 4; k++) ...[
+          Expanded(child: Column(children: [
+            Row(children: [
+              Expanded(child: Container(height: 2, color: k == 0 ? Colors.transparent : (k <= reached ? ink : line))),
+              Container(width: 14, height: 14, decoration: BoxDecoration(shape: BoxShape.circle, color: k <= reached ? ink : Colors.white, border: Border.all(color: k <= reached ? ink : line, width: 2))),
+              Expanded(child: Container(height: 2, color: k == 3 ? Colors.transparent : (k < reached ? ink : line))),
+            ]),
+            const SizedBox(height: 4),
+            Text(labels[k], style: TextStyle(fontSize: 11, color: k <= reached ? ink : mut, fontWeight: k == reached ? FontWeight.w700 : FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ])),
+        ],
+      ]),
+    );
+  }
+
+  /// Asks the customer to reply, so the owner has a real signal before verifying.
+  Future<void> askConfirm(Map o) async {
+    final p = '${o['customer_phone']}'.replaceAll(RegExp(r'\D'), '');
+    final ten = p.length > 10 ? p.substring(p.length - 10) : p;
+    final lines = [for (final i in (o['items'] as List)) itemLine(i as Map)].join('\n');
+    final link = '${o['confirm_url'] ?? ''}';
+    final total = o['total_paise'] is num ? '\nTotal: ${rupees(o['total_paise'] as num)}' : '';
+    final shop = widget.shop.name.isEmpty ? '' : ' from ${widget.shop.name}';
+    final msg = 'Hello ${o['customer_name']},\n\nWe received your order #${o['number']}$shop.\n\n$lines$total\n\nPlease confirm your order here:\n$link\n\nThank you.';
+    await openExternal(context, Uri.parse('https://wa.me/91$ten?text=${Uri.encodeComponent(msg)}'));
+  }
+
+  Widget card(Map o) {
+    final st = '${o['status']}';
+    final g = groupOf(st);
+    final busy = busyId == o['id'];
+    final items = (o['items'] as List).cast<Map>();
+    final isDel = o['method'] == 'delivery';
+    final col = _chipCol[g]!;
+    final label = switch (g) { 'new' => t('newo'), 'confirmed' => t('confirmed'), 'shipped' => t('shipped'), 'done' => t('done'), 'cancelled' => t('cancelled'), _ => t('returned') };
+    final callBtn = Big(t('call'), () => openExternal(context, Uri.parse('tel:${o['customer_phone']}')), color: Colors.white, border: true, icon: Icons.call_outlined);
+    return Card1(
+      hi: widget.shop.focusOrder.value == o['id'],
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Text('${o['customer_name']}', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700))),
+          Text(rupees(o['total_paise'] as num), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+        ]),
+        const SizedBox(height: 6),
+        Row(children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(color: col.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+            child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: col)),
+          ),
+          const SizedBox(width: 8),
+          Text('#${o['number']}', style: const TextStyle(fontSize: 13, color: mut)),
+          if (o['confirmed_by'] == 'customer' && g != 'new') ...[const SizedBox(width: 8), const Icon(Icons.verified_rounded, size: 15, color: Color(0xFF29845A)), const SizedBox(width: 3), Flexible(child: Text(t('confby'), style: const TextStyle(fontSize: 12, color: Color(0xFF29845A), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis))],
+        ]),
+        const SizedBox(height: 10),
+        for (final i in items) Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(itemLine(i), style: const TextStyle(fontSize: 16))),
+        if (g == 'new') ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: const Color(0xFFFFEB78), borderRadius: BorderRadius.circular(12)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.hourglass_empty_rounded, size: 18, color: Color(0xFF5E4200)),
+              const SizedBox(width: 8),
+              Expanded(child: Text(t('unconf'), style: const TextStyle(fontSize: 14, color: Color(0xFF5E4200)))),
+            ]),
+          ),
+        ],
+        if ((g == 'cancelled' || g == 'returned') && '${o['cancel_reason'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${o['cancelled_by'] == 'customer' ? '${t('cby_c')}: ' : ''}${o['cancel_reason']}', style: const TextStyle(fontSize: 14, color: Color(0xFF8E0B21), fontWeight: FontWeight.w700))),
+        const SizedBox(height: 6),
+        Text(isDel ? '${t('delivery')}${(o['zone_name'] ?? '') != '' ? ', ${o['zone_name']}' : ''}' : t('pickup'), style: const TextStyle(color: mut, fontSize: 15)),
+        if (isDel && '${o['address'] ?? ''}'.isNotEmpty) Text('${o['address']}', style: const TextStyle(color: mut, fontSize: 15)),
+        if ('${o['note'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t('note')}: ${o['note']}', style: const TextStyle(color: mut, fontSize: 15))),
+        const SizedBox(height: 12),
+        if (g == 'new') ...[
+          Big(t('askconf'), () => askConfirm(o), color: Colors.white, border: true, icon: Icons.chat_outlined),
+          const SizedBox(height: 8),
+          callBtn,
+          const SizedBox(height: 10),
+          Big(t('confirm'), () => step(o, 'confirm'), busy: busy),
+        ] else if (g == 'confirmed') ...[
+          Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined),
+          const SizedBox(height: 8),
+          callBtn,
+          const SizedBox(height: 10),
+          Big(isDel ? t('markship') : t('markdone'), () => step(o, isDel ? 'ship' : 'deliver'), busy: busy),
+        ] else if (g == 'shipped') ...[
+          Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined),
+          const SizedBox(height: 8),
+          callBtn,
+          const SizedBox(height: 10),
+          Big(t('markdone'), () => step(o, 'deliver'), busy: busy),
+          Center(child: TextButton(onPressed: busy ? null : () => step(o, 'return'), child: Text(t('markret'), style: const TextStyle(color: Color(0xFF5E4200), fontSize: 15)))),
+        ] else if (g == 'done' || g == 'returned') ...[
+          Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined),
+          const SizedBox(height: 8),
+          callBtn,
+        ] else
+          callBtn,
+        if (g == 'new' || g == 'confirmed' || g == 'shipped')
+          Center(child: TextButton(onPressed: busy ? null : () => step(o, 'cancel'), child: Text(t('cancel'), style: const TextStyle(color: Color(0xFF8E0B21), fontSize: 15)))),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    int n(String g) => all.where((o) => groupOf('${o['status']}') == g).length;
+    final shown = all.where((o) => groupOf('${o['status']}') == filter).toList();
+    final fo = widget.shop.focusOrder.value;
+    shown.sort((a, b) => (b['id'] == fo ? 1 : 0).compareTo(a['id'] == fo ? 1 : 0));
+    Widget chip(String g, String label) => Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: ChoiceChip(
+            label: Text('$label (${n(g)})', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: filter == g ? Colors.white : ink)),
+            selected: filter == g,
+            showCheckmark: false,
+            selectedColor: ink,
+            backgroundColor: Colors.white,
+            side: const BorderSide(color: line),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            onSelected: (_) => setState(() => filter = g),
+          ),
+        );
+    return Column(children: [
+      ValueListenableBuilder<String>(valueListenable: lang, builder: (_, v, _) => TabHead(t('orders'), lang: v, onLang: (c) => setLang(widget.shop.api, c))),
+      SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 20), child: Row(children: [chip('new', t('newo')), chip('confirmed', t('confirmed')), chip('shipped', t('shipped')), chip('done', t('done')), chip('cancelled', t('cancelled')), chip('returned', t('returned'))])),
+      const SizedBox(height: 10),
+      Expanded(
+        child: loading
+            ? const Center(child: CircularProgressIndicator(color: ink))
+            : err != null
+                ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(err!), const SizedBox(height: 12), Big(t('retry'), load)])))
+                : RefreshIndicator(
+                    color: ink,
+                    onRefresh: load,
+                    child: shown.isEmpty
+                        ? ListView(children: [Padding(padding: const EdgeInsets.only(top: 60), child: Empty(Icons.receipt_long_outlined, t('noorders_t'), t('noorders'))),
+                            if (more) Padding(padding: const EdgeInsets.all(20), child: OutlinedButton(onPressed: loadingOlder ? null : loadOlder, child: Text(loadingOlder ? 'Loading...' : 'Show older orders'))),
+                          ])
+                        : ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 20), children: [
+                            for (final o in shown) card(o as Map),
+                            if (more) Padding(padding: const EdgeInsets.only(top: 8), child: OutlinedButton(onPressed: loadingOlder ? null : loadOlder, child: Text(loadingOlder ? 'Loading...' : 'Show older orders'))),
+                          ]),
+                  ),
+      ),
+    ]);
+  }
+}

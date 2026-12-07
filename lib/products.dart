@@ -1,0 +1,1748 @@
+import 'dart:typed_data';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:image_picker/image_picker.dart';
+
+import 'api.dart';
+import 'auth.dart';
+import 'home.dart';
+import 'i18n.dart';
+import 'theme.dart';
+
+const _sizeChoices = ['S', 'M', 'L', 'XL', 'XXL', 'Free'];
+
+class ProductsTab extends StatefulWidget {
+  const ProductsTab(this.shop, {super.key});
+  final Shop shop;
+  @override
+  State<ProductsTab> createState() => _ProductsTabState();
+}
+
+class _ProductsTabState extends State<ProductsTab> {
+  List items = [], cats = [];
+  bool loading = true;
+  String? err;
+  String sel = 'all'; // 'all' | 'unc' | category id
+  final searchC = TextEditingController();
+  bool selecting = false;
+  final Set<String> picked = {};
+
+  @override
+  void initState() {
+    super.initState();
+    final pj = widget.shop.api.peek('${widget.shop.base}/lite/products'), sj = widget.shop.api.peek('${widget.shop.base}/lite/settings');
+    if (pj is Map && sj is Map) { items = pj['products'] as List; cats = sj['categories'] as List; loading = false; } // last answer shows at once, fresh data replaces it
+    load();
+    widget.shop.tick.addListener(_tick);
+    widget.shop.orderPing.addListener(load);
+    searchC.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  void _tick() {
+    if (widget.shop.tab == 1) load();
+  }
+
+  @override
+  void dispose() {
+    widget.shop.tick.removeListener(_tick);
+    widget.shop.orderPing.removeListener(load);
+    searchC.dispose();
+    super.dispose();
+  }
+
+  Future<void> load() async {
+    try {
+      final both = await Future.wait([
+        widget.shop.api.call('GET', '${widget.shop.base}/lite/products'),
+        widget.shop.api.call('GET', '${widget.shop.base}/lite/settings'),
+      ]);
+      final j = both[0] as Map, st = both[1] as Map;
+      if (mounted)
+        setState(() {
+          items = j['products'] as List;
+          cats = st['categories'] as List;
+          loading = false;
+          err = null;
+          if (sel != 'all' &&
+              sel != 'unc' &&
+              !cats.any((c) => (c as Map)['id'] == sel))
+            sel = 'all';
+        });
+    } catch (e) {
+      if (mounted)
+        setState(() {
+          loading = false;
+          err = errText(e);
+        });
+    }
+  }
+
+  List get shown {
+    final q = searchC.text.trim().toLowerCase();
+    return items.where((p0) {
+      final p = p0 as Map;
+      final okC = sel == 'all'
+          ? true
+          : sel == 'unc'
+          ? p['category_id'] == null
+          : p['category_id'] == sel;
+      return okC &&
+          (q.isEmpty ||
+              (p['title'] as String? ?? '').toLowerCase().contains(q));
+    }).toList();
+  }
+
+  Future<void> open([Map? p]) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => ProductEdit(widget.shop, p)),
+    );
+    if (changed == true) load();
+  }
+
+  Widget catChip(String key, String label) {
+    final on = sel == key;
+    return GestureDetector(
+      key: Key('catchip_$key'),
+      onTap: () => setState(() => sel = key),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        margin: const EdgeInsets.only(right: 10, top: 2, bottom: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+        decoration: BoxDecoration(
+          color: on ? acc : Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: on ? acc : line, width: on ? 1.6 : 1.2),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: on ? Colors.white : ink),
+        ),
+      ),
+    );
+  }
+
+  Future<void> newCategory() async {
+    final c = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          t('newcat'),
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.3,
+          ),
+        ),
+        content: TextField(
+          key: const Key('newcat_name'),
+          controller: c,
+          autofocus: true,
+          maxLength: 40,
+          buildCounter: (
+            _, {
+            required currentLength,
+            required isFocused,
+            maxLength,
+          }) => null,
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(
+              t('no'),
+              style: const TextStyle(color: mut, fontSize: 16),
+            ),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: acc,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(88, 44),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () => Navigator.pop(ctx, c.text.trim()),
+            child: Text(
+              t('save'),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (name == null || name.isEmpty) return;
+    try {
+      await widget.shop.api.call(
+        'POST',
+        '${widget.shop.base}/lite/categories',
+        {'name': name},
+      );
+      await load();
+    } catch (e) {
+      if (mounted) toast(context, errText(e));
+    }
+  }
+
+  Future<void> manageCats() async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => ManageCats(widget.shop)));
+    load();
+  }
+
+  Future<void> movePicked() async {
+    final id = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: line,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                t('movecat'),
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
+                ),
+              ),
+              const SizedBox(height: 8),
+              for (final Map c in [
+                {'id': '', 'name': t('uncat')},
+                ...cats,
+              ])
+                Column(
+                  children: [
+                    const Divider(height: 1, thickness: 1, color: line),
+                    InkWell(
+                      key: Key('movecat_${c['id']}'),
+                      onTap: () => Navigator.pop(ctx, '${c['id']}'),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${c['name']}',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            const Icon(
+                              Icons.arrow_forward_ios,
+                              size: 14,
+                              color: mut,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              const Divider(height: 1, thickness: 1, color: line),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (id == null) return;
+    try {
+      await widget.shop.api.call(
+        'POST',
+        '${widget.shop.base}/lite/products/bulk-category',
+        {'product_ids': picked.toList(), 'category_id': id.isEmpty ? null : id},
+      );
+      if (mounted) {
+        setState(() {
+          selecting = false;
+          picked.clear();
+        });
+        toast(context, t('movedok'));
+        await load();
+      }
+    } catch (e) {
+      if (mounted) toast(context, errText(e));
+    }
+  }
+
+  Widget tile(Map p) {
+    final img = p['thumb_url'] as String?;
+    final id = '${p['id']}';
+    final on = picked.contains(id);
+    return GestureDetector(
+      onLongPress: () => setState(() {
+        selecting = true;
+        picked.add(id);
+      }),
+      child: Card1(
+        pad: 0,
+        onTap: () {
+          if (selecting) {
+            setState(() {
+              on ? picked.remove(id) : picked.add(id);
+              if (picked.isEmpty) selecting = false;
+            });
+          } else {
+            open(p);
+          }
+        },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: 1.15,
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(20),
+                ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Container(
+                      color: const Color(0xFFEFEFEF),
+                      child: img == null
+                          ? const Icon(
+                              Icons.image_outlined,
+                              color: mut,
+                              size: 34,
+                            )
+                          : Image.network(
+                              img,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) =>
+                                  const Icon(Icons.image_outlined, color: mut),
+                            ),
+                    ),
+                    if (p['sold_out'] == true)
+                      Positioned(
+                        left: 8,
+                        top: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: ink,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            t('soldout'),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (selecting)
+                      Positioned(
+                        right: 8,
+                        top: 8,
+                        child: Container(
+                          width: 26,
+                          height: 26,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: on ? acc : Colors.white,
+                            border: Border.all(
+                              color: on ? acc : line,
+                              width: 1.4,
+                            ),
+                          ),
+                          child: on
+                              ? const Icon(Icons.check, size: 17, color: Colors.white)
+                              : null,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${p['title']}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      Text(
+                        rupees(p['price_paise'] as num),
+                        style: TextStyle(
+                          color: p['compare_at_paise'] != null ? ink : mut,
+                          fontSize: 15,
+                          fontWeight: p['compare_at_paise'] != null
+                              ? FontWeight.w700
+                              : FontWeight.w400,
+                        ),
+                      ),
+                      if (p['compare_at_paise'] != null &&
+                          (p['compare_at_paise'] as num) >
+                              (p['price_paise'] as num)) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          rupees(p['compare_at_paise'] as num),
+                          style: const TextStyle(
+                            color: mut,
+                            fontSize: 13,
+                            decoration: TextDecoration.lineThrough,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (p['stock'] != null && p['sold_out'] != true) ...[
+                    const SizedBox(height: 6),
+                    if ((p['stock'] as num) <= 5)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFEB78),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          t('onlyleft').replaceFirst('{n}', '${p['stock']}'),
+                          style: const TextStyle(
+                            color: Color(0xFF5E4200),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      )
+                    else
+                      Text(
+                        t('instock').replaceFirst('{n}', '${p['stock']}'),
+                        style: const TextStyle(color: mut, fontSize: 13),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = shown;
+    return Stack(
+      children: [
+        Column(
+          children: [
+            if (selecting)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                child: Row(
+                  children: [
+                    IconButton(
+                      key: const Key('sel_close'),
+                      onPressed: () => setState(() {
+                        selecting = false;
+                        picked.clear();
+                      }),
+                      icon: const Icon(Icons.close, color: ink),
+                    ),
+                    Text(
+                      t('seln').replaceFirst('{n}', '${picked.length}'),
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else ...[
+              ValueListenableBuilder<String>(
+                valueListenable: lang,
+                builder: (_, v, _) => TabHead(
+                  t('products'),
+                  lang: v,
+                  onLang: (c) => setLang(widget.shop.api, c),
+                ),
+              ),
+              SizedBox(
+                height: 52,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  children: [
+                    catChip('all', t('all')),
+                    catChip('unc', t('uncat')),
+                    for (final Map c in cats)
+                      catChip('${c['id']}', '${c['name']}'),
+                    GestureDetector(
+                      key: const Key('catchip_new'),
+                      onTap: newCategory,
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 44),
+                        margin: const EdgeInsets.only(
+                          right: 10,
+                          top: 2,
+                          bottom: 2,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: line, width: 1.2),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.add, size: 18, color: mut),
+                            SizedBox(width: 4),
+                            Text(
+                              'New',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: mut,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    GestureDetector(
+                      key: const Key('cats_manage'),
+                      onTap: manageCats,
+                      child: Container(
+                        width: 46,
+                        height: 46,
+                        margin: const EdgeInsets.only(top: 2, bottom: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: line, width: 1.2),
+                        ),
+                        child: const Icon(Icons.tune, size: 20, color: ink),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+                child: TextField(
+                  key: const Key('prod_search'),
+                  controller: searchC,
+                  style: const TextStyle(fontSize: 16),
+                  decoration: InputDecoration(
+                    hintText: t('searchp'),
+                    prefixIcon: const Icon(Icons.search, color: mut),
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: line, width: 1.2),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: ink, width: 1.4),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            Expanded(
+              child: loading
+                  ? const Center(child: CircularProgressIndicator(color: ink))
+                  : err != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(err!),
+                            const SizedBox(height: 12),
+                            Big(t('retry'), load),
+                          ],
+                        ),
+                      ),
+                    )
+                  : items.isEmpty
+                  ? Empty(
+                      Icons.checkroom_outlined,
+                      t('noproducts_t'),
+                      t('noproducts'),
+                    )
+                  : list.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              sel == 'unc' && searchC.text.trim().isEmpty
+                                  ? t('allcatd')
+                                  : searchC.text.trim().isNotEmpty
+                                  ? t('nomatch')
+                                  : t('nochere'),
+                              style: const TextStyle(color: mut, fontSize: 15),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      color: ink,
+                      onRefresh: load,
+                      child: GridView.count(
+                        crossAxisCount: 2,
+                        mainAxisSpacing: 0,
+                        crossAxisSpacing: 12,
+                        childAspectRatio: 0.62,
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+                        children: [for (final p in list) tile(p as Map)],
+                      ),
+                    ),
+            ),
+          ],
+        ),
+        Positioned(
+          right: 20,
+          bottom: 16,
+          left: 20,
+          child: selecting
+              ? Big(
+                  t('movebtn').replaceFirst('{n}', '${picked.length}'),
+                  picked.isEmpty ? () {} : movePicked,
+                )
+              : Big('+  ${t('addproduct')}', () => open()),
+        ),
+      ],
+    );
+  }
+}
+
+/// Small crisp square icon button used on the Manage categories rows.
+class SqBtn extends StatelessWidget {
+  const SqBtn({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    this.color = ink,
+  });
+  final IconData icon;
+  final VoidCallback? onTap;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 40,
+    height: 44,
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: line, width: 1),
+    ),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Icon(icon, size: 19, color: onTap == null ? line : color),
+    ),
+  );
+}
+
+class ManageCats extends StatefulWidget {
+  const ManageCats(this.shop, {super.key});
+  final Shop shop;
+  @override
+  State<ManageCats> createState() => _ManageCatsState();
+}
+
+class _ManageCatsState extends State<ManageCats> {
+  List cats = [], prods = [];
+  bool loading = true;
+  final newC = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final st = await widget.shop.api.call(
+        'GET',
+        '${widget.shop.base}/lite/settings',
+      ) as Map;
+      final j = await widget.shop.api.call(
+        'GET',
+        '${widget.shop.base}/lite/products',
+      ) as Map;
+      if (mounted)
+        setState(() {
+          cats = st['categories'] as List;
+          prods = j['products'] as List;
+          loading = false;
+        });
+    } catch (e) {
+      if (mounted) {
+        setState(() => loading = false);
+        toast(context, errText(e));
+      }
+    }
+  }
+
+  int countOf(String id) =>
+      prods.where((p) => (p as Map)['category_id'] == id).length;
+
+  Future<void> rename(Map c) async {
+    final ctl = TextEditingController(text: '${c['name']}');
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          t('renq'),
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.3,
+          ),
+        ),
+        content: TextField(
+          key: const Key('rename_field'),
+          controller: ctl,
+          autofocus: true,
+          maxLength: 40,
+          buildCounter: (
+            _, {
+            required currentLength,
+            required isFocused,
+            maxLength,
+          }) => null,
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(
+              t('no'),
+              style: const TextStyle(color: mut, fontSize: 16),
+            ),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: acc,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(88, 44),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () => Navigator.pop(ctx, ctl.text.trim()),
+            child: Text(
+              t('save'),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (name == null || name.isEmpty || name == c['name']) return;
+    try {
+      await widget.shop.api.call(
+        'PATCH',
+        '${widget.shop.base}/lite/categories/${c['id']}',
+        {'name': name},
+      );
+      await load();
+    } catch (e) {
+      if (mounted) toast(context, errText(e));
+    }
+  }
+
+  Future<void> move(Map c, String dir) async {
+    try {
+      await widget.shop.api.call(
+        'POST',
+        '${widget.shop.base}/lite/categories/${c['id']}/move',
+        {'dir': dir},
+      );
+      await load();
+    } catch (e) {
+      if (mounted) toast(context, errText(e));
+    }
+  }
+
+  Future<void> del(Map c) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          t('delcatq'),
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.3,
+          ),
+        ),
+        content: Text(
+          t('delcatb'),
+          style: const TextStyle(fontSize: 15, color: mut, height: 1.35),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(
+              t('no'),
+              style: const TextStyle(color: mut, fontSize: 16),
+            ),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF8E0B21),
+              foregroundColor: Colors.white,
+              minimumSize: const Size(88, 44),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              t('yes'),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await widget.shop.api.call(
+        'DELETE',
+        '${widget.shop.base}/lite/categories/${c['id']}',
+      );
+      if (mounted) toast(context, t('catdeleted'));
+      await load();
+    } catch (e) {
+      if (mounted) toast(context, errText(e));
+    }
+  }
+
+  Future<void> add() async {
+    final n = newC.text.trim();
+    if (n.isEmpty) return;
+    try {
+      await widget.shop.api.call(
+        'POST',
+        '${widget.shop.base}/lite/categories',
+        {'name': n},
+      );
+      newC.clear();
+      await load();
+    } catch (e) {
+      if (mounted) toast(context, errText(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(t('mancats'))),
+    body: loading
+        ? const Center(child: CircularProgressIndicator(color: ink))
+        : ListView(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
+            children: [
+              for (var i = 0; i < cats.length; i++) ...[
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: line, width: 1),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${(cats[i] as Map)['name']}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              t('prodsn').replaceFirst(
+                                '{n}',
+                                '${countOf('${(cats[i] as Map)['id']}')}',
+                              ),
+                              style: const TextStyle(fontSize: 13, color: mut),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SqBtn(
+                        key: Key('cat_edit_$i'),
+                        icon: Icons.edit_outlined,
+                        onTap: () => rename(cats[i] as Map),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        width: 40,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: line, width: 1),
+                        ),
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child: InkWell(
+                                key: Key('cat_up_$i'),
+                                onTap: i == 0
+                                    ? null
+                                    : () => move(cats[i] as Map, 'up'),
+                                child: Icon(
+                                  Icons.keyboard_arrow_up,
+                                  size: 20,
+                                  color: i == 0 ? line : ink,
+                                ),
+                              ),
+                            ),
+                            const Divider(height: 1, thickness: 1, color: line),
+                            Expanded(
+                              child: InkWell(
+                                key: Key('cat_down_$i'),
+                                onTap: i == cats.length - 1
+                                    ? null
+                                    : () => move(cats[i] as Map, 'down'),
+                                child: Icon(
+                                  Icons.keyboard_arrow_down,
+                                  size: 20,
+                                  color: i == cats.length - 1 ? line : ink,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SqBtn(
+                        key: Key('cat_del_$i'),
+                        icon: Icons.delete_outline,
+                        color: const Color(0xFF8E0B21),
+                        onTap: () => del(cats[i] as Map),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (cats.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    t('nochere'),
+                    style: const TextStyle(color: mut, fontSize: 15),
+                  ),
+                ),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: acc,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Text(
+                  t('catnote'),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: newC,
+                      style: const TextStyle(fontSize: 16),
+                      decoration: InputDecoration(
+                        hintText: t('newcat'),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: line, width: 1.2),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: ink, width: 1.4),
+                        ),
+                      ),
+                      maxLength: 40,
+                      buildCounter: (
+                        _, {
+                        required currentLength,
+                        required isFocused,
+                        maxLength,
+                      }) => null,
+                      onSubmitted: (_) => add(),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    width: 56,
+                    height: 56,
+                    child: Material(
+                      color: ink,
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        key: const Key('cat_add'),
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: add,
+                        child: const Icon(Icons.add, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+  );
+}
+
+class ProductEdit extends StatefulWidget {
+  const ProductEdit(this.shop, this.product, {this.copy = false, super.key});
+  final Shop shop;
+  final Map? product;
+  final bool copy;
+  @override
+  State<ProductEdit> createState() => _ProductEditState();
+}
+
+class _ProductEditState extends State<ProductEdit> {
+  final title = TextEditingController(),
+      desc = TextEditingController(),
+      price = TextEditingController(),
+      newColour = TextEditingController(),
+      newCat = TextEditingController(),
+      stock = TextEditingController(),
+      offer = TextEditingController();
+  Set<String> sizes = {}, colours = {};
+  bool soldOut = false, busy = false;
+  List existing = [], cats = [];
+  final List<Uint8List> fresh = [];
+  String? catId, badF; // badF: which field failed validation (red outline on that field, no helper text)
+  bool _dirty =
+      false; // anything changed since the form opened or was last saved
+  void mark() {
+    if (!_dirty) setState(() => _dirty = true);
+  }
+
+  String? get pid => widget.copy ? null : widget.product?['id'] as String?;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.product;
+    if (p != null) {
+      title.text = '${p['title']}';
+      desc.text = '${p['description'] ?? ''}';
+      final pr = p['price_paise'] as num;
+      String rs(num v) =>
+          v % 100 == 0 ? '${v ~/ 100}' : (v / 100).toStringAsFixed(2);
+      final cmp = p['compare_at_paise'] as num?;
+      if (cmp != null && cmp > pr) {
+        price.text = rs(cmp);
+        offer.text = rs(pr);
+      } else {
+        price.text = rs(pr);
+      }
+      sizes = {...((p['options'] as List?) ?? []).cast<String>()};
+      colours = widget.copy
+          ? {}
+          : {...((p['colors'] as List?) ?? []).cast<String>()};
+      soldOut = widget.copy ? false : p['sold_out'] == true;
+      if (p['stock'] != null) stock.text = '${p['stock']}';
+      catId = p['category_id'] as String?;
+      if (!widget.copy) loadImages();
+    }
+    for (final c in [title, desc, price, offer, stock, newCat])
+      c.addListener(mark); // after the initial values are set
+    loadCats();
+  }
+
+  Future<void> loadImages() async {
+    try {
+      final j = await widget.shop.api.call(
+        'GET',
+        '${widget.shop.base}/products/$pid/images',
+      ) as Map;
+      if (mounted) setState(() => existing = j['images'] as List);
+    } catch (_) {}
+  }
+
+  Future<void> loadCats() async {
+    try {
+      final j = await widget.shop.api.call(
+        'GET',
+        '${widget.shop.base}/lite/settings',
+      ) as Map;
+      if (mounted)
+        setState(() {
+          cats = j['categories'] as List;
+          if (catId != null && !cats.any((c) => c['id'] == catId)) catId = null;
+        });
+    } catch (_) {}
+  }
+
+  Future<void> addPhoto() async {
+    try {
+      final f = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1200,
+        imageQuality: 75,
+      );
+      if (f == null) return;
+      final b = await f.readAsBytes();
+      if (mounted)
+        setState(() {
+          fresh.add(b);
+          mark();
+        });
+    } catch (e) {
+      if (mounted) toast(context, errText(e));
+    }
+  }
+
+  Future<void> removeExisting(Map im) async {
+    try {
+      await widget.shop.api.call(
+        'DELETE',
+        '${widget.shop.base}/products/$pid/images/${im['id']}',
+      );
+      mark();
+      await loadImages();
+    } catch (e) {
+      if (mounted) toast(context, errText(e));
+    }
+  }
+
+  Future<void> deleteCat() async {
+    final id = catId;
+    if (id == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          t('delcatq'),
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.3,
+          ),
+        ),
+        content: Text(
+          t('delcatb'),
+          style: const TextStyle(fontSize: 15, color: mut, height: 1.35),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(
+              t('no'),
+              style: const TextStyle(color: mut, fontSize: 16),
+            ),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF8E0B21),
+              foregroundColor: Colors.white,
+              minimumSize: const Size(88, 44),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(
+              t('yes'),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await widget.shop.api.call(
+        'DELETE',
+        '${widget.shop.base}/lite/categories/$id',
+      );
+      if (!mounted) return;
+      setState(() {
+        cats = cats.where((c) => (c as Map)['id'] != id).toList();
+        catId = null;
+        mark();
+      });
+      toast(context, t('catdeleted'));
+    } catch (e) {
+      if (mounted) {
+        toast(context, errText(e));
+        await loadCats();
+      }
+    }
+  }
+
+  Future<void> makeCat() async {
+    final n = newCat.text.trim();
+    if (n.isEmpty) return;
+    try {
+      final r = await widget.shop.api.call(
+        'POST',
+        '${widget.shop.base}/lite/categories',
+        {'name': n},
+      ) as Map;
+      newCat.clear();
+      await loadCats();
+      if (mounted)
+        setState(() {
+          catId = r['id'] as String?;
+          mark();
+        });
+    } catch (e) {
+      if (mounted) toast(context, errText(e));
+    }
+  }
+
+  Future<void> save() async {
+    final paise = parseRupees(price.text);
+    if (title.text.trim().isEmpty) {
+      setState(() => badF = 'title');
+      return;
+    }
+    if (paise == null) {
+      setState(() => badF = 'price');
+      return;
+    }
+    final offerPaise = offer.text.trim().isEmpty
+        ? null
+        : parseRupees(offer.text);
+    if (offer.text.trim().isNotEmpty &&
+        (offerPaise == null || offerPaise >= paise)) {
+      setState(() => badF = 'offer');
+      return;
+    }
+    final st = stock.text.trim();
+    if (st.isNotEmpty &&
+        (int.tryParse(st) == null ||
+            int.parse(st) < 0 ||
+            int.parse(st) > 100000)) {
+      setState(() => badF = 'stock');
+      return;
+    }
+    setState(() {
+      busy = true;
+      badF = null;
+    });
+    final order = [
+      ..._sizeChoices,
+      ...sizes.where((s) => !_sizeChoices.contains(s)),
+    ];
+    final body = {
+      'title': title.text.trim(),
+      'description': desc.text.trim(),
+      'price_paise': offerPaise ?? paise,
+      'compare_at_paise': offerPaise == null ? null : paise,
+      'options': [
+        for (final s in order)
+          if (sizes.contains(s)) s,
+      ],
+      'colors': colours.toList(),
+      'sold_out': soldOut,
+      'stock': stock.text.trim().isEmpty
+          ? null
+          : int.tryParse(stock.text.trim()),
+      'category_id': catId,
+    };
+    try {
+      var id = pid;
+      if (id == null) {
+        id =
+            (await widget.shop.api.call(
+                  'POST',
+                  '${widget.shop.base}/lite/products',
+                  body,
+                ) as Map)['id']
+                as String;
+      } else {
+        await widget.shop.api.call(
+          'PATCH',
+          '${widget.shop.base}/lite/products/$id',
+          body,
+        );
+      }
+      // all photos go up at the same time (the old loop sent them one after another)
+      final results = await Future.wait(fresh.asMap().entries.map((en) async {
+        final b = en.value;
+        try {
+          await widget.shop.api.upload('${widget.shop.base}/products/$id/images?order=${en.key}', b);
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }));
+      final failed = results.where((ok) => !ok).length;
+      if (!mounted) return;
+      if (failed > 0) toast(context, errText(Exception('x'), 'photo'));
+      setState(
+        () => _dirty = false,
+      ); // saved: the guard must let this pop through
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        toast(context, errText(e));
+        setState(() => busy = false);
+      }
+    }
+  }
+
+  Future<void> remove() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(t('deleteq')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(t('no')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(t('yes')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await widget.shop.api.call(
+        'DELETE',
+        '${widget.shop.base}/lite/products/$pid',
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) toast(context, errText(e));
+    }
+  }
+
+  Widget label(String s) => Padding(
+    padding: const EdgeInsets.only(left: 4, bottom: 8, top: 16),
+    child: Text(s, style: const TextStyle(color: mut, fontSize: 14)),
+  );
+
+  Widget chip(String s, bool on, VoidCallback tap) => GestureDetector(
+    onTap: tap,
+    child: Container(
+      constraints: const BoxConstraints(minWidth: 56, minHeight: 48),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      decoration: BoxDecoration(
+        color: on ? acc : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: on ? acc : line, width: on ? 1.6 : 1.2),
+      ),
+      child: Text(
+        s == 'Free' ? 'Free of size' : s,
+        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: on ? Colors.white : ink),
+      ),
+    ),
+  );
+
+  Widget photoBox(Widget child, VoidCallback? onX) => Stack(
+    children: [
+      Container(
+        width: 96,
+        height: 96,
+        margin: const EdgeInsets.only(right: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFEFEFEF),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      ),
+      if (onX != null)
+        Positioned(
+          right: 14,
+          top: 4,
+          child: GestureDetector(
+            onTap: onX,
+            child: const CircleAvatar(
+              radius: 13,
+              backgroundColor: ink,
+              child: Icon(Icons.close, size: 16, color: Colors.white),
+            ),
+          ),
+        ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final photoCount = existing.length + fresh.length;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(pid == null ? t('addproduct') : t('editproduct')),
+        actions: [
+          if (_dirty) unsavedChip,
+          if (pid != null)
+            IconButton(
+              onPressed: busy ? null : remove,
+              icon: const Icon(Icons.delete_outline_rounded),
+              tooltip: t('delete'),
+            ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
+        children: [
+          if (photoCount == 0)
+            GestureDetector(
+              onTap: addPhoto,
+              child: Container(
+                height: 150,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFEFEF),
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.add_a_photo_outlined,
+                      size: 32,
+                      color: mut,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      t('addphoto'),
+                      style: const TextStyle(
+                        color: mut,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            SizedBox(
+              height: 100,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (final im in existing)
+                    photoBox(
+                      Image.network(
+                        (im as Map)['thumb_url'] as String,
+                        fit: BoxFit.cover,
+                      ),
+                      () => removeExisting(im),
+                    ),
+                  for (var i = 0; i < fresh.length; i++)
+                    photoBox(
+                      Image.memory(fresh[i], fit: BoxFit.cover),
+                      () => setState(() {
+                        fresh.removeAt(i);
+                        mark();
+                      }),
+                    ),
+                  if (photoCount < 6)
+                    GestureDetector(
+                      onTap: addPhoto,
+                      child: Container(
+                        width: 96,
+                        height: 96,
+                        decoration: BoxDecoration(
+                          border: Border.all(color: line, width: 1.5),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: const Icon(Icons.add, size: 32, color: mut),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          label(t('name')),
+          TextField(
+            key: const Key('f_title'),
+            controller: title,
+            style: const TextStyle(fontSize: 17),
+            maxLength: 100,
+            onChanged: (_) {
+              if (badF == 'title') setState(() => badF = null);
+            },
+            decoration: badFieldDec(badF == 'title'),
+            buildCounter: (
+              _, {
+              required currentLength,
+              required isFocused,
+              maxLength,
+            }) => null,
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              t('colourhint'),
+              style: const TextStyle(color: mut, fontSize: 14),
+            ),
+          ),
+          label(t('pdesc')),
+          TextField(
+            key: const Key('f_desc'),
+            controller: desc,
+            style: const TextStyle(fontSize: 16),
+            minLines: 3,
+            maxLines: 6,
+            maxLength: 1000,
+            buildCounter: (
+              _, {
+              required currentLength,
+              required isFocused,
+              maxLength,
+            }) => null,
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              t('pdeschint'),
+              style: const TextStyle(color: mut, fontSize: 14),
+            ),
+          ),
+          label(t('price')),
+          TextField(
+            key: const Key('f_price'),
+            controller: price,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: const TextStyle(fontSize: 17),
+            onChanged: (_) {
+              if (badF == 'price') setState(() => badF = null);
+            },
+            decoration: badFieldDec(badF == 'price'),
+          ),
+          label(t('offer')),
+          TextField(
+            key: const Key('f_offer'),
+            controller: offer,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: const TextStyle(fontSize: 17),
+            onChanged: (_) {
+              if (badF == 'offer') setState(() => badF = null);
+            },
+            decoration: badFieldDec(badF == 'offer', hintText: t('offerhint')),
+          ),
+          label(t('stock')),
+          TextField(
+            controller: stock,
+            keyboardType: TextInputType.number,
+            style: const TextStyle(fontSize: 17),
+            onChanged: (_) {
+              if (badF == 'stock') setState(() => badF = null);
+            },
+            decoration: badFieldDec(badF == 'stock', hintText: t('stockhint')),
+          ),
+          label(t('sizes')),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final s in _sizeChoices)
+                chip(
+                  s,
+                  sizes.contains(s),
+                  () => setState(() {
+                    sizes.contains(s) ? sizes.remove(s) : sizes.add(s);
+                    mark();
+                  }),
+                ),
+            ],
+          ),
+          label(t('category')),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              chip(
+                t('none'),
+                catId == null,
+                () => setState(() {
+                  catId = null;
+                  mark();
+                }),
+              ),
+              for (final c in cats)
+                chip(
+                  '${(c as Map)['name']}',
+                  catId == c['id'],
+                  () => setState(() {
+                    catId = c['id'] as String;
+                    mark();
+                  }),
+                ),
+            ],
+          ),
+          if (catId != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const Key('del_cat'),
+                onPressed: deleteCat,
+                icon: const Icon(
+                  Icons.delete_outline,
+                  size: 18,
+                  color: Color(0xFF8E0B21),
+                ),
+                label: Text(
+                  t('delcat'),
+                  style: const TextStyle(
+                    color: Color(0xFF8E0B21),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: newCat,
+                  style: const TextStyle(fontSize: 16),
+                  decoration: InputDecoration(hintText: t('newcat')),
+                  maxLength: 30,
+                  buildCounter: (
+                    _, {
+                    required currentLength,
+                    required isFocused,
+                    maxLength,
+                  }) => null,
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 56,
+                height: 56,
+                child: Material(
+                  color: ink,
+                  borderRadius: BorderRadius.circular(16),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: makeCat,
+                    child: const Icon(Icons.add, color: Colors.white),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Card1(
+            pad: 6,
+            child: SwitchListTile(
+              value: soldOut,
+              onChanged: (v) => setState(() {
+                soldOut = v;
+                mark();
+              }),
+              title: Text(
+                t('soldout'),
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              activeThumbColor: Colors.white,
+              activeTrackColor: acc,
+            ),
+          ),
+          Big(t('save'), save, busy: busy),
+          if (pid != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(56),
+                  foregroundColor: ink,
+                  side: const BorderSide(color: line),
+                ),
+                onPressed: () async {
+                  final ok = await Navigator.of(context).push<bool>(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          ProductEdit(widget.shop, widget.product, copy: true),
+                    ),
+                  );
+                  if (ok == true && context.mounted)
+                    Navigator.pop(context, true);
+                },
+                icon: const Icon(Icons.copy_outlined),
+                label: Text(t('dup'), style: const TextStyle(fontSize: 16)),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
