@@ -94,6 +94,12 @@ class _SalesCardState extends State<SalesCard> {
       final label = p == null ? '' : (per == 1 ? (trend.length <= 7 ? const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][p.weekday - 1] : '${p.day}') : _dm(p));
       bars.add((label, grp.fold<num>(0, (m, x) => m + ((x['total_paise'] as num?) ?? 0))));
     }
+    int? growth;
+    if (mode == 'today' && trend.length >= 2) {
+      final prev = (trend[trend.length - 2]['total_paise'] as num?) ?? 0;
+      final cur = (trend.last['total_paise'] as num?) ?? 0;
+      if (prev > 0) growth = ((cur - prev) * 100 / prev).round();
+    }
     final mx = bars.fold<num>(1, (m, x) => x.$2 > m ? x.$2 : m);
     Widget chip(String key, String l) {
       final on = mode == key;
@@ -101,10 +107,10 @@ class _SalesCardState extends State<SalesCard> {
         onTap: () { if (key == 'custom') { pickCustom(); } else { setState(() { mode = key; data = null; }); load(); } },
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          decoration: BoxDecoration(color: on ? Colors.white : Colors.white12, borderRadius: BorderRadius.circular(20)),
+          decoration: BoxDecoration(color: on ? Colors.white : const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(20)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (key == 'custom') Padding(padding: const EdgeInsets.only(right: 5), child: Icon(Icons.calendar_month_outlined, size: 16, color: on ? ink : Colors.white)),
-            Text(l, style: TextStyle(color: on ? ink : Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
+            if (key == 'custom') Padding(padding: const EdgeInsets.only(right: 5), child: Icon(Icons.calendar_month_outlined, size: 16, color: on ? accDeep : Colors.white)),
+            Text(l, style: TextStyle(color: on ? accDeep : Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
           ]),
         ),
       );
@@ -113,15 +119,33 @@ class _SalesCardState extends State<SalesCard> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(28)),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFD9577F), Color(0xFFA83A5E)]),
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: const [BoxShadow(color: Color(0x4DCC4F75), blurRadius: 26, offset: Offset(0, 14))],
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('SALES', style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1.4)),
+        const Text('SALES', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.8)),
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: [chip('today', 'Today'), chip('7d', '7 days'), chip('custom', 'Custom')]),
         const SizedBox(height: 16),
-        Text(data == null ? (failed ? '-' : '...') : rupees(total), style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: -1)),
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(data == null ? (failed ? '-' : '...') : rupees(total), style: const TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w800, letterSpacing: -1.6, height: 1.05)))),
+          if (growth != null) ...[
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(20)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(growth >= 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded, size: 15, color: Colors.white),
+                const SizedBox(width: 3),
+                Text('${growth >= 0 ? '+' : ''}$growth%', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800)),
+              ]),
+            ),
+          ],
+        ]),
         const SizedBox(height: 2),
-        Text('$sub  |  $orders ${orders == 1 ? 'order' : 'orders'}', style: const TextStyle(color: Colors.white, fontSize: 16)),
+        Text('$sub  |  $orders ${orders == 1 ? 'order' : 'orders'}', style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 15, fontWeight: FontWeight.w500)),
         if (bars.isNotEmpty) ...[
           const SizedBox(height: 18),
           SizedBox(height: 96, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -151,13 +175,13 @@ class ActionRow extends StatelessWidget {
         onTap: onTap,
         pad: 14,
         child: Row(children: [
-          Container(width: 44, height: 44, decoration: BoxDecoration(color: acc, borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: Colors.white)),
+          Container(width: 46, height: 46, decoration: BoxDecoration(color: accSoft, borderRadius: BorderRadius.circular(15)), child: Icon(icon, color: acc, size: 24)),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             Text(sub, style: const TextStyle(fontSize: 14, color: mut)),
           ])),
-          const Icon(Icons.chevron_right, color: mut),
+          const Icon(Icons.chevron_right_rounded, color: Color(0xFFB4ACB0)),
         ]),
       );
 }
@@ -172,19 +196,21 @@ class QuickActions extends StatelessWidget {
         child: Row(children: [
           for (var i = 0; i < items.length; i++) ...[
             if (i > 0) const SizedBox(width: 10),
-            Expanded(child: Material(
-              color: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: line)),
+            Expanded(child: Container(
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), boxShadow: softShadow),
+              child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(22),
               child: InkWell(
                 borderRadius: BorderRadius.circular(22),
                 onTap: items[i].$3,
                 child: Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Column(children: [
-                  Container(width: 46, height: 46, decoration: const BoxDecoration(color: acc, shape: BoxShape.circle), child: Icon(items[i].$1, color: Colors.white)),
+                  Container(width: 46, height: 46, decoration: const BoxDecoration(color: accSoft, shape: BoxShape.circle), child: Icon(items[i].$1, color: acc)),
                   const SizedBox(height: 8),
                   Text(items[i].$2, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                 ])),
               ),
-            )),
+            ))),
           ],
         ]),
       );

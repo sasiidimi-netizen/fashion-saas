@@ -179,10 +179,14 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver {
       valueListenable: lang,
       builder: (_, _, _) => Scaffold(
         body: SafeArea(bottom: false, child: Column(children: [OfflineBanner(s.api), Expanded(child: IndexedStack(index: ix, children: pages))])),
-        bottomNavigationBar: NavigationBar(
+        bottomNavigationBar: DecoratedBox(
+         decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x14000000), blurRadius: 20, offset: Offset(0, -4))]),
+         child: NavigationBar(
           height: 74,
+          elevation: 0,
           backgroundColor: Colors.white,
-          indicatorColor: const Color(0xFFF6D8E3),
+          surfaceTintColor: Colors.white,
+          indicatorColor: accSoft,
           selectedIndex: ix,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           onDestinationSelected: (i) { setState(() => ix = i); s.tab = i; s.tick.value++; },
@@ -196,6 +200,7 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver {
             ),
             NavigationDestination(icon: const Icon(Icons.settings_outlined, size: 26), selectedIcon: const Icon(Icons.settings, size: 26), label: t('settings')),
           ],
+         ),
         ),
       ),
     );

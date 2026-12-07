@@ -239,30 +239,65 @@ class _StoreTabState extends State<StoreTab> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 14, 14),
+          Container(
+            margin: const EdgeInsets.only(bottom: 18),
+            padding: const EdgeInsets.fromLTRB(20, 22, 14, 24),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2A1520), Color(0xFF5A2038)]),
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+            ),
             child: Row(
               children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE0668C), acc]),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.white24, width: 2),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  alignment: Alignment.center,
+                  child: store?['logo_url'] != null
+                      ? Image.network('${store!['logo_url']}', cacheWidth: 160, fit: BoxFit.cover, width: 58, height: 58, errorBuilder: (_, _, _) => const Icon(Icons.storefront, color: Colors.white))
+                      : Text(
+                          ('${store?['name'] ?? widget.shop.name}'.trim().isEmpty ? 'S' : '${store?['name'] ?? widget.shop.name}'.trim().characters.first).toUpperCase(),
+                          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
+                        ),
+                ),
+                const SizedBox(width: 14),
                 Expanded(
-                  child: Text(
-                    t('mystore'),
-                    style: Theme.of(context).textTheme.headlineMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(t('mystore'), style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${store?['name'] ?? widget.shop.name}',
+                        style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.6, height: 1.1),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        DateTime.now().hour < 12 ? 'Good morning' : DateTime.now().hour < 17 ? 'Good afternoon' : 'Good evening',
+                        style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13.5, fontWeight: FontWeight.w500),
+                      ),
+                    ],
                   ),
                 ),
-                IconButton(
-                  key: const Key('bell'),
-                  onPressed: () => showAlerts(context, bell, (id) {
-                    widget.shop.focusOrder.value = id;
-                    widget.shop.goTab.value = 2;
-                  }),
-                  icon: Badge(
-                    isLabelVisible: newCount > 0,
-                    label: Text('$newCount'),
-                    child: const Icon(
-                      Icons.notifications_none_rounded,
-                      size: 28,
+                Container(
+                  decoration: const BoxDecoration(color: Color(0x26FFFFFF), shape: BoxShape.circle),
+                  child: IconButton(
+                    key: const Key('bell'),
+                    onPressed: () => showAlerts(context, bell, (id) {
+                      widget.shop.focusOrder.value = id;
+                      widget.shop.goTab.value = 2;
+                    }),
+                    icon: Badge(
+                      isLabelVisible: newCount > 0,
+                      label: Text('$newCount'),
+                      child: const Icon(Icons.notifications_none_rounded, size: 26, color: Colors.white),
                     ),
                   ),
                 ),
@@ -275,54 +310,6 @@ class _StoreTabState extends State<StoreTab> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (err != null) Card1(child: Text(err!)),
-                if (store != null)
-                  Card1(
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 54,
-                          height: 54,
-                          decoration: BoxDecoration(
-                            color: acc,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          alignment: Alignment.center,
-                          child: store['logo_url'] != null
-                              ? Image.network(
-                                  '${store['logo_url']}',
-                                  cacheWidth: 160,
-                                  fit: BoxFit.cover,
-                                  width: 54,
-                                  height: 54,
-                                  errorBuilder: (_, _, _) =>
-                                      const Icon(Icons.storefront),
-                                )
-                              : Text(
-                                  '${store['name']}'.characters.first
-                                      .toUpperCase(),
-                                  style: const TextStyle(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Text(
-                            '${store['name']}',
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 if (plan != null && plan['state'] == 'expired')
                   Card1(
                     child: Row(

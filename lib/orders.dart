@@ -207,10 +207,17 @@ class _OrdersTabState extends State<OrdersTab> {
     final callBtn = Big(t('call'), () => openExternal(context, Uri.parse('tel:${o['customer_phone']}')), color: Colors.white, border: true, icon: Icons.call_outlined);
     return Card1(
       hi: widget.shop.focusOrder.value == o['id'],
+      strip: col,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: Text('${o['customer_name']}', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700))),
-          Text(rupees(o['total_paise'] as num), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Container(
+            width: 42, height: 42, alignment: Alignment.center,
+            decoration: BoxDecoration(color: col.withValues(alpha: 0.14), shape: BoxShape.circle),
+            child: Text(('${o['customer_name']}'.trim().isEmpty ? '?' : '${o['customer_name']}'.trim().characters.first).toUpperCase(), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: col)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Text('${o['customer_name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.3))),
+          Text(rupees(o['total_paise'] as num), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
         ]),
         const SizedBox(height: 6),
         Row(children: [

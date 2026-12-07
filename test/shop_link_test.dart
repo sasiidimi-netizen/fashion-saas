@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
+import 'package:flutter/rendering.dart' show debugDisableShadows;
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
@@ -219,7 +221,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
           'stock': 3,
           'options': ['M', 'L'],
           'colors': ['Blue'],
-          'thumb_url': null,
+          'thumb_url': shotThumb == null ? null : '$shotThumb/a.jpg',
           'category_id': null,
         },
         {
@@ -229,7 +231,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
           'sold_out': true,
           'options': [],
           'colors': [],
-          'thumb_url': null,
+          'thumb_url': shotThumb == null ? null : '$shotThumb/b.jpg',
           'category_id': null,
         },
       ],
@@ -292,6 +294,8 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
   return j({'error': 'not_found'}, 404);
 });
 
+String? shotThumb;
+
 Future<void> loadFonts() async {
   Future<void> reg(String fam, String path) async {
     final f = File(path);
@@ -309,7 +313,7 @@ Future<void> loadFonts() async {
   await reg('Noto Sans', '/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf');
   await reg(
     'MaterialIcons',
-    '/downloads/sdk/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    '/home/sandbox/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
   );
 }
 
@@ -1463,6 +1467,8 @@ void main() {
     await t.tap(find.byKey(const Key('dlg_save')));
     await t.pumpAndSettle();
     expect(bodies['PATCH /v1/stores/s1/lite/zones/z1'], {'fee_paise': 6000});
+    await t.ensureVisible(find.text('Return days'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Return days'));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('dlg_field')), '10');
@@ -1472,6 +1478,8 @@ void main() {
       (bodies['PATCH /v1/stores/s1/lite/settings'] as Map)['returns'],
       '10 days return',
     );
+    await t.ensureVisible(find.text('WhatsApp'));
+    await t.pumpAndSettle();
     await t.tap(find.text('WhatsApp'));
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField).last, '123');
@@ -1579,6 +1587,42 @@ void main() {
     },
   );
 
+  testWidgets('screenshots: full length of the four tabs at phone size', (t) async {
+    shotThumb = 'https://img.test';
+    debugDisableShadows = false; // draw real blurred shadows in the render, as a phone does
+    addTearDown(() { shotThumb = null; debugDisableShadows = true; });
+    final emoji = File('/home/sandbox/flutter/engine/src/flutter/txt/third_party/fonts/NotoColorEmoji.ttf');
+    if (emoji.existsSync()) {
+      await (FontLoader('NotoColorEmoji')..addFont(Future.value(ByteData.sublistView(emoji.readAsBytesSync())))).load();
+    }
+    await HttpOverrides.runZoned(() async {
+      final a = await signedApi();
+      t.view.physicalSize = const Size(1080, 9000);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(RepaintBoundary(
+        key: const Key('shot'),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(),
+          builder: (c, ch) => DefaultTextStyle.merge(style: const TextStyle(fontFamilyFallback: ['NotoColorEmoji']), child: ch!),
+          home: Gate(a),
+        ),
+      ));
+      await t.pumpAndSettle(const Duration(milliseconds: 200));
+      await t.runAsync(() => Future.delayed(const Duration(milliseconds: 300)));
+      await t.pumpAndSettle(const Duration(milliseconds: 200));
+      var n = 1;
+      for (final tab in ['My Store', 'Products', 'Orders', 'Settings']) {
+        await t.tap(find.text(tab).last);
+        await t.pumpAndSettle(const Duration(milliseconds: 200));
+        await t.runAsync(() => Future.delayed(const Duration(milliseconds: 300)));
+        await t.pumpAndSettle(const Duration(milliseconds: 200));
+        await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/shots/full${n++}_${tab.replaceAll(' ', '')}.png'));
+      }
+    }, createHttpClient: (_) => _ImgClient());
+  });
+
   for (final cfg in const [[360.0, 1.0], [320.0, 1.5], [360.0, 1.3]]) {
     testWidgets('sweep: every tab at ${cfg[0]}dp, font ${cfg[1]}x has no overflow', (t) async {
       final a = await signedApi();
@@ -1639,4 +1683,47 @@ void main() {
       expect(bad, isEmpty);
     });
   }
+}
+
+class _ImgClient implements HttpClient {
+  @override
+  dynamic noSuchMethod(Invocation i) => null;
+  @override
+  Future<HttpClientRequest> getUrl(Uri u) async => _ImgReq(u);
+  @override
+  Future<HttpClientRequest> openUrl(String m, Uri u) async => _ImgReq(u);
+  @override
+  set autoUncompress(bool v) {}
+}
+
+class _ImgReq implements HttpClientRequest {
+  _ImgReq(this.u);
+  final Uri u;
+  @override
+  dynamic noSuchMethod(Invocation i) => null;
+  @override
+  HttpHeaders get headers => _H();
+  @override
+  Future<HttpClientResponse> close() async => _ImgRes(File('/tmp/shotimgs/${u.pathSegments.last}').readAsBytesSync());
+}
+
+class _H implements HttpHeaders {
+  @override
+  dynamic noSuchMethod(Invocation i) => null;
+}
+
+class _ImgRes extends Stream<List<int>> implements HttpClientResponse {
+  _ImgRes(this.b);
+  final List<int> b;
+  @override
+  int get statusCode => 200;
+  @override
+  int get contentLength => b.length;
+  @override
+  HttpClientResponseCompressionState get compressionState => HttpClientResponseCompressionState.notCompressed;
+  @override
+  StreamSubscription<List<int>> listen(void Function(List<int>)? onData, {Function? onError, void Function()? onDone, bool? cancelOnError}) =>
+      Stream<List<int>>.value(b).listen(onData, onError: onError, onDone: onDone, cancelOnError: cancelOnError);
+  @override
+  dynamic noSuchMethod(Invocation i) => null;
 }

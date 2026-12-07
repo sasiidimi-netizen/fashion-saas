@@ -1,10 +1,17 @@
 import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 
-const bg = Color(0xFFF1F1F1);
-const ink = Color(0xFF212121);
-const mut = Color(0xFF4A4A4A);
-const line = Color(0xFFD6D6D6);
+const bg = Color(0xFFF7F5F6);
+const ink = Color(0xFF1B1719);
+const mut = Color(0xFF5B5559);
+const line = Color(0xFFE6E0E3);
+const accDeep = Color(0xFFA83A5E);
+const accSoft = Color(0xFFFCE9F0);
+/// Soft two-layer shadow shared by every raised card.
+const softShadow = [
+  BoxShadow(color: Color(0x0F1B1719), blurRadius: 3, offset: Offset(0, 1)),
+  BoxShadow(color: Color(0x141B1719), blurRadius: 18, offset: Offset(0, 8)),
+];
 const acc = Color(0xFFCC4F75);
 const wagreen = Color(0xFF1FA855);
 
@@ -63,10 +70,11 @@ ThemeData buildTheme() {
     fontFamilyFallback: const ['Noto Sans Malayalam', 'Noto Sans'],
     textTheme: const TextTheme(
       headlineMedium: TextStyle(
-        fontSize: 34,
+        fontSize: 32,
         fontWeight: FontWeight.w800,
         color: ink,
-        letterSpacing: -0.5,
+        letterSpacing: -0.9,
+        height: 1.1,
       ),
       titleMedium: TextStyle(
         fontSize: 18,
@@ -148,20 +156,26 @@ class Big extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = _fg;
+    final primary = color == acc && !border;
     return SizedBox(
     width: double.infinity,
-    child: ConstrainedBox(
+    child: DecoratedBox(
+     decoration: BoxDecoration(
+       borderRadius: BorderRadius.circular(18),
+       boxShadow: primary && onTap != null ? const [BoxShadow(color: Color(0x40CC4F75), blurRadius: 16, offset: Offset(0, 7))] : (border ? softShadow : null),
+     ),
+     child: ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 56),
       child: Material(
         color: color,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
           side: border
               ? const BorderSide(color: line, width: 1.5)
               : BorderSide.none,
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
           onTap: busy ? null : onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
@@ -200,6 +214,7 @@ class Big extends StatelessWidget {
           ),
         ),
       ),
+     ),
     ),
   );
   }
@@ -212,24 +227,33 @@ class Card1 extends StatelessWidget {
     this.pad = 16,
     this.onTap,
     this.hi = false,
+    this.strip,
   });
+  final Color? strip;
   final bool hi;
   final Widget child;
   final double pad;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(22),
-        side: BorderSide(color: hi ? wagreen : line, width: hi ? 2 : 1),
+        boxShadow: softShadow,
+        border: Border.all(color: hi ? wagreen : const Color(0xFFF1ECEF), width: hi ? 2 : 1),
       ),
-      child: InkWell(
+      child: Material(
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(22),
-        onTap: onTap,
-        child: Padding(padding: EdgeInsets.all(pad), child: child),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: strip == null
+              ? Padding(padding: EdgeInsets.all(pad), child: child)
+              : IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Container(width: 6, color: strip), Expanded(child: Padding(padding: EdgeInsets.all(pad), child: child))])),
+        ),
       ),
     ),
   );
@@ -287,8 +311,9 @@ class Empty extends StatelessWidget {
             width: 72,
             height: 72,
             decoration: BoxDecoration(
-              color: acc,
-              borderRadius: BorderRadius.circular(24),
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [acc, accDeep]),
+              borderRadius: BorderRadius.circular(26),
+              boxShadow: const [BoxShadow(color: Color(0x40CC4F75), blurRadius: 18, offset: Offset(0, 8))],
             ),
             child: Icon(icon, size: 32, color: Colors.white),
           ),
