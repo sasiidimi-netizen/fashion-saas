@@ -24,8 +24,10 @@ TextStyle _ts(double s, FontWeight w, Color c, {double h = 1.3, double ls = 0}) 
 
 /// First-run onboarding: welcome, problem, how it works, real email auth, shop setup, done.
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen(this.api, {super.key});
+  const OnboardingScreen(this.api, {super.key, this.startSignin = false, this.shopOnly = false});
   final Api api;
+  final bool startSignin; // open on the sign-in form
+  final bool shopOnly; // signed in, no shop yet: only the shop step
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
@@ -34,11 +36,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   int dir = 1; // 1 = moving forward, -1 = stepping back (drives the transition feel)
   late final AnimationController entrance = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..forward();
   late final AnimationController pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat(reverse: true);
-  int page = 0;
+  late int page = widget.shopOnly ? 4 : widget.startSignin ? 3 : 0;
 
   // page 3 (auth)
   final email = TextEditingController(), pw = TextEditingController();
-  bool signin = false, authBusy = false, gBusy = false, showPw = false;
+  late bool signin = widget.startSignin;
+  bool authBusy = false, gBusy = false, showPw = false;
   final emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$');
   String? authErr;
   bool otpMode = false, otpBusy = false;
@@ -91,6 +94,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         if (x.code == 'email_taken') {
           await widget.api.login(e, p); // same person finishing an earlier try
           if (!mounted) return;
+          final has = (((await widget.api.call('GET', '/v1/stores') as Map)['stores'] as List?) ?? const []).isNotEmpty;
+          if (!mounted) return;
+          if (has) { done(); return; } // already has a shop: straight to home
           setState(() => authBusy = false);
           goPage(4);
           return;
@@ -107,7 +113,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
       setState(() { authBusy = false; otpMode = true; });
       startCool(45);
     } catch (x) {
-      if (mounted) setState(() { authErr = errText(x); authBusy = false; });
+      if (mounted) setState(() { authErr = signin && x is ApiError && x.code == 'bad_credentials' ? 'No account found for this email, or the password is wrong. Check it, or create an account.' : errText(x); authBusy = false; });
     }
   }
 
@@ -202,7 +208,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
     } on GoogleSignInException catch (x) {
       if (mounted) setState(() { gBusy = false; authErr = x.code == GoogleSignInExceptionCode.canceled ? null : 'Google sign-in did not work. Try again.'; });
     } catch (x) {
-      if (mounted) setState(() { authErr = errText(x); authBusy = false; });
+      if (mounted) setState(() { authErr = errText(x); authBusy = false; gBusy = false; });
     }
   }
 
@@ -245,7 +251,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   Widget build(BuildContext context) => PopScope(
         // Android back steps one page at a time; only the first page lets the app close.
         canPop: page == 0 && !authBusy && !gBusy && !shopBusy && !otpMode,
-        onPopInvokedWithResult: (didPop, _) { if (!didPop && page == 3 && otpMode && !otpBusy) { otpTimer?.cancel(); setState(() { otpMode = false; authErr = null; }); return; } if (!didPop && page > 0 && !authBusy && !gBusy && !shopBusy) goPage(page == 3 && signin ? 0 : page - 1); },
+        onPopInvokedWithResult: (didPop, _) { if (!didPop && page == 3 && otpMode && !otpBusy) { otpTimer?.cancel(); setState(() { otpMode = false; authErr = null; }); return; } if (!didPop && page > 0 && !(widget.shopOnly && page >= 4) && !authBusy && !gBusy && !shopBusy) goPage(page == 3 && signin ? 0 : page - 1); },
         child: Scaffold(
           backgroundColor: _bg,
           body: SafeArea(
@@ -521,6 +527,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         errLine(shopErr),
         const SizedBox(height: 6),
         cta('Continue', shopGo, busy: shopBusy),
+        if (widget.shopOnly) Center(child: GestureDetector(
+          key: const Key('shop_signout'),
+          behavior: HitTestBehavior.opaque,
+          onTap: shopBusy ? null : () async {
+            await widget.api.logout();
+            if (!mounted) return;
+            Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => OnboardingScreen(widget.api, startSignin: true)), (_) => false);
+          },
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14), child: Text('Use a different account', style: _ts(13, FontWeight.w600, _mut))),
+        )),
       ]);
 
   Widget allSet() => Column(children: [
@@ -563,28 +579,23 @@ class _ChatPlayState extends State<ChatPlay> with SingleTickerProviderStateMixin
         animation: c,
         builder: (_, _) {
           final ms = c.value * (slotMs * widget.items.length + 500);
+          // Every bubble holds its final space from the first frame, so nothing around the chat moves.
           final kids = <Widget>[];
           for (var i = 0; i < widget.items.length; i++) {
-            final start = i * slotMs;
-            final local = ms - start;
-            if (local <= 0) break;
+            final local = ms - i * slotMs;
             final mine = widget.items[i].$2;
-            if (local < typeMs) {
-              kids.add(Align(
-                alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-                child: TypingDots(mine: mine),
-              ));
-            } else {
-              final land = ((local - typeMs) / 320).clamp(0.0, 1.0);
-              final ease = Curves.easeOutCubic.transform(land);
-              kids.add(Opacity(
+            final typing = local > 0 && local < typeMs;
+            final ease = local <= typeMs ? 0.0 : Curves.easeOutCubic.transform(((local - typeMs) / 320).clamp(0.0, 1.0));
+            kids.add(Stack(children: [
+              Opacity(
                 opacity: ease,
                 child: Transform.translate(
                   offset: Offset(0, 8 * (1 - ease)),
                   child: _ChatBubble(text: widget.items[i].$1, mine: mine),
                 ),
-              ));
-            }
+              ),
+              if (typing) Align(alignment: mine ? Alignment.centerRight : Alignment.centerLeft, child: TypingDots(mine: mine)),
+            ]));
           }
           return Column(children: kids);
         },

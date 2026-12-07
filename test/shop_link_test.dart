@@ -17,6 +17,7 @@ import 'package:shop_link/auth.dart';
 import 'package:shop_link/home.dart';
 import 'package:shop_link/i18n.dart';
 import 'package:shop_link/main.dart';
+import 'package:shop_link/onboarding.dart';
 import 'package:shop_link/push.dart';
 import 'package:shop_link/qr.dart';
 import 'package:shop_link/theme.dart';
@@ -326,12 +327,16 @@ Future<Api> signedApi({bool hasShop = true}) async {
   return a;
 }
 
-Future<void> pumpApp(WidgetTester t, Widget w, {double h = 2160}) async {
+Future<void> pumpApp(WidgetTester t, Widget w, {double h = 2160, bool animated = false}) async {
   t.view.physicalSize = Size(1080, h);
   t.view.devicePixelRatio = 3;
   addTearDown(t.view.reset);
   await t.pumpWidget(RepaintBoundary(key: const Key('shot'), child: w));
-  await t.pumpAndSettle(const Duration(milliseconds: 200));
+  if (animated) {
+    for (var i = 0; i < 12; i++) { await t.pump(const Duration(milliseconds: 250)); } // onboarding pulses forever
+  } else {
+    await t.pumpAndSettle(const Duration(milliseconds: 200));
+  }
 }
 
 void main() {
@@ -1543,7 +1548,7 @@ void main() {
   );
 
   testWidgets(
-    'no shop yet shows the create screen without email and password',
+    'no shop yet shows the one onboarding shop step',
     (t) async {
       final a = await signedApi(hasShop: false);
       await pumpApp(
@@ -1553,9 +1558,11 @@ void main() {
           theme: buildTheme(),
           home: Gate(a),
         ),
+        animated: true,
       );
-      expect(find.text('Create my shop'), findsOneWidget);
-      expect(find.byType(TextField), findsNWidgets(2));
+      expect(find.text('Name your shop'), findsOneWidget);
+      expect(find.text('Create my shop'), findsNothing);
+      expect(find.byType(TextField), findsWidgets);
     },
   );
 
@@ -1684,6 +1691,95 @@ void main() {
       expect(bad, isEmpty);
     });
   }
+
+  testWidgets('chat demo step never moves the heading or Next while bubbles play', (t) async {
+    final a = Api('https://x.test', client: server());
+    await pumpApp(t, MaterialApp(theme: buildTheme(), home: OnboardingScreen(a)), animated: true);
+    await t.tap(find.text('Get started'));
+    await t.pump(const Duration(milliseconds: 20));
+    await t.pump(const Duration(seconds: 1));
+    final h = find.text('Stop repeating yourself in chat.');
+    final n = find.text('Next');
+    final y0 = t.getTopLeft(h).dy, ny0 = t.getTopLeft(n).dy;
+    final seen = <double>{};
+    for (var ms = 0; ms < 6500; ms += 250) {
+      await t.pump(const Duration(milliseconds: 250));
+      seen.add(t.getTopLeft(h).dy);
+      expect(t.getTopLeft(n).dy, ny0, reason: 'Next moved at $ms ms');
+    }
+    expect(seen, {y0});
+  });
+
+  for (final has in [true, false]) {
+    testWidgets('email sign in ${has ? "with" : "without"} a store goes to ${has ? "home" : "Name your shop"}', (t) async {
+      final a = Api('https://x.test', client: server(hasShop: has));
+      await pumpApp(t, MaterialApp(theme: buildTheme(), home: OnboardingScreen(a, startSignin: true)), animated: true);
+      await t.enterText(find.byType(TextField).at(0), 'me@x.in');
+      await t.enterText(find.byType(TextField).at(1), 'password12345');
+      await t.tap(find.text('Sign in'));
+      for (var k = 0; k < 8; k++) { await t.pump(const Duration(milliseconds: 300)); }
+      if (has) {
+        expect(find.text('My Store'), findsWidgets);
+        expect(find.text('Name your shop'), findsNothing);
+      } else {
+        expect(find.text('Name your shop'), findsOneWidget);
+        expect(find.text('Start your shop'), findsNothing);
+      }
+    });
+  }
+
+  testWidgets('a dead session (account wiped) returns to sign in, not onboarding', (t) async {
+    final a = Api('https://x.test', client: MockClient((r) async => j({'error': r.url.path.startsWith('/v1/auth/') ? 'invalid_refresh' : 'unauthorized'}, 401)));
+    await a.write('access', 'a');
+    await a.write('refresh', 'r');
+    await a.restore();
+    var ended = false;
+    a.onSessionEnded = () { ended = true; };
+    await pumpApp(t, MaterialApp(theme: buildTheme(), home: Gate(a)), animated: true);
+    await t.pump(const Duration(seconds: 1));
+    expect(ended, isTrue);
+    expect(a.signedIn, isFalse);
+    expect(find.text('Name your shop'), findsNothing);
+  });
+
+  testWidgets('signed in without a store opens only the Name your shop step', (t) async {
+    final a = await signedApi(hasShop: false);
+    await pumpApp(t, MaterialApp(theme: buildTheme(), home: Gate(a)), animated: true);
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Name your shop'), findsOneWidget);
+    expect(find.text('Start your shop'), findsNothing);
+    expect(find.text('Create my shop'), findsNothing);
+    expect(find.byKey(const Key('shop_signout')), findsOneWidget);
+  });
+
+  testWidgets('signed in with a store goes straight to home', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(theme: buildTheme(), home: Gate(a)));
+    await t.pumpAndSettle();
+    expect(find.text('Name your shop'), findsNothing);
+    expect(find.text('My Store'), findsWidgets);
+  });
+
+  testWidgets('store lookup failing shows retry, never onboarding', (t) async {
+    final a = Api('https://x.test', client: MockClient((r) async => j({'error': 'forbidden'}, 403)));
+    await a.write('access', 'a');
+    await a.write('refresh', 'r');
+    await a.restore();
+    await pumpApp(t, MaterialApp(theme: buildTheme(), home: Gate(a)));
+    await t.pumpAndSettle();
+    expect(find.text('Name your shop'), findsNothing);
+  });
+
+  testWidgets('wrong email or password on sign in shows a no-account message', (t) async {
+    final a = Api('https://x.test', client: MockClient((r) async => j({'error': 'bad_credentials'}, 401)));
+    await pumpApp(t, MaterialApp(theme: buildTheme(), home: OnboardingScreen(a, startSignin: true)), animated: true);
+    await t.enterText(find.byType(TextField).at(0), 'nobody@x.in');
+    await t.enterText(find.byType(TextField).at(1), 'password12345');
+    await t.tap(find.text('Sign in'));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.textContaining('No account found'), findsOneWidget);
+    expect(find.text('Name your shop'), findsNothing);
+  });
 }
 
 class _ImgClient implements HttpClient {

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'auth.dart';
+import 'onboarding.dart';
 import 'i18n.dart';
 import 'orders.dart';
 import 'push.dart';
@@ -73,7 +74,7 @@ class _GateState extends State<Gate> {
       _open(list.first as Map);
     } catch (e) {
       if (e is ApiError && e.status == 401 && !widget.api.signedIn) {
-        if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => AuthScreen(widget.api)));
+        if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => OnboardingScreen(widget.api, startSignin: true)));
         return;
       }
       if (mounted) setState(() => err = errText(e));
@@ -94,7 +95,7 @@ class _GateState extends State<Gate> {
 
   @override
   Widget build(BuildContext context) {
-    if (noShop) return AuthScreen(widget.api, createOnly: true);
+    if (noShop) return OnboardingScreen(widget.api, shopOnly: true);
     if (shop != null) return Tabs(shop!);
     final off = widget.api.status.value == 1;
     return Scaffold(

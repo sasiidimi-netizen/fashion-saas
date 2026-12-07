@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'api.dart';
 import 'auth.dart';
+import 'onboarding.dart';
 import 'home.dart';
 import 'push.dart';
 import 'i18n.dart';
@@ -306,7 +307,7 @@ class _SettingsTabState extends State<SettingsTab> {
                   ),
                 ],
                 const SizedBox(height: 10),
-                Big(t('logout'), () async { await Push.stop(widget.shop); await widget.shop.api.logout(); if (context.mounted) Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => AuthScreen(widget.shop.api)), (_) => false); }, color: Colors.white, border: true),
+                Big(t('logout'), () async { await Push.stop(widget.shop); await widget.shop.api.logout(); if (context.mounted) Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => OnboardingScreen(widget.shop.api, startSignin: true)), (_) => false); }, color: Colors.white, border: true),
                 const SizedBox(height: 28),
                 const Padding(padding: EdgeInsets.only(left: 2, bottom: 8), child: Text('Danger zone', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFFD82C0D)))),
                 Container(
