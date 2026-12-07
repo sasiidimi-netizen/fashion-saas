@@ -90,7 +90,7 @@ ThemeData buildTheme() {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: b(line),
       enabledBorder: b(line),
-      focusedBorder: b(ink),
+      focusedBorder: b(acc),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((s) => Colors.white),

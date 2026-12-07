@@ -1432,8 +1432,8 @@ class _ProductEditState extends State<ProductEdit> {
   }
 
   Widget label(String s) => Padding(
-    padding: const EdgeInsets.only(left: 4, bottom: 8, top: 16),
-    child: Text(s, style: const TextStyle(color: mut, fontSize: 14)),
+    padding: const EdgeInsets.only(left: 4, bottom: 8, top: 20),
+    child: Text(s, style: const TextStyle(color: ink, fontSize: 13.5, fontWeight: FontWeight.w700, letterSpacing: 0.1)),
   );
 
   Widget chip(String s, bool on, VoidCallback tap) => GestureDetector(
