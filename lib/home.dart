@@ -72,6 +72,8 @@ class Shop {
   final ValueNotifier<bool> locked = ValueNotifier(false);
   /// Monthly price in rupees, from the server.
   int? priceRupees;
+  /// True when the platform has a payment gateway configured (test or live).
+  bool subscribeAvailable = false;
   /// Order opened from the bell: the Orders tab shows it first, highlighted.
   final ValueNotifier<String?> focusOrder = ValueNotifier(null);
 }

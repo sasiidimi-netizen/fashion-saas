@@ -108,6 +108,7 @@ class _StoreTabState extends State<StoreTab> {
           final pl = j['plan'];
           if (pl is Map) {
             widget.shop.locked.value = pl['locked'] == true;
+            widget.shop.subscribeAvailable = pl['subscribe'] == true;
             final pp = pl['price_paise'];
             if (pp is num) widget.shop.priceRupees = (pp / 100).round();
           }

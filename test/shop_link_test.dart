@@ -113,6 +113,7 @@ int deleteStatus = 200;
 Map<String, dynamic> versionReply = {};
 String? renamedTo;
 bool planLocked = false;
+bool planSubscribe = false;
 
 MockClient server({bool hasShop = true}) => MockClient((r) async {
   final p = r.url.path;
@@ -144,6 +145,9 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
           : [],
     });
   }
+  if (p == '/v1/stores/s1/billing/subscribe') {
+    return j({'checkout_url': 'https://rzp.io/i/test123', 'mode': 'test', 'gateway': 'razorpay'});
+  }
   if (p == '/v1/stores/s1/lite') {
     return j({
       'store': {
@@ -152,7 +156,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
         'name': renamedTo ?? 'Kalpetta Threads',
         'logo_url': null,
       },
-      'plan': {'state': planLocked ? 'expired' : 'trial', 'days_left': 6, 'price_paise': 5900, 'enforced': planLocked, 'locked': planLocked},
+      'plan': {'state': planLocked ? 'expired' : 'trial', 'days_left': 6, 'price_paise': 5900, 'enforced': planLocked, 'locked': planLocked, 'subscribe': planSubscribe},
       'pay': {'upi_id': 'shop@upi', 'payee': 'Shop Link'},
       'payments': [],
     });
@@ -1601,6 +1605,22 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Choose a plan'), findsNothing);
     expect(find.text('Shop name'), findsOneWidget);
+    // subscribe button: only when the server says a gateway is configured; it opens the checkout page
+    expect(find.byKey(const Key('plan_subscribe')), findsNothing);
+    planSubscribe = true;
+    addTearDown(() => planSubscribe = false);
+    final a3 = await signedApi();
+    planLocked = true;
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a3, key: UniqueKey())));
+    await t.pump(const Duration(seconds: 3));
+    expect(find.byKey(const Key('plan_subscribe')), findsOneWidget);
+    final fl = FakeLauncher();
+    UrlLauncherPlatform.instance = fl;
+    await t.runAsync(() async {
+      await t.tap(find.byKey(const Key('plan_subscribe')));
+      for (var i = 0; i < 120 && fl.urls.isEmpty; i++) { await Future<void>.delayed(const Duration(milliseconds: 50)); await t.pump(); }
+    });
+    expect(fl.urls, ['https://rzp.io/i/test123']);
     // paid (or switch turned off): the next check opens the shop again
     planLocked = false;
     await t.tap(find.text('My Store').last);

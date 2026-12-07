@@ -2,6 +2,19 @@ import 'package:material_ui/material_ui.dart';
 import 'home.dart';
 import 'theme.dart';
 
+/// Starts the online subscription: the worker creates the gateway subscription and returns its checkout page, which opens in the browser.
+Future<void> subscribeOnline(BuildContext context, Shop shop) async {
+  try {
+    final r = await shop.api.call('POST', '${shop.base}/billing/subscribe', <String, dynamic>{}) as Map;
+    final u = Uri.tryParse('${r['checkout_url'] ?? ''}');
+    if (u != null && u.scheme == 'https' && await openPage(u) && context.mounted) {
+      toast(context, r['mode'] == 'test' ? 'Test mode: no real money moves.' : 'Finish the payment in your UPI app.');
+      return;
+    }
+  } catch (_) {/* fall through to the message below */}
+  if (context.mounted) toast(context, 'Online payment is not available right now.');
+}
+
 /// Shown instead of Store, Products and Orders when plans are switched on and this shop has no plan left.
 /// Settings stays open: that is where the seller pays, signs out or deletes the shop.
 class PlanLock extends StatelessWidget {
@@ -43,6 +56,18 @@ class PlanLock extends StatelessWidget {
               ]),
             ),
             const SizedBox(height: 16),
+            if (shop.subscribeAvailable) ...[
+              SizedBox(
+                height: 52,
+                child: FilledButton(
+                  key: const Key('plan_subscribe'),
+                  style: FilledButton.styleFrom(backgroundColor: ink, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                  onPressed: () => subscribeOnline(context, shop),
+                  child: const Text('Subscribe online', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
             SizedBox(
               height: 52,
               child: FilledButton(
