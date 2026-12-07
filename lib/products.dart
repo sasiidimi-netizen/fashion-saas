@@ -60,7 +60,7 @@ class _ProductsTabState extends State<ProductsTab> {
         widget.shop.api.call('GET', '${widget.shop.base}/lite/settings'),
       ]);
       final j = both[0] as Map, st = both[1] as Map;
-      if (mounted)
+      if (mounted) {
         setState(() {
           items = j['products'] as List;
           cats = st['categories'] as List;
@@ -68,15 +68,18 @@ class _ProductsTabState extends State<ProductsTab> {
           err = null;
           if (sel != 'all' &&
               sel != 'unc' &&
-              !cats.any((c) => (c as Map)['id'] == sel))
+              !cats.any((c) => (c as Map)['id'] == sel)) {
             sel = 'all';
+          }
         });
+      }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           loading = false;
           err = errText(e);
         });
+      }
     }
   }
 
@@ -742,12 +745,13 @@ class _ManageCatsState extends State<ManageCats> {
         widget.shop.api.call('GET', '${widget.shop.base}/lite/products'),
       ]);
       final st = both[0] as Map, j = both[1] as Map;
-      if (mounted)
+      if (mounted) {
         setState(() {
           cats = st['categories'] as List;
           prods = j['products'] as List;
           loading = false;
         });
+      }
     } catch (e) {
       if (mounted) {
         setState(() => loading = false);
@@ -1164,8 +1168,9 @@ class _ProductEditState extends State<ProductEdit> {
       catId = p['category_id'] as String?;
       if (!widget.copy) loadImages();
     }
-    for (final c in [title, desc, price, offer, stock, newCat])
+    for (final c in [title, desc, price, offer, stock, newCat]) {
       c.addListener(mark); // after the initial values are set
+    }
     loadCats();
   }
 
@@ -1185,11 +1190,12 @@ class _ProductEditState extends State<ProductEdit> {
         'GET',
         '${widget.shop.base}/lite/settings',
       ) as Map;
-      if (mounted)
+      if (mounted) {
         setState(() {
           cats = j['categories'] as List;
           if (catId != null && !cats.any((c) => c['id'] == catId)) catId = null;
         });
+      }
     } catch (_) {}
   }
 
@@ -1202,11 +1208,12 @@ class _ProductEditState extends State<ProductEdit> {
       );
       if (f == null) return;
       final b = await f.readAsBytes();
-      if (mounted)
+      if (mounted) {
         setState(() {
           fresh.add(b);
           mark();
         });
+      }
     } catch (e) {
       if (mounted) toast(context, errText(e));
     }
@@ -1304,17 +1311,20 @@ class _ProductEditState extends State<ProductEdit> {
       ) as Map;
       newCat.clear();
       await loadCats();
-      if (mounted)
+      if (mounted) {
         setState(() {
           catId = r['id'] as String?;
           mark();
         });
+      }
     } catch (e) {
       if (mounted) toast(context, errText(e));
     }
   }
 
+  bool _submitted = false; // a fast double tap on Save must not create the product twice
   Future<void> save() async {
+    if (_submitted) return;
     final paise = parseRupees(price.text);
     if (title.text.trim().isEmpty) {
       setState(() => badF = 'title');
@@ -1365,6 +1375,7 @@ class _ProductEditState extends State<ProductEdit> {
       'category_id': catId,
     };
     // Close the form at once; the server work finishes in the background and the list shows the result.
+    _submitted = true;
     final photos = List<Uint8List>.of(fresh);
     final shop = widget.shop;
     final editing = pid;
@@ -1750,8 +1761,9 @@ class _ProductEditState extends State<ProductEdit> {
                           ProductEdit(widget.shop, widget.product, copy: true),
                     ),
                   );
-                  if (ok != null && context.mounted)
+                  if (ok != null && context.mounted) {
                     Navigator.pop(context, ok);
+                  }
                 },
                 icon: const Icon(Icons.copy_outlined),
                 label: Text(t('dup'), style: const TextStyle(fontSize: 16)),

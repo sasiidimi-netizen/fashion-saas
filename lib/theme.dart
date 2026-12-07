@@ -317,8 +317,9 @@ class Empty extends StatelessWidget {
 /// Opens WhatsApp, the phone dialer or a web page. If nothing can open it, say so instead of failing silently.
 Future<void> openExternal(BuildContext c, Uri u) async {
   try {
-    if (!await launchUrl(u, mode: LaunchMode.externalApplication) && c.mounted)
+    if (!await launchUrl(u, mode: LaunchMode.externalApplication) && c.mounted) {
       toast(c, 'Could not open it on this phone.');
+    }
   } catch (_) {
     if (c.mounted) toast(c, 'Could not open it on this phone.');
   }

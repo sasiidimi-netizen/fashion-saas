@@ -23,6 +23,9 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  image_picker_platform_interface: any
+  plugin_platform_interface: any
+  url_launcher_platform_interface: any
 flutter:
   uses-material-design: true
   assets:

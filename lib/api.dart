@@ -159,8 +159,11 @@ class Api {
   Future<void> _ping() async {
     try {
       final r = await _c.get(Uri.parse('$base/health')).timeout(const Duration(seconds: 8));
-      if (r.statusCode == 200) _up();
-      else status.value = 2;
+      if (r.statusCode == 200) {
+        _up();
+      } else {
+        status.value = 2;
+      }
     } on TimeoutException { status.value = 2; } catch (_) { status.value = 1; }
   }
   void _up() {
@@ -229,7 +232,7 @@ class Api {
 
   Future<void> login(String email, String pw) async => _save(await call('POST', '/v1/auth/login', {'email': email, 'password': pw}) as Map);
   Future<void> loginGoogle(String idToken) async => _save(await call('POST', '/v1/auth/google', {'id_token': idToken}) as Map);
-  Future<void> register(String email, String pw, {String? otp}) async => _save(await call('POST', '/v1/auth/register', {'email': email, 'password': pw, if (otp != null) 'otp': otp}) as Map);
+  Future<void> register(String email, String pw, {String? otp}) async => _save(await call('POST', '/v1/auth/register', {'email': email, 'password': pw, 'otp': ?otp}) as Map);
   Future<void> otpSend(String email) async { await call('POST', '/v1/auth/otp/send', {'email': email}); }
 }
 

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
-import 'auth.dart';
 import 'onboarding.dart';
 import 'i18n.dart';
 import 'orders.dart';

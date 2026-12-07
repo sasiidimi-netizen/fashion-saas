@@ -82,29 +82,32 @@ class _StoreTabState extends State<StoreTab> {
       api
           .call('GET', '$base/lite/orders')
           .then((o) {
-            if (mounted)
+            if (mounted) {
               setState(() {
                 counts = ((o as Map)['counts'] as Map?) ?? {};
                 allOrders = (o['orders'] as List?) ?? [];
               });
+            }
           })
           .catchError((_) {}),
       api
           .call('GET', '$base/lite/products')
           .then((pr) {
-            if (mounted)
+            if (mounted) {
               setState(() => prods = ((pr as Map)['products'] as List?) ?? []);
+            }
           })
           .catchError((_) {}),
     ];
     try {
       final j = await api.call('GET', '$base/lite') as Map;
-      if (mounted)
+      if (mounted) {
         setState(() {
           ov = j;
           widget.shop.front = j['front_url'] as String?;
           err = null;
         });
+      }
     } catch (e) {
       if (mounted && !quiet) setState(() => err = errText(e));
     }
@@ -446,7 +449,9 @@ class _EditLookState extends State<EditLook> {
         if (addr.text.isEmpty) addr.text = '${j['address'] ?? ''}';
         if (!_hooked) {
           _hooked = true;
-          for (final c in [tag, about, insta, addr]) c.addListener(mark);
+          for (final c in [tag, about, insta, addr]) {
+            c.addListener(mark);
+          }
         }
       });
     } catch (e) {
@@ -517,16 +522,18 @@ class _EditLookState extends State<EditLook> {
         '${widget.shop.base}/slides',
         bytes,
       ) as Map;
-      if (mounted)
+      if (mounted) {
         setLocal((m) => m['slides'] = List<dynamic>.from(r['slides'] as List));
+      }
     } catch (e) {
       if (mounted) toast(context, errText(e));
     }
-    if (mounted)
+    if (mounted) {
       setState(() {
         slideOp = false;
         pendingSlide = null;
       });
+    }
   }
 
   Future<void> removeSlide(int i) async {
@@ -540,8 +547,9 @@ class _EditLookState extends State<EditLook> {
         'DELETE',
         '${widget.shop.base}/slides?i=$i',
       ) as Map;
-      if (mounted)
+      if (mounted) {
         setLocal((m) => m['slides'] = List<dynamic>.from(r['slides'] as List));
+      }
     } catch (e) {
       if (mounted) {
         setLocal((m) => m['slides'] = before);

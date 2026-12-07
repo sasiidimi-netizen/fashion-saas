@@ -1,8 +1,6 @@
 import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
-import 'package:flutter/rendering.dart' show debugDisableShadows;
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -111,17 +109,20 @@ const ssPics = [
 MockClient server({bool hasShop = true}) => MockClient((r) async {
   final p = r.url.path;
   calls.add('${r.method} $p');
-  if (r.body.isNotEmpty && r.headers['content-type'] == 'application/json')
+  if (r.body.isNotEmpty && r.headers['content-type'] == 'application/json') {
     bodies['${r.method} $p'] = jsonDecode(r.body);
-  if (p == '/v1/auth/register' || p == '/v1/auth/login')
+  }
+  if (p == '/v1/auth/register' || p == '/v1/auth/login') {
     return j({'access_token': 'a', 'refresh_token': 'r'});
+  }
   if (r.method == 'POST' && p.contains('/images')) {
     imgCalls.add('$p?${r.url.query}');
     return j({'id': 'img1'}, 201);
   }
-  if (p == '/v1/lite/stores')
+  if (p == '/v1/lite/stores') {
     return j({'id': 's1', 'slug': 'kalpetta-threads-ab12'}, 201);
-  if (p == '/v1/stores')
+  }
+  if (p == '/v1/stores') {
     return j({
       'stores': hasShop
           ? [
@@ -133,6 +134,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
             ]
           : [],
     });
+  }
   if (p == '/v1/stores/s1/lite') {
     return j({
       'store': {
@@ -164,7 +166,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
       'trend': days,
     });
   }
-  if (p == '/v1/stores/s1/lite/dashboard')
+  if (p == '/v1/stores/s1/lite/dashboard') {
     return j({
       'today': {'total_paise': 133700, 'orders': 2},
       'week': {'total_paise': 482500, 'orders': 9},
@@ -213,12 +215,14 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
         },
       ],
     });
-  if (p == '/v1/stores/s1/lite/orders')
+  }
+  if (p == '/v1/stores/s1/lite/orders') {
     return j({
       'orders': orders,
       'counts': {'new': 1, 'preparing': 2, 'on_the_way': 1},
       'today': {},
     });
+  }
   if (p.startsWith('/v1/stores/s1/lite/orders/') && p.endsWith('/status')) {
     final id = p.split('/')[6];
     final st = (jsonDecode(r.body) as Map)['status'];
@@ -254,8 +258,9 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
       ],
     });
   }
-  if (p == '/v1/stores/s1/lite/products' && r.method == 'POST')
+  if (p == '/v1/stores/s1/lite/products' && r.method == 'POST') {
     return j({'id': 'p9'}, 201);
+  }
   if (p == '/v1/stores/s1/lite/settings' && r.method == 'GET') {
     return j({
       'name': 'Kalpetta Threads',
@@ -279,8 +284,9 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
       'slideshow_live': fakeSlideshow && fakeSlides.length >= 2,
     });
   }
-  if (p == '/v1/stores/s1/lite/shared' && r.method == 'POST')
+  if (p == '/v1/stores/s1/lite/shared' && r.method == 'POST') {
     return j({'ok': true});
+  }
   if (p == '/v1/stores/s1/lite/settings' && r.method == 'PATCH') {
     final m = jsonDecode(r.body) as Map;
     if (m.containsKey('slideshow')) fakeSlideshow = m['slideshow'] == true;
@@ -296,17 +302,21 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
     catGone = true;
     return j({'ok': true});
   }
-  if (p == '/v1/stores/s1/lite/categories' && r.method == 'POST')
+  if (p == '/v1/stores/s1/lite/categories' && r.method == 'POST') {
     return j({'id': 'c2', 'name': (jsonDecode(r.body) as Map)['name']}, 201);
-  if (p == '/v1/stores/s1/lite/categories/c1' && r.method == 'PATCH')
+  }
+  if (p == '/v1/stores/s1/lite/categories/c1' && r.method == 'PATCH') {
     return j({'ok': true});
-  if (p == '/v1/stores/s1/lite/categories/c1/move' && r.method == 'POST')
+  }
+  if (p == '/v1/stores/s1/lite/categories/c1/move' && r.method == 'POST') {
     return j({'ok': true});
-  if (p == '/v1/stores/s1/lite/products/bulk-category' && r.method == 'POST')
+  }
+  if (p == '/v1/stores/s1/lite/products/bulk-category' && r.method == 'POST') {
     return j({
       'ok': true,
       'moved': ((jsonDecode(r.body) as Map)['product_ids'] as List).length,
     });
+  }
   if (p.startsWith('/v1/stores/s1/lite/zones/')) return j({'ok': true});
   return j({'error': 'not_found'}, 404);
 });
