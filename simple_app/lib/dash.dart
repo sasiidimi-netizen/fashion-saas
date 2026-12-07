@@ -17,12 +17,22 @@ class SalesCard extends StatefulWidget {
 
 String _ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 const _mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/// Growth of [cur] over [prev] in whole percent. Null when there is nothing to compare with (prev is 0).
+int? growthPct(num cur, num prev) => prev > 0 ? ((cur - prev) * 100 / prev).round() : null;
+
+/// The period right before from..to, with the same number of days (yyyy-mm-dd both ends).
+(String, String) previousRange(DateTime from, DateTime to) {
+  final n = to.difference(from).inDays + 1;
+  return (_ymd(from.subtract(Duration(days: n))), _ymd(from.subtract(const Duration(days: 1))));
+}
+
 String _dm(DateTime d) => '${d.day} ${_mon[d.month - 1]}';
 
 class _SalesCardState extends State<SalesCard> {
   String mode = 'today';
   DateTimeRange? custom;
   Map? data;
+  num? prevTotal; // sales of the period before this one; null while unknown or when it could not be loaded
   bool failed = false;
   int _seq = 0; // only the newest request may fill the card (quick taps on Today / 7 days / Custom)
 
@@ -45,6 +55,20 @@ class _SalesCardState extends State<SalesCard> {
       if (mounted && my == _seq) setState(() { data = d; failed = false; });
     } catch (_) {
       if (mounted && my == _seq) setState(() => failed = true);
+      return;
+    }
+    // Growth needs the period before. Today uses yesterday from the same answer; 7 days and custom ask for the previous equal range.
+    if (mode == 'today') {
+      if (mounted && my == _seq) setState(() => prevTotal = null);
+      return;
+    }
+    try {
+      final r = previousRange(from, to);
+      final d = await widget.fetch(r.$1, r.$2);
+      final tot = (d['total_paise'] as num?) ?? ((d['trend'] as List? ?? []).fold<num>(0, (m, x) => m + (((x as Map)['total_paise'] as num?) ?? 0)));
+      if (mounted && my == _seq) setState(() => prevTotal = tot);
+    } catch (_) {
+      if (mounted && my == _seq) setState(() => prevTotal = null);
     }
   }
 
@@ -75,7 +99,7 @@ class _SalesCardState extends State<SalesCard> {
             ),
           );
     if (r == null || !mounted) return;
-    setState(() { custom = r; mode = 'custom'; data = null; });
+    setState(() { custom = r; mode = 'custom'; data = null; prevTotal = null; });
     load();
   }
 
@@ -94,17 +118,25 @@ class _SalesCardState extends State<SalesCard> {
       final label = p == null ? '' : (per == 1 ? (trend.length <= 7 ? const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][p.weekday - 1] : '${p.day}') : _dm(p));
       bars.add((label, grp.fold<num>(0, (m, x) => m + ((x['total_paise'] as num?) ?? 0))));
     }
+    int? growth;
+    if (data != null) {
+      if (mode == 'today') {
+        if (trend.length >= 2) growth = growthPct(total, (trend[trend.length - 2]['total_paise'] as num?) ?? 0);
+      } else if (prevTotal != null) {
+        growth = growthPct(total, prevTotal!);
+      }
+    }
     final mx = bars.fold<num>(1, (m, x) => x.$2 > m ? x.$2 : m);
     Widget chip(String key, String l) {
       final on = mode == key;
       return GestureDetector(
-        onTap: () { if (key == 'custom') { pickCustom(); } else { setState(() { mode = key; data = null; }); load(); } },
+        onTap: () { if (key == 'custom') { pickCustom(); } else { setState(() { mode = key; data = null; prevTotal = null; }); load(); } },
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          decoration: BoxDecoration(color: on ? Colors.white : Colors.white12, borderRadius: BorderRadius.circular(20)),
+          decoration: BoxDecoration(color: on ? Colors.white : const Color(0x24FFFFFF), borderRadius: BorderRadius.circular(20)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (key == 'custom') Padding(padding: const EdgeInsets.only(right: 5), child: Icon(Icons.calendar_month_outlined, size: 16, color: on ? ink : Colors.white70)),
-            Text(l, style: TextStyle(color: on ? ink : Colors.white70, fontWeight: FontWeight.w700, fontSize: 14)),
+            if (key == 'custom') Padding(padding: const EdgeInsets.only(right: 5), child: Icon(Icons.calendar_month_outlined, size: 16, color: on ? ink : Colors.white)),
+            Text(l, style: TextStyle(color: on ? ink : Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
           ]),
         ),
       );
@@ -113,15 +145,34 @@ class _SalesCardState extends State<SalesCard> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(28)),
+      decoration: BoxDecoration(
+        color: ink,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 26, offset: Offset(0, 14))],
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('SALES', style: TextStyle(color: Colors.white54, fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1.4)),
+        const Text('SALES', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.8)),
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: [chip('today', 'Today'), chip('7d', '7 days'), chip('custom', 'Custom')]),
         const SizedBox(height: 16),
-        Text(data == null ? (failed ? '-' : '...') : rupees(total), style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: -1)),
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(data == null ? (failed ? '-' : '...') : rupees(total), style: const TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w800, letterSpacing: -1.6, height: 1.05)))),
+          if (growth != null) ...[
+            const SizedBox(width: 10),
+            Container(
+              key: const Key('growth_chip'),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(20)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(growth >= 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded, size: 15, color: Colors.white),
+                const SizedBox(width: 3),
+                Text('${growth >= 0 ? '+' : ''}$growth%', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800)),
+              ]),
+            ),
+          ],
+        ]),
         const SizedBox(height: 2),
-        Text('$sub  |  $orders ${orders == 1 ? 'order' : 'orders'}', style: const TextStyle(color: Colors.white70, fontSize: 16)),
+        Text('$sub  |  $orders ${orders == 1 ? 'order' : 'orders'}', style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 15, fontWeight: FontWeight.w500)),
         if (bars.isNotEmpty) ...[
           const SizedBox(height: 18),
           SizedBox(height: 96, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -130,7 +181,7 @@ class _SalesCardState extends State<SalesCard> {
               child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                 Container(height: 6 + 40.0 * (bars[i].$2 / mx), decoration: BoxDecoration(color: (mode == 'today' || mode == '7d') ? (i == bars.length - 1 ? Colors.white : Colors.white24) : Colors.white.withValues(alpha: bars[i].$2 > 0 ? 1 : 0.35), borderRadius: BorderRadius.circular(6))),
                 const SizedBox(height: 6),
-                Text(bars.length > 9 && i % 2 == 1 ? '' : bars[i].$1, maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                Text(bars.length > 9 && i % 2 == 1 ? '' : bars[i].$1, maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: const TextStyle(color: Colors.white70, fontSize: 10)),
               ]),
             )),
           ])),
@@ -192,12 +243,14 @@ class QuickActions extends StatelessWidget {
 
 /// Best sellers: ranked cards you swipe sideways, with the product photo.
 class TopSellers extends StatelessWidget {
-  const TopSellers(this.top, this.prods, {super.key});
+  const TopSellers(this.top, this.prods, {super.key, this.orders = 0});
   final List top, prods;
+  /// Orders that count as sales so far. The section shows from 8 on.
+  final int orders;
   @override
   Widget build(BuildContext context) {
-    final l = [for (final x in top) if (((x as Map)['qty'] as num? ?? 0) >= 1) x].take(5).toList();
-    if (l.isEmpty) return const SizedBox.shrink();
+    final l = [for (final x in top) if (((x as Map)['qty'] as num? ?? 0) >= 1) x].take(6).toList();
+    if (orders < 8 || l.isEmpty) return const SizedBox.shrink();
     String? thumb(String title) {
       for (final p in prods) { if ((p as Map)['title'] == title && p['thumb_url'] != null) return '${p['thumb_url']}'; }
       return null;
@@ -229,7 +282,7 @@ class TopSellers extends StatelessWidget {
                       clipBehavior: Clip.antiAlias,
                       alignment: Alignment.center,
                       child: img != null
-                          ? Image.network(img, width: 132, height: 112, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.checkroom, size: 34, color: mut))
+                          ? Image.network(img, cacheWidth: 360, width: 132, height: 112, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.checkroom, size: 34, color: mut))
                           : Text(title.characters.first.toUpperCase(), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w800, color: ink)),
                     ),
                     Positioned(left: 8, top: 8, child: Container(

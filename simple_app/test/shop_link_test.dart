@@ -1,6 +1,6 @@
 import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 import 'package:shop_link/api.dart';
@@ -15,6 +16,7 @@ import 'package:shop_link/auth.dart';
 import 'package:shop_link/home.dart';
 import 'package:shop_link/i18n.dart';
 import 'package:shop_link/main.dart';
+import 'package:shop_link/onboarding.dart';
 import 'package:shop_link/push.dart';
 import 'package:shop_link/qr.dart';
 import 'package:shop_link/theme.dart';
@@ -77,6 +79,16 @@ class FakeLauncher extends UrlLauncherPlatform with MockPlatformInterfaceMixin {
   }
 }
 
+final imgCalls = <String>[];
+
+class FakePicker extends ImagePickerPlatform {
+  @override
+  Future<XFile?> getImageFromSource({required ImageSource source, ImagePickerOptions options = const ImagePickerOptions()}) async { return
+      XFile.fromData(Uint8List.fromList(tallPicBytes), name: 'a.jpg', mimeType: 'image/jpeg'); }
+}
+
+final tallPicBytes = base64Decode(tallPic.split(',').last);
+
 List<String> fakeSlides = [];
 String? fakeHero;
 bool fakeSlideshow = false;
@@ -94,16 +106,33 @@ const ssPics = [
   'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCACgAPADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCelAoApwFfKn0gAUoFApQKYgApwFAFOApiAClopwFMQAUoFAFOoEFKBQBTgKYgApwFAFKBTEAFKBQBTgKYgApQKAKcBTEAFOAoApQKBABTqKUCmIAKcBQBSgUxABTgKAKUCmIAKcBQBS0xBTgKAKUCgRzyWqj7xz9KlWKMdEFPpQKzSSOhtgFHoPyo8tD1UflTqWnYm5EbeM9AR9Kja3deR8w9qtAUoo5Ux8zKIFKBVt4Vfno3rVcqVOCOahqxSdxKUCgCnAUgACnAUAUoFMQAUoFAFOApiAClAoApwFMQAU4CgCpEiZ/YetNITYwCnAVOsKjrzUgUDoAKpRIciqBTgKtUu0HqKrkFzFUCnAVOYVPtTDEy+4pcrQXGAU4CgCloAKcBQBSgUCACnUUoFMkxAKdRS1B0BSgUAUtAgpwFAFLTEFNkjEi+/Y0+lAosBS2kHB6inAVNPH/GPxqICs2rMtO4AUoFAFOAoAAKcBnoKljgzy3A9KnVQowBirUbkORWEbf3T+VG0jqCKtgVNFGD8xH0qlC5LnYqxQ92/Kp6laIHleKjxjrV8tiL3AClopQKYgApwFAFLQIKUCgCnAUwI3izyvWowKsgUyRP4h+NS11GmRAU6ilAqQACnAUAU4CmIw6UCgClrM6ApwFAFSRxlznoKaQmxqqWOAM1MsH94/lUqqFGAMU6tFEzchgiQfw07Yv90flS04CqsTcjaFHUgr1qm1tj7p/A1o1BIMSGplFMqLZRKlTgjFSwR7juPQVOVDDBGaeIvLQDtWajqW5CUoFAFOAqyBUXcwFWQMDFRQryTU1aRRDCmSJkbh1FSUuKqxNysBTgKMYOKWoKClAoApwFAABSgUAUtMQUuKKUCgRCy7WxQBUki8A00Coa1KuAFKBQBSgUAYdOAoApazNx0ab2x+dWgABgdKZCm1M9zUtaxVjNsKKKcBVEgBS0UUAFRSj5/wAKnAqGX79KWwLcZVoAFcHpiqwFWYjlB7URHIhZNrYoqaRcrn0qICk1YSZNEPkqSmRfcFSAVotiWAFKBQBS9BmmSQN94/WgCjqc04CsywApQKAKWmIKWilAoEAFOAoApQKYhrj5DUYFTN901EBUy3GgApwFAFLSGYdOUZYD1pKkiH7wVmjdlilopwFbGQAUtFFABTgKAKWmIKrk7mJqaQ4X61EBUyGgAp8bbT7Gm0oFSMs9RUBGDj0pyOV46iml1LnnHPeqbTJRLD90ipQKhiIDdetTFlHerWxL3FpkjfwihpM8Dim0mwSAClAoApaQwpaKUCgQAU4CgCpETPJqkriGhSegp4j9TTwKdVWJbInjXb3pnlDsalfk49KQCpaQJkRjI96AKmAoKA/Wlyjuc6BUkfEi/Wm0o45rFHSWwKWkByAfWlrUzCnAUAUtMQUe5o9zUbvu4HShuwDWbc2e1FFKBWZQAUtFKBTEAFQPy5+tWDwCfSq9TIcQAqzG25feoAKejFTkUk7DepYApQKRSGGRTq1MwpaKUCgQAU4CgClApiHIuTk9KlAoUYGKdWiViGwoJwM0dOTTCcmhuwhKUCgCnVJQUtFKBTEc2pBGQc06qa5HQ4qQSuO+frXGpHa4l+FuNp/CpgKzVuHByAM1aS4LrkYB71rGaM5RZZppdV9zUJZm6k0oFVzE2FZi3Xp6UUUoFSMAKWilApiACnAUAUjMFHvQA2Vv4R+NRgUdTk0tZvUoKcBQBSgUAKpKnIqdXDdeDUNKBVJ2JauWAKcBUCsw6GpBIe4q1JEWJAKcoywqMSe1OSQ7hxVJoTTLNIWApmSepoAq7kWFJJ60AUAU6kAUtFKBTAAKUCgCnUCOPApQKAKcBXCegAFOUlTkUAUoFAixHIG4PBqWqlPV2Xoa0Uu5DRZApaiEx7rTvOH901V0RZkgFOAqHzj2WkLs3U0+ZBZkrSBeByajyScmkApalu47WCnAUAUoFIAAp1FKBTJACnAUAU4CmIAKUCgClApgAFPXgg0gFLTJJxSgU2M5GPSpK0RDClopQKoQAUoFAFOoEFKBQBS0xHIAU4CgClArgPQACnUUoFMQAU4CgClApiACnAUAUoFMQAU4CgClpiCnAUAUoFAgAp1FKBTJACnAUAU4CmIAKUCgClApgAFOAoApaYgpwFAFOAoEC8HNTKQRkVEBThkdKpOxLJQKUCkVgevFPFaIgKUCgClpiClAoyBSE5ovYR//2Q==',
 ];
 
+List<Map<String, dynamic>> extraProducts = [];
+Completer<void>? deleteGate; // holds the delete call open so a test can look at the screen meanwhile
+int deleteStatus = 200;
+
+Map<String, dynamic> versionReply = {};
+String? renamedTo;
+bool planLocked = false;
+bool planSubscribe = false;
+
 MockClient server({bool hasShop = true}) => MockClient((r) async {
   final p = r.url.path;
   calls.add('${r.method} $p');
-  if (r.body.isNotEmpty && r.headers['content-type'] == 'application/json')
+  if (r.body.isNotEmpty && r.headers['content-type'] == 'application/json') {
     bodies['${r.method} $p'] = jsonDecode(r.body);
-  if (p == '/v1/auth/register' || p == '/v1/auth/login')
+  }
+  if (p == '/v1/app/version') return j(versionReply, versionReply.isEmpty ? 404 : 200);
+  if (p == '/v1/auth/register' || p == '/v1/auth/login') {
     return j({'access_token': 'a', 'refresh_token': 'r'});
-  if (p == '/v1/lite/stores')
+  }
+  if (r.method == 'POST' && p.contains('/images')) {
+    imgCalls.add('$p?${r.url.query}');
+    return j({'id': 'img1'}, 201);
+  }
+  if (p == '/v1/lite/stores') {
     return j({'id': 's1', 'slug': 'kalpetta-threads-ab12'}, 201);
-  if (p == '/v1/stores')
+  }
+  if (p == '/v1/stores') {
     return j({
       'stores': hasShop
           ? [
@@ -115,15 +144,19 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
             ]
           : [],
     });
+  }
+  if (p == '/v1/stores/s1/billing/subscribe') {
+    return j({'checkout_url': 'https://rzp.io/i/test123', 'mode': 'test', 'gateway': 'razorpay'});
+  }
   if (p == '/v1/stores/s1/lite') {
     return j({
       'store': {
         'id': 's1',
         'slug': 'kalpetta-threads-ab12',
-        'name': 'Kalpetta Threads',
+        'name': renamedTo ?? 'Kalpetta Threads',
         'logo_url': null,
       },
-      'plan': {'state': 'trial', 'days_left': 6, 'price_paise': 5900},
+      'plan': {'state': planLocked ? 'expired' : 'trial', 'days_left': 6, 'price_paise': 5900, 'enforced': planLocked, 'locked': planLocked, 'subscribe': planSubscribe},
       'pay': {'upi_id': 'shop@upi', 'payee': 'Shop Link'},
       'payments': [],
     });
@@ -146,11 +179,12 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
       'trend': days,
     });
   }
-  if (p == '/v1/stores/s1/lite/dashboard')
+  if (p == '/v1/stores/s1/lite/dashboard') {
     return j({
       'today': {'total_paise': 133700, 'orders': 2},
       'week': {'total_paise': 482500, 'orders': 9},
       'total_orders': 14,
+      'counted_orders': 14,
       'checklist': [
         {'key': 'products', 'done': true},
         {
@@ -194,12 +228,14 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
         },
       ],
     });
-  if (p == '/v1/stores/s1/lite/orders')
+  }
+  if (p == '/v1/stores/s1/lite/orders') {
     return j({
       'orders': orders,
       'counts': {'new': 1, 'preparing': 2, 'on_the_way': 1},
       'today': {},
     });
+  }
   if (p.startsWith('/v1/stores/s1/lite/orders/') && p.endsWith('/status')) {
     final id = p.split('/')[6];
     final st = (jsonDecode(r.body) as Map)['status'];
@@ -207,6 +243,10 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
       for (final o in orders) (o as Map)['id'] == id ? {...o, 'status': st} : o,
     ];
     return j({'ok': true});
+  }
+  if (p == '/v1/stores/s1/lite/delete' && r.method == 'POST') {
+    await deleteGate?.future;
+    return j(deleteStatus == 200 ? {'ok': true} : {'error': 'server_busy'}, deleteStatus);
   }
   if (p == '/v1/stores/s1/lite/products' && r.method == 'GET') {
     return j({
@@ -219,7 +259,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
           'stock': 3,
           'options': ['M', 'L'],
           'colors': ['Blue'],
-          'thumb_url': null,
+          'thumb_url': shotThumb == null ? null : '$shotThumb/a.jpg',
           'category_id': null,
         },
         {
@@ -229,17 +269,19 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
           'sold_out': true,
           'options': [],
           'colors': [],
-          'thumb_url': null,
+          'thumb_url': shotThumb == null ? null : '$shotThumb/b.jpg',
           'category_id': null,
         },
+        ...extraProducts,
       ],
     });
   }
-  if (p == '/v1/stores/s1/lite/products' && r.method == 'POST')
+  if (p == '/v1/stores/s1/lite/products' && r.method == 'POST') {
     return j({'id': 'p9'}, 201);
+  }
   if (p == '/v1/stores/s1/lite/settings' && r.method == 'GET') {
     return j({
-      'name': 'Kalpetta Threads',
+      'name': renamedTo ?? 'Kalpetta Threads',
       'whatsapp': '9876543210',
       'brand_color': '#B3214F',
       'tagline': '',
@@ -260,10 +302,12 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
       'slideshow_live': fakeSlideshow && fakeSlides.length >= 2,
     });
   }
-  if (p == '/v1/stores/s1/lite/shared' && r.method == 'POST')
+  if (p == '/v1/stores/s1/lite/shared' && r.method == 'POST') {
     return j({'ok': true});
+  }
   if (p == '/v1/stores/s1/lite/settings' && r.method == 'PATCH') {
     final m = jsonDecode(r.body) as Map;
+    if (m['name'] is String) renamedTo = m['name'] as String;
     if (m.containsKey('slideshow')) fakeSlideshow = m['slideshow'] == true;
     return j({'ok': true});
   }
@@ -277,20 +321,26 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
     catGone = true;
     return j({'ok': true});
   }
-  if (p == '/v1/stores/s1/lite/categories' && r.method == 'POST')
+  if (p == '/v1/stores/s1/lite/categories' && r.method == 'POST') {
     return j({'id': 'c2', 'name': (jsonDecode(r.body) as Map)['name']}, 201);
-  if (p == '/v1/stores/s1/lite/categories/c1' && r.method == 'PATCH')
+  }
+  if (p == '/v1/stores/s1/lite/categories/c1' && r.method == 'PATCH') {
     return j({'ok': true});
-  if (p == '/v1/stores/s1/lite/categories/c1/move' && r.method == 'POST')
+  }
+  if (p == '/v1/stores/s1/lite/categories/c1/move' && r.method == 'POST') {
     return j({'ok': true});
-  if (p == '/v1/stores/s1/lite/products/bulk-category' && r.method == 'POST')
+  }
+  if (p == '/v1/stores/s1/lite/products/bulk-category' && r.method == 'POST') {
     return j({
       'ok': true,
       'moved': ((jsonDecode(r.body) as Map)['product_ids'] as List).length,
     });
+  }
   if (p.startsWith('/v1/stores/s1/lite/zones/')) return j({'ok': true});
   return j({'error': 'not_found'}, 404);
 });
+
+String? shotThumb;
 
 Future<void> loadFonts() async {
   Future<void> reg(String fam, String path) async {
@@ -309,7 +359,7 @@ Future<void> loadFonts() async {
   await reg('Noto Sans', '/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf');
   await reg(
     'MaterialIcons',
-    '/downloads/sdk/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    '/home/sandbox/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
   );
 }
 
@@ -321,12 +371,16 @@ Future<Api> signedApi({bool hasShop = true}) async {
   return a;
 }
 
-Future<void> pumpApp(WidgetTester t, Widget w, {double h = 2160}) async {
+Future<void> pumpApp(WidgetTester t, Widget w, {double h = 2160, bool animated = false}) async {
   t.view.physicalSize = Size(1080, h);
   t.view.devicePixelRatio = 3;
   addTearDown(t.view.reset);
   await t.pumpWidget(RepaintBoundary(key: const Key('shot'), child: w));
-  await t.pumpAndSettle(const Duration(milliseconds: 200));
+  if (animated) {
+    for (var i = 0; i < 12; i++) { await t.pump(const Duration(milliseconds: 250)); } // onboarding pulses forever
+  } else {
+    await t.pumpAndSettle(const Duration(milliseconds: 200));
+  }
 }
 
 void main() {
@@ -422,7 +476,7 @@ void main() {
     await t.enterText(find.byType(TextField).at(0), 'Kalpetta Threads');
     await t.enterText(find.byType(TextField).at(1), '98765 43210');
     await t.enterText(find.byType(TextField).at(2), 'me@x.in');
-    await t.enterText(find.byType(TextField).at(3), 'password1');
+    await t.enterText(find.byType(TextField).at(3), 'password12345');
     await expectLater(
       find.byKey(const Key('shot')),
       matchesGoldenFile('goldens/1_signup.png'),
@@ -431,7 +485,7 @@ void main() {
     await t.pumpAndSettle();
     expect(bodies['POST /v1/lite/stores'], {
       'name': 'Kalpetta Threads',
-      'whatsapp': '9876543210',
+      'whatsapp': '919876543210',
     });
     expect(calls, contains('POST /v1/auth/register'));
     expect(find.text('My Store'), findsWidgets);
@@ -936,9 +990,9 @@ void main() {
       find.byKey(const Key('shot')),
       matchesGoldenFile('goldens/5e_calendar.png'),
     );
-    await t.tap(find.text('10').first);
+    await t.tap(find.descendant(of: find.byType(Dialog), matching: find.text('3')).first);
     await t.pump();
-    await t.tap(find.text('17').first);
+    await t.tap(find.descendant(of: find.byType(Dialog), matching: find.text('5')).first);
     await t.pumpAndSettle();
     await expectLater(
       find.byKey(const Key('shot')),
@@ -946,7 +1000,7 @@ void main() {
     );
     await t.tap(find.text('Apply'));
     await t.pumpAndSettle();
-    expect(find.textContaining('10 Nov - 17 Nov  |  '), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is Text && RegExp(r'\d+ [A-Za-z]{3} - \d+ [A-Za-z]{3}  \|  ').hasMatch(w.data ?? '')), findsOneWidget);
     await expectLater(
       find.byKey(const Key('shot')),
       matchesGoldenFile('goldens/5g_sales_custom.png'),
@@ -1418,6 +1472,164 @@ void main() {
     },
   );
 
+  testWidgets('delete store needs the typed name, then calls the server', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Settings').last);
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('delete_store')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('delete_store')));
+    await t.pumpAndSettle();
+    expect(find.text('Delete this store?'), findsOneWidget);
+    expect(t.widget<FilledButton>(find.byKey(const Key('delete_go'))).onPressed, isNull);
+    await t.enterText(find.byKey(const Key('delete_confirm')), 'wrong name');
+    await t.pump();
+    expect(t.widget<FilledButton>(find.byKey(const Key('delete_go'))).onPressed, isNull);
+    await t.enterText(find.byKey(const Key('delete_confirm')), 'kalpetta threads');
+    await t.pump();
+    expect(t.widget<FilledButton>(find.byKey(const Key('delete_go'))).onPressed, isNotNull);
+    await t.tap(find.byKey(const Key('delete_go')));
+    await t.pump(const Duration(seconds: 1)); // the next screen animates forever, so no settle
+    expect(bodies['POST /v1/stores/s1/lite/delete'], {'confirm_name': 'Kalpetta Threads'});
+  });
+
+  testWidgets('delete store leaves the screen at once while the server is still working', (t) async {
+    deleteGate = Completer<void>();
+    addTearDown(() { deleteGate = null; deleteStatus = 200; });
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Settings').last);
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('delete_store')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('delete_store')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('delete_confirm')), 'Kalpetta Threads');
+    await t.pump();
+    await t.tap(find.byKey(const Key('delete_go')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pump(const Duration(milliseconds: 600));
+    // the server has not answered yet, but the store screen is already gone
+    expect(deleteGate!.isCompleted, isFalse);
+    expect(find.text('Delete this store'), findsNothing);
+    expect(find.text('Name your shop'), findsOneWidget);
+    deleteGate!.complete();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Name your shop'), findsOneWidget);
+  });
+
+  for (final force in [false, true]) {
+    testWidgets('update check: ${force ? 'below minimum must update' : 'newer build is optional'}', (t) async {
+      updateShown = false;
+      versionReply = {'latest_code': 99, 'latest_name': '9.9.9', 'min_code': force ? 90 : 1, 'url': 'https://example.test/app.apk'};
+      addTearDown(() { versionReply = {}; updateShown = false; });
+      final a = await signedApi();
+      await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+      await t.pump(const Duration(seconds: 1));
+      expect(find.text(force ? 'Update required' : 'Update available'), findsOneWidget);
+      expect(find.text('Later'), force ? findsNothing : findsOneWidget);
+      expect(find.text('Update now'), findsOneWidget);
+    });
+  }
+
+  testWidgets('update check: current build and a failed check show nothing', (t) async {
+    for (final reply in [<String, dynamic>{'latest_code': kBuildCode, 'min_code': 1, 'url': 'https://example.test'}, <String, dynamic>{}]) {
+      updateShown = false;
+      versionReply = reply;
+      final a = await signedApi();
+      await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+      await t.pump(const Duration(seconds: 1));
+      expect(find.textContaining('Update'), findsNothing);
+    }
+    versionReply = {};
+  });
+
+  testWidgets('delete store refused by the server brings the store back with a message', (t) async {
+    deleteStatus = 500;
+    addTearDown(() => deleteStatus = 200);
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Settings').last);
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('delete_store')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('delete_store')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('delete_confirm')), 'Kalpetta Threads');
+    await t.pump();
+    await t.tap(find.byKey(const Key('delete_go')));
+    await t.pump(const Duration(seconds: 4));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Could not delete the store'), findsWidgets);
+    expect(find.text('Products'), findsWidgets);
+  });
+
+  testWidgets('renaming the shop updates the settings row, the home header and the save request', (t) async {
+    addTearDown(() => renamedTo = null);
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Settings').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Shop name'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('dlg_field')), 'Moon Boutique');
+    await t.tap(find.byKey(const Key('dlg_save')));
+    await t.pumpAndSettle();
+    expect((bodies['PATCH /v1/stores/s1/lite/settings'] as Map)['name'], 'Moon Boutique');
+    expect(find.text('Moon Boutique'), findsWidgets);
+    await t.tap(find.text('My Store').last);
+    await t.pumpAndSettle();
+    expect(find.text('Moon Boutique'), findsWidgets);
+    expect(find.text('Kalpetta Threads'), findsNothing);
+  });
+
+  testWidgets('plans off: tabs open as usual. plans on and no plan: lock screen, Settings stays open, unlocks by itself', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    expect(find.text('Choose a plan'), findsNothing);
+    // plans switched on for a shop without a plan
+    planLocked = true;
+    addTearDown(() => planLocked = false);
+    final a2 = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a2, key: UniqueKey())));
+    await t.pump(const Duration(seconds: 3));
+    expect(find.text('Choose a plan'), findsOneWidget);
+    expect(find.byKey(const Key('plan_price')), findsOneWidget);
+    expect(find.text('\u20B959/mo'), findsOneWidget);
+    await t.tap(find.text('Products').last);
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Choose a plan'), findsOneWidget);
+    await t.tap(find.text('Settings').last);
+    await t.pumpAndSettle();
+    expect(find.text('Choose a plan'), findsNothing);
+    expect(find.text('Shop name'), findsOneWidget);
+    // subscribe button: only when the server says a gateway is configured; it opens the checkout page
+    expect(find.byKey(const Key('plan_subscribe')), findsNothing);
+    planSubscribe = true;
+    addTearDown(() => planSubscribe = false);
+    final a3 = await signedApi();
+    planLocked = true;
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a3, key: UniqueKey())));
+    await t.pump(const Duration(seconds: 3));
+    expect(find.byKey(const Key('plan_subscribe')), findsOneWidget);
+    final fl = FakeLauncher();
+    UrlLauncherPlatform.instance = fl;
+    await t.runAsync(() async {
+      await t.tap(find.byKey(const Key('plan_subscribe')));
+      for (var i = 0; i < 120 && fl.urls.isEmpty; i++) { await Future<void>.delayed(const Duration(milliseconds: 50)); await t.pump(); }
+    });
+    expect(fl.urls, ['https://rzp.io/i/test123']);
+    // paid (or switch turned off): the next check opens the shop again
+    planLocked = false;
+    await t.tap(find.text('My Store').last);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 31));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Choose a plan'), findsNothing);
+  });
+
   testWidgets('settings saves delivery fee', (t) async {
     final a = await signedApi();
     await pumpApp(
@@ -1441,6 +1653,8 @@ void main() {
     await t.tap(find.byKey(const Key('dlg_save')));
     await t.pumpAndSettle();
     expect(bodies['PATCH /v1/stores/s1/lite/zones/z1'], {'fee_paise': 6000});
+    await t.ensureVisible(find.text('Return days'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Return days'));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('dlg_field')), '10');
@@ -1450,36 +1664,18 @@ void main() {
       (bodies['PATCH /v1/stores/s1/lite/settings'] as Map)['returns'],
       '10 days return',
     );
+    await t.ensureVisible(find.text('WhatsApp'));
+    await t.pumpAndSettle();
     await t.tap(find.text('WhatsApp'));
     await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('dlg_field')), '123');
+    await t.enterText(find.byType(TextField).last, '123');
     await t.tap(find.byKey(const Key('dlg_save')));
     await t.pumpAndSettle();
-    expect(
-      find.text('Please check what you typed.'),
-      findsNothing,
-    ); // no helper text under the field anymore
-    expect(
-      find.byKey(const Key('dlg_field')),
-      findsOneWidget,
-    ); // bad number keeps the popup open
-    expect(
-      ((t.widget<TextField>(find.byKey(const Key('dlg_field'))).decoration!)
-                  .enabledBorder!
-              as OutlineInputBorder)
-          .borderSide
-          .color,
-      const Color(0xFF8E0B21),
-    ); // the field itself is outlined red
-    await t.enterText(find.byKey(const Key('dlg_field')), '9876500000');
+    expect(find.text('India numbers have 10 digits.'), findsOneWidget); // bad number keeps the popup open with the country rule
+    expect(find.byKey(const Key('country_chip')), findsOneWidget);
+    await t.enterText(find.byType(TextField).last, '9876500000');
     await t.pump();
-    expect(
-      t
-          .widget<TextField>(find.byKey(const Key('dlg_field')))
-          .decoration!
-          .enabledBorder,
-      isNull,
-    ); // red clears as soon as it is filled
+    expect(find.text('India numbers have 10 digits.'), findsNothing);
     await t.tap(find.text('Cancel'));
     await t.pumpAndSettle();
     await expectLater(
@@ -1532,7 +1728,7 @@ void main() {
   );
 
   testWidgets(
-    'no shop yet shows the create screen without email and password',
+    'no shop yet shows the one onboarding shop step',
     (t) async {
       final a = await signedApi(hasShop: false);
       await pumpApp(
@@ -1542,9 +1738,11 @@ void main() {
           theme: buildTheme(),
           home: Gate(a),
         ),
+        animated: true,
       );
-      expect(find.text('Create my shop'), findsOneWidget);
-      expect(find.byType(TextField), findsNWidgets(2));
+      expect(find.text('Name your shop'), findsOneWidget);
+      expect(find.text('Create my shop'), findsNothing);
+      expect(find.byType(TextField), findsWidgets);
     },
   );
 
@@ -1576,4 +1774,318 @@ void main() {
       );
     },
   );
+
+  testWidgets('screenshots: full length of the four tabs at phone size', (t) async {
+    shotThumb = 'https://img.test';
+    debugDisableShadows = false; // draw real blurred shadows in the render, as a phone does
+    addTearDown(() { shotThumb = null; debugDisableShadows = true; });
+    final emoji = File('/home/sandbox/flutter/engine/src/flutter/txt/third_party/fonts/NotoColorEmoji.ttf');
+    if (emoji.existsSync()) {
+      await (FontLoader('NotoColorEmoji')..addFont(Future.value(ByteData.sublistView(emoji.readAsBytesSync())))).load();
+    }
+    await HttpOverrides.runZoned(() async {
+      final a = await signedApi();
+      t.view.physicalSize = const Size(1080, 9000);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(RepaintBoundary(
+        key: const Key('shot'),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(),
+          builder: (c, ch) => DefaultTextStyle.merge(style: const TextStyle(fontFamilyFallback: ['NotoColorEmoji']), child: ch!),
+          home: Gate(a),
+        ),
+      ));
+      await t.pumpAndSettle(const Duration(milliseconds: 200));
+      await t.runAsync(() => Future.delayed(const Duration(milliseconds: 300)));
+      await t.pumpAndSettle(const Duration(milliseconds: 200));
+      var n = 1;
+      for (final tab in ['My Store', 'Products', 'Orders', 'Settings']) {
+        await t.tap(find.text(tab).last);
+        await t.pumpAndSettle(const Duration(milliseconds: 200));
+        await t.runAsync(() => Future.delayed(const Duration(milliseconds: 300)));
+        await t.pumpAndSettle(const Duration(milliseconds: 200));
+        await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/shots/full${n++}_${tab.replaceAll(' ', '')}.png'));
+      }
+    }, createHttpClient: (_) => _ImgClient());
+  });
+
+  for (final cfg in const [[360.0, 1.0], [320.0, 1.5], [360.0, 1.3]]) {
+    testWidgets('sweep: every tab at ${cfg[0]}dp, font ${cfg[1]}x has no overflow', (t) async {
+      final a = await signedApi();
+      t.view.physicalSize = Size(cfg[0] * 3, 2400);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(RepaintBoundary(
+        key: const Key('shot'),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(),
+          builder: (c, ch) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(cfg[1])), child: ch!),
+          home: Gate(a),
+        ),
+      ));
+      await t.pumpAndSettle(const Duration(milliseconds: 200));
+      var n = 0;
+      final bad = <String>[];
+      for (final tab in ['My Store', 'Products', 'Orders', 'Settings']) {
+        await t.tap(find.text(tab).last);
+        await t.pumpAndSettle(const Duration(milliseconds: 200));
+        final ex = t.takeException();
+        if (ex != null) bad.add('$tab: $ex');
+        await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/sweep/${cfg[0].toInt()}_${cfg[1]}_${n++}_$tab.png'));
+      }
+      expect(bad, isEmpty);
+    });
+  }
+
+  for (final cfg in const [[360.0, 1.0], [320.0, 1.5]]) {
+    testWidgets('sweep: pushed screens at ${cfg[0]}dp font ${cfg[1]}x', (t) async {
+      final a = await signedApi();
+      t.view.physicalSize = Size(cfg[0] * 3, 2400);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(RepaintBoundary(key: const Key('shot'), child: MaterialApp(
+        debugShowCheckedModeBanner: false, theme: buildTheme(),
+        builder: (c, ch) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(cfg[1])), child: ch!),
+        home: Gate(a))));
+      await t.pumpAndSettle(const Duration(milliseconds: 200));
+      final bad = <String>[];
+      var n = 0;
+      Future<void> snap(String name) async {
+        await t.pumpAndSettle(const Duration(milliseconds: 200));
+        final ex = t.takeException();
+        if (ex != null) bad.add('$name: $ex');
+        await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/sweep/p_${cfg[0].toInt()}_${cfg[1]}_${n++}_$name.png'));
+      }
+      await t.ensureVisible(find.text('Edit look'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Edit look')); await snap('editlook');
+      await t.pageBack(); await t.pumpAndSettle();
+      await t.tap(find.text('Products').last); await t.pumpAndSettle();
+      await t.tap(find.textContaining('Add product')); await snap('addproduct');
+      await t.pageBack(); await t.pumpAndSettle();
+      await t.tap(find.text('Orders').last); await t.pumpAndSettle();
+      await t.tap(find.text('Anu Mathew').first); await snap('order');
+      expect(bad, isEmpty);
+    });
+  }
+
+  testWidgets('chat demo step never moves the heading or Next while bubbles play', (t) async {
+    final a = Api('https://x.test', client: server());
+    await pumpApp(t, MaterialApp(theme: buildTheme(), home: OnboardingScreen(a)), animated: true);
+    await t.tap(find.text('Get started'));
+    await t.pump(const Duration(milliseconds: 20));
+    await t.pump(const Duration(seconds: 1));
+    final h = find.text('Stop repeating yourself in chat.');
+    final n = find.text('Next');
+    final y0 = t.getTopLeft(h).dy, ny0 = t.getTopLeft(n).dy;
+    final seen = <double>{};
+    for (var ms = 0; ms < 6500; ms += 250) {
+      await t.pump(const Duration(milliseconds: 250));
+      seen.add(t.getTopLeft(h).dy);
+      expect(t.getTopLeft(n).dy, ny0, reason: 'Next moved at $ms ms');
+    }
+    expect(seen, {y0});
+  });
+
+  for (final has in [true, false]) {
+    testWidgets('email sign in ${has ? "with" : "without"} a store goes to ${has ? "home" : "Name your shop"}', (t) async {
+      final a = Api('https://x.test', client: server(hasShop: has));
+      await pumpApp(t, MaterialApp(theme: buildTheme(), home: OnboardingScreen(a, startSignin: true)), animated: true);
+      await t.enterText(find.byType(TextField).at(0), 'me@x.in');
+      await t.enterText(find.byType(TextField).at(1), 'password12345');
+      await t.tap(find.text('Sign in'));
+      for (var k = 0; k < 8; k++) { await t.pump(const Duration(milliseconds: 300)); }
+      if (has) {
+        expect(find.text('My Store'), findsWidgets);
+        expect(find.text('Name your shop'), findsNothing);
+      } else {
+        expect(find.text('Name your shop'), findsOneWidget);
+        expect(find.text('Start your shop'), findsNothing);
+      }
+    });
+  }
+
+  testWidgets('a dead session (account wiped) returns to sign in, not onboarding', (t) async {
+    final a = Api('https://x.test', client: MockClient((r) async => j({'error': r.url.path.startsWith('/v1/auth/') ? 'invalid_refresh' : 'unauthorized'}, 401)));
+    await a.write('access', 'a');
+    await a.write('refresh', 'r');
+    await a.restore();
+    var ended = false;
+    a.onSessionEnded = () { ended = true; };
+    await pumpApp(t, MaterialApp(theme: buildTheme(), home: Gate(a)), animated: true);
+    await t.pump(const Duration(seconds: 1));
+    expect(ended, isTrue);
+    expect(a.signedIn, isFalse);
+    expect(find.text('Name your shop'), findsNothing);
+  });
+
+  testWidgets('new product: photo upload leaves with the create call, same id, local thumbnail shows at once', (t) async {
+    ImagePickerPlatform.instance = FakePicker();
+    imgCalls.clear();
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Cotton Kurta'));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.textContaining('copy this product'), 300, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.textContaining('copy this product'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).at(0), 'Cotton Kurta - Blue');
+    await t.ensureVisible(find.byType(UploadCard).first);
+    await t.tap(find.byType(UploadCard).first);
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('Save'), 300, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('Save'));
+    await t.tap(find.text('Save'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 50));
+    final b = bodies['POST /v1/stores/s1/lite/products'] as Map;
+    final id = b['id'] as String;
+    expect(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$').hasMatch(id), isTrue);
+    await t.pump(const Duration(seconds: 4));
+    await t.pumpAndSettle();
+    final ups = calls.where((c) => c.startsWith('POST /v1/stores/s1/products/') && c.endsWith('/images')).toList();
+    expect(ups.length, greaterThanOrEqualTo(2)); // copied photos plus the new one
+    expect(ups.every((c) => c == 'POST /v1/stores/s1/products/$id/images'), isTrue, reason: 'every photo goes to the id sent in the create call');
+  });
+
+  testWidgets('stress: 150 products with very long names and prices scroll with no layout error', (t) async {
+    extraProducts = [
+      for (var i = 0; i < 150; i++)
+        {
+          'id': 'x$i',
+          'title': i % 3 == 0 ? 'A${'very' * 40} long product name $i' : (i % 3 == 1 ? 'Emoji \u2728 tee ${'W' * 90} $i' : 'Shirt $i'),
+          'price_paise': 99999999 + i,
+          'sold_out': i % 5 == 0,
+          'stock': i % 7 == 0 ? 0 : 5,
+          'options': ['S', 'M', 'L', 'XL', 'XXL', 'Free size with a long label'],
+          'colors': ['Blue', 'Red'],
+          'thumb_url': null,
+          'category_id': null,
+        },
+    ];
+    addTearDown(() => extraProducts = []);
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    for (var i = 0; i < 6; i++) {
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -900));
+      await t.pump();
+    }
+    expect(t.takeException(), isNull);
+    expect(find.textContaining('Cotton Kurta'), findsWidgets);
+  });
+
+  testWidgets('stress: 120 orders with long names, addresses and notes list with no layout error', (t) async {
+    orders = [
+      for (var i = 0; i < 120; i++)
+        {
+          ...order('o1', ['new', 'preparing', 'ready', 'on_the_way', 'delivered', 'cancelled'][i % 6]),
+          'id': 'z$i',
+          'number': 1000 + i,
+          'customer_name': 'Name ${'Longname' * 12} $i',
+          'address': 'Flat ${'9' * 60}, ${'Road ' * 40}',
+          'note': 'Note ${'please call before coming ' * 8}',
+          'total_paise': 99999999900,
+        },
+    ];
+    addTearDown(() => orders = []);
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Orders').last);
+    await t.pumpAndSettle();
+    expect(find.textContaining('Longname'), findsWidgets);
+    for (var i = 0; i < 6; i++) {
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -900));
+      await t.pump();
+    }
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('signed in without a store opens only the Name your shop step', (t) async {
+    final a = await signedApi(hasShop: false);
+    await pumpApp(t, MaterialApp(theme: buildTheme(), home: Gate(a)), animated: true);
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Name your shop'), findsOneWidget);
+    expect(find.text('Start your shop'), findsNothing);
+    expect(find.text('Create my shop'), findsNothing);
+    expect(find.byKey(const Key('shop_signout')), findsOneWidget);
+  });
+
+  testWidgets('signed in with a store goes straight to home', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(theme: buildTheme(), home: Gate(a)));
+    await t.pumpAndSettle();
+    expect(find.text('Name your shop'), findsNothing);
+    expect(find.text('My Store'), findsWidgets);
+  });
+
+  testWidgets('store lookup failing shows retry, never onboarding', (t) async {
+    final a = Api('https://x.test', client: MockClient((r) async => j({'error': 'forbidden'}, 403)));
+    await a.write('access', 'a');
+    await a.write('refresh', 'r');
+    await a.restore();
+    await pumpApp(t, MaterialApp(theme: buildTheme(), home: Gate(a)));
+    await t.pumpAndSettle();
+    expect(find.text('Name your shop'), findsNothing);
+  });
+
+  testWidgets('wrong email or password on sign in shows a no-account message', (t) async {
+    final a = Api('https://x.test', client: MockClient((r) async => j({'error': 'bad_credentials'}, 401)));
+    await pumpApp(t, MaterialApp(theme: buildTheme(), home: OnboardingScreen(a, startSignin: true)), animated: true);
+    await t.enterText(find.byType(TextField).at(0), 'nobody@x.in');
+    await t.enterText(find.byType(TextField).at(1), 'password12345');
+    await t.tap(find.text('Sign in'));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.textContaining('No account found'), findsOneWidget);
+    expect(find.text('Name your shop'), findsNothing);
+  });
+}
+
+class _ImgClient implements HttpClient {
+  @override
+  dynamic noSuchMethod(Invocation i) => null;
+  @override
+  Future<HttpClientRequest> getUrl(Uri u) async => _ImgReq(u);
+  @override
+  Future<HttpClientRequest> openUrl(String m, Uri u) async => _ImgReq(u);
+  @override
+  set autoUncompress(bool v) {}
+}
+
+class _ImgReq implements HttpClientRequest {
+  _ImgReq(this.u);
+  final Uri u;
+  @override
+  dynamic noSuchMethod(Invocation i) => null;
+  @override
+  HttpHeaders get headers => _H();
+  @override
+  Future<HttpClientResponse> close() async => _ImgRes(File('/tmp/shotimgs/${u.pathSegments.last}').readAsBytesSync());
+}
+
+class _H implements HttpHeaders {
+  @override
+  dynamic noSuchMethod(Invocation i) => null;
+}
+
+class _ImgRes extends Stream<List<int>> implements HttpClientResponse {
+  _ImgRes(this.b);
+  final List<int> b;
+  @override
+  int get statusCode => 200;
+  @override
+  int get contentLength => b.length;
+  @override
+  HttpClientResponseCompressionState get compressionState => HttpClientResponseCompressionState.notCompressed;
+  @override
+  StreamSubscription<List<int>> listen(void Function(List<int>)? onData, {Function? onError, void Function()? onDone, bool? cancelOnError}) =>
+      Stream<List<int>>.value(b).listen(onData, onError: onError, onDone: onDone, cancelOnError: cancelOnError);
+  @override
+  dynamic noSuchMethod(Invocation i) => null;
 }

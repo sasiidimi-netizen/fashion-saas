@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
-import 'auth.dart';
 import 'home.dart';
 import 'i18n.dart';
 import 'onboarding.dart';
@@ -16,7 +15,7 @@ Future<void> main() async {
   api.onSessionEnded = () {
     final n = navKey.currentState;
     if (n == null) return;
-    n.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => AuthScreen(api, startSignin: true)), (_) => false);
+    n.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => OnboardingScreen(api, startSignin: true)), (_) => false);
     final c = navKey.currentContext;
     if (c != null) toast(c, errText('unauthorized'));
   };

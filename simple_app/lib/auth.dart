@@ -1,12 +1,27 @@
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'home.dart';
 import 'i18n.dart';
 import 'theme.dart';
+import 'countries.dart';
+import 'phone_field.dart';
 
 void setLang(Api api, String v) {
   lang.value = v;
   api.write('lang', v);
+}
+
+const _googleWebClient = '145145962264-c7vl53hulgosqlgog835iq5g1gdn9793.apps.googleusercontent.com';
+bool _gInit = false;
+
+/// Google account picker, then the server checks the token. Throws GoogleSignInException (canceled when the user backs out).
+Future<void> googleLogin(Api api) async {
+  if (!_gInit) { await GoogleSignIn.instance.initialize(serverClientId: _googleWebClient); _gInit = true; }
+  final acc = await GoogleSignIn.instance.authenticate();
+  final tok = acc.authentication.idToken;
+  if (tok == null) throw StateError('no token');
+  await api.loginGoogle(tok);
 }
 
 /// Sign up (4 fields) or sign in.
@@ -21,17 +36,34 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   final name = TextEditingController(), wa = TextEditingController(), email = TextEditingController(), pw = TextEditingController();
+  final waCountry = ValueNotifier<Country>(countryOf('IN'));
   late bool signin = widget.startSignin;
-  bool busy = false, show = false;
+  bool busy = false, gbusy = false, show = false;
   String? err;
 
+  Future<void> google() async {
+    if (busy || gbusy) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() { gbusy = true; err = null; });
+    try {
+      await googleLogin(widget.api);
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => Gate(widget.api)), (_) => false);
+    } on GoogleSignInException catch (x) {
+      if (mounted) setState(() { gbusy = false; err = x.code == GoogleSignInExceptionCode.canceled ? null : 'Google sign-in did not work. Try again.'; });
+    } catch (x) {
+      if (mounted) setState(() { err = errText(x); gbusy = false; });
+    }
+  }
+
   Future<void> go() async {
-    final n = name.text.trim(), w = wa.text.replaceAll(RegExp(r'\D'), '');
-    final w10 = w.length > 10 ? w.substring(w.length - 10) : w;
+    if (busy || gbusy) return;
+    final n = name.text.trim();
+    final w10 = fullNumber(waCountry.value, wa.text);
     final e = email.text.trim(), p = pw.text;
     if (!signin && n.length < 2) { setState(() => err = '${t('shopname')}?'); return; }
-    if (!signin && !RegExp(r'^[6-9]\d{9}$').hasMatch(w10)) { setState(() => err = '${t('wanumber')}: 10'); return; }
-    if (!widget.createOnly && (!e.contains('@') || p.length < 8)) { setState(() => err = '${t('email')} / ${t('password')} (8+)'); return; }
+    if (!signin) { final bad = checkNational(waCountry.value, wa.text); if (bad != null) { setState(() => err = bad); return; } }
+    if (!widget.createOnly && (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$').hasMatch(e) || p.isEmpty || (!signin && p.length < 10))) { setState(() => err = signin ? '${t('email')} / ${t('password')}' : '${t('email')} / ${t('password')} (10+)'); return; }
     setState(() { busy = true; err = null; });
     try {
       if (!widget.createOnly) {
@@ -71,14 +103,20 @@ class _AuthScreenState extends State<AuthScreen> {
               Expanded(child: Text(signin ? t('signin') : t('start'), style: Theme.of(context).textTheme.headlineMedium)),
             ]),
             if (!signin) Padding(padding: const EdgeInsets.only(top: 6, bottom: 18), child: Text(t('startsub'), style: const TextStyle(color: mut, fontSize: 16))) else const SizedBox(height: 22),
-            if (!signin) field(t('shopname'), name, hint: 'Fairy Fashion'),
-            if (!signin) field(t('wanumber'), wa, kb: TextInputType.phone, hint: '98765 43210'),
-            if (!widget.createOnly) field(t('email'), email, kb: TextInputType.emailAddress, hint: 'you@example.com'),
+            if (!signin) field(t('shopname'), name),
+            if (!signin) Padding(padding: const EdgeInsets.only(bottom: 14), child: PhoneField(controller: wa, country: waCountry, label: t('wanumber'))),
+            if (!widget.createOnly) field(t('email'), email, kb: TextInputType.emailAddress),
             if (!widget.createOnly) field(t('password'), pw, secret: true),
             if (err != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(err!, style: const TextStyle(color: Color(0xFF8E0B21), fontSize: 15))),
             const SizedBox(height: 6),
             Big(signin ? t('signin') : t('create'), go, busy: busy),
-                        if (!widget.createOnly)
+            if (!widget.createOnly) ...[
+              const SizedBox(height: 12),
+              Row(children: const [Expanded(child: Divider(color: line)), Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text('or', style: TextStyle(color: mut, fontSize: 14))), Expanded(child: Divider(color: line))]),
+              const SizedBox(height: 12),
+              Big('Continue with Google', google, color: Colors.white, border: true, busy: gbusy, icon: Icons.account_circle_outlined),
+            ],
+            if (!widget.createOnly)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: TextButton(

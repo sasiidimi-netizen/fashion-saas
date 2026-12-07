@@ -48,6 +48,12 @@ class _StoreTabState extends State<StoreTab> {
   @override
   void initState() {
     super.initState();
+    final api = widget.shop.api, base = widget.shop.base;
+    final d0 = api.peek('$base/lite/dashboard'), o0 = api.peek('$base/lite'), ord0 = api.peek('$base/lite/orders'), p0 = api.peek('$base/lite/products');
+    if (d0 is Map) dash = d0;
+    if (o0 is Map) { ov = o0; widget.shop.front = o0['front_url'] as String?; }
+    if (ord0 is Map) { counts = (ord0['counts'] as Map?) ?? {}; allOrders = (ord0['orders'] as List?) ?? []; }
+    if (p0 is Map) prods = (p0['products'] as List?) ?? [];
     load();
     refresher.addListener(_again);
     widget.shop.tick.addListener(_tick);
@@ -76,28 +82,41 @@ class _StoreTabState extends State<StoreTab> {
       api
           .call('GET', '$base/lite/orders')
           .then((o) {
-            if (mounted)
+            if (mounted) {
               setState(() {
                 counts = ((o as Map)['counts'] as Map?) ?? {};
                 allOrders = (o['orders'] as List?) ?? [];
               });
+            }
           })
           .catchError((_) {}),
       api
           .call('GET', '$base/lite/products')
           .then((pr) {
-            if (mounted)
+            if (mounted) {
               setState(() => prods = ((pr as Map)['products'] as List?) ?? []);
+            }
           })
           .catchError((_) {}),
     ];
     try {
       final j = await api.call('GET', '$base/lite') as Map;
-      if (mounted)
+      if (mounted) {
         setState(() {
           ov = j;
+          widget.shop.front = j['front_url'] as String?;
+          final pl = j['plan'];
+          if (pl is Map) {
+            widget.shop.locked.value = pl['locked'] == true;
+            widget.shop.subscribeAvailable = pl['subscribe'] == true;
+            final pp = pl['price_paise'];
+            if (pp is num) widget.shop.priceRupees = (pp / 100).round();
+          }
+          final st = j['store'];
+          if (st is Map && '${st['slug'] ?? ''}'.isNotEmpty) widget.shop.slug = '${st['slug']}';
           err = null;
         });
+      }
     } catch (e) {
       if (mounted && !quiet) setState(() => err = errText(e));
     }
@@ -194,6 +213,8 @@ class _StoreTabState extends State<StoreTab> {
       ];
     }
 
+    // Share, link and QR only make sense once the shop has something to show.
+    final hasProd = prods.isNotEmpty || todo['products']?['done'] == true;
     final actions = <(IconData, String, String, VoidCallback)>[
       if (nShip > 0)
         (
@@ -212,7 +233,7 @@ class _StoreTabState extends State<StoreTab> {
         ),
       if (todo['brand']?['done'] == false)
         (Icons.palette_outlined, brandTitle, brandSub, edit),
-      if (todo['share']?['done'] == false)
+      if (hasProd && todo['share']?['done'] == false)
         (
           Icons.send_outlined,
           'Share your shop link',
@@ -230,30 +251,64 @@ class _StoreTabState extends State<StoreTab> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 14, 14),
+          Container(
+            margin: const EdgeInsets.only(bottom: 18),
+            padding: const EdgeInsets.fromLTRB(20, 22, 14, 24),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFCE6EE), Color(0xFFF5C6D6)]),
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+            ),
             child: Row(
               children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE0668C), acc]),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  alignment: Alignment.center,
+                  child: store?['logo_url'] != null
+                      ? Image.network('${store!['logo_url']}', cacheWidth: 160, fit: BoxFit.cover, width: 58, height: 58, errorBuilder: (_, _, _) => const Icon(Icons.storefront, color: Colors.white))
+                      : Text(
+                          ('${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}'.trim().isEmpty ? 'S' : '${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}'.trim().characters.first).toUpperCase(),
+                          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
+                        ),
+                ),
+                const SizedBox(width: 14),
                 Expanded(
-                  child: Text(
-                    t('mystore'),
-                    style: Theme.of(context).textTheme.headlineMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(t('mystore'), style: const TextStyle(color: Color(0xFF8A2C4B), fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}',
+                        style: const TextStyle(color: Color(0xFF2A1520), fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.6, height: 1.1),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        DateTime.now().hour < 12 ? 'Good morning' : DateTime.now().hour < 17 ? 'Good afternoon' : 'Good evening',
+                        style: const TextStyle(color: Color(0xFF6B2A41), fontSize: 13.5, fontWeight: FontWeight.w500),
+                      ),
+                    ],
                   ),
                 ),
-                IconButton(
-                  key: const Key('bell'),
-                  onPressed: () => showAlerts(context, bell, (id) {
-                    widget.shop.focusOrder.value = id;
-                    widget.shop.goTab.value = 2;
-                  }),
-                  icon: Badge(
-                    isLabelVisible: newCount > 0,
-                    label: Text('$newCount'),
-                    child: const Icon(
-                      Icons.notifications_none_rounded,
-                      size: 28,
+                Container(
+                  decoration: const BoxDecoration(color: Color(0x40FFFFFF), shape: BoxShape.circle),
+                  child: IconButton(
+                    key: const Key('bell'),
+                    onPressed: () => showAlerts(context, bell, (id) {
+                      widget.shop.focusOrder.value = id;
+                      widget.shop.goTab.value = 2;
+                    }),
+                    icon: Badge(
+                      isLabelVisible: newCount > 0,
+                      label: Text('$newCount'),
+                      child: const Icon(Icons.notifications_none_rounded, size: 26, color: Color(0xFF7A2742)),
                     ),
                   ),
                 ),
@@ -266,53 +321,6 @@ class _StoreTabState extends State<StoreTab> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (err != null) Card1(child: Text(err!)),
-                if (store != null)
-                  Card1(
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 54,
-                          height: 54,
-                          decoration: BoxDecoration(
-                            color: acc,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          alignment: Alignment.center,
-                          child: store['logo_url'] != null
-                              ? Image.network(
-                                  '${store['logo_url']}',
-                                  fit: BoxFit.cover,
-                                  width: 54,
-                                  height: 54,
-                                  errorBuilder: (_, _, _) =>
-                                      const Icon(Icons.storefront),
-                                )
-                              : Text(
-                                  '${store['name']}'.characters.first
-                                      .toUpperCase(),
-                                  style: const TextStyle(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Text(
-                            '${store['name']}',
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 if (plan != null && plan['state'] == 'expired')
                   Card1(
                     child: Row(
@@ -352,17 +360,18 @@ class _StoreTabState extends State<StoreTab> {
                 ],
                 if (dash != null && counts != null) ActionList(actions),
                 QuickActions([
-                  (
-                    Icons.storefront_outlined,
-                    'See my store',
-                    () => openExternal(context, Uri.parse(widget.shop.url)),
-                  ),
-                  (Icons.share_outlined, 'Share', shareWa),
+                  if (hasProd)
+                    (
+                      Icons.storefront_outlined,
+                      'See my store',
+                      () => openExternal(context, Uri.parse(widget.shop.url)),
+                    ),
+                  if (hasProd) (Icons.share_outlined, 'Share', shareWa),
                   (Icons.palette_outlined, 'Edit look', edit),
                 ]),
                 if (dash != null)
-                  TopSellers((dash!['top_products'] as List?) ?? [], prods),
-                Row(
+                  TopSellers((dash!['top_products'] as List?) ?? [], prods, orders: (dash!['counted_orders'] as num?)?.toInt() ?? 0),
+                if (hasProd) Row(
                   children: [
                     Expanded(
                       child: Big(
@@ -381,11 +390,11 @@ class _StoreTabState extends State<StoreTab> {
                   ],
                 ),
                 const SizedBox(height: 6),
-                Center(
+                if (hasProd) Center(
                   child: TextButton.icon(
                     onPressed: () => showQrSheet(
                       context,
-                      name: '${store?['name'] ?? widget.shop.name}',
+                      name: '${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}',
                       url: widget.shop.url,
                       logo: store?['logo_url'] as String?,
                     ),
@@ -449,7 +458,9 @@ class _EditLookState extends State<EditLook> {
         if (addr.text.isEmpty) addr.text = '${j['address'] ?? ''}';
         if (!_hooked) {
           _hooked = true;
-          for (final c in [tag, about, insta, addr]) c.addListener(mark);
+          for (final c in [tag, about, insta, addr]) {
+            c.addListener(mark);
+          }
         }
       });
     } catch (e) {
@@ -461,20 +472,29 @@ class _EditLookState extends State<EditLook> {
     try {
       final f = await ImagePicker().pickImage(
         source: ImageSource.gallery,
-        maxWidth: kind == 'hero' ? 1400 : 600,
-        imageQuality: 78,
+        maxWidth: kind == 'hero' ? 1200 : 512,
+        imageQuality: kind == 'hero' ? 70 : 72,
       );
       if (f == null) return;
-      setState(() => busy = true);
-      await widget.shop.api.upload(
-        '${widget.shop.base}/brand-image?kind=$kind',
-        await f.readAsBytes(),
-      );
-      await load();
+      final bytes = await f.readAsBytes();
+      if (!mounted) return;
+      // Instant: the new picture shows at once, the upload runs behind it. A failure puts the old picture back with a message.
+      final key = kind == 'logo' ? 'logo_url' : 'hero_url';
+      final old = s?[key];
+      setLocal((m) => m[key] = Uri.dataFromBytes(bytes, mimeType: 'image/jpeg').toString());
+      try {
+        await widget.shop.api.upload('${widget.shop.base}/brand-image?kind=$kind', bytes);
+      } catch (e) {
+        if (mounted) {
+          setLocal((m) => m[key] = old);
+          toast(context, errText(e));
+        }
+        return;
+      }
+      widget.shop.api.forgetCache();
     } catch (e) {
       if (mounted) toast(context, errText(e));
     }
-    if (mounted) setState(() => busy = false);
   }
 
   List<String> get slides =>
@@ -511,16 +531,18 @@ class _EditLookState extends State<EditLook> {
         '${widget.shop.base}/slides',
         bytes,
       ) as Map;
-      if (mounted)
+      if (mounted) {
         setLocal((m) => m['slides'] = List<dynamic>.from(r['slides'] as List));
+      }
     } catch (e) {
       if (mounted) toast(context, errText(e));
     }
-    if (mounted)
+    if (mounted) {
       setState(() {
         slideOp = false;
         pendingSlide = null;
       });
+    }
   }
 
   Future<void> removeSlide(int i) async {
@@ -534,8 +556,9 @@ class _EditLookState extends State<EditLook> {
         'DELETE',
         '${widget.shop.base}/slides?i=$i',
       ) as Map;
-      if (mounted)
+      if (mounted) {
         setLocal((m) => m['slides'] = List<dynamic>.from(r['slides'] as List));
+      }
     } catch (e) {
       if (mounted) {
         setLocal((m) => m['slides'] = before);
@@ -621,6 +644,7 @@ class _EditLookState extends State<EditLook> {
                         )
                       : Image.network(
                           list[i],
+                          cacheWidth: 480,
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) =>
                               const Icon(Icons.image_outlined, color: mut),
@@ -673,7 +697,11 @@ class _EditLookState extends State<EditLook> {
                   : (tappable ? Border.all(color: acc, width: 1.5) : null),
             ),
             child: tappable
-                ? Icon(Icons.add, color: need ? soft : ink, size: 24)
+                ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Icon(Icons.add_circle_rounded, color: need ? soft : acc, size: 28),
+                    const SizedBox(height: 2),
+                    Text('Add', style: TextStyle(color: need ? soft : ink, fontSize: 12, fontWeight: FontWeight.w800)),
+                  ])
                 : null,
           ),
         ),
@@ -804,45 +832,18 @@ class _EditLookState extends State<EditLook> {
       String kind, {
       double h = 96,
       double? w,
-    }) => GestureDetector(
+    }) => UploadCard(
+      label: kind == 'logo' ? 'Upload logo' : 'Upload cover photo',
+      hint: kind == 'logo' ? '' : 'Wide photo, shown at the top of your shop',
+      height: h,
+      width: w,
+      compact: kind == 'logo',
       onTap: busy ? null : () => pick(kind),
-      child: Container(
-        width: w,
-        height: h,
-        decoration: BoxDecoration(
-          color: const Color(0xFFEFEFEF),
-          borderRadius: BorderRadius.circular(22),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: url != null
-            ? (url.startsWith('data:')
-                  ? Image.memory(
-                      UriData.parse(url).contentAsBytes(),
-                      fit: BoxFit.cover,
-                      alignment: Alignment.topCenter,
-                    )
-                  : Image.network(
-                      url,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.topCenter,
-                      errorBuilder: (_, _, _) =>
-                          const Icon(Icons.image_outlined),
-                    ))
-            : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.add_a_photo_outlined, color: mut),
-                  const SizedBox(height: 6),
-                  Text(
-                    text,
-                    style: const TextStyle(
-                      color: mut,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-      ),
+      preview: url == null
+          ? null
+          : (url.startsWith('data:')
+                ? Image.memory(UriData.parse(url).contentAsBytes(), fit: BoxFit.cover, alignment: Alignment.topCenter)
+                : Image.network(url, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, _, _) => const Icon(Icons.image_outlined))),
     );
     return Scaffold(
       appBar: AppBar(
@@ -947,7 +948,7 @@ class _EditLookState extends State<EditLook> {
             maxLength: 120,
             keyboardType: TextInputType.url,
             style: const TextStyle(fontSize: 17),
-            decoration: const InputDecoration(hintText: '@yourshop'),
+            
             buildCounter: (
               _, {
               required currentLength,

@@ -1,7 +1,7 @@
 name: shop_link
 description: "Shop Link: a simple online shop for local clothing stores."
 publish_to: 'none'
-version: 2.9.4+43
+version: 2.12.3+58
 environment:
   sdk: ^3.14.0
 dependencies:
@@ -18,10 +18,15 @@ dependencies:
   firebase_messaging: ^17.1.0
   gal: ^3.0.1
   path_provider: ^2.1.6
+  crypto: ^3.0.6
+  google_sign_in: ^7.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  image_picker_platform_interface: any
+  plugin_platform_interface: any
+  url_launcher_platform_interface: any
 flutter:
   uses-material-design: true
   assets:

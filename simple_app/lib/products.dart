@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -30,6 +31,8 @@ class _ProductsTabState extends State<ProductsTab> {
   @override
   void initState() {
     super.initState();
+    final pj = widget.shop.api.peek('${widget.shop.base}/lite/products'), sj = widget.shop.api.peek('${widget.shop.base}/lite/settings');
+    if (pj is Map && sj is Map) { items = pj['products'] as List; cats = sj['categories'] as List; loading = false; } // last answer shows at once, fresh data replaces it
     load();
     widget.shop.tick.addListener(_tick);
     widget.shop.orderPing.addListener(load);
@@ -52,15 +55,12 @@ class _ProductsTabState extends State<ProductsTab> {
 
   Future<void> load() async {
     try {
-      final j = await widget.shop.api.call(
-        'GET',
-        '${widget.shop.base}/lite/products',
-      ) as Map;
-      final st = await widget.shop.api.call(
-        'GET',
-        '${widget.shop.base}/lite/settings',
-      ) as Map;
-      if (mounted)
+      final both = await Future.wait([
+        widget.shop.api.call('GET', '${widget.shop.base}/lite/products'),
+        widget.shop.api.call('GET', '${widget.shop.base}/lite/settings'),
+      ]);
+      final j = both[0] as Map, st = both[1] as Map;
+      if (mounted) {
         setState(() {
           items = j['products'] as List;
           cats = st['categories'] as List;
@@ -68,15 +68,18 @@ class _ProductsTabState extends State<ProductsTab> {
           err = null;
           if (sel != 'all' &&
               sel != 'unc' &&
-              !cats.any((c) => (c as Map)['id'] == sel))
+              !cats.any((c) => (c as Map)['id'] == sel)) {
             sel = 'all';
+          }
         });
+      }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           loading = false;
           err = errText(e);
         });
+      }
     }
   }
 
@@ -96,10 +99,28 @@ class _ProductsTabState extends State<ProductsTab> {
   }
 
   Future<void> open([Map? p]) async {
-    final changed = await Navigator.of(context).push<bool>(
+    final changed = await Navigator.of(context).push<Object>(
       MaterialPageRoute(builder: (_) => ProductEdit(widget.shop, p)),
     );
-    if (changed == true) load();
+    if (changed is SaveJob) {
+      // Show the saved product in the list at once; the server confirms in the background.
+      if (mounted) {
+        setState(() {
+          final i = items.indexWhere((x) => (x as Map)['id'] == changed.id);
+          if (changed.body['_deleted'] == true) { items = [for (final x in items) if ((x as Map)['id'] != changed.id) x]; return; }
+          final row = {...(i >= 0 ? items[i] as Map : {'id': changed.id ?? 'pending-${DateTime.now().microsecondsSinceEpoch}'}), ...changed.body};
+          items = i >= 0 ? [...items.sublist(0, i), row, ...items.sublist(i + 1)] : [row, ...items];
+        });
+      }
+      final ok = await changed.done;
+      if (!mounted) return;
+      // the spinner goes away the moment the server confirms; the fresh list follows behind it
+      setState(() { items = [for (final x in items) (x as Map)['id'] == changed.id ? ({...x}..remove('_saving')) : x]; });
+      if (!ok) toast(context, errText(changed.error ?? Exception('x')));
+      load();
+    } else if (changed == true) {
+      load();
+    }
   }
 
   Widget catChip(String key, String label) {
@@ -179,6 +200,8 @@ class _ProductsTabState extends State<ProductsTab> {
       ),
     );
     if (name == null || name.isEmpty) return;
+    // Show the new category at once; the server answer replaces it, and a failure puts things back.
+    if (mounted) setState(() => cats = [...cats, {'id': 'pending-${DateTime.now().microsecondsSinceEpoch}', 'name': name, 'position': 9999}]);
     try {
       await widget.shop.api.call(
         'POST',
@@ -187,7 +210,7 @@ class _ProductsTabState extends State<ProductsTab> {
       );
       await load();
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) { toast(context, errText(e)); await load(); }
     }
   }
 
@@ -268,22 +291,27 @@ class _ProductsTabState extends State<ProductsTab> {
       ),
     );
     if (id == null) return;
+    // Move the products on screen first, then confirm with the server; on failure reload the real state.
+    final ids = picked.toList();
+    if (mounted) {
+      setState(() {
+        items = [for (final x in items) ids.contains((x as Map)['id']) ? {...x, 'category_id': id.isEmpty ? null : id} : x];
+        selecting = false;
+        picked.clear();
+      });
+    }
     try {
       await widget.shop.api.call(
         'POST',
         '${widget.shop.base}/lite/products/bulk-category',
-        {'product_ids': picked.toList(), 'category_id': id.isEmpty ? null : id},
+        {'product_ids': ids, 'category_id': id.isEmpty ? null : id},
       );
       if (mounted) {
-        setState(() {
-          selecting = false;
-          picked.clear();
-        });
         toast(context, t('movedok'));
         await load();
       }
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) { toast(context, errText(e)); await load(); }
     }
   }
 
@@ -322,7 +350,9 @@ class _ProductsTabState extends State<ProductsTab> {
                   children: [
                     Container(
                       color: const Color(0xFFEFEFEF),
-                      child: img == null
+                      child: img == null && p['_local'] is Uint8List
+                          ? Image.memory(p['_local'] as Uint8List, cacheWidth: 480, fit: BoxFit.cover)
+                          : img == null
                           ? const Icon(
                               Icons.image_outlined,
                               color: mut,
@@ -330,6 +360,7 @@ class _ProductsTabState extends State<ProductsTab> {
                             )
                           : Image.network(
                               img,
+                              cacheWidth: 480,
                               fit: BoxFit.cover,
                               errorBuilder: (_, _, _) =>
                                   const Icon(Icons.image_outlined, color: mut),
@@ -637,7 +668,7 @@ class _ProductsTabState extends State<ProductsTab> {
                         crossAxisCount: 2,
                         mainAxisSpacing: 0,
                         crossAxisSpacing: 12,
-                        childAspectRatio: 0.62,
+                        childAspectRatio: 0.62 / (1 + (MediaQuery.textScalerOf(context).scale(14) / 14 - 1).clamp(0.0, 1.0) * 0.55),
                         padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
                         children: [for (final p in list) tile(p as Map)],
                       ),
@@ -709,20 +740,18 @@ class _ManageCatsState extends State<ManageCats> {
 
   Future<void> load() async {
     try {
-      final st = await widget.shop.api.call(
-        'GET',
-        '${widget.shop.base}/lite/settings',
-      ) as Map;
-      final j = await widget.shop.api.call(
-        'GET',
-        '${widget.shop.base}/lite/products',
-      ) as Map;
-      if (mounted)
+      final both = await Future.wait([
+        widget.shop.api.call('GET', '${widget.shop.base}/lite/settings'),
+        widget.shop.api.call('GET', '${widget.shop.base}/lite/products'),
+      ]);
+      final st = both[0] as Map, j = both[1] as Map;
+      if (mounted) {
         setState(() {
           cats = st['categories'] as List;
           prods = j['products'] as List;
           loading = false;
         });
+      }
     } catch (e) {
       if (mounted) {
         setState(() => loading = false);
@@ -789,6 +818,7 @@ class _ManageCatsState extends State<ManageCats> {
       ),
     );
     if (name == null || name.isEmpty || name == c['name']) return;
+    if (mounted) setState(() => cats = [for (final x in cats) (x as Map)['id'] == c['id'] ? {...x, 'name': name} : x]);
     try {
       await widget.shop.api.call(
         'PATCH',
@@ -797,11 +827,16 @@ class _ManageCatsState extends State<ManageCats> {
       );
       await load();
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) { toast(context, errText(e)); await load(); }
     }
   }
 
   Future<void> move(Map c, String dir) async {
+    final i = cats.indexWhere((x) => (x as Map)['id'] == c['id']);
+    final j = dir == 'up' ? i - 1 : i + 1;
+    if (i >= 0 && j >= 0 && j < cats.length && mounted) {
+      setState(() { final l = [...cats]; final tmp = l[i]; l[i] = l[j]; l[j] = tmp; cats = l; });
+    }
     try {
       await widget.shop.api.call(
         'POST',
@@ -810,7 +845,7 @@ class _ManageCatsState extends State<ManageCats> {
       );
       await load();
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) { toast(context, errText(e)); await load(); }
     }
   }
 
@@ -860,31 +895,32 @@ class _ManageCatsState extends State<ManageCats> {
       ),
     );
     if (ok != true) return;
+    if (mounted) { setState(() => cats = [for (final x in cats) if ((x as Map)['id'] != c['id']) x]); toast(context, t('catdeleted')); }
     try {
       await widget.shop.api.call(
         'DELETE',
         '${widget.shop.base}/lite/categories/${c['id']}',
       );
-      if (mounted) toast(context, t('catdeleted'));
       await load();
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) { toast(context, errText(e)); await load(); }
     }
   }
 
   Future<void> add() async {
     final n = newC.text.trim();
     if (n.isEmpty) return;
+    newC.clear();
+    if (mounted) setState(() => cats = [...cats, {'id': 'pending-${DateTime.now().microsecondsSinceEpoch}', 'name': n, 'position': 9999}]);
     try {
       await widget.shop.api.call(
         'POST',
         '${widget.shop.base}/lite/categories',
         {'name': n},
       );
-      newC.clear();
       await load();
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) { toast(context, errText(e)); await load(); }
     }
   }
 
@@ -1061,6 +1097,21 @@ class _ManageCatsState extends State<ManageCats> {
   );
 }
 
+/// A product save running in the background after the form has closed.
+String _newId() {
+  final r = math.Random.secure();
+  String h(int n) => List.generate(n, (_) => r.nextInt(16).toRadixString(16)).join();
+  return '${h(8)}-${h(4)}-4${h(3)}-${'89ab'[r.nextInt(4)]}${h(3)}-${h(12)}';
+}
+
+class SaveJob {
+  SaveJob(this.id, this.body, this.done);
+  final String? id;
+  final Map<String, dynamic> body;
+  final Future<bool> done;
+  Object? error;
+}
+
 class ProductEdit extends StatefulWidget {
   const ProductEdit(this.shop, this.product, {this.copy = false, super.key});
   final Shop shop;
@@ -1117,8 +1168,9 @@ class _ProductEditState extends State<ProductEdit> {
       catId = p['category_id'] as String?;
       if (!widget.copy) loadImages();
     }
-    for (final c in [title, desc, price, offer, stock, newCat])
+    for (final c in [title, desc, price, offer, stock, newCat]) {
       c.addListener(mark); // after the initial values are set
+    }
     loadCats();
   }
 
@@ -1138,11 +1190,12 @@ class _ProductEditState extends State<ProductEdit> {
         'GET',
         '${widget.shop.base}/lite/settings',
       ) as Map;
-      if (mounted)
+      if (mounted) {
         setState(() {
           cats = j['categories'] as List;
           if (catId != null && !cats.any((c) => c['id'] == catId)) catId = null;
         });
+      }
     } catch (_) {}
   }
 
@@ -1150,16 +1203,17 @@ class _ProductEditState extends State<ProductEdit> {
     try {
       final f = await ImagePicker().pickImage(
         source: ImageSource.gallery,
-        maxWidth: 1200,
-        imageQuality: 75,
+        maxWidth: 1080,
+        imageQuality: 72,
       );
       if (f == null) return;
       final b = await f.readAsBytes();
-      if (mounted)
+      if (mounted) {
         setState(() {
           fresh.add(b);
           mark();
         });
+      }
     } catch (e) {
       if (mounted) toast(context, errText(e));
     }
@@ -1257,17 +1311,20 @@ class _ProductEditState extends State<ProductEdit> {
       ) as Map;
       newCat.clear();
       await loadCats();
-      if (mounted)
+      if (mounted) {
         setState(() {
           catId = r['id'] as String?;
           mark();
         });
+      }
     } catch (e) {
       if (mounted) toast(context, errText(e));
     }
   }
 
+  bool _submitted = false; // a fast double tap on Save must not create the product twice
   Future<void> save() async {
+    if (_submitted) return;
     final paise = parseRupees(price.text);
     if (title.text.trim().isEmpty) {
       setState(() => badF = 'title');
@@ -1317,46 +1374,53 @@ class _ProductEditState extends State<ProductEdit> {
           : int.tryParse(stock.text.trim()),
       'category_id': catId,
     };
-    try {
-      var id = pid;
-      if (id == null) {
-        id =
-            (await widget.shop.api.call(
-                  'POST',
-                  '${widget.shop.base}/lite/products',
-                  body,
-                ) as Map)['id']
-                as String;
-      } else {
-        await widget.shop.api.call(
-          'PATCH',
-          '${widget.shop.base}/lite/products/$id',
-          body,
-        );
-      }
-      var failed = 0;
-      for (final b in fresh) {
-        try {
-          await widget.shop.api.upload(
-            '${widget.shop.base}/products/$id/images',
-            b,
-          );
-        } catch (_) {
-          failed++;
+    // Close the form at once; the server work finishes in the background and the list shows the result.
+    _submitted = true;
+    final photos = List<Uint8List>.of(fresh);
+    final shop = widget.shop;
+    final editing = pid;
+    final newId = editing ?? _newId();
+    final job = SaveJob(newId, {
+      'title': body['title'], 'description': body['description'], 'price_paise': body['price_paise'],
+      'compare_at_paise': body['compare_at_paise'], 'options': body['options'], 'colors': body['colors'],
+      'sold_out': body['sold_out'], 'stock': body['stock'], 'category_id': body['category_id'],
+      if (photos.isNotEmpty) '_local': photos.first, '_saving': true,
+    }, Future.value(true));
+    // The id is chosen here so the photos leave at the same moment as the create call (no waiting for the product first).
+    if (editing == null) body['id'] = newId;
+    final done = () async {
+      try {
+        Future<bool> one(int n, Uint8List bytes) async {
+          for (var tries = 0; tries < 3; tries++) {
+            try {
+              await shop.api.upload('${shop.base}/products/$newId/images?order=$n', bytes);
+              return true;
+            } on ApiError catch (e) {
+              if (e.status != 502 && e.status != 404 && e.status != 0) return false; // only provider hiccups and "product not there yet" are retried
+            } catch (_) {}
+            await Future.delayed(Duration(milliseconds: 600 * (tries + 1)));
+          }
+          return false;
         }
+        final photoJobs = [for (final en in photos.asMap().entries) one(en.key, en.value)];
+        if (editing == null) {
+          await shop.api.call('POST', '${shop.base}/lite/products', body);
+        } else {
+          await shop.api.call('PATCH', '${shop.base}/lite/products/$newId', body);
+        }
+        final results = await Future.wait(photoJobs);
+        if (results.any((ok) => !ok)) { job.error = Exception('photo'); return false; }
+        return true;
+      } catch (e) {
+        job.error = e;
+        return false;
       }
-      if (!mounted) return;
-      if (failed > 0) toast(context, errText(Exception('x'), 'photo'));
-      setState(
-        () => _dirty = false,
-      ); // saved: the guard must let this pop through
-      Navigator.pop(context, true);
-    } catch (e) {
-      if (mounted) {
-        toast(context, errText(e));
-        setState(() => busy = false);
-      }
-    }
+    }();
+    final real = SaveJob(newId, job.body, done)..error = null;
+    // keep error reporting on the object the parent holds
+    done.then((_) => real.error = job.error);
+    setState(() => _dirty = false);
+    Navigator.pop(context, real);
   }
 
   Future<void> remove() async {
@@ -1377,15 +1441,16 @@ class _ProductEditState extends State<ProductEdit> {
       ),
     );
     if (ok != true) return;
-    try {
-      await widget.shop.api.call(
-        'DELETE',
-        '${widget.shop.base}/lite/products/$pid',
-      );
-      if (mounted) Navigator.pop(context, true);
-    } catch (e) {
-      if (mounted) toast(context, errText(e));
-    }
+    final shop = widget.shop, id = pid;
+    final job = SaveJob(id, {'_deleted': true}, () async {
+      try {
+        await shop.api.call('DELETE', '${shop.base}/lite/products/$id');
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }());
+    if (mounted) Navigator.pop(context, job);
   }
 
   Widget label(String s) => Padding(
@@ -1459,35 +1524,7 @@ class _ProductEditState extends State<ProductEdit> {
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
         children: [
           if (photoCount == 0)
-            GestureDetector(
-              onTap: addPhoto,
-              child: Container(
-                height: 150,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFEFEF),
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.add_a_photo_outlined,
-                      size: 32,
-                      color: mut,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      t('addphoto'),
-                      style: const TextStyle(
-                        color: mut,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            )
+            UploadCard(label: 'Upload product photos', hint: 'Tap to choose from your gallery', height: 150, onTap: addPhoto)
           else
             SizedBox(
               height: 100,
@@ -1511,18 +1548,7 @@ class _ProductEditState extends State<ProductEdit> {
                       }),
                     ),
                   if (photoCount < 6)
-                    GestureDetector(
-                      onTap: addPhoto,
-                      child: Container(
-                        width: 96,
-                        height: 96,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: line, width: 1.5),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Icon(Icons.add, size: 32, color: mut),
-                      ),
-                    ),
+                    Padding(padding: const EdgeInsets.only(left: 2), child: UploadCard(label: 'Add photo', hint: '', width: 96, height: 96, compact: true, onTap: addPhoto)),
                 ],
               ),
             ),
@@ -1729,14 +1755,15 @@ class _ProductEditState extends State<ProductEdit> {
                   side: const BorderSide(color: line),
                 ),
                 onPressed: () async {
-                  final ok = await Navigator.of(context).push<bool>(
+                  final ok = await Navigator.of(context).push<Object>(
                     MaterialPageRoute(
                       builder: (_) =>
                           ProductEdit(widget.shop, widget.product, copy: true),
                     ),
                   );
-                  if (ok == true && context.mounted)
-                    Navigator.pop(context, true);
+                  if (ok != null && context.mounted) {
+                    Navigator.pop(context, ok);
+                  }
                 },
                 icon: const Icon(Icons.copy_outlined),
                 label: Text(t('dup'), style: const TextStyle(fontSize: 16)),

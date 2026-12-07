@@ -35,6 +35,8 @@ class _OrdersTabState extends State<OrdersTab> {
   @override
   void initState() {
     super.initState();
+    final oj = widget.shop.api.peek('${widget.shop.base}/lite/orders');
+    if (oj is Map) { orders = oj['orders'] as List; more = oj['more'] == true; loading = false; }
     load();
     widget.shop.orderPing.addListener(_ping);
     widget.shop.tick.addListener(_ping);
@@ -110,18 +112,22 @@ class _OrdersTabState extends State<OrdersTab> {
     } else if (kind == 'return') {
       if (!await askYes(t('retq')) || !mounted) return;
     }
-    setState(() => busyId = o['id'] as String);
+    final status = switch (kind) { 'confirm' => 'preparing', 'ship' => 'on_the_way', 'return' => 'returned', 'cancel' => 'cancelled', _ => 'delivered' };
+    final before = List.of(orders), beforeOlder = List.of(older);
+    // Show the new status at once; a refusal puts the old one back.
+    setState(() {
+      busyId = o['id'] as String;
+      orders = [for (final x in orders) (x as Map)['id'] == o['id'] ? {...x, 'status': status} : x];
+      older = [for (final x in older) (x as Map)['id'] == o['id'] ? {...x, 'status': status} : x];
+    });
     try {
-      final status = switch (kind) { 'confirm' => 'preparing', 'ship' => 'on_the_way', 'return' => 'returned', 'cancel' => 'cancelled', _ => 'delivered' };
       await widget.shop.api.call('POST', '${widget.shop.base}/lite/orders/${o['id']}/status', {
         'status': status,
         'reason': ?reason,
       });
-      final oi = older.indexWhere((x) => (x as Map)['id'] == o['id']);
-      if (oi >= 0) setState(() => older[oi] = {...(older[oi] as Map), 'status': status});
-      await load();
+      await load(quiet: true);
     } catch (e) {
-      if (mounted) { toast(context, errText(e)); if (e is ApiError && e.status == 409) await load(quiet: true); }
+      if (mounted) { setState(() { orders = before; older = beforeOlder; }); toast(context, errText(e)); if (e is ApiError && e.status == 409) await load(quiet: true); }
     }
     if (mounted) setState(() => busyId = null);
   }

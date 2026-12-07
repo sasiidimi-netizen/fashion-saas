@@ -2,9 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'api.dart';
 import 'auth.dart';
+import 'onboarding.dart';
 import 'home.dart';
 import 'push.dart';
 import 'i18n.dart';
+import 'countries.dart';
+import 'phone_field.dart';
 import 'theme.dart';
 
 /// Tab 4: shop details, delivery, plan and language.
@@ -33,7 +36,8 @@ class _SettingsTabState extends State<SettingsTab> {
       setState(() {
         set = a; ov = b; loaded = true; err = null;
         name.text = '${a['name']}';
-        wa.text = '${a['whatsapp'] ?? ''}';
+        if (name.text.trim().isNotEmpty) widget.shop.name = name.text;
+        wa.text = '${a['whatsapp_full'] ?? a['whatsapp'] ?? ''}';
         delivery = a['delivery'] == true;
         pickup = a['pickup'] == true;
         ret.text = RegExp(r'\d+').firstMatch('${a['returns'] ?? ''}')?.group(0) ?? '';
@@ -48,16 +52,25 @@ class _SettingsTabState extends State<SettingsTab> {
   }
 
   Future<void> patch(Map<String, dynamic> body) async {
+    // Show the change and the saved note at once; a failure reloads the real values.
+    if (mounted) {
+      setState(() {
+        if (body['name'] is String) { name.text = body['name'] as String; widget.shop.name = name.text; }
+        if (body['returns'] is String) ret.text = RegExp(r'\d+').firstMatch(body['returns'] as String)?.group(0) ?? '';
+        if (body['whatsapp'] is String) wa.text = body['whatsapp'] as String;
+      });
+      toast(context, t('saved'));
+    }
     try {
       await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/settings', body);
       await load();
-      if (mounted) toast(context, t('saved'));
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) { toast(context, errText(e)); await load(); }
     }
   }
 
   Future<void> saveFee(int f) async {
+    if (mounted) { setState(() => fee.text = '$f'); toast(context, t('saved')); }
     try {
       final z = (set?['zones'] as List?) ?? [];
       if (z.isEmpty) {
@@ -91,6 +104,89 @@ class _SettingsTabState extends State<SettingsTab> {
           FilledButton(key: const Key('dlg_save'), style: FilledButton.styleFrom(backgroundColor: acc, foregroundColor: Colors.white, minimumSize: const Size(96, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), onPressed: () async {
             final ok = await onSave(c.text.trim());
             if (ok) { if (ctx.mounted) Navigator.pop(ctx); } else { setD(() => bad = t('checktyped')); }
+          }, child: Text(t('save'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+        ],
+      )),
+    );
+  }
+
+  String shownWa() { final (c, n) = splitStored(wa.text); return n.isEmpty ? '' : '${c.flag} +${c.dial} $n'; }
+
+  Future<void> deleteStore() async {
+    final typed = TextEditingController();
+    final shopName = name.text.trim();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        title: const Text('Delete this store?', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('This permanently erases:', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            const Text('- all products and photos\n- all orders and customers\n- categories, delivery areas and settings\n- notifications and the store link (your shopname.surge.sh page)', style: TextStyle(height: 1.4)),
+            const SizedBox(height: 8),
+            const Text('It cannot be undone. Your account stays, and you can create a new store afterwards.', style: TextStyle(color: Color(0xFFD82C0D), fontWeight: FontWeight.w600)),
+            const SizedBox(height: 14),
+            Text('Type "$shopName" to confirm', style: const TextStyle(fontSize: 13, color: Color(0xFF6D7175))),
+            const SizedBox(height: 6),
+            TextField(key: const Key('delete_confirm'), controller: typed, onChanged: (_) => setD(() {}), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('dlg_cancel'), style: const TextStyle(color: mut, fontSize: 16))),
+          FilledButton(
+            key: const Key('delete_go'),
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD82C0D), foregroundColor: Colors.white),
+            onPressed: typed.text.trim().toLowerCase() == shopName.toLowerCase() && shopName.isNotEmpty ? () => Navigator.pop(ctx, true) : null,
+            child: const Text('Delete forever'),
+          ),
+        ],
+      )),
+    );
+    if (ok != true || !mounted) return;
+    // Instant: leave the screen now, the delete runs behind it. If the server says no, the store comes back with a message.
+    final shop = widget.shop;
+    final job = () async {
+      try {
+        await shop.api.call('POST', '${shop.base}/lite/delete', {'confirm_name': shopName});
+        await Push.stop(shop);
+        shop.api.forgetCache();
+        return null as String?;
+      } catch (e) {
+        return 'Could not delete the store: ${errText(e)}';
+      }
+    }();
+    shop.api.pendingDelete = job.then((_) {});
+    shop.api.forgetCache();
+    if (mounted) Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => Gate(shop.api, deleting: job)), (_) => false);
+  }
+
+  Future<void> editWa() async {
+    final (c0, n0) = splitStored(wa.text);
+    final c = TextEditingController(text: n0);
+    final cc = ValueNotifier<Country>(c0);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 24),
+        titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 6),
+        contentPadding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
+        title: Text(t('wa_short'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        content: SingleChildScrollView(child: PhoneField(controller: c, country: cc, label: '')),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('dlg_cancel'), style: const TextStyle(color: mut, fontSize: 16))),
+          FilledButton(key: const Key('dlg_save'), style: FilledButton.styleFrom(backgroundColor: acc, foregroundColor: Colors.white, minimumSize: const Size(96, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), onPressed: () {
+            if (checkNational(cc.value, c.text) != null) { setD(() {}); return; }
+            final full = fullNumber(cc.value, c.text);
+            setState(() => wa.text = full);
+            patch({'whatsapp': full});
+            Navigator.pop(ctx);
           }, child: Text(t('save'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
         ],
       )),
@@ -155,8 +251,9 @@ class _SettingsTabState extends State<SettingsTab> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
           child: Row(children: [
-            Expanded(flex: 4, child: Text(title, style: const TextStyle(fontSize: 15, color: mut))),
-            Expanded(flex: 5, child: Text(value, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+            Flexible(flex: 0, child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: mut))),
+            const SizedBox(width: 12),
+            Expanded(child: Text(value, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
             const SizedBox(width: 4),
             const Icon(Icons.chevron_right_rounded, color: mut, size: 22),
           ]),
@@ -183,7 +280,7 @@ class _SettingsTabState extends State<SettingsTab> {
                 label(t('details')),
                 group([
                   tapRow(t('shopname'), name.text, () => editRow(t('shopname'), name.text, (v) async { if (v.length < 2) return false; patch({'name': v}); return true; })),
-                  tapRow(t('wa_short'), wa.text, () => editRow(t('wa_short'), wa.text, (v) async { final w = w10(v); if (!RegExp(r'^[6-9]\d{9}$').hasMatch(w)) return false; patch({'whatsapp': w}); return true; }, kb: TextInputType.phone)),
+                  tapRow(t('wa_short'), shownWa(), editWa),
                   if (delivery) tapRow(t('fee_short'), fee.text, () => editRow(t('fee_short'), fee.text, (v) async { final f = int.tryParse(v.isEmpty ? '0' : v); if (f == null || f < 0) return false; saveFee(f); return true; }, kb: TextInputType.number)),
                   tapRow(t('retdays'), ret.text.isEmpty ? t('none') : ret.text, () => editRow(t('retdays'), ret.text, (v) async { final n = int.tryParse(v.isEmpty ? '0' : v); if (n == null || n < 0 || n > 365) return false; patch({'returns': n > 0 ? '$n days return' : ''}); return true; }, kb: TextInputType.number)),
                   swRow(t('delivery_on'), null, delivery, (v) { if (!v && !pickup) return; setState(() => delivery = v); patch({'delivery': v}); }),
@@ -217,7 +314,21 @@ class _SettingsTabState extends State<SettingsTab> {
                   ),
                 ],
                 const SizedBox(height: 10),
-                Big(t('logout'), () async { await Push.stop(widget.shop); await widget.shop.api.logout(); if (context.mounted) Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => AuthScreen(widget.shop.api)), (_) => false); }, color: Colors.white, border: true),
+                Big(t('logout'), () async { await Push.stop(widget.shop); await widget.shop.api.logout(); if (context.mounted) Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => OnboardingScreen(widget.shop.api, startSignin: true)), (_) => false); }, color: Colors.white, border: true),
+                const SizedBox(height: 28),
+                const Padding(padding: EdgeInsets.only(left: 2, bottom: 8), child: Text('Danger zone', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFFD82C0D)))),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: const Color(0xFFFFF4F4), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFFED3D1))),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Delete this store', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    const Text('Removes the store and everything in it for good. This cannot be undone.', style: TextStyle(fontSize: 13, color: Color(0xFF6D7175))),
+                    const SizedBox(height: 12),
+                    Big('Delete store', deleteStore, key: const Key('delete_store'), color: Colors.white, fg: const Color(0xFFD82C0D), border: true),
+                  ]),
+                ),
+                const SizedBox(height: 24),
               ]),
       ),
     ]);

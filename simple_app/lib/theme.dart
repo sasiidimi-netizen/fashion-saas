@@ -2,9 +2,9 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 
 const bg = Color(0xFFF1F1F1);
-const ink = Color(0xFF303030);
-const mut = Color(0xFF616161);
-const line = Color(0xFFE3E3E3);
+const ink = Color(0xFF212121);
+const mut = Color(0xFF4A4A4A);
+const line = Color(0xFFD6D6D6);
 const acc = Color(0xFFCC4F75);
 const wagreen = Color(0xFF1FA855);
 
@@ -143,8 +143,12 @@ class Big extends StatelessWidget {
   final Color color, fg;
   final bool border, busy;
   final IconData? icon;
+  // A light button (white, with a border) must never get white text: pick a dark label when the background is light.
+  Color get _fg => (fg == Colors.white && color.computeLuminance() > 0.55) ? ink : fg;
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) {
+    final fg = _fg;
+    return SizedBox(
     width: double.infinity,
     child: ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 56),
@@ -198,6 +202,7 @@ class Big extends StatelessWidget {
       ),
     ),
   );
+  }
 }
 
 class Card1 extends StatelessWidget {
@@ -309,12 +314,77 @@ class Empty extends StatelessWidget {
   );
 }
 
+/// Opens a web page outside the app. False if nothing could open it.
+Future<bool> openPage(Uri u) async {
+  try { return await launchUrl(u, mode: LaunchMode.externalApplication); } catch (_) { return false; }
+}
+
 /// Opens WhatsApp, the phone dialer or a web page. If nothing can open it, say so instead of failing silently.
 Future<void> openExternal(BuildContext c, Uri u) async {
   try {
-    if (!await launchUrl(u, mode: LaunchMode.externalApplication) && c.mounted)
+    if (!await launchUrl(u, mode: LaunchMode.externalApplication) && c.mounted) {
       toast(c, 'Could not open it on this phone.');
+    }
   } catch (_) {
     if (c.mounted) toast(c, 'Could not open it on this phone.');
+  }
+}
+
+/// Upload card used for every photo spot: pink tint and border, round upload badge, clear label.
+/// With a picture it shows the preview and a visible "Change" pill.
+class UploadCard extends StatelessWidget {
+  const UploadCard({super.key, required this.label, required this.hint, required this.onTap, this.preview, this.height = 110, this.width, this.compact = false});
+  final String label, hint;
+  final VoidCallback? onTap;
+  final Widget? preview;
+  final double height;
+  final double? width;
+  final bool compact;
+  @override
+  Widget build(BuildContext context) {
+    final has = preview != null;
+    return GestureDetector(
+      onTap: onTap,
+      child: Opacity(
+        opacity: onTap == null ? 0.6 : 1,
+        child: Container(
+          width: width,
+          height: height,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: const Color(0xFFFCEFF3),
+            borderRadius: BorderRadius.circular(22),
+            border: has ? null : Border.all(color: acc, width: 1.6), // a photo needs no outline; the empty slot keeps its dashed-look border
+            boxShadow: has ? null : const [BoxShadow(color: Color(0x1ACC4F75), blurRadius: 14, offset: Offset(0, 5))],
+          ),
+          child: has
+              ? Stack(fit: StackFit.expand, children: [
+                  preview!,
+                  Positioned(
+                    right: 8, bottom: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(color: acc, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8)]),
+                      child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.edit_rounded, size: 15, color: Colors.white),
+                        SizedBox(width: 5),
+                        Text('Change', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
+                      ]),
+                    ),
+                  ),
+                ])
+              : Padding(padding: const EdgeInsets.all(8), child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+                  Container(
+                    width: compact ? 36 : 46, height: compact ? 36 : 46,
+                    decoration: const BoxDecoration(color: acc, shape: BoxShape.circle),
+                    child: Icon(Icons.cloud_upload_rounded, color: Colors.white, size: compact ? 20 : 25),
+                  ),
+                  SizedBox(height: compact ? 5 : 9),
+                  Text(label, textAlign: TextAlign.center, style: TextStyle(color: ink, fontSize: compact ? 13 : 16, fontWeight: FontWeight.w800)),
+                  if (!compact && hint.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(hint, textAlign: TextAlign.center, style: const TextStyle(color: mut, fontSize: 13))),
+                ]))),
+        ),
+      ),
+    );
   }
 }
