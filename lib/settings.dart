@@ -194,8 +194,9 @@ class _SettingsTabState extends State<SettingsTab> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
           child: Row(children: [
-            Expanded(flex: 4, child: Text(title, style: const TextStyle(fontSize: 15, color: mut))),
-            Expanded(flex: 5, child: Text(value, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+            Flexible(flex: 0, child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: mut))),
+            const SizedBox(width: 12),
+            Expanded(child: Text(value, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
             const SizedBox(width: 4),
             const Icon(Icons.chevron_right_rounded, color: mut, size: 22),
           ]),

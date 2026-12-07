@@ -1556,4 +1556,65 @@ void main() {
       );
     },
   );
+
+  for (final cfg in const [[360.0, 1.0], [320.0, 1.5], [360.0, 1.3]]) {
+    testWidgets('sweep: every tab at ${cfg[0]}dp, font ${cfg[1]}x has no overflow', (t) async {
+      final a = await signedApi();
+      t.view.physicalSize = Size(cfg[0] * 3, 2400);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(RepaintBoundary(
+        key: const Key('shot'),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(),
+          builder: (c, ch) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(cfg[1])), child: ch!),
+          home: Gate(a),
+        ),
+      ));
+      await t.pumpAndSettle(const Duration(milliseconds: 200));
+      var n = 0;
+      final bad = <String>[];
+      for (final tab in ['My Store', 'Products', 'Orders', 'Settings']) {
+        await t.tap(find.text(tab).last);
+        await t.pumpAndSettle(const Duration(milliseconds: 200));
+        final ex = t.takeException();
+        if (ex != null) bad.add('$tab: $ex');
+        await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/sweep/${cfg[0].toInt()}_${cfg[1]}_${n++}_$tab.png'));
+      }
+      expect(bad, isEmpty);
+    });
+  }
+
+  for (final cfg in const [[360.0, 1.0], [320.0, 1.5]]) {
+    testWidgets('sweep: pushed screens at ${cfg[0]}dp font ${cfg[1]}x', (t) async {
+      final a = await signedApi();
+      t.view.physicalSize = Size(cfg[0] * 3, 2400);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(RepaintBoundary(key: const Key('shot'), child: MaterialApp(
+        debugShowCheckedModeBanner: false, theme: buildTheme(),
+        builder: (c, ch) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(cfg[1])), child: ch!),
+        home: Gate(a))));
+      await t.pumpAndSettle(const Duration(milliseconds: 200));
+      final bad = <String>[];
+      var n = 0;
+      Future<void> snap(String name) async {
+        await t.pumpAndSettle(const Duration(milliseconds: 200));
+        final ex = t.takeException();
+        if (ex != null) bad.add('$name: $ex');
+        await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/sweep/p_${cfg[0].toInt()}_${cfg[1]}_${n++}_$name.png'));
+      }
+      await t.ensureVisible(find.text('Edit look'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Edit look')); await snap('editlook');
+      await t.pageBack(); await t.pumpAndSettle();
+      await t.tap(find.text('Products').last); await t.pumpAndSettle();
+      await t.tap(find.textContaining('Add product')); await snap('addproduct');
+      await t.pageBack(); await t.pumpAndSettle();
+      await t.tap(find.text('Orders').last); await t.pumpAndSettle();
+      await t.tap(find.text('Anu Mathew').first); await snap('order');
+      expect(bad, isEmpty);
+    });
+  }
 }

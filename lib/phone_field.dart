@@ -125,7 +125,7 @@ class _PhoneFieldState extends State<PhoneField> {
     final err = widget.errorText ?? (showHint ? hint : null);
     final maxLen = c.lens.last;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Padding(padding: const EdgeInsets.only(left: 2, bottom: 7), child: Text(widget.label, style: const TextStyle(fontFamily: 'Manrope', fontSize: 13, fontWeight: FontWeight.w700, color: _ink))),
+      if (widget.label.isNotEmpty) Padding(padding: const EdgeInsets.only(left: 2, bottom: 7), child: Text(widget.label, style: const TextStyle(fontFamily: 'Manrope', fontSize: 13, fontWeight: FontWeight.w700, color: _ink))),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         GestureDetector(
           key: const Key('country_chip'),
@@ -135,15 +135,15 @@ class _PhoneFieldState extends State<PhoneField> {
             if (p != null) { widget.country.value = p; widget.onChanged?.call(); }
           },
           child: Container(
-            height: 52, padding: const EdgeInsets.symmetric(horizontal: 12),
+            height: 52, padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: err != null ? _red : _line)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
+            child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
               Text(c.flag, style: const TextStyle(fontSize: 22)),
               const SizedBox(width: 6),
               Text('+${c.dial}', style: const TextStyle(fontFamily: 'Manrope', fontSize: 15, fontWeight: FontWeight.w700, color: _ink)),
               const SizedBox(width: 2),
               const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: _faint),
-            ]),
+            ])),
           ),
         ),
         const SizedBox(width: 10),
@@ -157,9 +157,7 @@ class _PhoneFieldState extends State<PhoneField> {
             onChanged: (_) { HapticFeedback.selectionClick(); setState(() => touched = true); widget.onChanged?.call(); },
             style: const TextStyle(fontFamily: 'Manrope', fontSize: 15, fontWeight: FontWeight.w600, color: _ink),
             decoration: InputDecoration(
-              hintText: c.iso == 'IN' ? '98765 43210' : 'Phone number',
-              hintStyle: const TextStyle(fontFamily: 'Manrope', fontSize: 14.5, fontWeight: FontWeight.w500, color: _faint),
-              filled: true, fillColor: Colors.white,
+                            filled: true, fillColor: Colors.white,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
               enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: err != null ? _red : _line)),
               focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: err != null ? _red : _pink, width: 1.4)),

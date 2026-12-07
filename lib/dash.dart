@@ -229,7 +229,7 @@ class TopSellers extends StatelessWidget {
                       clipBehavior: Clip.antiAlias,
                       alignment: Alignment.center,
                       child: img != null
-                          ? Image.network(img, width: 132, height: 112, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.checkroom, size: 34, color: mut))
+                          ? Image.network(img, cacheWidth: 360, width: 132, height: 112, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.checkroom, size: 34, color: mut))
                           : Text(title.characters.first.toUpperCase(), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w800, color: ink)),
                     ),
                     Positioned(left: 8, top: 8, child: Container(

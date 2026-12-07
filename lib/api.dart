@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
@@ -64,18 +65,13 @@ class Api {
   }
 
   Future<void> restore() async {
-    _access = await read('access');
-    _refresh = await read('refresh');
+    // Three reads at once (one secure-storage round trip each), and the whole answer cache is a single entry.
+    final r = await Future.wait([read('access'), read('refresh'), read('cache_blob')]);
+    _access = r[0];
+    _refresh = r[1];
     // Screens open with the last answers saved on this phone, then refresh behind them.
     try {
-      final idx = await read('cache_index');
-      if (idx != null) {
-        for (final p in (jsonDecode(idx) as List).cast<String>()) {
-          _onDisk.add(p);
-          final v = await read('c:$p');
-          if (v != null) { try { _seen[p] = jsonDecode(v); } catch (_) {} }
-        }
-      }
+      if (r[2] != null) (jsonDecode(r[2]!) as Map).forEach((k, v) { _seen[k as String] = v; });
     } catch (_) {}
     // A free server sleeps when idle. Waking it now, while the app opens, saves the wait on the first real screen.
     unawaited(_c.get(Uri.parse('$base/health')).timeout(const Duration(seconds: 60)).then((_) {}, onError: (_) {}));
@@ -91,9 +87,8 @@ class Api {
   Future<void> logout() async {
     _access = _refresh = null;
     _seen.clear();
-    for (final p in _onDisk.toList()) { await write('c:$p', null); }
     _onDisk.clear();
-    await write('cache_index', null);
+    await write('cache_blob', null);
     await write('access', null);
     await write('refresh', null);
   }
@@ -145,8 +140,52 @@ class Api {
   // Last good answer for each GET, kept in memory: screens show it at once and refresh behind it.
   final Map<String, dynamic> _seen = {};
   dynamic peek(String path) => _seen[path];
+  /// 0 = connected, 1 = this phone has no internet, 2 = the server is not answering. Drives the "showing saved data" banner.
+  final ValueNotifier<int> status = ValueNotifier(0);
+  /// Bumped when the connection comes back, so screens reload by themselves.
+  final ValueNotifier<int> reconnected = ValueNotifier(0);
+  Timer? _probe;
+  void _down(int s) {
+    status.value = s;
+    _probe ??= Timer.periodic(const Duration(seconds: 6), (_) => _ping());
+  }
+  Future<void> _ping() async {
+    try {
+      final r = await _c.get(Uri.parse('$base/health')).timeout(const Duration(seconds: 8));
+      if (r.statusCode == 200) _up();
+      else status.value = 2;
+    } on TimeoutException { status.value = 2; } catch (_) { status.value = 1; }
+  }
+  void _up() {
+    _probe?.cancel();
+    _probe = null;
+    if (status.value != 0) { status.value = 0; reconnected.value++; }
+  }
+
   Future<dynamic> call(String method, String path, [Object? body]) async {
-    final j = await _finish(_send(method, path, body));
+    dynamic j;
+    try {
+      j = await _finish(_send(method, path, body));
+    } on ApiError catch (e) {
+      if (e.status >= 500 && e.status < 600) {
+        _down(2);
+        if (method == 'GET' && _seen.containsKey(path)) return _seen[path];
+        throw ApiError(e.status, method == 'GET' ? 'server_down' : 'server_down_write');
+      }
+      if (e.status == 0) rethrow;
+      _up();
+      rethrow;
+    } on TimeoutException {
+      _down(2);
+      if (method == 'GET' && _seen.containsKey(path)) return _seen[path];
+      throw ApiError(0, method == 'GET' ? 'timeout' : 'timeout_write');
+    } catch (e) {
+      if (e is ApiError) rethrow;
+      _down(1);
+      if (method == 'GET' && _seen.containsKey(path)) return _seen[path];
+      throw ApiError(0, method == 'GET' ? 'no_internet' : 'no_internet_write');
+    }
+    _up();
     if (method == 'GET') {
       _seen[path] = j;
       if (_persist.hasMatch(path)) { _disk(path, j); }
@@ -154,13 +193,17 @@ class Api {
     return j;
   }
 
-  static final _persist = RegExp(r'/lite(/products|/settings|/orders|/dashboard)?$');
+  static final _persist = RegExp(r'(/v1/stores|/lite(/products|/settings|/orders|/dashboard)?)$');
   final Set<String> _onDisk = {};
+  bool _blobQueued = false;
   void _disk(String path, dynamic j) {
-    try {
-      write('c:$path', jsonEncode(j));
-      if (_onDisk.add(path)) { write('cache_index', jsonEncode(_onDisk.toList())); }
-    } catch (_) {}
+    _onDisk.add(path);
+    if (_blobQueued) return; // answers that land in the same moment share one write
+    _blobQueued = true;
+    scheduleMicrotask(() {
+      _blobQueued = false;
+      try { write('cache_blob', jsonEncode({for (final p in _onDisk) if (_seen.containsKey(p)) p: _seen[p]})); } catch (_) {}
+    });
   }
   Future<dynamic> upload(String path, Uint8List bytes) async => _finish(_send('POST', path, null, bytes: await photoForUpload(bytes), type: 'image/jpeg'));
 
@@ -174,7 +217,8 @@ class Api {
 
   Future<void> login(String email, String pw) async => _save(await call('POST', '/v1/auth/login', {'email': email, 'password': pw}) as Map);
   Future<void> loginGoogle(String idToken) async => _save(await call('POST', '/v1/auth/google', {'id_token': idToken}) as Map);
-  Future<void> register(String email, String pw) async => _save(await call('POST', '/v1/auth/register', {'email': email, 'password': pw}) as Map);
+  Future<void> register(String email, String pw, {String? otp}) async => _save(await call('POST', '/v1/auth/register', {'email': email, 'password': pw, if (otp != null) 'otp': otp}) as Map);
+  Future<void> otpSend(String email) async { await call('POST', '/v1/auth/otp/send', {'email': email}); }
 }
 
 /// The server accepts JPEG, PNG and WebP only. Anything else a phone gallery can hand over

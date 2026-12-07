@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -13,6 +16,11 @@ void main() {
   MockClient server() => MockClient((r) async {
         final p = r.url.path;
         calls.add('${r.method} $p');
+        if (p == '/v1/auth/otp/send') {
+          final taken = calls.where((c) => c == 'POST /v1/auth/register').isNotEmpty;
+          if (taken) return http.Response(jsonEncode({'error': 'email_taken'}), 409, headers: {'content-type': 'application/json'});
+          return http.Response(jsonEncode({'sent': true}), 200, headers: {'content-type': 'application/json'});
+        }
         if (p == '/v1/auth/register') {
           final seen = calls.where((c) => c == 'POST /v1/auth/register').length > 1;
           if (seen) {
@@ -47,7 +55,15 @@ void main() {
     }
   }
 
-  setUpAll(() => FlutterSecureStorage.setMockInitialValues({}));
+  setUpAll(() async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final l = FontLoader('Manrope');
+    for (final f in ['Regular', 'Bold']) {
+      final file = File('assets/fonts/Manrope-$f.ttf');
+      l.addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+    }
+    await l.load();
+  });
   setUp(calls.clear);
 
   testWidgets('sign-up flow: welcome to all set, real calls made', (t) async {
@@ -78,6 +94,16 @@ void main() {
 
     await t.enterText(find.byType(TextField).at(1), 'a-long-enough-password');
     await t.tap(find.text('Continue'));
+    await advance(t);
+    expect(calls, contains('POST /v1/auth/otp/send'));
+    expect(calls.where((c) => c.contains('register')), isEmpty);
+    expect(find.text('Check your email'), findsOneWidget);
+    expect(find.textContaining('Resend code in'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('otp_field')), '123');
+    await t.tap(find.text('Verify'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Enter the 6-digit code from your email.'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('otp_field')), '123456');
     await advance(t);
     expect(calls, contains('POST /v1/auth/register'));
     expect(find.text('Name your shop'), findsOneWidget);
@@ -130,6 +156,14 @@ void main() {
     await t.enterText(find.byType(TextField).at(0), 'new@seller.com');
     await t.enterText(find.byType(TextField).at(1), 'a-long-enough-password');
     await t.tap(find.text('Continue'));
+    await advance(t);
+    // system back from the code step returns to the email form
+    await t.binding.handlePopRoute();
+    await advance(t);
+    expect(find.text('Create your account'), findsOneWidget);
+    await t.tap(find.text('Continue'));
+    await advance(t);
+    await t.enterText(find.byKey(const Key('otp_field')), '123456');
     await advance(t);
     expect(calls, contains('POST /v1/auth/register'));
     expect(find.text('Name your shop'), findsOneWidget);
@@ -214,4 +248,39 @@ void main() {
     expect(find.textContaining('at least 10'), findsOneWidget);
     expect(calls, isEmpty);
   });
+
+  for (final cfg in const [[360.0, 1.0], [320.0, 1.6]]) {
+    testWidgets('sweep: onboarding at ${cfg[0]}dp font ${cfg[1]}x, no overflow', (t) async {
+      final api = Api('https://x.test', client: server());
+      t.view.physicalSize = Size(cfg[0] * 2, 1600);
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(RepaintBoundary(key: const Key('shot'), child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        builder: (c, ch) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(cfg[1])), child: ch!),
+        home: OnboardingScreen(api))));
+      final bad = <String>[];
+      var n = 0;
+      Future<void> snap(String name) async {
+        await advance(t);
+        final ex = t.takeException();
+        if (ex != null) bad.add('$name: $ex');
+        await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/sweep/ob_${cfg[0].toInt()}_${cfg[1]}_${n++}_$name.png'));
+      }
+      await snap('welcome');
+      await t.tap(find.text('Get started')); await snap('problem');
+      await t.tap(find.text('Next')); await snap('how');
+      await t.tap(find.text('Next')); await snap('account');
+      await t.enterText(find.byType(TextField).at(0), 'new@seller.com');
+      await t.enterText(find.byType(TextField).at(1), 'a-long-enough-password');
+      if (find.text('Continue').evaluate().isEmpty) { await t.drag(find.byType(ListView).last, const Offset(0, -700)); await t.pump(); } await t.tap(find.text('Continue')); await snap('otp');
+      await t.enterText(find.byKey(const Key('otp_field')), '123456'); await snap('shop');
+      await t.enterText(find.byType(TextField).at(0), 'Fairy Fashion');
+      await t.enterText(find.byType(TextField).at(1), '123');
+      if (find.text('Continue').evaluate().isEmpty) { await t.drag(find.byType(ListView).last, const Offset(0, -700)); await t.pump(); } await t.tap(find.text('Continue')); await snap('shop_err');
+      await t.enterText(find.byType(TextField).at(1), '9876543210');
+      if (find.text('Continue').evaluate().isEmpty) { await t.drag(find.byType(ListView).last, const Offset(0, -700)); await t.pump(); } await t.tap(find.text('Continue')); await snap('allset');
+      expect(bad, isEmpty);
+    });
+  }
 }

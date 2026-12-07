@@ -37,4 +37,24 @@ void main() {
     await c.restore();
     expect(c.peek('/v1/stores/s1/lite/orders'), isNull);
   });
+
+  test('offline: saved answer is served with a banner state, no cache gives a clear error, writes say not saved', () async {
+    var down = false;
+    final api = Api('https://x.test', client: MockClient((r) async {
+      if (down) throw http.ClientException('Failed host lookup');
+      return http.Response(jsonEncode({'v': 1}), 200, headers: {'content-type': 'application/json'});
+    }));
+    await api.call('GET', '/a');
+    down = true;
+    expect((await api.call('GET', '/a') as Map)['v'], 1);
+    expect(api.status.value, 1);
+    await expectLater(api.call('GET', '/never'), throwsA(isA<ApiError>().having((e) => e.code, 'code', 'no_internet')));
+    await expectLater(api.call('POST', '/a', {}), throwsA(isA<ApiError>().having((e) => e.code, 'code', 'no_internet_write')));
+    down = false;
+    var back = 0;
+    api.reconnected.addListener(() => back++);
+    await api.call('GET', '/a');
+    expect(api.status.value, 0);
+    expect(back, 1);
+  });
 }

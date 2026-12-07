@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
@@ -40,6 +41,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   bool signin = false, authBusy = false, gBusy = false, showPw = false;
   final emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$');
   String? authErr;
+  bool otpMode = false, otpBusy = false;
+  int otpCool = 0;
+  Timer? otpTimer;
+  final otpCtl = TextEditingController();
 
   // page 4 (shop)
   final shopName = TextEditingController(), wa = TextEditingController();
@@ -49,6 +54,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
 
   @override
   void dispose() {
+    otpTimer?.cancel(); otpCtl.dispose();
     entrance.dispose(); pulse.dispose();
     email.dispose(); pw.dispose(); shopName.dispose(); wa.dispose();
     super.dispose();
@@ -68,7 +74,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
     if (authBusy || gBusy) return;
     FocusManager.instance.primaryFocus?.unfocus();
     final e = email.text.trim(), p = pw.text;
-    if (!emailRe.hasMatch(e)) { setState(() => authErr = 'Enter a valid email, like you@example.com.'); return; }
+    if (!emailRe.hasMatch(e)) { setState(() => authErr = 'Enter a valid email address.'); return; }
     if (p.isEmpty) { setState(() => authErr = 'Enter your password.'); return; }
     if (!signin && p.length < 10) { setState(() => authErr = 'Password must be at least 10 characters.'); return; }
     setState(() { authBusy = true; authErr = null; });
@@ -80,18 +86,110 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         return;
       }
       try {
-        await widget.api.register(e, p);
+        await widget.api.otpSend(e);
       } on ApiError catch (x) {
-        if (x.code != 'email_taken') rethrow;
-        await widget.api.login(e, p); // same person finishing an earlier try
+        if (x.code == 'email_taken') {
+          await widget.api.login(e, p); // same person finishing an earlier try
+          if (!mounted) return;
+          setState(() => authBusy = false);
+          goPage(4);
+          return;
+        }
+        if (x.code != 'otp_unavailable') rethrow;
+        await widget.api.register(e, p); // server not asking for a code
+        if (!mounted) return;
+        setState(() => authBusy = false);
+        goPage(4);
+        return;
       }
       if (!mounted) return;
-      setState(() => authBusy = false);
-      goPage(4);
+      otpCtl.clear();
+      setState(() { authBusy = false; otpMode = true; });
+      startCool(45);
     } catch (x) {
       if (mounted) setState(() { authErr = errText(x); authBusy = false; });
     }
   }
+
+  void startCool(int n) {
+    otpTimer?.cancel();
+    setState(() => otpCool = n);
+    otpTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) { t.cancel(); return; }
+      setState(() { otpCool--; if (otpCool <= 0) { otpCool = 0; t.cancel(); } });
+    });
+  }
+
+  Future<void> otpResend() async {
+    if (otpCool > 0 || otpBusy) return;
+    setState(() { otpBusy = true; authErr = null; });
+    try {
+      await widget.api.otpSend(email.text.trim());
+      if (!mounted) return;
+      setState(() => otpBusy = false);
+      startCool(45);
+    } catch (x) {
+      if (mounted) setState(() { authErr = errText(x); otpBusy = false; });
+    }
+  }
+
+  Future<void> otpGo() async {
+    if (otpBusy) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    final c = otpCtl.text.trim();
+    if (c.length != 6) { setState(() => authErr = 'Enter the 6-digit code from your email.'); return; }
+    setState(() { otpBusy = true; authErr = null; });
+    try {
+      await widget.api.register(email.text.trim(), pw.text, otp: c);
+      if (!mounted) return;
+      otpTimer?.cancel();
+      setState(() { otpBusy = false; otpMode = false; });
+      goPage(4);
+    } catch (x) {
+      if (mounted) setState(() { authErr = errText(x); otpBusy = false; });
+    }
+  }
+
+  Widget otpView() => ListView(padding: EdgeInsets.zero, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
+        const SizedBox(height: 14), dots(2, 3),
+        const SizedBox(height: 60),
+        st(0, head('Check your email', 'We sent a 6-digit code to ${email.text.trim()}.')),
+        const SizedBox(height: 26),
+        st(1, Padding(
+          padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: const EdgeInsets.only(left: 2, bottom: 7), child: Text('Code', style: _ts(13, FontWeight.w700, _ink))),
+            TextField(
+              key: const Key('otp_field'), controller: otpCtl, keyboardType: TextInputType.number, textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.oneTimeCode], onSubmitted: (_) => otpGo(),
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+              onChanged: (v) { if (v.length == 6) otpGo(); },
+              style: _ts(22, FontWeight.w800, _ink, ls: 6),
+              decoration: InputDecoration(
+                filled: true, fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _line)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _pink, width: 1.4)),
+              ),
+            ),
+          ]),
+        )),
+        errLine(authErr),
+        const SizedBox(height: 6),
+        cta('Verify', otpGo, busy: otpBusy),
+        Center(child: GestureDetector(
+          key: const Key('otp_resend'),
+          behavior: HitTestBehavior.opaque,
+          onTap: otpCool > 0 || otpBusy ? null : otpResend,
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14), child: Text(otpCool > 0 ? 'Resend code in ${otpCool}s' : 'Resend code',
+              textAlign: TextAlign.center, style: _ts(13.5, FontWeight.w700, otpCool > 0 ? _mut : _pink))),
+        )),
+        Center(child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: otpBusy ? null : () { otpTimer?.cancel(); setState(() { otpMode = false; authErr = null; }); },
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10), child: Text('Change email', textAlign: TextAlign.center, style: _ts(13, FontWeight.w600, _mut))),
+        )),
+      ]);
 
   Future<void> googleGo() async {
     if (authBusy || gBusy) return;
@@ -117,7 +215,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: _pink))
               : Row(mainAxisSize: MainAxisSize.min, children: [
                   const Icon(Icons.account_circle_outlined, size: 22, color: _ink), const SizedBox(width: 10),
-                  Flexible(child: Text('Continue with Google', maxLines: 1, overflow: TextOverflow.ellipsis, style: _ts(16, FontWeight.w700, _ink))),
+                  Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('Continue with Google', maxLines: 1, style: _ts(16, FontWeight.w700, _ink)))),
                 ])),
         )),
       );
@@ -146,8 +244,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   @override
   Widget build(BuildContext context) => PopScope(
         // Android back steps one page at a time; only the first page lets the app close.
-        canPop: page == 0 && !authBusy && !gBusy && !shopBusy,
-        onPopInvokedWithResult: (didPop, _) { if (!didPop && page > 0 && !authBusy && !gBusy && !shopBusy) goPage(page == 3 && signin ? 0 : page - 1); },
+        canPop: page == 0 && !authBusy && !gBusy && !shopBusy && !otpMode,
+        onPopInvokedWithResult: (didPop, _) { if (!didPop && page == 3 && otpMode && !otpBusy) { otpTimer?.cancel(); setState(() { otpMode = false; authErr = null; }); return; } if (!didPop && page > 0 && !authBusy && !gBusy && !shopBusy) goPage(page == 3 && signin ? 0 : page - 1); },
         child: Scaffold(
           backgroundColor: _bg,
           body: SafeArea(
@@ -387,22 +485,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         cta('Next', () => goPage(3)),
       ]);
 
-  Widget auth() => ListView(padding: EdgeInsets.zero, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
+  Widget auth() => otpMode ? otpView() : ListView(padding: EdgeInsets.zero, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
         const SizedBox(height: 14), dots(2, 3),
         const SizedBox(height: 60),
         st(0, head(signin ? 'Welcome back' : 'Create your account', signin ? 'Sign in to your shop.' : 'Set up your shop in a minute.')),
         const SizedBox(height: 26),
-        st(1, field('Email', email, kb: TextInputType.emailAddress, hint: 'you@example.com', action: TextInputAction.next, hints: const [AutofillHints.email])),
-        st(2, field('Password', pw, secret: true, hint: signin ? 'Your password' : 'At least 10 characters', action: TextInputAction.done, onSubmit: authGo, hints: [signin ? AutofillHints.password : AutofillHints.newPassword])),
+        st(1, field('Email', email, kb: TextInputType.emailAddress, action: TextInputAction.next, hints: const [AutofillHints.email])),
+        st(2, field('Password', pw, secret: true, action: TextInputAction.done, onSubmit: authGo, hints: [signin ? AutofillHints.password : AutofillHints.newPassword])),
         errLine(authErr),
         const SizedBox(height: 6),
         cta(signin ? 'Sign in' : 'Continue', gBusy ? null : authGo, busy: authBusy),
         Padding(padding: const EdgeInsets.only(bottom: 12), child: Center(child: Text('or', style: _ts(13, FontWeight.w600, _mut)))),
         googleBtn(),
         Center(child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: authBusy || gBusy ? null : () => setState(() { signin = !signin; authErr = null; }),
-          child: Text(signin ? 'New to Shopmate? Create an account' : 'Already have an account? Sign in',
-              style: _ts(12.5, FontWeight.w600, _mut)),
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14), child: Text(signin ? 'New to Shopmate? Create an account' : 'Already have an account? Sign in',
+              textAlign: TextAlign.center, style: _ts(13, FontWeight.w600, _mut))),
         )),
       ]);
 
@@ -417,8 +516,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
           Text('This is what buyers see first. You can change it anytime.', style: _ts(14.5, FontWeight.w500, _mut, h: 1.5)),
         ]))),
         const SizedBox(height: 20),
-        st(2, field('Shop name', shopName, hint: 'Fairy Fashion', onChanged: (_) => setState(() {}), action: TextInputAction.next)),
-        st(3, PhoneField(controller: wa, country: waCountry, action: TextInputAction.done, onSubmit: shopGo)),
+        st(2, field('Shop name', shopName, onChanged: (_) => setState(() {}), action: TextInputAction.next)),
+        st(3, Padding(padding: const EdgeInsets.fromLTRB(22, 0, 22, 14), child: PhoneField(controller: wa, country: waCountry, action: TextInputAction.done, onSubmit: shopGo))),
         errLine(shopErr),
         const SizedBox(height: 6),
         cta('Continue', shopGo, busy: shopBusy),

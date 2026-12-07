@@ -201,6 +201,8 @@ class _StoreTabState extends State<StoreTab> {
       ];
     }
 
+    // Share, link and QR only make sense once the shop has something to show.
+    final hasProd = prods.isNotEmpty || todo['products']?['done'] == true;
     final actions = <(IconData, String, String, VoidCallback)>[
       if (nShip > 0)
         (
@@ -219,7 +221,7 @@ class _StoreTabState extends State<StoreTab> {
         ),
       if (todo['brand']?['done'] == false)
         (Icons.palette_outlined, brandTitle, brandSub, edit),
-      if (todo['share']?['done'] == false)
+      if (hasProd && todo['share']?['done'] == false)
         (
           Icons.send_outlined,
           'Share your shop link',
@@ -289,6 +291,7 @@ class _StoreTabState extends State<StoreTab> {
                           child: store['logo_url'] != null
                               ? Image.network(
                                   '${store['logo_url']}',
+                                  cacheWidth: 160,
                                   fit: BoxFit.cover,
                                   width: 54,
                                   height: 54,
@@ -359,17 +362,18 @@ class _StoreTabState extends State<StoreTab> {
                 ],
                 if (dash != null && counts != null) ActionList(actions),
                 QuickActions([
-                  (
-                    Icons.storefront_outlined,
-                    'See my store',
-                    () => openExternal(context, Uri.parse(widget.shop.url)),
-                  ),
-                  (Icons.share_outlined, 'Share', shareWa),
+                  if (hasProd)
+                    (
+                      Icons.storefront_outlined,
+                      'See my store',
+                      () => openExternal(context, Uri.parse(widget.shop.url)),
+                    ),
+                  if (hasProd) (Icons.share_outlined, 'Share', shareWa),
                   (Icons.palette_outlined, 'Edit look', edit),
                 ]),
                 if (dash != null)
                   TopSellers((dash!['top_products'] as List?) ?? [], prods),
-                Row(
+                if (hasProd) Row(
                   children: [
                     Expanded(
                       child: Big(
@@ -388,7 +392,7 @@ class _StoreTabState extends State<StoreTab> {
                   ],
                 ),
                 const SizedBox(height: 6),
-                Center(
+                if (hasProd) Center(
                   child: TextButton.icon(
                     onPressed: () => showQrSheet(
                       context,
@@ -628,6 +632,7 @@ class _EditLookState extends State<EditLook> {
                         )
                       : Image.network(
                           list[i],
+                          cacheWidth: 480,
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) =>
                               const Icon(Icons.image_outlined, color: mut),
@@ -680,7 +685,11 @@ class _EditLookState extends State<EditLook> {
                   : (tappable ? Border.all(color: acc, width: 1.5) : null),
             ),
             child: tappable
-                ? Icon(Icons.add, color: need ? soft : ink, size: 24)
+                ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Icon(Icons.add_circle_rounded, color: need ? soft : acc, size: 28),
+                    const SizedBox(height: 2),
+                    Text('Add', style: TextStyle(color: need ? soft : ink, fontSize: 12, fontWeight: FontWeight.w800)),
+                  ])
                 : null,
           ),
         ),
@@ -811,45 +820,18 @@ class _EditLookState extends State<EditLook> {
       String kind, {
       double h = 96,
       double? w,
-    }) => GestureDetector(
+    }) => UploadCard(
+      label: kind == 'logo' ? 'Upload logo' : 'Upload cover photo',
+      hint: kind == 'logo' ? '' : 'Wide photo, shown at the top of your shop',
+      height: h,
+      width: w,
+      compact: kind == 'logo',
       onTap: busy ? null : () => pick(kind),
-      child: Container(
-        width: w,
-        height: h,
-        decoration: BoxDecoration(
-          color: const Color(0xFFEFEFEF),
-          borderRadius: BorderRadius.circular(22),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: url != null
-            ? (url.startsWith('data:')
-                  ? Image.memory(
-                      UriData.parse(url).contentAsBytes(),
-                      fit: BoxFit.cover,
-                      alignment: Alignment.topCenter,
-                    )
-                  : Image.network(
-                      url,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.topCenter,
-                      errorBuilder: (_, _, _) =>
-                          const Icon(Icons.image_outlined),
-                    ))
-            : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.add_a_photo_outlined, color: mut),
-                  const SizedBox(height: 6),
-                  Text(
-                    text,
-                    style: const TextStyle(
-                      color: mut,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-      ),
+      preview: url == null
+          ? null
+          : (url.startsWith('data:')
+                ? Image.memory(UriData.parse(url).contentAsBytes(), fit: BoxFit.cover, alignment: Alignment.topCenter)
+                : Image.network(url, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, _, _) => const Icon(Icons.image_outlined))),
     );
     return Scaffold(
       appBar: AppBar(
@@ -954,7 +936,7 @@ class _EditLookState extends State<EditLook> {
             maxLength: 120,
             keyboardType: TextInputType.url,
             style: const TextStyle(fontSize: 17),
-            decoration: const InputDecoration(hintText: '@yourshop'),
+            
             buildCounter: (
               _, {
               required currentLength,

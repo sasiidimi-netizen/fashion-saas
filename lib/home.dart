@@ -46,18 +46,31 @@ class _GateState extends State<Gate> {
   bool noShop = false;
 
   @override
-  void initState() { super.initState(); load(); }
+  void initState() { super.initState(); widget.api.reconnected.addListener(_back); load(); }
+  @override
+  void dispose() { widget.api.reconnected.removeListener(_back); super.dispose(); }
+  void _back() { if (shop == null && !noShop && mounted) load(); }
+
+  void _open(Map s) {
+    final sh = Shop(widget.api, s['id'] as String, s['slug'] as String, '${s['name'] ?? ''}');
+    setState(() => shop = sh);
+    Push.start(sh);
+  }
 
   Future<void> load() async {
     setState(() => err = null);
+    // The last known shop opens the tabs at once; the fresh answer is checked behind it.
+    final c = widget.api.peek('/v1/stores');
+    if (c is Map && (c['stores'] as List?)?.isNotEmpty == true && shop == null) {
+      _open((c['stores'] as List).first as Map);
+      unawaited(_check());
+      return;
+    }
     try {
       final r = await widget.api.call('GET', '/v1/stores') as Map;
       final list = r['stores'] as List;
       if (list.isEmpty) { setState(() => noShop = true); return; }
-      final s = list.first as Map;
-      final sh = Shop(widget.api, s['id'] as String, s['slug'] as String, '${s['name'] ?? ''}');
-      setState(() => shop = sh);
-      Push.start(sh);
+      _open(list.first as Map);
     } catch (e) {
       if (e is ApiError && e.status == 401 && !widget.api.signedIn) {
         if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => AuthScreen(widget.api)));
@@ -67,18 +80,73 @@ class _GateState extends State<Gate> {
     }
   }
 
+  Future<void> _check() async {
+    try {
+      final r = await widget.api.call('GET', '/v1/stores') as Map;
+      final list = r['stores'] as List;
+      if (!mounted) return;
+      if (list.isEmpty) { setState(() { shop = null; noShop = true; }); return; }
+      final s = list.first as Map;
+      if (shop != null && shop!.id != s['id']) setState(() => shop = null); // a different shop than the saved one: reopen
+      if (shop == null) _open(s);
+    } catch (_) {/* the saved shop stays on screen */}
+  }
+
   @override
   Widget build(BuildContext context) {
     if (noShop) return AuthScreen(widget.api, createOnly: true);
     if (shop != null) return Tabs(shop!);
+    final off = widget.api.status.value == 1;
     return Scaffold(
       body: Center(
         child: err == null
             ? const CircularProgressIndicator(color: ink)
-            : Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(err!, textAlign: TextAlign.center), const SizedBox(height: 16), Big(t('retry'), load)])),
+            : Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Container(
+                    width: 84, height: 84,
+                    decoration: const BoxDecoration(color: Color(0xFFF6D8E3), shape: BoxShape.circle),
+                    child: Icon(off ? Icons.wifi_off_rounded : Icons.cloud_off_rounded, size: 40, color: acc),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(off ? 'You are offline' : 'Cannot connect', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
+                  const SizedBox(height: 8),
+                  Text(err!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF6D7175))),
+                  const SizedBox(height: 6),
+                  const Text('We will try again by ourselves.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF6D7175), fontSize: 12)),
+                  const SizedBox(height: 20),
+                  Big(t('retry'), load),
+                ]),
+              ),
       ),
     );
   }
+}
+
+/// Slim strip shown while the phone is offline or the server is not answering.
+class OfflineBanner extends StatelessWidget {
+  const OfflineBanner(this.api, {super.key});
+  final Api api;
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+        valueListenable: api.status,
+        builder: (_, v, _) => AnimatedSize(
+          duration: const Duration(milliseconds: 180),
+          child: v == 0
+              ? const SizedBox(width: double.infinity)
+              : Container(
+                  width: double.infinity,
+                  color: const Color(0xFFFFF1D6),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  child: Row(children: [
+                    Icon(v == 1 ? Icons.wifi_off_rounded : Icons.cloud_off_rounded, size: 16, color: const Color(0xFF8A6116)),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(v == 1 ? 'Offline, showing saved data' : 'Server not answering, showing saved data', style: const TextStyle(fontSize: 12.5, color: Color(0xFF8A6116)), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  ]),
+                ),
+        ),
+      );
 }
 
 class Tabs extends StatefulWidget {
@@ -98,10 +166,11 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver {
     else { poll?.cancel(); poll = null; }
   }
   void jump() { final v = widget.shop.goTab.value; if (v >= 0 && mounted) { setState(() => ix = v); widget.shop.tab = v; widget.shop.tick.value++; widget.shop.goTab.value = -1; } }
+  void _back() { widget.shop.tick.value++; }
   @override
-  void initState() { super.initState(); widget.shop.goTab.addListener(jump); WidgetsBinding.instance.addObserver(this); startPoll(); }
+  void initState() { super.initState(); widget.shop.api.reconnected.addListener(_back); widget.shop.goTab.addListener(jump); WidgetsBinding.instance.addObserver(this); startPoll(); }
   @override
-  void dispose() { poll?.cancel(); WidgetsBinding.instance.removeObserver(this); widget.shop.goTab.removeListener(jump); super.dispose(); }
+  void dispose() { widget.shop.api.reconnected.removeListener(_back); poll?.cancel(); WidgetsBinding.instance.removeObserver(this); widget.shop.goTab.removeListener(jump); super.dispose(); }
   @override
   Widget build(BuildContext context) {
     final s = widget.shop;
@@ -109,7 +178,7 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver {
     return ValueListenableBuilder<String>(
       valueListenable: lang,
       builder: (_, _, _) => Scaffold(
-        body: SafeArea(bottom: false, child: IndexedStack(index: ix, children: pages)),
+        body: SafeArea(bottom: false, child: Column(children: [OfflineBanner(s.api), Expanded(child: IndexedStack(index: ix, children: pages))])),
         bottomNavigationBar: NavigationBar(
           height: 74,
           backgroundColor: Colors.white,

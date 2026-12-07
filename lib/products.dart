@@ -352,6 +352,7 @@ class _ProductsTabState extends State<ProductsTab> {
                             )
                           : Image.network(
                               img,
+                              cacheWidth: 480,
                               fit: BoxFit.cover,
                               errorBuilder: (_, _, _) =>
                                   const Icon(Icons.image_outlined, color: mut),
@@ -659,7 +660,7 @@ class _ProductsTabState extends State<ProductsTab> {
                         crossAxisCount: 2,
                         mainAxisSpacing: 0,
                         crossAxisSpacing: 12,
-                        childAspectRatio: 0.62,
+                        childAspectRatio: 0.62 / (1 + (MediaQuery.textScalerOf(context).scale(14) / 14 - 1).clamp(0.0, 1.0) * 0.55),
                         padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
                         children: [for (final p in list) tile(p as Map)],
                       ),
@@ -1495,35 +1496,7 @@ class _ProductEditState extends State<ProductEdit> {
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
         children: [
           if (photoCount == 0)
-            GestureDetector(
-              onTap: addPhoto,
-              child: Container(
-                height: 150,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFEFEF),
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.add_a_photo_outlined,
-                      size: 32,
-                      color: mut,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      t('addphoto'),
-                      style: const TextStyle(
-                        color: mut,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            )
+            UploadCard(label: 'Upload product photos', hint: 'Tap to choose from your gallery', height: 150, onTap: addPhoto)
           else
             SizedBox(
               height: 100,
@@ -1547,18 +1520,7 @@ class _ProductEditState extends State<ProductEdit> {
                       }),
                     ),
                   if (photoCount < 6)
-                    GestureDetector(
-                      onTap: addPhoto,
-                      child: Container(
-                        width: 96,
-                        height: 96,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: line, width: 1.5),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Icon(Icons.add, size: 32, color: mut),
-                      ),
-                    ),
+                    Padding(padding: const EdgeInsets.only(left: 2), child: UploadCard(label: 'Add photo', hint: '', width: 96, height: 96, compact: true, onTap: addPhoto)),
                 ],
               ),
             ),
