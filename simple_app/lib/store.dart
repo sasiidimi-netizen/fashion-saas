@@ -279,7 +279,7 @@ class _StoreTabState extends State<StoreTab> {
                   clipBehavior: Clip.antiAlias,
                   alignment: Alignment.center,
                   child: store?['logo_url'] != null
-                      ? Image.network('${store!['logo_url']}', cacheWidth: 160, fit: BoxFit.cover, width: 58, height: 58, errorBuilder: (_, _, _) => const Icon(Icons.storefront, color: Colors.white))
+                      ? Image.network(frameBuilder: fadeFrame, gaplessPlayback: true, '${store!['logo_url']}', cacheWidth: 160, fit: BoxFit.cover, width: 58, height: 58, errorBuilder: (_, _, _) => const Icon(Icons.storefront, color: Colors.white))
                       : Text(
                           ('${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}'.trim().isEmpty ? 'S' : '${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}'.trim().characters.first).toUpperCase(),
                           style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
@@ -652,6 +652,8 @@ class _EditLookState extends State<EditLook> {
                           fit: BoxFit.cover,
                         )
                       : Image.network(
+      frameBuilder: fadeFrame,
+      gaplessPlayback: true,
                           list[i],
                           cacheWidth: 480,
                           fit: BoxFit.cover,
@@ -762,7 +764,7 @@ class _EditLookState extends State<EditLook> {
               Switch(
                 key: const Key('slideshow_switch'),
                 value: on,
-                onChanged: slideOp ? null : setSlideshow,
+                onChanged: slideOp ? null : tapped(setSlideshow),
                 activeThumbColor: Colors.white,
                 activeTrackColor: ink,
                 inactiveThumbColor: Colors.white,
@@ -852,7 +854,7 @@ class _EditLookState extends State<EditLook> {
           ? null
           : (url.startsWith('data:')
                 ? Image.memory(UriData.parse(url).contentAsBytes(), fit: BoxFit.cover, alignment: Alignment.topCenter)
-                : Image.network(url, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, _, _) => const Icon(Icons.image_outlined))),
+                : Image.network(frameBuilder: fadeFrame, gaplessPlayback: true, url, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, _, _) => const Icon(Icons.image_outlined))),
     );
     return Scaffold(
       appBar: AppBar(

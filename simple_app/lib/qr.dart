@@ -38,7 +38,7 @@ class QrPoster extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             alignment: Alignment.center,
             child: logo != null
-                ? Image.network(logo!, width: 72, height: 72, fit: BoxFit.cover, errorBuilder: (_, _, _) => _letter())
+                ? Image.network(frameBuilder: fadeFrame, gaplessPlayback: true, logo!, width: 72, height: 72, fit: BoxFit.cover, errorBuilder: (_, _, _) => _letter())
                 : _letter(),
           ),
           const SizedBox(height: 14),
