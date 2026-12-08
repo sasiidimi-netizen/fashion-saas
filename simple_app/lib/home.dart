@@ -264,7 +264,7 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerPr
     return ValueListenableBuilder<String>(
       valueListenable: lang,
       builder: (_, _, _) => Scaffold(
-        body: SafeArea(bottom: false, child: Column(children: [OfflineBanner(s.api), Expanded(child: FadeTransition(opacity: Tween(begin: 0.4, end: 1.0).animate(CurvedAnimation(parent: _fade, curve: kEaseOut)), child: IndexedStack(index: ix, children: pages)))])),
+        body: SafeArea(bottom: false, child: Column(children: [Expanded(child: FadeTransition(opacity: Tween(begin: 0.4, end: 1.0).animate(CurvedAnimation(parent: _fade, curve: kEaseOut)), child: IndexedStack(index: ix, children: pages)))])),
         bottomNavigationBar: FloatNav(
           index: ix,
           onTap: (i) { if (i != ix) { HapticFeedback.mediumImpact(); _fade.forward(from: 0); } setState(() => ix = i); s.tab = i; s.tick.value++; },
