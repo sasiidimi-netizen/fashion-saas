@@ -149,9 +149,10 @@ class _StoreTabState extends State<StoreTab> {
   }
 
   Future<void> edit() async {
-    await Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => EditLook(widget.shop)));
-    load();
+    final r = await Navigator.of(context)
+        .push<Object>(MaterialPageRoute(builder: (_) => EditLook(widget.shop)));
+    if (r is Future<bool>) await r;
+    if (mounted) load();
   }
 
   @override
@@ -811,27 +812,35 @@ class _EditLookState extends State<EditLook> {
   }
 
   Future<void> save() async {
-    setState(() => busy = true);
-    try {
-      await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/settings', {
-        'brand_color': color,
-        'tagline': tag.text.trim(),
-        'about': about.text.trim(),
-        'instagram': insta.text.trim(),
-        'address': addr.text.trim(),
-      });
-      if (!mounted) return;
-      setState(
-        () => _dirty = false,
-      ); // saved: the guard must let this pop through
-      toast(context, t('saved'));
-      Navigator.pop(context);
-    } catch (e) {
-      if (mounted) {
-        toast(context, errText(e));
-        setState(() => busy = false);
+    // Close at once; the server saves in the background. A failure shows a Retry that sends the same values again.
+    final shop = widget.shop;
+    final sm = ScaffoldMessenger.of(context);
+    final msg = t('saved');
+    final body = {
+      'brand_color': color,
+      'tagline': tag.text.trim(),
+      'about': about.text.trim(),
+      'instagram': insta.text.trim(),
+      'address': addr.text.trim(),
+    };
+    Future<bool> send() async {
+      try {
+        await shop.api.call('PATCH', '${shop.base}/lite/settings', body);
+        return true;
+      } catch (e) {
+        sm
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+            content: Text(errText(e)),
+            duration: const Duration(seconds: 10),
+            action: SnackBarAction(label: t('retry'), onPressed: () { send(); }),
+          ));
+        return false;
       }
     }
+    setState(() => _dirty = false); // the guard must let this pop through
+    toast(context, msg);
+    Navigator.pop(context, send());
   }
 
   Widget label(String x) => Padding(
