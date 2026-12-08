@@ -135,7 +135,7 @@ class _ProductsTabState extends State<ProductsTab> {
         decoration: BoxDecoration(
           color: on ? acc : Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: on ? acc : line, width: 1.4),
+          border: Border.all(color: on ? acc : line, width: 1),
         ),
         child: Text(
           label,
@@ -151,7 +151,7 @@ class _ProductsTabState extends State<ProductsTab> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           t('newcat'),
           style: const TextStyle(
@@ -343,7 +343,7 @@ class _ProductsTabState extends State<ProductsTab> {
               aspectRatio: 1.15,
               child: ClipRRect(
                 borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(20),
+                  top: Radius.circular(11),
                 ),
                 child: Stack(
                   fit: StackFit.expand,
@@ -351,18 +351,18 @@ class _ProductsTabState extends State<ProductsTab> {
                     Container(
                       color: const Color(0xFFF1F1F1),
                       child: img == null && p['_local'] is Uint8List
-                          ? Image.memory(p['_local'] as Uint8List, cacheWidth: 480, fit: BoxFit.cover)
+                          ? Image.memory(filterQuality: FilterQuality.high, p['_local'] as Uint8List, cacheWidth: 600, fit: BoxFit.cover)
                           : img == null
                           ? const Icon(
                               Icons.image_outlined,
                               color: mut,
                               size: 34,
                             )
-                          : Image.network(
+                          : Image.network(filterQuality: FilterQuality.high, 
       frameBuilder: fadeFrame,
       gaplessPlayback: true,
                               img,
-                              cacheWidth: 480,
+                              cacheWidth: 600,
                               fit: BoxFit.cover,
                               errorBuilder: (_, _, _) =>
                                   const Icon(Icons.image_outlined, color: mut),
@@ -558,7 +558,7 @@ class _ProductsTabState extends State<ProductsTab> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: line, width: 1.2),
+                          border: Border.all(color: line, width: 1),
                         ),
                         child: const Row(
                           children: [
@@ -586,7 +586,7 @@ class _ProductsTabState extends State<ProductsTab> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: line, width: 1.2),
+                          border: Border.all(color: line, width: 1),
                         ),
                         child: const Icon(Icons.tune, size: 20, color: ink),
                       ),
@@ -608,7 +608,7 @@ class _ProductsTabState extends State<ProductsTab> {
                     contentPadding: const EdgeInsets.symmetric(vertical: 14),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: line, width: 1.2),
+                      borderSide: const BorderSide(color: line, width: 1),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -669,13 +669,15 @@ class _ProductsTabState extends State<ProductsTab> {
                         mainAxisSpacing: 0,
                         crossAxisSpacing: 12,
                         childAspectRatio: 0.62 / (1 + (MediaQuery.textScalerOf(context).scale(14) / 14 - 1).clamp(0.0, 1.0) * 0.55),
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
                         children: [for (var i = 0; i < list.length; i++) RepaintBoundary(child: Appear(index: i, child: tile(list[i] as Map)))],
                       ),
                     ),
             ),
           ],
         ),
+        // soft fade under the action button so cards slide away under it, never chopped hard
+        Positioned(left: 0, right: 0, bottom: 0, height: 96, child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [bg.withValues(alpha: 0), bg.withValues(alpha: 0.96)], stops: const [0, 0.55]))))),
         Positioned(
           right: 20,
           bottom: 16,
@@ -769,7 +771,7 @@ class _ManageCatsState extends State<ManageCats> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           t('renq'),
           style: const TextStyle(
@@ -854,7 +856,7 @@ class _ManageCatsState extends State<ManageCats> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           t('delcatq'),
           style: const TextStyle(
@@ -1058,7 +1060,7 @@ class _ManageCatsState extends State<ManageCats> {
                         hintText: t('newcat'),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: line, width: 1.2),
+                          borderSide: const BorderSide(color: line, width: 1),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
@@ -1251,7 +1253,7 @@ class _ProductEditState extends State<ProductEdit> {
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           t('delcatq'),
           style: const TextStyle(
@@ -1571,7 +1573,7 @@ class _ProductEditState extends State<ProductEdit> {
       decoration: BoxDecoration(
         color: on ? acc : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: on ? acc : line, width: 1.4),
+        border: Border.all(color: on ? acc : line, width: 1),
       ),
       child: Text(
         s == 'Free' ? 'Free of size' : s,
@@ -1641,7 +1643,7 @@ class _ProductEditState extends State<ProductEdit> {
                 children: [
                   for (final im in existing)
                     photoBox(
-                      Image.network(
+                      Image.network(filterQuality: FilterQuality.high, 
       frameBuilder: fadeFrame,
       gaplessPlayback: true,
                         (im as Map)['thumb_url'] as String,
@@ -1651,7 +1653,7 @@ class _ProductEditState extends State<ProductEdit> {
                     ),
                   for (var i = 0; i < fresh.length; i++)
                     photoBox(
-                      Image.memory(fresh[i], fit: BoxFit.cover),
+                      Image.memory(filterQuality: FilterQuality.high, fresh[i], fit: BoxFit.cover),
                       () => setState(() {
                         fresh.removeAt(i);
                         mark();
@@ -1889,7 +1891,7 @@ class _ProductEditState extends State<ProductEdit> {
                   onTap: openSizeSheet,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(color: acc.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
+                    decoration: BoxDecoration(color: acc.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(16)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       const Icon(Icons.edit_outlined, size: 14, color: acc),
                       const SizedBox(width: 5),
@@ -1906,7 +1908,7 @@ class _ProductEditState extends State<ProductEdit> {
                 key: const Key('sizesummary'),
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: badF == 'sizestock' ? const Color(0xFF8E0B21) : line, width: 1.2)),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: badF == 'sizestock' ? const Color(0xFF8E0B21) : line, width: 1)),
                 child: Column(children: [
                   for (var i = 0; i < sizeOrder().length; i++) ...[
                     if (i > 0) const Divider(height: 1, thickness: 1, color: line, indent: 44),
@@ -2032,7 +2034,7 @@ class _SizeStockSheetState extends State<SizeStockSheet> {
         onTap: () => step(sz, d),
         child: Container(
           width: 44, height: 44,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: line, width: 1.2)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: line, width: 1)),
           child: Icon(ic, size: 22, color: ink),
         ),
       ),
@@ -2041,7 +2043,7 @@ class _SizeStockSheetState extends State<SizeStockSheet> {
       key: Key('sheetrow_$sz'),
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: bad ? const Color(0xFF8E0B21) : line, width: 1.2)),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: bad ? const Color(0xFF8E0B21) : line, width: 1)),
       child: Row(children: [
         Container(
           width: 44, height: 44,
@@ -2053,7 +2055,7 @@ class _SizeStockSheetState extends State<SizeStockSheet> {
         if (n == 0)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(color: const Color(0xFFF1F1F1), borderRadius: BorderRadius.circular(20)),
+            decoration: BoxDecoration(color: const Color(0xFFF1F1F1), borderRadius: BorderRadius.circular(16)),
             child: Text(t('soldout'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: acc)),
           )
         else

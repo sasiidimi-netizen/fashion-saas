@@ -216,7 +216,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
         child: pressable(authBusy || gBusy ? null : googleGo, Container(
           width: double.infinity, height: 56,
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: _line, width: 1.4)),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: _line, width: 1)),
           child: Center(child: gBusy
               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: _pink))
               : Row(mainAxisSize: MainAxisSize.min, children: [

@@ -543,8 +543,15 @@ void main() {
       for (final l in ['My Store', 'Products', 'Orders', 'Settings']) {
         expect(find.text(l), findsWidgets);
       }
+      final haptics = <String>[];
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (c) async {
+        if (c.method == 'HapticFeedback.vibrate') haptics.add('${c.arguments}');
+        return null;
+      });
       await t.tap(find.text('Orders').last);
       await t.pumpAndSettle();
+      expect(haptics, isNotEmpty, reason: 'tab tap must vibrate');
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null);
       expect(find.text('Anu Mathew'), findsOneWidget);
       expect(find.text('2 x Cotton Kurta (M, Blue)'), findsOneWidget);
       expect(find.textContaining('Waiting for the buyer'), findsOneWidget);

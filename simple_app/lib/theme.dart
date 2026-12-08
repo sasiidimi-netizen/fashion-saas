@@ -291,7 +291,7 @@ Widget fadeFrame(BuildContext c, Widget child, int? frame, bool sync) => sync
     : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: kQuick, curve: kEaseOut, child: child);
 
 /// A switch that ticks once when it flips.
-ValueChanged<bool>? tapped(ValueChanged<bool>? f) => f == null ? null : (v) { HapticFeedback.selectionClick(); f(v); };
+ValueChanged<bool>? tapped(ValueChanged<bool>? f) => f == null ? null : (v) { HapticFeedback.lightImpact(); f(v); };
 
 /// List entrance: a short fade and 8 px rise, staggered by position (Polaris "appear above").
 /// Plays once when the item is first built, never again on refresh.
@@ -347,7 +347,7 @@ class Big extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: border
-              ? const BorderSide(color: line, width: 1.5)
+              ? const BorderSide(color: line, width: 1)
               : BorderSide.none,
         ),
         child: InkWell(
@@ -412,6 +412,7 @@ class Card1 extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 12),
     child: Press(enabled: onTap != null, scale: 0.985, child: Material(
       color: Colors.white,
+      clipBehavior: Clip.antiAlias, // everything inside is cut to the card's rounded edge
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: hi ? wagreen : line, width: hi ? 2 : 1),
