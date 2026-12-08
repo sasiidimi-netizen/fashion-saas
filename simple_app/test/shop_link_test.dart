@@ -1863,7 +1863,7 @@ void main() {
     await t.pump(const Duration(seconds: 3));
     expect(find.text('Try Shopmate free', findRichText: true), findsOneWidget);
     expect(find.textContaining('per month'), findsNothing); // price appears only on the UPI approval screen
-    expect(find.text('Start free trial'), findsOneWidget);
+    expect(find.text('Start with ₹2'), findsOneWidget);
     expect(find.textContaining('after free trial'), findsNothing); // price stays only in the subline
     expect(find.text('How your trial works'), findsNothing);
     expect(find.byKey(const Key('plan_price')), findsNothing);

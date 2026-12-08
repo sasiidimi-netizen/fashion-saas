@@ -12,6 +12,13 @@ import 'theme.dart';
 Future<void> subscribeOnline(BuildContext context, Shop shop) async {
   try {
     final r = await shop.api.call('POST', '${shop.base}/billing/subscribe', <String, dynamic>{}) as Map;
+    // Prefer the direct UPI mandate link: it opens the owner's UPI app (GPay/PhonePe/...) straight away.
+    // In test mode the gateway returns an https simulator link instead, which opens in the browser.
+    final intent = Uri.tryParse('${(r['upi_intent'] as Map?)?['DEFAULT'] ?? ''}');
+    if (intent != null && (intent.scheme == 'upi' || intent.scheme == 'https') && await openPage(intent) && context.mounted) {
+      toast(context, r['mode'] == 'test' ? 'Test mode: no real money moves.' : 'Approve the AutoPay in your UPI app, then come back.');
+      return;
+    }
     final u = Uri.tryParse('${r['checkout_url'] ?? ''}');
     if (u != null && u.scheme == 'https' && await openPage(u) && context.mounted) {
       toast(context, r['mode'] == 'test' ? 'Test mode: no real money moves.' : 'Approve the AutoPay in your UPI app, then come back.');
@@ -155,7 +162,7 @@ class _TrialStartState extends State<TrialStartScreen> with SingleTickerProvider
           key: const Key('plan_subscribe'),
           style: FilledButton.styleFrom(backgroundColor: dark ? ink : Colors.white, foregroundColor: dark ? Colors.white : acc, elevation: 10, shadowColor: const Color(0x4D9E2C54), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
           onPressed: () => subscribeOnline(context, widget.shop),
-          child: const Text('Start free trial', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          child: const Text('Start with ₹2', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         ),
       );
 
