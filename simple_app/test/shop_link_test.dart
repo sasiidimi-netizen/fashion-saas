@@ -787,6 +787,9 @@ void main() {
     expect(find.byKey(const Key('sheetrow_L')), findsOneWidget);
     expect(find.byKey(const Key('sheetrow_Free')), findsNothing);
     expect(find.text('Stock per size'), findsOneWidget); // sheet title
+    // zero stock opens as a truly empty field (hint 0), never a forced "0" he must delete first
+    expect(t.widget<TextField>(find.byKey(const Key('sznum_M'))).controller!.text, '');
+    expect(t.widget<TextField>(find.byKey(const Key('sznum_L'))).controller!.text, '');
     // all zero: Save in the popup shows the warning and closes nothing
     await t.tap(find.byKey(const Key('sizesheet_save')));
     await t.pumpAndSettle();
@@ -807,6 +810,11 @@ void main() {
     expect(find.descendant(of: find.byKey(const Key('sheetrow_M')), matching: find.text('Sold out')), findsOneWidget);
     await t.enterText(find.byKey(const Key('sznum_M')), '2');
     await t.pump();
+    // leading zeros settle away: typing "05" becomes "5" (= 5 in stock, not 05)
+    await t.enterText(find.byKey(const Key('sznum_L')), '05');
+    await t.pump();
+    expect(t.widget<TextField>(find.byKey(const Key('sznum_L'))).controller!.text, '5');
+    expect(find.descendant(of: find.byKey(const Key('sheetrow_L')), matching: find.text('5 in stock')), findsOneWidget);
     await t.enterText(find.byKey(const Key('sznum_L')), '12');
     await t.pump();
     expect(find.descendant(of: find.byKey(const Key('sheetrow_L')), matching: find.text('12 in stock')), findsOneWidget);
