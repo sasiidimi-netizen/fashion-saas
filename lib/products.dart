@@ -1227,6 +1227,9 @@ class _ProductEditState extends State<ProductEdit> {
   }
 
   Future<void> removeExisting(Map im) async {
+    // The photo leaves the strip at once; a failure puts it back with a message.
+    final before = existing;
+    setState(() { existing = [for (final x in existing) if ((x as Map)['id'] != im['id']) x]; });
     try {
       await widget.shop.api.call(
         'DELETE',
@@ -1235,7 +1238,7 @@ class _ProductEditState extends State<ProductEdit> {
       mark();
       await loadImages();
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) { setState(() => existing = before); toast(context, errText(e)); }
     }
   }
 

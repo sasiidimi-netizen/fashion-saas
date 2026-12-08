@@ -109,6 +109,8 @@ const ssPics = [
 List<Map<String, dynamic>> extraProducts = [];
 Completer<void>? salesGate; // holds the sales call open
 bool catFail = false; // makes the new-category call fail
+Completer<void>? settingsGate;
+int settingsStatus = 200;
 Completer<void>? catGate; // holds the new-category call open
 Completer<void>? deleteGate; // holds the delete call open so a test can look at the screen meanwhile
 int deleteStatus = 200;
@@ -318,6 +320,8 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
     final m = jsonDecode(r.body) as Map;
     if (m['name'] is String) renamedTo = m['name'] as String;
     if (m.containsKey('slideshow')) fakeSlideshow = m['slideshow'] == true;
+    if (settingsGate != null && m.containsKey('tagline')) await settingsGate!.future;
+    if (settingsStatus != 200 && m.containsKey('tagline')) return j({'error': 'nope'}, settingsStatus);
     return j({'ok': true});
   }
   if (p == '/v1/stores/s1/slides' && r.method == 'DELETE') {
@@ -1756,6 +1760,32 @@ void main() {
       expect(find.text('Orders'), findsWidgets);
     },
   );
+
+  for (final fail in [false, true]) {
+    testWidgets('edit look Save closes at once while the server is still saving${fail ? '; a failure offers Try again' : ''}', (t) async {
+      final a = await signedApi();
+      await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+      await t.ensureVisible(find.text('Edit look'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Edit look'));
+      await t.pumpAndSettle();
+      settingsGate = Completer<void>();
+      settingsStatus = fail ? 400 : 200;
+      addTearDown(() { settingsGate = null; settingsStatus = 200; });
+      await t.dragUntilVisible(find.byKey(const Key('f_addr')), find.byType(Scrollable).first, const Offset(0, -200));
+      await t.enterText(find.byKey(const Key('f_addr')), 'Main Road');
+      await t.ensureVisible(find.text('Save').first);
+      await t.tap(find.text('Save').first);
+      await t.pump(const Duration(milliseconds: 100)); await t.pump(const Duration(milliseconds: 100)); await t.pump(const Duration(milliseconds: 600));
+      expect(settingsGate!.isCompleted, isFalse);
+      expect(find.byKey(const Key('f_addr')), findsNothing, reason: 'screen must close while the server is still working');
+      settingsGate!.complete();
+      await t.pump(const Duration(milliseconds: 300));
+      await t.pump(const Duration(milliseconds: 300));
+      if (fail) expect(find.text('Try again'), findsOneWidget);
+      await t.pumpAndSettle(const Duration(seconds: 12));
+    });
+  }
 
   testWidgets('edit shop look saves instagram, address and returns note', (
     t,
