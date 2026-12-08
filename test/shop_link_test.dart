@@ -108,6 +108,7 @@ const ssPics = [
 
 List<Map<String, dynamic>> extraProducts = [];
 Completer<void>? salesGate; // holds the sales call open
+bool catFail = false; // makes the new-category call fail
 Completer<void>? catGate; // holds the new-category call open
 Completer<void>? deleteGate; // holds the delete call open so a test can look at the screen meanwhile
 int deleteStatus = 200;
@@ -331,6 +332,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
   }
   if (p == '/v1/stores/s1/lite/categories' && r.method == 'POST') {
     if (catGate != null) await catGate!.future;
+    if (catFail) return j({'error': 'nope'}, 400);
     return j({'id': 'c2', 'name': (jsonDecode(r.body) as Map)['name']}, 201);
   }
   if (p == '/v1/stores/s1/lite/categories/c1' && r.method == 'PATCH') {
@@ -962,6 +964,43 @@ void main() {
     expect(t.widget<SwitchListTile>(find.byKey(const Key('size_setup'))).value, false);
     expect(find.byKey(const Key('sizesummary')), findsNothing);
   });
+
+  for (final fail in [false, true]) {
+    testWidgets('new category chip shows at once while the server is still answering${fail ? ' and rolls back on failure' : ''}', (t) async {
+      final a = await signedApi();
+      await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+      await t.tap(find.text('Products').last);
+      await t.pumpAndSettle();
+      await t.tap(find.textContaining('Add product'));
+      await t.pumpAndSettle();
+      catGate = Completer<void>();
+      catFail = fail;
+      addTearDown(() { catGate = null; catFail = false; });
+      final f = find.widgetWithText(TextField, 'New category');
+      for (var i = 0; i < 10 && f.evaluate().isEmpty; i++) {
+        await t.drag(find.byType(ListView).last, const Offset(0, -300));
+        await t.pumpAndSettle();
+      }
+      await t.ensureVisible(f);
+      await t.pumpAndSettle();
+      await t.enterText(f, 'Sarees');
+      await t.pump();
+      await t.tap(find.byIcon(Icons.add).last);
+      await t.pump(const Duration(milliseconds: 16)); // one frame after the tap, server still held
+      expect(catGate!.isCompleted, isFalse);
+      expect(find.text('Sarees', skipOffstage: false), findsOneWidget, reason: 'chip must show within one frame of the tap');
+      catGate!.complete();
+      await t.pumpAndSettle();
+      if (fail) {
+        expect(find.byType(ChoiceChip, skipOffstage: false).evaluate().length, greaterThan(0));
+        expect(t.widget<TextField>(f).controller!.text, 'Sarees', reason: 'name returns to the field after a failure');
+        await t.pump(const Duration(seconds: 6));
+      } else {
+        expect(find.text('Sarees', skipOffstage: false), findsOneWidget);
+        expect(t.widget<TextField>(f).controller!.text, '');
+      }
+    });
+  }
 
   testWidgets('adding a category while typing a description never steals focus from the description', (t) async {
     final a = await signedApi();

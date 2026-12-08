@@ -1240,6 +1240,8 @@ class _ProductEditState extends State<ProductEdit> {
   }
 
   Future<void> deleteCat() async {
+    final pc = _catPending;
+    if (pc != null) { await pc; if (!mounted) return; } // a category that is still being saved gets its real id first
     final id = catId;
     if (id == null) return;
     final ok = await showDialog<bool>(
@@ -1286,53 +1288,75 @@ class _ProductEditState extends State<ProductEdit> {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
+    // Optimistic: the chip goes at once; a refusal brings it back.
+    final before = List.of(cats);
+    setState(() {
+      cats = cats.where((c) => (c as Map)['id'] != id).toList();
+      catId = null;
+      mark();
+    });
+    toast(context, t('catdeleted'));
     try {
       await widget.shop.api.call(
         'DELETE',
         '${widget.shop.base}/lite/categories/$id',
       );
-      if (!mounted) return;
-      setState(() {
-        cats = cats.where((c) => (c as Map)['id'] != id).toList();
-        catId = null;
-        mark();
-      });
-      toast(context, t('catdeleted'));
     } catch (e) {
       if (mounted) {
+        setState(() { cats = before; catId = id; });
         toast(context, errText(e));
         await loadCats();
       }
     }
   }
 
-  Future<void> makeCat() async {
+  Future<void>? _catPending; // a new category still being saved: Save waits for it
+  /// Optimistic: the chip shows up selected at once, the server saves in the background, a failure takes it back with a message.
+  Future<void> makeCat() {
     final n = newCat.text.trim();
-    if (n.isEmpty) return;
-    try {
-      final r = await widget.shop.api.call(
-        'POST',
-        '${widget.shop.base}/lite/categories',
-        {'name': n},
-      ) as Map;
-      newCat.clear();
-      if (mounted) {
-        // The answer already carries the new category: add it here instead of a second round trip that rebuilds the page seconds later.
+    if (n.isEmpty) return Future.value();
+    final tmp = 'tmp_${DateTime.now().microsecondsSinceEpoch}';
+    final prevCat = catId;
+    newCat.clear();
+    setState(() {
+      cats = [...cats, {'id': tmp, 'name': n}];
+      catId = tmp;
+      mark();
+    });
+    final f = () async {
+      try {
+        final r = await widget.shop.api.call(
+          'POST',
+          '${widget.shop.base}/lite/categories',
+          {'name': n},
+        ) as Map;
+        if (!mounted) return;
+        final id = r['id'] as String?;
         setState(() {
-          if (r['id'] != null && !cats.any((c) => (c as Map)['id'] == r['id'])) cats = [...cats, {'id': r['id'], 'name': r['name'] ?? n}];
-          catId = r['id'] as String?;
-          mark();
+          cats = [for (final c in cats) (c as Map)['id'] == tmp ? {'id': id ?? tmp, 'name': r['name'] ?? n} : c];
+          if (catId == tmp) catId = id;
         });
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          cats = [for (final c in cats) if ((c as Map)['id'] != tmp) c];
+          if (catId == tmp) catId = prevCat;
+          if (newCat.text.isEmpty) newCat.text = n; // the name comes back so nothing has to be typed again
+        });
+        toast(context, errText(e));
       }
-    } catch (e) {
-      if (mounted) toast(context, errText(e));
-    }
+    }();
+    _catPending = f;
+    return f;
   }
 
   bool _submitted = false; // a fast double tap on Save must not create the product twice
   Future<void> save() async {
     if (_submitted) return;
+    final pc = _catPending;
+    if (pc != null) { await pc; if (!mounted) return; }
+    if (catId != null && catId!.startsWith('tmp_')) catId = null;
     final paise = parseRupees(price.text);
     if (title.text.trim().isEmpty) {
       setState(() => badF = 'title');
