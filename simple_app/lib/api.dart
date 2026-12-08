@@ -44,8 +44,8 @@ int? parseRupees(String input) {
 }
 
 /// Build number of this app. Keep in step with flutter.versionCode.
-const int kBuildCode = 67;
-const String kBuildName = '2.15.2';
+const int kBuildCode = 68;
+const String kBuildName = '2.15.3';
 
 /// Small client for the Shopmate server. Tokens are kept in secure storage.
 class Api {

@@ -221,6 +221,28 @@ class SkeletonList extends StatelessWidget {
       );
 }
 
+/// Placeholder for grouped settings rows (a heading and a card of rows, repeated) while the first answer loads.
+class SkeletonGroups extends StatelessWidget {
+  const SkeletonGroups({super.key, this.groups = const [2, 5, 1]});
+  final List<int> groups;
+  @override
+  Widget build(BuildContext context) => SkeletonScope(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final n in groups) ...[
+            const Padding(padding: EdgeInsets.only(left: 4, top: 16, bottom: 8), child: Align(alignment: Alignment.centerLeft, child: _Bone(w: 90, h: 14, r: 6))),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
+              child: Column(children: [
+                for (var i = 0; i < n; i++)
+                  const SizedBox(height: 60, child: Row(children: [_Bone(w: 140, h: 16), Spacer(), _Bone(w: 44, h: 24, r: 12)])),
+              ]),
+            ),
+          ],
+        ]),
+      );
+}
+
 /// Placeholder for the two-column product grid.
 class SkeletonGrid extends StatelessWidget {
   const SkeletonGrid({super.key});

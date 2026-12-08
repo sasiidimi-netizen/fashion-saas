@@ -107,6 +107,8 @@ const ssPics = [
 ];
 
 List<Map<String, dynamic>> extraProducts = [];
+Completer<void>? salesGate; // holds the sales call open
+Completer<void>? catGate; // holds the new-category call open
 Completer<void>? deleteGate; // holds the delete call open so a test can look at the screen meanwhile
 int deleteStatus = 200;
 
@@ -167,6 +169,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
     });
   }
   if (p == '/v1/stores/s1/lite/sales') {
+    if (salesGate != null) await salesGate!.future;
     final f = DateTime.parse(r.url.queryParameters['from']!),
         e = DateTime.parse(r.url.queryParameters['to']!);
     final n = e.difference(f).inDays + 1;
@@ -327,6 +330,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
     return j({'ok': true});
   }
   if (p == '/v1/stores/s1/lite/categories' && r.method == 'POST') {
+    if (catGate != null) await catGate!.future;
     return j({'id': 'c2', 'name': (jsonDecode(r.body) as Map)['name']}, 201);
   }
   if (p == '/v1/stores/s1/lite/categories/c1' && r.method == 'PATCH') {
@@ -959,6 +963,100 @@ void main() {
     expect(find.byKey(const Key('sizesummary')), findsNothing);
   });
 
+  testWidgets('adding a category while typing a description never steals focus from the description', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('Add product'));
+    await t.pumpAndSettle();
+    catGate = Completer<void>();
+    addTearDown(() => catGate = null);
+    final newCatField = find.widgetWithText(TextField, 'New category');
+    for (var i = 0; i < 10 && newCatField.evaluate().isEmpty; i++) {
+      await t.drag(find.byType(ListView).last, const Offset(0, -300));
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(newCatField);
+    await t.pumpAndSettle();
+    await t.enterText(newCatField, 'Sarees');
+    await t.pump();
+    await t.tap(find.byIcon(Icons.add).last);
+    await t.pump();
+    // while the server is still answering, go back up and type in the description
+    final desc = find.byKey(const Key('f_desc'));
+    for (var i = 0; i < 12 && desc.evaluate().isEmpty; i++) {
+      await t.drag(find.byType(ListView).last, const Offset(0, 300));
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    await t.ensureVisible(desc);
+    await t.pumpAndSettle();
+    await t.tap(desc);
+    await t.pump();
+    await t.enterText(desc, 'Soft cotton, ');
+    await t.pump();
+    bool descFocused() => (FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<TextField>()?.controller ==
+        t.widget<TextField>(desc).controller);
+    expect(descFocused(), true);
+    // the answer arrives: the page rebuilds, and the description keeps focus and text
+    catGate!.complete();
+    await t.pump(const Duration(milliseconds: 50));
+    await t.pump(const Duration(seconds: 2));
+    expect(descFocused(), true, reason: 'description lost focus when the category answer arrived');
+    await t.enterText(desc, 'Soft cotton, light wash');
+    await t.pumpAndSettle();
+    expect(t.widget<TextField>(desc).controller!.text, 'Soft cotton, light wash');
+    expect(descFocused(), true);
+  });
+
+  testWidgets('no layout jump: picking a category never moves the form; sales card keeps its height on every tap', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 2160);
+    // Store tab: the Sales card has the same height before, during (data cleared) and after loading
+    final card = find.ancestor(of: find.text('SALES'), matching: find.byWidgetPredicate((w) => w is Container && w.margin == const EdgeInsets.only(bottom: 12)));
+    final h0 = t.getSize(card).height;
+    salesGate = Completer<void>();
+    addTearDown(() => salesGate = null);
+    await t.tap(find.text('7 days'));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(t.getSize(card).height, h0, reason: 'sales card jumped right after the tap (numbers still loading)');
+    salesGate!.complete();
+    await t.pumpAndSettle();
+    expect(t.getSize(card).height, h0, reason: 'sales card jumped when the numbers arrived');
+    await t.tap(find.text('Today'));
+    await t.pump();
+    expect(t.getSize(card).height, h0);
+    await t.pumpAndSettle();
+    expect(t.getSize(card).height, h0);
+    // Product form
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('Add product'));
+    await t.pumpAndSettle();
+    final anchor = find.text('Stock (optional)');
+    for (var i = 0; i < 12 && find.text('Kurtis').evaluate().isEmpty; i++) {
+      await t.drag(find.byType(ListView).last, const Offset(0, -300));
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(find.text('Kurtis'));
+    await t.pumpAndSettle();
+    final y0 = t.getTopLeft(anchor).dy;
+    final yChip = t.getTopLeft(find.text('Kurtis')).dy;
+    await t.tap(find.text('Kurtis'));
+    await t.pump();
+    expect(find.byKey(const Key('del_cat')), findsOneWidget);
+    expect(t.getTopLeft(anchor).dy, y0, reason: 'form moved when a category was picked');
+    expect(t.getTopLeft(find.text('Kurtis')).dy, yChip);
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(anchor).dy, y0);
+    await t.tap(find.text('None'));
+    await t.pump();
+    expect(find.byKey(const Key('del_cat')), findsNothing);
+    expect(t.getTopLeft(anchor).dy, y0, reason: 'form moved when the category was cleared');
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(anchor).dy, y0);
+  });
+
   testWidgets('repro: edit existing product, Set up popup shows only picked sizes, summary follows chips', (t) async {
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
@@ -1038,6 +1136,86 @@ void main() {
     await t.ensureVisible(find.byKey(const Key('sizerow_Free')));
     await t.pumpAndSettle();
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/14_size_free.png'));
+  });
+
+  testWidgets('Sold out and Track stock per size exclude each other; Sold out locks the Stock field (add and edit)', (t) async {
+    extraProducts = [
+      {
+        'id': 'pz', 'title': 'Denim Jacket', 'price_paise': 99900, 'sold_out': true, 'stock': 0,
+        'options': ['S', 'M'], 'colors': [], 'thumb_url': null, 'category_id': null,
+        'size_stock': {'S': 0, 'M': 0},
+      },
+      {
+        'id': 'py', 'title': 'Linen Shirt', 'price_paise': 59900, 'sold_out': true, 'stock': 3,
+        'options': ['S', 'M'], 'colors': [], 'thumb_url': null, 'category_id': null,
+      },
+    ];
+    addTearDown(() => extraProducts = []);
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    final soldSwitch = find.widgetWithText(SwitchListTile, 'Sold out');
+    final trackSwitch = find.byKey(const Key('size_setup'));
+    bool sold() => t.widget<SwitchListTile>(soldSwitch).value;
+    bool track() => t.widget<SwitchListTile>(trackSwitch).value;
+    Future<void> down() async {
+      for (var i = 0; i < 12 && soldSwitch.evaluate().isEmpty; i++) {
+        await t.drag(find.byType(ListView).last, const Offset(0, -300));
+        await t.pumpAndSettle();
+      }
+      await t.ensureVisible(soldSwitch);
+      await t.pumpAndSettle();
+    }
+    // edit a per-size product whose counts are all 0 (the server shows it as sold out): per-size on, Sold out off
+    await t.scrollUntilVisible(find.text('Denim Jacket'), 200, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('Denim Jacket'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Denim Jacket'));
+    await t.pumpAndSettle();
+    await down();
+    expect(track(), true);
+    expect(sold(), false);
+    await t.tap(find.byType(BackButton).first);
+    await t.pumpAndSettle();
+    // edit a single-stock sold-out product: Sold out on, per-size off, Stock locked
+    await t.scrollUntilVisible(find.text('Linen Shirt'), 200, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('Linen Shirt'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Linen Shirt'));
+    await t.pumpAndSettle();
+    await down();
+    expect(sold(), true);
+    expect(track(), false);
+    TextField stockTf() => t.widget<TextField>(find.byWidgetPredicate((w) => w is TextField && w.decoration?.hintText == 'Empty = no limit, 0 = sold out'));
+    expect(stockTf().enabled, false, reason: 'Stock must be locked while Sold out is on');
+    // Sold out off: Stock is typeable again; turn per-size on (popup), Sold out stays off
+    await t.tap(soldSwitch);
+    await t.pumpAndSettle();
+    expect(sold(), false);
+    expect(stockTf().enabled, true);
+    await t.tap(trackSwitch);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('sizesheet_save')));
+    await t.pumpAndSettle();
+    expect(track(), true);
+    expect(sold(), false);
+    // Sold out on: per-size switches off and the summary goes
+    await down();
+    await t.tap(soldSwitch);
+    await t.pumpAndSettle();
+    expect(sold(), true);
+    expect(track(), false);
+    expect(find.byKey(const Key('sizesummary')), findsNothing);
+    expect(stockTf().enabled, false);
+    // per-size on again: Sold out goes off
+    await t.tap(trackSwitch);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('sizesheet_save')));
+    await t.pumpAndSettle();
+    await down();
+    expect(track(), true);
+    expect(sold(), false);
   });
 
   testWidgets('repro 2.14.0: saved per-size product reopens with its rows and counts', (t) async {
