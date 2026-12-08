@@ -758,6 +758,84 @@ void main() {
     },
   );
 
+  testWidgets('size stock: Free exclusive, set up rows, all-zero blocks save, body carries size_stock', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('Add product'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('f_title')), 'Kurta');
+    await t.enterText(find.byKey(const Key('f_price')), '499');
+    for (var i = 0; i < 8 && find.text('M').evaluate().isEmpty; i++) {
+      await t.drag(find.byType(ListView).last, const Offset(0, -260));
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(find.text('Free of size'));
+    await t.pumpAndSettle();
+    // Free of size never combines with real sizes
+    await t.tap(find.text('Free of size'));
+    await t.pump();
+    await t.tap(find.text('M').first);
+    await t.pump();
+    await t.tap(find.text('L').first);
+    await t.pump();
+    // Set up per-size stock
+    await t.tap(find.byKey(const Key('size_setup')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('sizerow_M')), findsOneWidget);
+    expect(find.byKey(const Key('sizerow_L')), findsOneWidget);
+    expect(find.byKey(const Key('sizerow_Free')), findsNothing);
+    // all zero blocks the save with a clear warning
+    await t.scrollUntilVisible(find.text('Save'), 300, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    expect(find.text('All sizes are at 0. Add stock to at least one size to save.'), findsOneWidget);
+    expect(bodies.keys.where((k) => k.startsWith('POST /v1/stores/s1/lite/products')), isEmpty);
+    // enter real counts
+    await t.ensureVisible(find.byKey(const Key('szplus_M')));
+    await t.tap(find.byKey(const Key('szplus_M')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('szplus_M')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('szplus_L')));
+    await t.pump();
+    expect(find.text('All sizes are at 0. Add stock to at least one size to save.'), findsNothing);
+    await t.scrollUntilVisible(find.text('Save'), 300, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    final b = bodies['POST /v1/stores/s1/lite/products'] as Map;
+    expect(b['options'], ['M', 'L']);
+    expect(b['size_stock'], {'M': 2, 'L': 1});
+  });
+
+  testWidgets('renders: stock per size rows', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 2400);
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('Add product'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('f_title')), 'Cotton Kurta - Blue');
+    await t.enterText(find.byKey(const Key('f_price')), '499');
+    await t.enterText(find.byKey(const Key('f_offer')), '399');
+    for (var i = 0; i < 8 && find.text('M').evaluate().isEmpty; i++) {
+      await t.drag(find.byType(ListView).last, const Offset(0, -260));
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(find.text('M').first);
+    await t.pumpAndSettle();
+    for (final sz in ['S', 'M', 'L', 'XL']) { await t.tap(find.text(sz).first); await t.pump(); }
+    await t.tap(find.byKey(const Key('size_setup')));
+    await t.pumpAndSettle();
+    for (var i = 0; i < 8; i++) { await t.tap(find.byKey(const Key('szplus_S'))); await t.pump(); }
+    for (var i = 0; i < 3; i++) { await t.tap(find.byKey(const Key('szplus_M'))); await t.pump(); }
+    for (var i = 0; i < 12; i++) { await t.tap(find.byKey(const Key('szplus_XL'))); await t.pump(); }
+    await t.ensureVisible(find.byKey(const Key('sizerow_XL')));
+    await t.pumpAndSettle();
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/13_sizestock.png'));
+  });
+
   testWidgets(
     'categories: chip filter, search, bulk move and the manage screen',
     (t) async {
