@@ -302,7 +302,7 @@ class _StoreTabState extends State<StoreTab> {
                       const SizedBox(height: 4),
                       Text(
                         DateTime.now().hour < 12 ? 'Good morning' : DateTime.now().hour < 17 ? 'Good afternoon' : 'Good evening',
-                        style: const TextStyle(color: Color(0xFF616161), fontSize: 13.5, fontWeight: FontWeight.w500),
+                        style: const TextStyle(color: Color(0xFF616161), fontSize: 13, fontWeight: FontWeight.w500),
                       ),
                     ],
                   ),
@@ -318,7 +318,7 @@ class _StoreTabState extends State<StoreTab> {
                     icon: Badge(
                       isLabelVisible: newCount > 0,
                       label: Text('$newCount'),
-                      child: const Icon(Icons.notifications_none_rounded, size: 26, color: Color(0xFF303030)),
+                      child: const Icon(Icons.notifications_none_outlined, size: 26, color: Color(0xFF303030)),
                     ),
                   ),
                 ),
@@ -419,7 +419,7 @@ class _StoreTabState extends State<StoreTab> {
                     icon: const Icon(Icons.qr_code_2, color: mut),
                     label: Text(
                       t('showqr'),
-                      style: const TextStyle(color: mut, fontSize: 15),
+                      style: const TextStyle(color: mut, fontSize: 14),
                     ),
                   ),
                 ),
@@ -718,7 +718,7 @@ class _EditLookState extends State<EditLook> {
             ),
             child: tappable
                 ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(Icons.add_circle_rounded, color: need ? soft : acc, size: 28),
+                    Icon(Icons.add_circle_outlined, color: need ? soft : acc, size: 28),
                     const SizedBox(height: 2),
                     Text('Add', style: TextStyle(color: need ? soft : ink, fontSize: 12, fontWeight: FontWeight.w700)),
                   ])
@@ -757,7 +757,7 @@ class _EditLookState extends State<EditLook> {
                     Text(
                       t('slideshow'),
                       style: const TextStyle(
-                        fontSize: 17,
+                        fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: ink,
                       ),
@@ -934,7 +934,7 @@ class _EditLookState extends State<EditLook> {
           TextField(
             controller: tag,
             maxLength: 120,
-            style: const TextStyle(fontSize: 17),
+            style: const TextStyle(fontSize: 16),
             buildCounter: (
               _, {
               required currentLength,
@@ -947,7 +947,7 @@ class _EditLookState extends State<EditLook> {
             controller: about,
             maxLines: 4,
             maxLength: 400,
-            style: const TextStyle(fontSize: 17),
+            style: const TextStyle(fontSize: 16),
             buildCounter: (
               _, {
               required currentLength,
@@ -961,7 +961,7 @@ class _EditLookState extends State<EditLook> {
             controller: addr,
             maxLines: 2,
             maxLength: 200,
-            style: const TextStyle(fontSize: 17),
+            style: const TextStyle(fontSize: 16),
             buildCounter: (
               _, {
               required currentLength,
@@ -975,7 +975,7 @@ class _EditLookState extends State<EditLook> {
             controller: insta,
             maxLength: 120,
             keyboardType: TextInputType.url,
-            style: const TextStyle(fontSize: 17),
+            style: const TextStyle(fontSize: 16),
             
             buildCounter: (
               _, {

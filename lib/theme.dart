@@ -79,11 +79,11 @@ ThemeData buildTheme() {
     fontFamilyFallback: const ['Noto Sans Malayalam', 'Noto Sans'],
     // Type scale: tight tracking on big text, relaxed line height on body, figures that line up.
     textTheme: const TextTheme(
-      headlineMedium: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.8, height: 1.15),
+      headlineMedium: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.8, height: 1.15),
       titleLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.4, height: 1.2),
       titleMedium: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.2, height: 1.25),
-      bodyLarge: TextStyle(fontSize: 17, color: ink, height: 1.35, fontFeatures: [FontFeature.tabularFigures()]),
-      bodyMedium: TextStyle(fontSize: 16, color: ink, height: 1.35, fontFeatures: [FontFeature.tabularFigures()]),
+      bodyLarge: TextStyle(fontSize: 16, color: ink, height: 1.35, fontFeatures: [FontFeature.tabularFigures()]),
+      bodyMedium: TextStyle(fontSize: 14, color: ink, height: 1.35, fontFeatures: [FontFeature.tabularFigures()]),
       labelLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, letterSpacing: -0.1),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -379,7 +379,7 @@ class Big extends StatelessWidget {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: onTap == null ? mut : fg,
-                              fontSize: 17,
+                              fontSize: 16,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -498,7 +498,7 @@ class Empty extends StatelessWidget {
           Text(
             hint,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 15, color: mut, height: 1.35),
+            style: const TextStyle(fontSize: 14, color: mut, height: 1.35),
           ),
         ],
       ),
@@ -558,7 +558,7 @@ class UploadCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                       decoration: BoxDecoration(color: acc, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8)]),
                       child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.edit_rounded, size: 15, color: Colors.white),
+                        Icon(Icons.edit_outlined, size: 15, color: Colors.white),
                         SizedBox(width: 5),
                         Text('Change', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
                       ]),
@@ -569,7 +569,7 @@ class UploadCard extends StatelessWidget {
                   Container(
                     width: compact ? 36 : 46, height: compact ? 36 : 46,
                     decoration: const BoxDecoration(color: brand, shape: BoxShape.circle),
-                    child: Icon(Icons.cloud_upload_rounded, color: Colors.white, size: compact ? 20 : 25),
+                    child: Icon(Icons.cloud_upload_outlined, color: Colors.white, size: compact ? 20 : 25),
                   ),
                   SizedBox(height: compact ? 5 : 9),
                   Text(label, textAlign: TextAlign.center, style: TextStyle(color: ink, fontSize: compact ? 13 : 16, fontWeight: FontWeight.w700)),

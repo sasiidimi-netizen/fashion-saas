@@ -164,15 +164,15 @@ class _SalesCardState extends State<SalesCard> {
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(20)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(growth >= 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded, size: 15, color: Colors.white),
+                Icon(growth >= 0 ? Icons.trending_up_outlined : Icons.trending_down_outlined, size: 15, color: Colors.white),
                 const SizedBox(width: 3),
-                Text('${growth >= 0 ? '+' : ''}$growth%', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                Text('${growth >= 0 ? '+' : ''}$growth%', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
               ]),
             ),
           ],
         ])),
         const SizedBox(height: 2),
-        Text('$sub  |  $orders ${orders == 1 ? 'order' : 'orders'}', style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 15, fontWeight: FontWeight.w500)),
+        Text('$sub  |  $orders ${orders == 1 ? 'order' : 'orders'}', style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 14, fontWeight: FontWeight.w500)),
         if (bars.isEmpty) ...[
           // Same height as the real chart: picking Today / 7 days / Custom never makes the card (and the page under it) jump while the numbers load.
           const SizedBox(height: 18),
@@ -219,7 +219,7 @@ class ActionRow extends StatelessWidget {
           Container(width: 44, height: 44, decoration: BoxDecoration(color: brand, borderRadius: BorderRadius.circular(8)), child: Icon(icon, color: Colors.white)),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             Text(sub, style: const TextStyle(fontSize: 14, color: mut)),
           ])),
           const Icon(Icons.chevron_right, color: mut),
@@ -307,7 +307,7 @@ class TopSellers extends StatelessWidget {
                     )),
                   ]),
                   const SizedBox(height: 10),
-                  Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
                   const SizedBox(height: 2),
                   Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text('${x['qty']} sold', style: const TextStyle(fontSize: 14, color: mut, fontWeight: FontWeight.w600))),
                 ]),
@@ -341,7 +341,7 @@ void showAlerts(BuildContext context, List recent, void Function(String id) open
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Row(children: [
-              Container(width: 34, height: 34, decoration: BoxDecoration(color: o['status'] == 'new' ? brand : const Color(0xFFCDFEE1), shape: BoxShape.circle), child: Icon(o['status'] == 'new' ? Icons.shopping_bag_outlined : Icons.check_rounded, size: 19, color: o['status'] == 'new' ? Colors.white : wagreen)),
+              Container(width: 34, height: 34, decoration: BoxDecoration(color: o['status'] == 'new' ? brand : const Color(0xFFCDFEE1), shape: BoxShape.circle), child: Icon(o['status'] == 'new' ? Icons.shopping_bag_outlined : Icons.check_outlined, size: 19, color: o['status'] == 'new' ? Colors.white : wagreen)),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(o['status'] == 'new' ? 'Order #${o['number']} from ${o['customer_name']}' : '${o['customer_name']} confirmed order #${o['number']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),

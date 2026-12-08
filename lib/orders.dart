@@ -93,7 +93,7 @@ class _OrdersTabState extends State<OrdersTab> {
   Future<String?> askReason() => showDialog<String>(
         context: context,
         builder: (c) => SimpleDialog(title: Text(t('cwhy')), children: [
-          for (final k in ['r1', 'r2', 'r3', 'r4', 'r5']) SimpleDialogOption(onPressed: () => Navigator.pop(c, t(k)), child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(t(k), style: const TextStyle(fontSize: 17)))),
+          for (final k in ['r1', 'r2', 'r3', 'r4', 'r5']) SimpleDialogOption(onPressed: () => Navigator.pop(c, t(k)), child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(t(k), style: const TextStyle(fontSize: 16)))),
         ]),
       );
 
@@ -222,7 +222,7 @@ class _OrdersTabState extends State<OrdersTab> {
           ),
           const SizedBox(width: 8),
           Text('#${o['number']}', style: const TextStyle(fontSize: 13, color: mut)),
-          if (o['confirmed_by'] == 'customer' && g != 'new') ...[const SizedBox(width: 8), const Icon(Icons.verified_rounded, size: 15, color: Color(0xFF047B5D)), const SizedBox(width: 3), Flexible(child: Text(t('confby'), style: const TextStyle(fontSize: 12, color: Color(0xFF047B5D), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis))],
+          if (o['confirmed_by'] == 'customer' && g != 'new') ...[const SizedBox(width: 8), const Icon(Icons.verified_outlined, size: 15, color: Color(0xFF047B5D)), const SizedBox(width: 3), Flexible(child: Text(t('confby'), style: const TextStyle(fontSize: 12, color: Color(0xFF047B5D), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis))],
         ]),
         const SizedBox(height: 10),
         for (final i in items) Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(itemLine(i), style: const TextStyle(fontSize: 16))),
@@ -232,7 +232,7 @@ class _OrdersTabState extends State<OrdersTab> {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(color: const Color(0xFFFFEB78), borderRadius: BorderRadius.circular(8)),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(Icons.hourglass_empty_rounded, size: 18, color: Color(0xFF5E4200)),
+              const Icon(Icons.hourglass_empty_outlined, size: 18, color: Color(0xFF5E4200)),
               const SizedBox(width: 8),
               Expanded(child: Text(t('unconf'), style: const TextStyle(fontSize: 14, color: Color(0xFF5E4200)))),
             ]),
@@ -240,9 +240,9 @@ class _OrdersTabState extends State<OrdersTab> {
         ],
         if ((g == 'cancelled' || g == 'returned') && '${o['cancel_reason'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${o['cancelled_by'] == 'customer' ? '${t('cby_c')}: ' : ''}${o['cancel_reason']}', style: const TextStyle(fontSize: 14, color: Color(0xFF8E0B21), fontWeight: FontWeight.w700))),
         const SizedBox(height: 6),
-        Text(isDel ? '${t('delivery')}${(o['zone_name'] ?? '') != '' ? ', ${o['zone_name']}' : ''}' : t('pickup'), style: const TextStyle(color: mut, fontSize: 15)),
-        if (isDel && '${o['address'] ?? ''}'.isNotEmpty) Text('${o['address']}', style: const TextStyle(color: mut, fontSize: 15)),
-        if ('${o['note'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t('note')}: ${o['note']}', style: const TextStyle(color: mut, fontSize: 15))),
+        Text(isDel ? '${t('delivery')}${(o['zone_name'] ?? '') != '' ? ', ${o['zone_name']}' : ''}' : t('pickup'), style: const TextStyle(color: mut, fontSize: 14)),
+        if (isDel && '${o['address'] ?? ''}'.isNotEmpty) Text('${o['address']}', style: const TextStyle(color: mut, fontSize: 14)),
+        if ('${o['note'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t('note')}: ${o['note']}', style: const TextStyle(color: mut, fontSize: 14))),
         const SizedBox(height: 12),
         if (g == 'new') ...[
           Big(t('askconf'), () => askConfirm(o), color: Colors.white, border: true, icon: Icons.chat_outlined),
@@ -262,7 +262,7 @@ class _OrdersTabState extends State<OrdersTab> {
           callBtn,
           const SizedBox(height: 10),
           Big(t('markdone'), () => step(o, 'deliver'), busy: busy),
-          Center(child: TextButton(onPressed: busy ? null : () => step(o, 'return'), child: Text(t('markret'), style: const TextStyle(color: Color(0xFF5E4200), fontSize: 15)))),
+          Center(child: TextButton(onPressed: busy ? null : () => step(o, 'return'), child: Text(t('markret'), style: const TextStyle(color: Color(0xFF5E4200), fontSize: 14)))),
         ] else if (g == 'done' || g == 'returned') ...[
           Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined),
           const SizedBox(height: 8),
@@ -270,7 +270,7 @@ class _OrdersTabState extends State<OrdersTab> {
         ] else
           callBtn,
         if (g == 'new' || g == 'confirmed' || g == 'shipped')
-          Center(child: TextButton(onPressed: busy ? null : () => step(o, 'cancel'), child: Text(t('cancel'), style: const TextStyle(color: Color(0xFF8E0B21), fontSize: 15)))),
+          Center(child: TextButton(onPressed: busy ? null : () => step(o, 'cancel'), child: Text(t('cancel'), style: const TextStyle(color: Color(0xFF8E0B21), fontSize: 14)))),
       ]),
     );
   }
@@ -284,7 +284,7 @@ class _OrdersTabState extends State<OrdersTab> {
     Widget chip(String g, String label) => Padding(
           padding: const EdgeInsets.only(right: 8),
           child: ChoiceChip(
-            label: Text('$label (${n(g)})', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: filter == g ? Colors.white : ink)),
+            label: Text('$label (${n(g)})', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: filter == g ? Colors.white : ink)),
             selected: filter == g,
             showCheckmark: false,
             selectedColor: ink,

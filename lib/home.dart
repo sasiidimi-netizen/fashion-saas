@@ -180,7 +180,7 @@ class _GateState extends State<Gate> {
                   Container(
                     width: 84, height: 84,
                     decoration: const BoxDecoration(color: Color(0xFFF1F1F1), shape: BoxShape.circle),
-                    child: Icon(off ? Icons.wifi_off_rounded : Icons.cloud_off_rounded, size: 40, color: brand),
+                    child: Icon(off ? Icons.wifi_off_outlined : Icons.cloud_off_outlined, size: 40, color: brand),
                   ),
                   const SizedBox(height: 20),
                   Text(off ? 'You are offline' : 'Cannot connect', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
@@ -213,9 +213,9 @@ class OfflineBanner extends StatelessWidget {
                   color: const Color(0xFFFFF1D6),
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                   child: Row(children: [
-                    Icon(v == 1 ? Icons.wifi_off_rounded : Icons.cloud_off_rounded, size: 16, color: const Color(0xFF8A6116)),
+                    Icon(v == 1 ? Icons.wifi_off_outlined : Icons.cloud_off_outlined, size: 16, color: const Color(0xFF8A6116)),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(v == 1 ? 'Offline, showing saved data' : 'Server not answering, showing saved data', style: const TextStyle(fontSize: 12.5, color: Color(0xFF8A6116)), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    Expanded(child: Text(v == 1 ? 'Offline, showing saved data' : 'Server not answering, showing saved data', style: const TextStyle(fontSize: 12, color: Color(0xFF8A6116)), maxLines: 1, overflow: TextOverflow.ellipsis)),
                   ]),
                 ),
         ),

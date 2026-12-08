@@ -70,18 +70,22 @@ void main() {
     await pumpOnboarding(t, api);
     await advance(t);
     expect(find.text('Your shop, live in minutes.'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/onb_1_welcome.png'));
 
     await t.tap(find.text('Get started'));
     await advance(t);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/onb_2_chat.png'));
     expect(find.text('Stop repeating yourself in chat.'), findsOneWidget);
 
     await t.tap(find.text('Next'));
     await advance(t);
     expect(find.text('One link does the selling.'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/onb_3_link.png'));
 
     await t.tap(find.text('Next'));
     await advance(t);
     expect(find.text('Create your account'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/onb_4_account.png'));
 
     // short password is rejected before any network call
     await t.enterText(find.byType(TextField).at(0), 'new@seller.com');
@@ -97,6 +101,7 @@ void main() {
     expect(calls, contains('POST /v1/auth/otp/send'));
     expect(calls.where((c) => c.contains('register')), isEmpty);
     expect(find.text('Check your email'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/onb_5_otp.png'));
     expect(find.textContaining('Resend code in'), findsOneWidget);
     await t.enterText(find.byKey(const Key('otp_field')), '123');
     await t.tap(find.text('Verify'));
@@ -106,6 +111,7 @@ void main() {
     await advance(t);
     expect(calls, contains('POST /v1/auth/register'));
     expect(find.text('Name your shop'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/onb_6_name.png'));
 
     // bad whatsapp number rejected
     await t.enterText(find.byType(TextField).at(0), 'Fairy Fashion');
@@ -120,6 +126,7 @@ void main() {
     expect(calls, contains('POST /v1/lite/stores'));
     expect(find.text("You're all set!"), findsOneWidget);
     expect(find.text('Go to home'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/onb_7_allset.png'));
   });
 
   testWidgets('Android back steps one page at a time and never drops the account', (t) async {

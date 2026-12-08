@@ -112,7 +112,7 @@ class _QrSheetState extends State<_QrSheet> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Center(child: RepaintBoundary(key: key, child: QrPoster(name: widget.name, url: widget.url, logo: widget.logo))),
           const SizedBox(height: 18),
-          Big('Download', () => run(saveToGallery, 'Saved to your gallery'), busy: busy, icon: Icons.download_rounded),
+          Big('Download', () => run(saveToGallery, 'Saved to your gallery'), busy: busy, icon: Icons.download_outlined),
           const SizedBox(height: 10),
           Big('Share', () => run(sharePng, ''), busy: busy, color: Colors.white, border: true, icon: Icons.share_outlined),
         ]),

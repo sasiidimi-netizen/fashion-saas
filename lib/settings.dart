@@ -121,7 +121,7 @@ class _SettingsTabState extends State<SettingsTab> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(key: const Key('dlg_field'), controller: c, autofocus: true, keyboardType: kb, style: const TextStyle(fontSize: 17), onChanged: (_) { if (bad != null) setD(() => bad = null); }, decoration: badFieldDec(bad != null)),
+          TextField(key: const Key('dlg_field'), controller: c, autofocus: true, keyboardType: kb, style: const TextStyle(fontSize: 16), onChanged: (_) { if (bad != null) setD(() => bad = null); }, decoration: badFieldDec(bad != null)),
         ]),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
         actions: [
@@ -276,16 +276,16 @@ class _SettingsTabState extends State<SettingsTab> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
           child: Row(children: [
-            Flexible(flex: 0, child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: mut))),
+            Flexible(flex: 0, child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: mut))),
             const SizedBox(width: 12),
             Expanded(child: Text(value, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
             const SizedBox(width: 4),
-            const Icon(Icons.chevron_right_rounded, color: mut, size: 22),
+            const Icon(Icons.chevron_right_outlined, color: mut, size: 22),
           ]),
         ),
       );
 
-  Widget toggle(String text, bool v, ValueChanged<bool> on) => Card1(pad: 4, child: SwitchListTile(value: v, onChanged: tapped(on), title: Text(text, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)), activeThumbColor: Colors.white, activeTrackColor: acc));
+  Widget toggle(String text, bool v, ValueChanged<bool> on) => Card1(pad: 4, child: SwitchListTile(value: v, onChanged: tapped(on), title: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)), activeThumbColor: Colors.white, activeTrackColor: acc));
 
   @override
   Widget build(BuildContext context) {
@@ -300,7 +300,7 @@ class _SettingsTabState extends State<SettingsTab> {
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 group([
                   swRow(paused ? t('paused_t') : t('open_t'), paused ? t('paused_s') : t('open_s'), !paused, (v) => quick('paused', !v), dot: paused ? const Color(0xFF5E4200) : wagreen),
-                  swRow(t('notif_t'), notify ? t('notif_on') : t('notif_off'), notify, (v) => quick('notify', v), icon: Icons.notifications_none_rounded),
+                  swRow(t('notif_t'), notify ? t('notif_on') : t('notif_off'), notify, (v) => quick('notify', v), icon: Icons.notifications_none_outlined),
                 ]),
                 label(t('details')),
                 group([
@@ -323,15 +323,15 @@ class _SettingsTabState extends State<SettingsTab> {
                       if (plan['state'] == 'expired' || showPlan) ...[
                         const SizedBox(height: 12),
                         if (pay != null && '${pay['upi_id']}'.isNotEmpty) ...[
-                          Text(t('payupi'), style: const TextStyle(color: mut, fontSize: 15)),
+                          Text(t('payupi'), style: const TextStyle(color: mut, fontSize: 14)),
                           const SizedBox(height: 8),
                           Row(children: [
                             Expanded(child: SelectableText('${pay['upi_id']}${'${pay['payee']}'.isEmpty ? '' : '  (${pay['payee']})'}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
                             IconButton(onPressed: () async { await Clipboard.setData(ClipboardData(text: '${pay['upi_id']}')); if (context.mounted) toast(context, t('copied')); }, icon: const Icon(Icons.copy_outlined)),
                           ]),
                           const SizedBox(height: 8),
-                          if (pending) Text(t('pending'), style: const TextStyle(color: mut, fontSize: 15)) else ...[
-                            TextField(controller: ref, style: const TextStyle(fontSize: 17), onChanged: (_) { if (payBad) setState(() => payBad = false); }, decoration: badFieldDec(payBad, hintText: t('upiref'))),
+                          if (pending) Text(t('pending'), style: const TextStyle(color: mut, fontSize: 14)) else ...[
+                            TextField(controller: ref, style: const TextStyle(fontSize: 16), onChanged: (_) { if (payBad) setState(() => payBad = false); }, decoration: badFieldDec(payBad, hintText: t('upiref'))),
                             const SizedBox(height: 10),
                             Big(t('sendref'), sendRef, busy: busy),
                           ],
@@ -348,7 +348,7 @@ class _SettingsTabState extends State<SettingsTab> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(color: const Color(0xFFFEE8EB), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFFED1D7))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Delete this store', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                    const Text('Delete this store', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 4),
                     const Text('Removes the store and everything in it for good. This cannot be undone.', style: TextStyle(fontSize: 13, color: Color(0xFF616161))),
                     const SizedBox(height: 12),
