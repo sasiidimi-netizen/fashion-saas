@@ -1651,28 +1651,6 @@ class _ProductEditState extends State<ProductEdit> {
               style: const TextStyle(color: mut, fontSize: 14),
             ),
           ),
-          label(t('pdesc')),
-          TextField(
-            key: const Key('f_desc'),
-            controller: desc,
-            style: const TextStyle(fontSize: 16),
-            minLines: 3,
-            maxLines: 6,
-            maxLength: 1000,
-            buildCounter: (
-              _, {
-              required currentLength,
-              required isFocused,
-              maxLength,
-            }) => null,
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              t('pdeschint'),
-              style: const TextStyle(color: mut, fontSize: 14),
-            ),
-          ),
           label(t('price')),
           TextField(
             key: const Key('f_price'),
@@ -1695,104 +1673,28 @@ class _ProductEditState extends State<ProductEdit> {
             },
             decoration: badFieldDec(badF == 'offer', hintText: t('offerhint')),
           ),
-          if (sizeStock == null) ...[
-            label(t('stock')),
-            TextField(
-              controller: stock,
-              keyboardType: TextInputType.number,
-              style: const TextStyle(fontSize: 17),
-              onChanged: (_) {
-                if (badF == 'stock') setState(() => badF = null);
-              },
-              decoration: badFieldDec(badF == 'stock', hintText: t('stockhint')),
-            ),
-          ],
-          label(t('sizes')),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final s in _sizeChoices)
-                chip(
-                  s,
-                  sizes.contains(s),
-                  () => setState(() {
-                    if (sizes.contains(s)) {
-                      sizes.remove(s);
-                      sizeStock?.remove(s);
-                      if (sizeStock != null && sizeStock!.isEmpty) sizeStock = null;
-                    } else {
-                      if (s == 'Free') { sizes.clear(); sizeStock?.clear(); }
-                      else { sizes.remove('Free'); sizeStock?.remove('Free'); }
-                      sizes.add(s);
-                      sizeStock?.putIfAbsent(s, () => 0);
-                    }
-                    mark();
-                  }),
-                ),
-            ],
+          label(t('pdesc')),
+          TextField(
+            key: const Key('f_desc'),
+            controller: desc,
+            style: const TextStyle(fontSize: 16),
+            minLines: 3,
+            maxLines: 6,
+            maxLength: 1000,
+            buildCounter: (
+              _, {
+              required currentLength,
+              required isFocused,
+              maxLength,
+            }) => null,
           ),
-          if (sizeStock == null && sizes.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: GestureDetector(
-                key: const Key('size_setup'),
-                onTap: openSizeSheet,
-                child: Text.rich(
-                  TextSpan(children: [
-                    TextSpan(text: '${t('tracksizes')} ', style: const TextStyle(fontSize: 14, color: mut)),
-                    TextSpan(text: t('setup'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: acc)),
-                  ]),
-                ),
-              ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              t('pdeschint'),
+              style: const TextStyle(color: mut, fontSize: 14),
             ),
-          if (sizeStock != null) ...[
-            Padding(
-              padding: const EdgeInsets.only(left: 4, right: 4, bottom: 8, top: 16),
-              child: Row(children: [
-                Text(t('stockpersize'), style: const TextStyle(color: mut, fontSize: 14)),
-                const Spacer(),
-                GestureDetector(
-                  key: const Key('size_edit'),
-                  onTap: openSizeSheet,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(color: acc.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.edit_rounded, size: 14, color: acc),
-                      const SizedBox(width: 5),
-                      Text(t('edit'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: acc)),
-                    ]),
-                  ),
-                ),
-              ]),
-            ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOut,
-              child: Container(
-                key: const Key('sizesummary'),
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: badF == 'sizestock' ? const Color(0xFF8E0B21) : line, width: 1.2)),
-                child: Column(children: [
-                  for (var i = 0; i < sizeOrder().length; i++) ...[
-                    if (i > 0) const Divider(height: 1, thickness: 1, color: line, indent: 44),
-                    sizeLine(sizeOrder()[i]),
-                  ],
-                ]),
-              ),
-            ),
-            if (badF == 'sizestock')
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Row(children: [
-                  const Icon(Icons.error_outline, size: 18, color: Color(0xFF8E0B21)),
-                  const SizedBox(width: 6),
-                  Expanded(child: Text(t('spsizeerr'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF8E0B21), height: 1.35))),
-                ]),
-              ),
-          ],
+          ),
           label(t('category')),
           Wrap(
             spacing: 10,
@@ -1871,6 +1773,120 @@ class _ProductEditState extends State<ProductEdit> {
               ),
             ],
           ),
+          if (sizeStock == null) ...[
+            label(t('stock')),
+            TextField(
+              controller: stock,
+              keyboardType: TextInputType.number,
+              style: const TextStyle(fontSize: 17),
+              onChanged: (_) {
+                if (badF == 'stock') setState(() => badF = null);
+              },
+              decoration: badFieldDec(badF == 'stock', hintText: t('stockhint')),
+            ),
+          ],
+          label(t('sizes')),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final s in _sizeChoices)
+                chip(
+                  s,
+                  sizes.contains(s),
+                  () => setState(() {
+                    if (sizes.contains(s)) {
+                      sizes.remove(s);
+                      sizeStock?.remove(s);
+                      if (sizeStock != null && sizeStock!.isEmpty) sizeStock = null;
+                    } else {
+                      if (s == 'Free') { sizes.clear(); sizeStock?.clear(); }
+                      else { sizes.remove('Free'); sizeStock?.remove('Free'); }
+                      sizes.add(s);
+                      sizeStock?.putIfAbsent(s, () => 0);
+                    }
+                    mark();
+                  }),
+                ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Card1(
+              pad: 6,
+              child: SwitchListTile(
+                key: const Key('size_setup'),
+                value: sizeStock != null,
+                onChanged: (sizeStock == null && sizes.isEmpty)
+                    ? null
+                    : (v) {
+                        HapticFeedback.selectionClick();
+                        if (v) {
+                          openSizeSheet();
+                        } else {
+                          setState(() {
+                            sizeStock = null;
+                            badF = null;
+                            mark();
+                          });
+                        }
+                      },
+                title: Text(
+                  t('tracksizes').replaceAll('?', ''),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                ),
+                activeThumbColor: Colors.white,
+                activeTrackColor: acc,
+              ),
+            ),
+          ),
+          if (sizeStock != null) ...[
+            Padding(
+              padding: const EdgeInsets.only(left: 4, right: 4, bottom: 8, top: 16),
+              child: Row(children: [
+                Text(t('stockpersize'), style: const TextStyle(color: mut, fontSize: 14)),
+                const Spacer(),
+                GestureDetector(
+                  key: const Key('size_edit'),
+                  onTap: openSizeSheet,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(color: acc.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.edit_rounded, size: 14, color: acc),
+                      const SizedBox(width: 5),
+                      Text(t('edit'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: acc)),
+                    ]),
+                  ),
+                ),
+              ]),
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOut,
+              child: Container(
+                key: const Key('sizesummary'),
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: badF == 'sizestock' ? const Color(0xFF8E0B21) : line, width: 1.2)),
+                child: Column(children: [
+                  for (var i = 0; i < sizeOrder().length; i++) ...[
+                    if (i > 0) const Divider(height: 1, thickness: 1, color: line, indent: 44),
+                    sizeLine(sizeOrder()[i]),
+                  ],
+                ]),
+              ),
+            ),
+            if (badF == 'sizestock')
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(children: [
+                  const Icon(Icons.error_outline, size: 18, color: Color(0xFF8E0B21)),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(t('spsizeerr'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF8E0B21), height: 1.35))),
+                ]),
+              ),
+          ],
           const SizedBox(height: 14),
           Card1(
             pad: 6,

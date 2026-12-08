@@ -821,6 +821,8 @@ void main() {
     // single stock field is hidden in per-size mode
     expect(find.text('Stock'), findsNothing);
     await t.scrollUntilVisible(find.text('Save'), 300, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('Save'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Save'));
     await t.pumpAndSettle();
     final b = bodies['POST /v1/stores/s1/lite/products'] as Map;
@@ -869,6 +871,8 @@ void main() {
     expect(find.text('All sizes are at 0. Add stock to at least one size to save.'), findsNothing);
     // 3) Save the product: it goes through with zeros
     await t.scrollUntilVisible(find.text('Save'), 300, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('Save'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Save'));
     await t.pumpAndSettle();
     expect(find.text('All sizes are at 0. Add stock to at least one size to save.'), findsNothing);
@@ -896,10 +900,63 @@ void main() {
     await t.tap(find.byKey(const Key('sizesheet_save')));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.text('Save'), 300, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('Save'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Save'));
     await t.pumpAndSettle();
     b = bodies['POST /v1/stores/s1/lite/products'] as Map;
     expect(b['size_stock'], {'M': 0});
+  });
+
+  testWidgets('form order: Name, Price, Offer, Description, Category, Stock, Size, Track per size toggle, Sold out; toggle on/off', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('Add product'));
+    await t.pumpAndSettle();
+    final sc = find.byType(Scrollable).first;
+    // walk the page and record each anchor's scroll-independent order via ensureVisible
+    final anchors = <String, Finder>{
+      'name': find.byKey(const Key('f_title')),
+      'price': find.byKey(const Key('f_price')),
+      'offer': find.byKey(const Key('f_offer')),
+      'desc': find.byKey(const Key('f_desc')),
+      'cat': find.text('Category'),
+      'stock': find.text('Stock (optional)'),
+      'size': find.text('Sizes'),
+      'track': find.byKey(const Key('size_setup')),
+      'sold': find.text('Sold out'),
+    };
+    final order = <String>[];
+    for (var i = 0; i < 30; i++) {
+      for (final e in anchors.entries) {
+        if (!order.contains(e.key) && e.value.evaluate().isNotEmpty) order.add(e.key);
+      }
+      await t.drag(sc, const Offset(0, -200));
+      await t.pumpAndSettle();
+    }
+    expect(order.take(9).toList(), ['name', 'price', 'offer', 'desc', 'cat', 'stock', 'size', 'track', 'sold']);
+    // toggle is disabled with no size picked
+    expect(t.widget<SwitchListTile>(find.byKey(const Key('size_setup'))).onChanged, isNull);
+    await t.ensureVisible(find.text('M').first);
+    await t.tap(find.text('M').first);
+    await t.pump();
+    await t.ensureVisible(find.byKey(const Key('size_setup')));
+    await t.tap(find.byKey(const Key('size_setup')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('sizesheet_save')), findsOneWidget);
+    await t.enterText(find.byKey(const Key('sznum_M')), '3');
+    await t.pump();
+    await t.tap(find.byKey(const Key('sizesheet_save')));
+    await t.pumpAndSettle();
+    expect(t.widget<SwitchListTile>(find.byKey(const Key('size_setup'))).value, true);
+    expect(find.byKey(const Key('sizesummary')), findsOneWidget);
+    // turn it off again: summary gone, single Stock field back
+    await t.tap(find.byKey(const Key('size_setup')));
+    await t.pumpAndSettle();
+    expect(t.widget<SwitchListTile>(find.byKey(const Key('size_setup'))).value, false);
+    expect(find.byKey(const Key('sizesummary')), findsNothing);
   });
 
   testWidgets('repro: edit existing product, Set up popup shows only picked sizes, summary follows chips', (t) async {
@@ -947,7 +1004,8 @@ void main() {
     await t.tap(find.text('Free of size'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('sizesummary')), findsNothing);
-    expect(find.byKey(const Key('size_setup')), findsNothing); // no sizes -> no set-up line
+    expect(find.byKey(const Key('size_setup')), findsOneWidget); // toggle stays, off and disabled with no sizes
+    expect(t.widget<SwitchListTile>(find.byKey(const Key('size_setup'))).onChanged, isNull);
   });
 
   testWidgets('renders: Free of size popup and page summary', (t) async {
@@ -973,6 +1031,10 @@ void main() {
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/14_size_free_sheet.png'));
     await t.tap(find.byKey(const Key('sizesheet_save')));
     await t.pumpAndSettle();
+    for (var i = 0; i < 8 && find.byKey(const Key('sizerow_Free')).evaluate().isEmpty; i++) {
+      await t.drag(find.byType(ListView).last, const Offset(0, -260));
+      await t.pumpAndSettle();
+    }
     await t.ensureVisible(find.byKey(const Key('sizerow_Free')));
     await t.pumpAndSettle();
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/14_size_free.png'));
@@ -2318,6 +2380,8 @@ void main() {
     await t.tap(find.byType(UploadCard).first);
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.text('Save'), 300, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('Save'));
+    await t.pumpAndSettle();
     await t.ensureVisible(find.text('Save'));
     await t.tap(find.text('Save'));
     await t.pump();
