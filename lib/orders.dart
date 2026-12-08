@@ -42,19 +42,37 @@ class _OrdersTabState extends State<OrdersTab> {
     widget.shop.orderPing.addListener(_ping);
     widget.shop.tick.addListener(_ping);
     widget.shop.focusOrder.addListener(_focus);
+    widget.shop.focusGroup.addListener(_focusGroup);
   }
 
   void _ping() => load(quiet: true);
   void _focus() {
     final id = widget.shop.focusOrder.value;
     if (id == null) return;
-    final o = orders.where((x) => x['id'] == id);
-    if (o.isNotEmpty) setState(() => filter = groupOf('${o.first['status']}'));
+    _applyFocus();
     load(quiet: true);
   }
 
+  // Land on the filter that holds the focused order. Runs again after every load so
+  // a tap that arrived before the orders were loaded still ends up in the right place.
+  void _applyFocus() {
+    final id = widget.shop.focusOrder.value;
+    if (id == null) return;
+    final o = all.where((x) => x['id'] == id);
+    if (o.isNotEmpty && filter != groupOf('${o.first['status']}')) {
+      setState(() => filter = groupOf('${o.first['status']}'));
+    }
+  }
+
+  void _focusGroup() {
+    final g = widget.shop.focusGroup.value;
+    if (g == null) return;
+    widget.shop.focusGroup.value = null;
+    if (filter != g) setState(() => filter = g);
+  }
+
   @override
-  void dispose() { widget.shop.orderPing.removeListener(_ping); widget.shop.tick.removeListener(_ping); widget.shop.focusOrder.removeListener(_focus); timer?.cancel(); super.dispose(); }
+  void dispose() { widget.shop.orderPing.removeListener(_ping); widget.shop.tick.removeListener(_ping); widget.shop.focusOrder.removeListener(_focus); widget.shop.focusGroup.removeListener(_focusGroup); timer?.cancel(); super.dispose(); }
 
   List get all => [...orders, ...older];
 
@@ -84,6 +102,7 @@ class _OrdersTabState extends State<OrdersTab> {
         older = [for (final o in older) if (!ids.contains((o as Map)['id'])) o];
         if (older.isEmpty) more = j['more'] == true;
       });
+      _applyFocus();
       widget.shop.orderBadge.value = ((j['counts'] as Map?)?['new'] as num?)?.toInt() ?? orders.where((o) => o['status'] == 'new').length;
     } catch (e) {
       if (mounted && !quiet) setState(() { loading = false; err = errText(e); });

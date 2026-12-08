@@ -358,18 +358,21 @@ void showAlerts(BuildContext context, List recent, void Function(String id) open
 
 /// "Action needed": a to-do list of what the owner should do next. Hidden when empty.
 class ActionList extends StatelessWidget {
-  const ActionList(this.items, {super.key});
+  const ActionList(this.items, {super.key, this.extra, this.extraCount = 0});
   final List<(IconData, String, String, VoidCallback)> items;
+  /// Extra section inside the same card (the stock rows); extraCount adds to the badge.
+  final Widget? extra;
+  final int extraCount;
   @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) return const SizedBox.shrink();
+    if (items.isEmpty && extra == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(padding: const EdgeInsets.fromLTRB(4, 4, 4, 10), child: Row(children: [
           const Text('Action needed', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
           const SizedBox(width: 10),
-          Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2), decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(8)), child: Text('${items.length}', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2), decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(8)), child: Text('${items.length + extraCount}', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))),
         ])),
         Material(
           color: Colors.white,
@@ -390,6 +393,10 @@ class ActionList extends StatelessWidget {
                   const Icon(Icons.chevron_right, color: mut),
                 ])),
               ),
+            ],
+            if (extra != null) ...[
+              if (items.isNotEmpty) const Divider(height: 1, color: line, indent: 74),
+              extra!,
             ],
           ]),
         ),
