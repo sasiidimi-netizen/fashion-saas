@@ -1355,10 +1355,6 @@ class _ProductEditState extends State<ProductEdit> {
       setState(() => badF = 'stock');
       return;
     }
-    if (sizeStock != null && sizeStock!.values.every((v) => v == 0)) {
-      setState(() => badF = 'sizestock');
-      return;
-    }
     setState(() {
       busy = true;
       badF = null;
@@ -2058,10 +2054,6 @@ class _SizeStockSheetState extends State<SizeStockSheet> {
                 key: const Key('sizesheet_save'),
                 style: FilledButton.styleFrom(backgroundColor: acc, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                 onPressed: () {
-                  if (local.values.every((v) => v == 0)) {
-                    setState(() => err = 'all0');
-                    return;
-                  }
                   Navigator.pop(context, Map<String, int>.from(local));
                 },
                 child: Text(t('save'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),

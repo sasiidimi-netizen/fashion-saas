@@ -758,7 +758,7 @@ void main() {
     },
   );
 
-  testWidgets('size stock: Free exclusive, Set up popup, all-zero blocks, summary on page, body carries size_stock', (t) async {
+  testWidgets('size stock: Free exclusive, Set up popup, summary on page, body carries size_stock', (t) async {
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
     await t.tap(find.text('Products').last);
@@ -790,12 +790,6 @@ void main() {
     // zero stock opens as a truly empty field (hint 0), never a forced "0" he must delete first
     expect(t.widget<TextField>(find.byKey(const Key('sznum_M'))).controller!.text, '');
     expect(t.widget<TextField>(find.byKey(const Key('sznum_L'))).controller!.text, '');
-    // all zero: Save in the popup shows the warning and closes nothing
-    await t.tap(find.byKey(const Key('sizesheet_save')));
-    await t.pumpAndSettle();
-    expect(find.text('All sizes are at 0. Add stock to at least one size to save.'), findsOneWidget);
-    expect(find.byKey(const Key('sizesheet_save')), findsOneWidget); // still in the popup
-    expect(bodies.keys.where((k) => k.startsWith('POST /v1/stores/s1/lite/products')), isEmpty);
     // enter real counts
     await t.tap(find.byKey(const Key('szplus_M')));
     await t.pump();
@@ -803,7 +797,6 @@ void main() {
     await t.pump();
     await t.tap(find.byKey(const Key('szplus_L')));
     await t.pump();
-    expect(find.text('All sizes are at 0. Add stock to at least one size to save.'), findsNothing);
     // type counts directly with the keyboard; blank means 0
     await t.enterText(find.byKey(const Key('sznum_M')), '');
     await t.pump();
@@ -833,6 +826,80 @@ void main() {
     final b = bodies['POST /v1/stores/s1/lite/products'] as Map;
     expect(b['options'], ['M', 'L']);
     expect(b['size_stock'], {'M': 2, 'L': 12});
+  });
+
+  testWidgets('size stock: all counts 0 or blank still save (popup and page), sent as zeros so the product is Sold out', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('Add product'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('f_title')), 'Kurta');
+    await t.enterText(find.byKey(const Key('f_price')), '499');
+    for (var i = 0; i < 8 && find.text('M').evaluate().isEmpty; i++) {
+      await t.drag(find.byType(ListView).last, const Offset(0, -260));
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(find.text('M').first);
+    await t.tap(find.text('M').first);
+    await t.pump();
+    await t.tap(find.text('L').first);
+    await t.pump();
+    // 1) add size-wise stock with real counts
+    await t.tap(find.byKey(const Key('size_setup')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('sznum_M')), '4');
+    await t.enterText(find.byKey(const Key('sznum_L')), '3');
+    await t.pump();
+    await t.tap(find.byKey(const Key('sizesheet_save')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('sizesummary')), findsOneWidget);
+    // 2) edit it down to 0 in every size: the popup saves and closes, no warning
+    await t.ensureVisible(find.byKey(const Key('size_edit')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('size_edit')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('sznum_M')), '0');
+    await t.enterText(find.byKey(const Key('sznum_L')), '0');
+    await t.pump();
+    await t.tap(find.byKey(const Key('sizesheet_save')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('sizesheet_save')), findsNothing);
+    expect(find.text('All sizes are at 0. Add stock to at least one size to save.'), findsNothing);
+    // 3) Save the product: it goes through with zeros
+    await t.scrollUntilVisible(find.text('Save'), 300, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    expect(find.text('All sizes are at 0. Add stock to at least one size to save.'), findsNothing);
+    var b = bodies['POST /v1/stores/s1/lite/products'] as Map;
+    expect(b['size_stock'], {'M': 0, 'L': 0});
+    bodies.remove('POST /v1/stores/s1/lite/products');
+    // 4) blank counts behave the same way: open the form again, set counts, then blank them
+    await t.tap(find.textContaining('Add product'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('f_title')), 'Dupatta');
+    await t.enterText(find.byKey(const Key('f_price')), '299');
+    for (var i = 0; i < 8 && find.text('M').evaluate().isEmpty; i++) {
+      await t.drag(find.byType(ListView).last, const Offset(0, -260));
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(find.text('M').first);
+    await t.tap(find.text('M').first);
+    await t.pump();
+    await t.tap(find.byKey(const Key('size_setup')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('sznum_M')), '5');
+    await t.pump();
+    await t.enterText(find.byKey(const Key('sznum_M')), '');
+    await t.pump();
+    await t.tap(find.byKey(const Key('sizesheet_save')));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('Save'), 300, scrollable: find.byType(Scrollable).first);
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    b = bodies['POST /v1/stores/s1/lite/products'] as Map;
+    expect(b['size_stock'], {'M': 0});
   });
 
   testWidgets('repro: edit existing product, Set up popup shows only picked sizes, summary follows chips', (t) async {
