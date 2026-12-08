@@ -1936,7 +1936,8 @@ class SizeStockSheet extends StatefulWidget {
 
 class _SizeStockSheetState extends State<SizeStockSheet> {
   late final Map<String, int> local = Map.of(widget.initial);
-  late final Map<String, TextEditingController> ctrls = {for (final sz in widget.order) sz: TextEditingController(text: '${local[sz]}')};
+  // Blank means 0 (Sold out): a size with no stock opens with an empty field so he can type a fresh count without deleting a forced 0 first.
+  late final Map<String, TextEditingController> ctrls = {for (final sz in widget.order) sz: TextEditingController(text: (local[sz] ?? 0) > 0 ? '${local[sz]}' : '')};
   String? err;
 
   void step(String sz, int d) {
@@ -1951,6 +1952,9 @@ class _SizeStockSheetState extends State<SizeStockSheet> {
 
   void type(String sz, String v) {
     final p = (int.tryParse(v) ?? 0).clamp(0, 100000);
+    // Keep the field exactly what he typed except leading zeros: "05" settles to "5", empty stays empty (never forced back to "0").
+    final norm = v.isEmpty ? '' : '$p';
+    if (norm != v) ctrls[sz]!.value = TextEditingValue(text: norm, selection: TextSelection.collapsed(offset: norm.length));
     setState(() {
       local[sz] = p;
       if (local.values.any((x) => x > 0)) err = null;
