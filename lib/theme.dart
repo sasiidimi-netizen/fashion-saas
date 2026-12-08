@@ -3,11 +3,19 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 
-const bg = Color(0xFFF1F1F1);
-const ink = Color(0xFF212121);
-const mut = Color(0xFF4A4A4A);
-const line = Color(0xFFDEDEDE);
-const acc = Color(0xFFCC4F75);
+// ---- Design tokens: the public Polaris design language (colour, radius, shadow). ----
+const bg = Color(0xFFF1F1F1); // page background
+const ink = Color(0xFF303030); // text and primary button fill
+const mut = Color(0xFF616161); // secondary text
+const line = Color(0xFFE3E3E3); // borders and dividers
+const acc = Color(0xFF303030); // interactive fill: primary buttons, selected chips, switches
+const inputLine = Color(0xFF8A8A8A); // input border
+const linkBlue = Color(0xFF005BD3);
+const okGreen = Color(0xFF047B5D);
+const badRed = Color(0xFFC70A24);
+// ONE-LINE SWITCH: the app's brand accent (icon tiles, QR badge, lock and update icons). Pink was `Color(0xFFCC4F75)`; now neutral.
+const brand = ink;
+const kRadiusBtn = 8.0, kRadiusCard = 12.0, kRadiusSheet = 16.0; // radius-200, 300, 400
 const wagreen = Color(0xFF1FA855);
 
 ThemeData buildTheme() {
@@ -16,7 +24,7 @@ ThemeData buildTheme() {
     brightness: Brightness.light,
   ).copyWith(primary: ink, onPrimary: Colors.white, surface: bg);
   OutlineInputBorder b(Color c) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(18),
+    borderRadius: BorderRadius.circular(12),
     borderSide: BorderSide(color: c, width: 1.2),
   );
   return ThemeData(
@@ -39,28 +47,28 @@ ThemeData buildTheme() {
         fontFamily: 'Inter',
         fontFamilyFallback: ['Noto Sans Malayalam', 'Noto Sans'],
         fontSize: 22,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
         color: ink,
         letterSpacing: -0.3,
       ),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: bg,
-      surfaceTintColor: bg,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       titleTextStyle: const TextStyle(
         fontFamily: 'Inter',
         fontFamilyFallback: ['Noto Sans Malayalam', 'Noto Sans'],
         fontSize: 20,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
         color: ink,
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: bg,
-      surfaceTintColor: bg,
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
     ),
     chipTheme: ChipThemeData(
@@ -71,8 +79,8 @@ ThemeData buildTheme() {
     fontFamilyFallback: const ['Noto Sans Malayalam', 'Noto Sans'],
     // Type scale: tight tracking on big text, relaxed line height on body, figures that line up.
     textTheme: const TextTheme(
-      headlineMedium: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: ink, letterSpacing: -0.8, height: 1.15),
-      titleLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: ink, letterSpacing: -0.4, height: 1.2),
+      headlineMedium: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.8, height: 1.15),
+      titleLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.4, height: 1.2),
       titleMedium: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.2, height: 1.25),
       bodyLarge: TextStyle(fontSize: 17, color: ink, height: 1.35, fontFeatures: [FontFeature.tabularFigures()]),
       bodyMedium: TextStyle(fontSize: 16, color: ink, height: 1.35, fontFeatures: [FontFeature.tabularFigures()]),
@@ -82,19 +90,19 @@ ThemeData buildTheme() {
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      border: b(line),
-      enabledBorder: b(line),
-      focusedBorder: b(ink),
+      border: b(inputLine),
+      enabledBorder: b(inputLine),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF1A1A1A), width: 2)),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((s) => Colors.white),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? acc : const Color(0xFFD5D7DB)),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? acc : const Color(0xFFCCCCCC)),
       trackOutlineColor: WidgetStateProperty.resolveWith((s) => Colors.transparent),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: ink,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     ),
   );
 }
@@ -103,7 +111,7 @@ ThemeData buildTheme() {
 /// No helper text under the field; the red goes away as soon as the value is fixed.
 InputDecoration badFieldDec(bool bad, {String? hintText}) {
   final b = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(18),
+    borderRadius: BorderRadius.circular(12),
     borderSide: const BorderSide(color: Color(0xFF8E0B21), width: 1.4),
   );
   return InputDecoration(
@@ -209,7 +217,7 @@ class SkeletonList extends StatelessWidget {
               Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: line)),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
                 child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [_Bone(w: 120, h: 16), Spacer(), _Bone(w: 64, h: 22, r: 11)]),
                   SizedBox(height: 14),
@@ -232,7 +240,7 @@ class SkeletonGroups extends StatelessWidget {
             const Padding(padding: EdgeInsets.only(left: 4, top: 16, bottom: 8), child: Align(alignment: Alignment.centerLeft, child: _Bone(w: 90, h: 14, r: 6))),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
               child: Column(children: [
                 for (var i = 0; i < n; i++)
                   const SizedBox(height: 60, child: Row(children: [_Bone(w: 140, h: 16), Spacer(), _Bone(w: 44, h: 24, r: 12)])),
@@ -335,16 +343,15 @@ class Big extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 52),
       child: Press(enabled: onTap != null && !busy, scale: 0.98, child: Material(
         color: color,
-        elevation: color == acc && onTap != null && !busy ? 3 : 0,
-        shadowColor: const Color(0x66CC4F75),
+        elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           side: border
               ? const BorderSide(color: line, width: 1.5)
               : BorderSide.none,
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           onTap: busy || onTap == null ? null : () { HapticFeedback.lightImpact(); onTap!(); },
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
@@ -406,13 +413,13 @@ class Card1 extends StatelessWidget {
     child: Press(enabled: onTap != null, scale: 0.985, child: Material(
       color: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: hi ? wagreen : line, width: hi ? 2 : 1),
       ),
-      shadowColor: const Color(0x26000000),
-      elevation: 1.5,
+      shadowColor: const Color(0x121A1A1A), // shadow-200: 0 3 1 -1 at 7%
+      elevation: 1,
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Padding(padding: EdgeInsets.all(pad), child: child),
       ),
@@ -426,7 +433,7 @@ void toast(BuildContext c, String m) => ScaffoldMessenger.of(c)
 
 Color hexColor(String? h) {
   final s = (h ?? '').replaceAll('#', '');
-  if (s.length != 6) return const Color(0xFF29845A);
+  if (s.length != 6) return const Color(0xFF047B5D);
   return Color(int.parse('FF$s', radix: 16));
 }
 
@@ -473,7 +480,7 @@ class Empty extends StatelessWidget {
             height: 72,
             decoration: BoxDecoration(
               color: acc,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, size: 32, color: Colors.white),
           ),
@@ -537,10 +544,10 @@ class UploadCard extends StatelessWidget {
           height: height,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: const Color(0xFFFCEFF3),
-            borderRadius: BorderRadius.circular(22),
-            border: has ? null : Border.all(color: acc, width: 1.6), // a photo needs no outline; the empty slot keeps its dashed-look border
-            boxShadow: has ? null : const [BoxShadow(color: Color(0x1ACC4F75), blurRadius: 14, offset: Offset(0, 5))],
+            color: const Color(0xFFF7F7F7),
+            borderRadius: BorderRadius.circular(12),
+            border: has ? null : Border.all(color: inputLine, width: 1.2), // a photo needs no outline; the empty slot keeps its dashed-look border
+            
           ),
           child: has
               ? Stack(fit: StackFit.expand, children: [
@@ -553,7 +560,7 @@ class UploadCard extends StatelessWidget {
                       child: const Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(Icons.edit_rounded, size: 15, color: Colors.white),
                         SizedBox(width: 5),
-                        Text('Change', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
+                        Text('Change', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
                       ]),
                     ),
                   ),
@@ -561,11 +568,11 @@ class UploadCard extends StatelessWidget {
               : Padding(padding: const EdgeInsets.all(8), child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
                   Container(
                     width: compact ? 36 : 46, height: compact ? 36 : 46,
-                    decoration: const BoxDecoration(color: acc, shape: BoxShape.circle),
+                    decoration: const BoxDecoration(color: brand, shape: BoxShape.circle),
                     child: Icon(Icons.cloud_upload_rounded, color: Colors.white, size: compact ? 20 : 25),
                   ),
                   SizedBox(height: compact ? 5 : 9),
-                  Text(label, textAlign: TextAlign.center, style: TextStyle(color: ink, fontSize: compact ? 13 : 16, fontWeight: FontWeight.w800)),
+                  Text(label, textAlign: TextAlign.center, style: TextStyle(color: ink, fontSize: compact ? 13 : 16, fontWeight: FontWeight.w700)),
                   if (!compact && hint.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(hint, textAlign: TextAlign.center, style: const TextStyle(color: mut, fontSize: 13))),
                 ]))),
         ),

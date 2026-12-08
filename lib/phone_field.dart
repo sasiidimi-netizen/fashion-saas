@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'countries.dart';
 
-const _ink = Color(0xFF212121), _mut = Color(0xFF4A4A4A), _faint = Color(0xFF666666), _line = Color(0xFFD6D6D6), _pink = Color(0xFFCC4F75), _red = Color(0xFF8E0B21);
+const _ink = Color(0xFF303030), _mut = Color(0xFF616161), _faint = Color(0xFF666666), _line = Color(0xFFD4D4D4), _pink = Color(0xFF303030), _red = Color(0xFF8E0B21);
 
 /// Country picker sheet: flags, search by name or code, India first.
 Future<Country?> pickCountry(BuildContext context, Country current) {
@@ -10,7 +10,7 @@ Future<Country?> pickCountry(BuildContext context, Country current) {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.white,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
     builder: (ctx) => _CountrySheet(current),
   );
 }
@@ -43,7 +43,7 @@ class _CountrySheetState extends State<_CountrySheet> {
           Container(width: 38, height: 4, decoration: BoxDecoration(color: _line, borderRadius: BorderRadius.circular(2))),
           const Padding(
             padding: EdgeInsets.fromLTRB(22, 16, 22, 4),
-            child: Align(alignment: Alignment.centerLeft, child: Text('Select country', style: TextStyle(fontFamily: 'Manrope', fontSize: 20, fontWeight: FontWeight.w800, color: _ink))),
+            child: Align(alignment: Alignment.centerLeft, child: Text('Select country', style: TextStyle(fontFamily: 'Manrope', fontSize: 20, fontWeight: FontWeight.w700, color: _ink))),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
@@ -58,8 +58,8 @@ class _CountrySheetState extends State<_CountrySheet> {
                 prefixIcon: const Icon(Icons.search_rounded, color: _faint),
                 filled: true, fillColor: const Color(0xFFF4F4F4),
                 contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _pink, width: 1.4)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: _pink, width: 1.4)),
               ),
             ),
           ),
@@ -75,12 +75,12 @@ class _CountrySheetState extends State<_CountrySheet> {
                         key: Key('country_${c.iso}'),
                         onTap: () => Navigator.pop(context, c),
                         child: Container(
-                          color: on ? const Color(0x14CC4F75) : null,
+                          color: on ? const Color(0x0F000000) : null,
                           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
                           child: Row(children: [
                             Text(c.flag, style: const TextStyle(fontSize: 24)),
                             const SizedBox(width: 14),
-                            Expanded(child: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'Manrope', fontSize: 15, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: _ink))),
+                            Expanded(child: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'Manrope', fontSize: 15, fontWeight: on ? FontWeight.w700 : FontWeight.w600, color: _ink))),
                             Text('+${c.dial}', style: const TextStyle(fontFamily: 'Manrope', fontSize: 14.5, fontWeight: FontWeight.w700, color: _mut)),
                             if (on) const Padding(padding: EdgeInsets.only(left: 8), child: Icon(Icons.check_rounded, size: 20, color: _pink)),
                           ]),
@@ -136,7 +136,7 @@ class _PhoneFieldState extends State<PhoneField> {
           },
           child: Container(
             constraints: const BoxConstraints(minHeight: 52), alignment: Alignment.center, padding: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: err != null ? _red : _line)),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: err != null ? _red : _line)),
             child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
               Text(c.flag, style: const TextStyle(fontSize: 22)),
               const SizedBox(width: 4),
@@ -159,10 +159,10 @@ class _PhoneFieldState extends State<PhoneField> {
             decoration: InputDecoration(
                             filled: true, fillColor: Colors.white,
               contentPadding: const EdgeInsets.only(left: 14, right: 4, top: 15, bottom: 15),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: err != null ? _red : _line)),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: err != null ? _red : _pink, width: 1.4)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: err != null ? _red : _line)),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: err != null ? _red : _pink, width: 1.4)),
               suffixIconConstraints: const BoxConstraints(minWidth: 34, minHeight: 20),
-              suffixIcon: checkNational(c, widget.controller.text) == null ? const Padding(padding: EdgeInsets.only(right: 10), child: Icon(Icons.check_circle_rounded, color: Color(0xFF008060), size: 20)) : null,
+              suffixIcon: checkNational(c, widget.controller.text) == null ? const Padding(padding: EdgeInsets.only(right: 10), child: Icon(Icons.check_circle_rounded, color: Color(0xFF047B5D), size: 20)) : null,
             ),
           ),
         ),

@@ -88,11 +88,11 @@ class _SalesCardState extends State<SalesCard> {
                 colorScheme: ColorScheme.fromSeed(seedColor: acc, brightness: Brightness.light).copyWith(primary: ink, onPrimary: Colors.white, surface: bg, secondaryContainer: acc, onSecondaryContainer: Colors.white),
                 datePickerTheme: DatePickerThemeData(
                   backgroundColor: bg,
-                  rangeSelectionBackgroundColor: const Color(0xFFF6D8E3),
+                  rangeSelectionBackgroundColor: const Color(0xFFF1F1F1),
                   rangePickerBackgroundColor: bg,
                   headerBackgroundColor: ink,
                   headerForegroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
               ),
               child: w!,
@@ -147,16 +147,16 @@ class _SalesCardState extends State<SalesCard> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: ink,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 26, offset: Offset(0, 14))],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('SALES', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.8)),
+        const Text('SALES', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.8)),
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: [chip('today', 'Today'), chip('7d', '7 days'), chip('custom', 'Custom')]),
         const SizedBox(height: 16),
         SizedBox(height: 46.2, child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(data == null ? (failed ? '-' : '...') : rupees(total), style: const TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w800, letterSpacing: -1.6, height: 1.05)))),
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(data == null ? (failed ? '-' : '...') : rupees(total), style: const TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w700, letterSpacing: -1.6, height: 1.05)))),
           if (growth != null) ...[
             const SizedBox(width: 10),
             Container(
@@ -166,7 +166,7 @@ class _SalesCardState extends State<SalesCard> {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(growth >= 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded, size: 15, color: Colors.white),
                 const SizedBox(width: 3),
-                Text('${growth >= 0 ? '+' : ''}$growth%', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800)),
+                Text('${growth >= 0 ? '+' : ''}$growth%', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
               ]),
             ),
           ],
@@ -216,7 +216,7 @@ class ActionRow extends StatelessWidget {
         onTap: onTap,
         pad: 14,
         child: Row(children: [
-          Container(width: 44, height: 44, decoration: BoxDecoration(color: acc, borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: Colors.white)),
+          Container(width: 44, height: 44, decoration: BoxDecoration(color: brand, borderRadius: BorderRadius.circular(8)), child: Icon(icon, color: Colors.white)),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
@@ -239,12 +239,12 @@ class QuickActions extends StatelessWidget {
             if (i > 0) const SizedBox(width: 10),
             Expanded(child: Material(
               color: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: line)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: line)),
               child: InkWell(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(12),
                 onTap: items[i].$3,
                 child: Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Column(children: [
-                  Container(width: 46, height: 46, decoration: const BoxDecoration(color: acc, shape: BoxShape.circle), child: Icon(items[i].$1, color: Colors.white)),
+                  Container(width: 46, height: 46, decoration: const BoxDecoration(color: brand, shape: BoxShape.circle), child: Icon(items[i].$1, color: Colors.white)),
                   const SizedBox(height: 8),
                   Text(items[i].$2, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                 ])),
@@ -272,7 +272,7 @@ class TopSellers extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Padding(padding: EdgeInsets.fromLTRB(4, 4, 4, 10), child: Text('Best sellers', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+        const Padding(padding: EdgeInsets.fromLTRB(4, 4, 4, 10), child: Text('Best sellers', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
         SizedBox(
           height: 206,
           child: ListView.separated(
@@ -287,23 +287,23 @@ class TopSellers extends StatelessWidget {
               return Container(
                 width: 148,
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: line)),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Stack(children: [
                     Container(
                       width: 132, height: 112,
-                      decoration: BoxDecoration(color: i == 0 ? acc : const Color(0xFFF1F1F1), borderRadius: BorderRadius.circular(16)),
+                      decoration: BoxDecoration(color: i == 0 ? brand : const Color(0xFFF1F1F1), borderRadius: BorderRadius.circular(12)),
                       clipBehavior: Clip.antiAlias,
                       alignment: Alignment.center,
                       child: img != null
                           ? Image.network(frameBuilder: fadeFrame, gaplessPlayback: true, img, cacheWidth: 360, width: 132, height: 112, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.checkroom, size: 34, color: mut))
-                          : Text(title.characters.first.toUpperCase(), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w800, color: ink)),
+                          : Text(title.characters.first.toUpperCase(), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w700, color: ink)),
                     ),
                     Positioned(left: 8, top: 8, child: Container(
                       width: 28, height: 28,
                       decoration: BoxDecoration(color: i == 0 ? ink : Colors.white, shape: BoxShape.circle),
                       alignment: Alignment.center,
-                      child: Text('${i + 1}', style: TextStyle(color: i == 0 ? Colors.white : ink, fontWeight: FontWeight.w800, fontSize: 14)),
+                      child: Text('${i + 1}', style: TextStyle(color: i == 0 ? Colors.white : ink, fontWeight: FontWeight.w700, fontSize: 14)),
                     )),
                   ]),
                   const SizedBox(height: 10),
@@ -328,20 +328,20 @@ void showAlerts(BuildContext context, List recent, void Function(String id) open
     context: context,
     backgroundColor: bg,
     isScrollControlled: true,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
     builder: (c) => SafeArea(child: Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('Notifications', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+        const Text('Notifications', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         if (fresh.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Text('Nothing yet. New and confirmed orders show up here.', style: TextStyle(color: mut, fontSize: 16)))
         else for (final o in fresh) InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(8),
           onTap: () { Navigator.pop(c); openOrder('${o['id']}'); },
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Row(children: [
-              Container(width: 34, height: 34, decoration: BoxDecoration(color: o['status'] == 'new' ? acc : const Color(0xFFCDFEE1), shape: BoxShape.circle), child: Icon(o['status'] == 'new' ? Icons.shopping_bag_outlined : Icons.check_rounded, size: 19, color: o['status'] == 'new' ? Colors.white : wagreen)),
+              Container(width: 34, height: 34, decoration: BoxDecoration(color: o['status'] == 'new' ? brand : const Color(0xFFCDFEE1), shape: BoxShape.circle), child: Icon(o['status'] == 'new' ? Icons.shopping_bag_outlined : Icons.check_rounded, size: 19, color: o['status'] == 'new' ? Colors.white : wagreen)),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(o['status'] == 'new' ? 'Order #${o['number']} from ${o['customer_name']}' : '${o['customer_name']} confirmed order #${o['number']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -367,13 +367,13 @@ class ActionList extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(padding: const EdgeInsets.fromLTRB(4, 4, 4, 10), child: Row(children: [
-          const Text('Action needed', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          const Text('Action needed', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
           const SizedBox(width: 10),
-          Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2), decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(12)), child: Text('${items.length}', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2), decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(8)), child: Text('${items.length}', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))),
         ])),
         Material(
           color: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: line)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: line)),
           clipBehavior: Clip.antiAlias,
           child: Column(children: [
             for (var i = 0; i < items.length; i++) ...[
@@ -381,7 +381,7 @@ class ActionList extends StatelessWidget {
               InkWell(
                 onTap: items[i].$4,
                 child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [
-                  Container(width: 44, height: 44, decoration: BoxDecoration(color: acc, borderRadius: BorderRadius.circular(14)), child: Icon(items[i].$1, color: Colors.white)),
+                  Container(width: 44, height: 44, decoration: BoxDecoration(color: brand, borderRadius: BorderRadius.circular(8)), child: Icon(items[i].$1, color: Colors.white)),
                   const SizedBox(width: 14),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(items[i].$2, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),

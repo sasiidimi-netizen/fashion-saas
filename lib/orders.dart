@@ -9,7 +9,7 @@ import 'theme.dart';
 
 String groupOf(String status) => switch (status) { 'new' => 'new', 'preparing' || 'ready' => 'confirmed', 'on_the_way' => 'shipped', 'delivered' => 'done', 'cancelled' => 'cancelled', 'returned' => 'returned', _ => 'confirmed' };
 
-const _chipCol = {'new': Color(0xFF5E4200), 'confirmed': Color(0xFF29845A), 'shipped': Color(0xFF00527C), 'done': Color(0xFF29845A), 'cancelled': Color(0xFF8E0B21), 'returned': Color(0xFF5E4200)};
+const _chipCol = {'new': Color(0xFF5E4200), 'confirmed': Color(0xFF047B5D), 'shipped': Color(0xFF00527C), 'done': Color(0xFF047B5D), 'cancelled': Color(0xFF8E0B21), 'returned': Color(0xFF5E4200)};
 
 
 String itemLine(Map i) {
@@ -222,7 +222,7 @@ class _OrdersTabState extends State<OrdersTab> {
           ),
           const SizedBox(width: 8),
           Text('#${o['number']}', style: const TextStyle(fontSize: 13, color: mut)),
-          if (o['confirmed_by'] == 'customer' && g != 'new') ...[const SizedBox(width: 8), const Icon(Icons.verified_rounded, size: 15, color: Color(0xFF29845A)), const SizedBox(width: 3), Flexible(child: Text(t('confby'), style: const TextStyle(fontSize: 12, color: Color(0xFF29845A), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis))],
+          if (o['confirmed_by'] == 'customer' && g != 'new') ...[const SizedBox(width: 8), const Icon(Icons.verified_rounded, size: 15, color: Color(0xFF047B5D)), const SizedBox(width: 3), Flexible(child: Text(t('confby'), style: const TextStyle(fontSize: 12, color: Color(0xFF047B5D), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis))],
         ]),
         const SizedBox(height: 10),
         for (final i in items) Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(itemLine(i), style: const TextStyle(fontSize: 16))),
@@ -230,7 +230,7 @@ class _OrdersTabState extends State<OrdersTab> {
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: const Color(0xFFFFEB78), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: const Color(0xFFFFEB78), borderRadius: BorderRadius.circular(8)),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Icon(Icons.hourglass_empty_rounded, size: 18, color: Color(0xFF5E4200)),
               const SizedBox(width: 8),
@@ -290,7 +290,7 @@ class _OrdersTabState extends State<OrdersTab> {
             selectedColor: ink,
             backgroundColor: Colors.white,
             side: const BorderSide(color: line),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
             onSelected: (_) { HapticFeedback.selectionClick(); setState(() => filter = g); },
           ),

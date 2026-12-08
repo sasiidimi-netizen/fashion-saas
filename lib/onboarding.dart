@@ -11,12 +11,12 @@ import 'phone_field.dart';
 
 // Onboarding palette (option B: pink accent on Polaris base). LIVE pill stays green.
 const _bg = Color(0xFFF1F1F1);
-const _ink = Color(0xFF212121);
-const _mut = Color(0xFF4A4A4A);
+const _ink = Color(0xFF303030);
+const _mut = Color(0xFF616161);
 const _faint = Color(0xFF666666);
-const _line = Color(0xFFD6D6D6);
-const _pink = Color(0xFFCC4F75);
-const _grn = Color(0xFF008060);
+const _line = Color(0xFFD4D4D4);
+const _pink = Color(0xFF303030);
+const _grn = Color(0xFF047B5D);
 const _red = Color(0xFF8E0B21);
 
 TextStyle _ts(double s, FontWeight w, Color c, {double h = 1.3, double ls = 0}) =>
@@ -170,12 +170,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
               autofillHints: const [AutofillHints.oneTimeCode], onSubmitted: (_) => otpGo(),
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
               onChanged: (v) { if (v.length == 6) otpGo(); },
-              style: _ts(22, FontWeight.w800, _ink, ls: 6),
+              style: _ts(22, FontWeight.w700, _ink, ls: 6),
               decoration: InputDecoration(
                 filled: true, fillColor: Colors.white,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _line)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _pink, width: 1.4)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: _line)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: _pink, width: 1.4)),
               ),
             ),
           ]),
@@ -216,7 +216,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
         child: pressable(authBusy || gBusy ? null : googleGo, Container(
           width: double.infinity, height: 56,
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _line, width: 1.4)),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: _line, width: 1.4)),
           child: Center(child: gBusy
               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: _pink))
               : Row(mainAxisSize: MainAxisSize.min, children: [
@@ -297,8 +297,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         padding: const EdgeInsets.fromLTRB(22, 0, 22, 26),
         child: pressable(busy ? null : onTap, Container(
           width: double.infinity, height: 58,
-          decoration: BoxDecoration(color: _pink, borderRadius: BorderRadius.circular(16), boxShadow: const [
-            BoxShadow(color: Color(0x33CC4F75), blurRadius: 18, offset: Offset(0, 8)),
+          decoration: BoxDecoration(color: _pink, borderRadius: BorderRadius.circular(12), boxShadow: const [
+            BoxShadow(color: Color(0x261A1A1A), blurRadius: 18, offset: Offset(0, 8)),
           ]),
           child: Center(child: busy
               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
@@ -319,7 +319,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   Widget head(String t, [String? sub]) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 22),
         child: Column(children: [
-          Text(t, textAlign: TextAlign.center, style: _ts(27, FontWeight.w800, _ink, ls: -0.7, h: 1.18)),
+          Text(t, textAlign: TextAlign.center, style: _ts(27, FontWeight.w700, _ink, ls: -0.7, h: 1.18)),
           if (sub != null) Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Text(sub, textAlign: TextAlign.center, style: _ts(14.5, FontWeight.w500, _mut, h: 1.5)),
@@ -346,7 +346,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Container(width: 5, height: 5, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.6 + 0.4 * v), shape: BoxShape.circle)),
                 const SizedBox(width: 5),
-                Text('LIVE', style: _ts(9.5, FontWeight.w800, Colors.white, ls: 1.2)),
+                Text('LIVE', style: _ts(9.5, FontWeight.w700, Colors.white, ls: 1.2)),
               ]),
             ),
           );
@@ -364,7 +364,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(name.isEmpty ? 'Fairy Fashion' : name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: _ts(15, FontWeight.w800, _ink, ls: -0.2)),
+                  style: _ts(15, FontWeight.w700, _ink, ls: -0.2)),
               const SizedBox(height: 2),
               Text('shopmate.page/${(() { final x = name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ''); return x.isEmpty ? 'fairyfashion' : x; })()}',
                   style: _ts(11.5, FontWeight.w600, _faint)),
@@ -380,7 +380,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Container(height: 64, decoration: BoxDecoration(
                   gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF0F0EE), Color(0xFFE2E2DF)]),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                 ), child: Center(child: Icon(const [Icons.checkroom_outlined, Icons.dry_cleaning_outlined, Icons.shopping_bag_outlined][i], size: 24, color: const Color(0xFFB9B9B4)))),
                 const SizedBox(height: 6),
                 Text(const ['Cotton Kurta', 'Palazzo Pant', 'Silk Dupatta'][i], maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -401,7 +401,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
           decoration: BoxDecoration(
             color: mine ? _pink : Colors.white,
             borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(16), topRight: const Radius.circular(16),
+              topLeft: const Radius.circular(12), topRight: const Radius.circular(12),
               bottomLeft: Radius.circular(mine ? 16 : 4), bottomRight: Radius.circular(mine ? 4 : 16),
             ),
             border: mine ? null : Border.all(color: _line),
@@ -425,8 +425,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
               hintText: hint, hintStyle: _ts(14.5, FontWeight.w500, _faint),
               filled: true, fillColor: Colors.white,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _line)),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _pink, width: 1.4)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: _line)),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: _pink, width: 1.4)),
               suffixIcon: secret
                   ? IconButton(icon: Icon(showPw ? Icons.visibility_off_rounded : Icons.visibility_rounded, size: 20, color: _faint),
                       onPressed: () => setState(() => showPw = !showPw))
@@ -446,7 +446,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         const Spacer(flex: 34),
         st(0, logo(92)),
         const SizedBox(height: 26),
-        st(1, Text('S H O P M A T E', style: _ts(12, FontWeight.w800, _faint, ls: 2))),
+        st(1, Text('S H O P M A T E', style: _ts(12, FontWeight.w700, _faint, ls: 2))),
         const SizedBox(height: 14),
         st(2, head('Your shop, live in minutes.', 'Your own online clothing store, without the cost or complexity of building a website.')),
         const Spacer(flex: 40),
@@ -517,7 +517,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         st(0, Padding(padding: const EdgeInsets.symmetric(horizontal: 22), child: previewCard(shopName.text.trim()))),
         const SizedBox(height: 22),
         st(1, Padding(padding: const EdgeInsets.symmetric(horizontal: 22), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Name your shop', style: _ts(26, FontWeight.w800, _ink, ls: -0.7)),
+          Text('Name your shop', style: _ts(26, FontWeight.w700, _ink, ls: -0.7)),
           const SizedBox(height: 8),
           Text('This is what buyers see first. You can change it anytime.', style: _ts(14.5, FontWeight.w500, _mut, h: 1.5)),
         ]))),
@@ -544,7 +544,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         st(0, Container(
           width: 88, height: 88,
           decoration: const BoxDecoration(color: _pink, shape: BoxShape.circle, boxShadow: [
-            BoxShadow(color: Color(0x33CC4F75), blurRadius: 24, offset: Offset(0, 10)),
+            BoxShadow(color: Color(0x261A1A1A), blurRadius: 24, offset: Offset(0, 10)),
           ]),
           child: const Icon(Icons.check_rounded, color: Colors.white, size: 40),
         )),
@@ -616,7 +616,7 @@ class _ChatBubble extends StatelessWidget {
           decoration: BoxDecoration(
             color: mine ? _pink : Colors.white,
             borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(16), topRight: const Radius.circular(16),
+              topLeft: const Radius.circular(12), topRight: const Radius.circular(12),
               bottomLeft: Radius.circular(mine ? 16 : 4), bottomRight: Radius.circular(mine ? 4 : 16),
             ),
             border: mine ? null : Border.all(color: _line),
@@ -644,7 +644,7 @@ class _TypingDotsState extends State<TypingDots> with SingleTickerProviderStateM
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: widget.mine ? _pink : Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           border: widget.mine ? null : Border.all(color: _line),
         ),
         child: AnimatedBuilder(
