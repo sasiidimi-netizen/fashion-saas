@@ -36,6 +36,15 @@ class Push {
       });
       // App open: refresh the Orders tab when a push arrives.
       FirebaseMessaging.onMessage.listen((_) => shop.orderPing.value++);
+      // Tapping a push opens the Orders tab on that order's filter.
+      void open(RemoteMessage? m) {
+        final id = m?.data['order_id'];
+        if (id is String && id.isNotEmpty) shop.focusOrder.value = id;
+        shop.goTab.value = 2;
+      }
+      FirebaseMessaging.onMessageOpenedApp.listen(open);
+      final initial = await m.getInitialMessage();
+      if (initial != null) open(initial);
     } catch (_) {}
   }
 

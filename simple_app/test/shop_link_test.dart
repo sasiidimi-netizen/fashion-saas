@@ -19,6 +19,7 @@ import 'package:shop_link/main.dart';
 import 'package:shop_link/onboarding.dart';
 import 'package:shop_link/push.dart';
 import 'package:shop_link/qr.dart';
+import 'package:shop_link/stockrows.dart';
 import 'package:shop_link/theme.dart';
 
 final calls = <String>[];
@@ -352,6 +353,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
     });
   }
   if (p.startsWith('/v1/stores/s1/lite/zones/')) return j({'ok': true});
+  if (p.startsWith('/v1/stores/s1/lite/products/') && r.method == 'PATCH') return j({'ok': true});
   return j({'error': 'not_found'}, 404);
 });
 
@@ -1282,11 +1284,13 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('sizesheet_save')));
     await t.pumpAndSettle();
-    // editing an existing product: the popup's Save saves it at once and closes the form; per-size on means Sold out off
+    // editing an existing product: the popup's Save saves just the stock at once and the page STAYS open
     expect(find.byKey(const Key('sizesheet_save')), findsNothing);
+    expect(find.text('Edit product'), findsOneWidget);
     final pb = bodies['PATCH /v1/stores/s1/lite/products/py'] as Map;
-    expect(pb['sold_out'], false);
-    expect(pb['size_stock'], {'S': 0, 'M': 0});
+    expect(pb, {'size_stock': {'S': 0, 'M': 0}});
+    // the summary on the page shows the new counts
+    expect(find.byKey(const Key('sizesummary')), findsOneWidget);
   });
 
   testWidgets('repro 2.14.0: saved per-size product reopens with its rows and counts', (t) async {
@@ -1333,6 +1337,90 @@ void main() {
     await t.tap(find.byKey(const Key('sizesheet_save')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('sizesheet_save')), findsNothing);
+  });
+
+  test('stockIssues groups per product, never per size, out first', () {
+    final issues = stockIssues([
+      {'id': 'a', 'title': 'A', 'sold_out': false, 'stock': 9, 'options': ['M', 'L'], 'size_stock': {'M': 0, 'L': 5}},
+      {'id': 'b', 'title': 'B', 'sold_out': true, 'stock': 0, 'options': [], },
+      {'id': 'c', 'title': 'C', 'sold_out': false, 'stock': 2, 'options': []},
+      {'id': 'd', 'title': 'D', 'sold_out': false, 'stock': null, 'options': ['S'], 'size_stock': {'S': 1}},
+      {'id': 'e', 'title': 'E', 'sold_out': false, 'stock': null, 'options': ['S', 'M'], 'size_stock': {'S': 4}},
+      {'id': 'f', 'title': 'F', 'sold_out': true, 'stock': 6, 'options': ['M'], 'size_stock': {'M': 6}},
+    ]);
+    expect(issues.map((i) => i.id), ['b', 'f', 'a', 'c', 'd']);
+    expect(issues.map((i) => i.kind), ['out', 'out', 'partial', 'low', 'low']);
+    final a = issues.firstWhere((i) => i.id == 'a');
+    expect(a.outSizes, ['M']);
+    // 'e': size S tracked with stock, M never tracked: no issue at all
+    expect(issues.any((i) => i.id == 'e'), false);
+  });
+
+  testWidgets('home stock rows: chips, inline stepper saves, low stock collapse, +n more', (t) async {
+    extraProducts = [
+      {'id': 'pz', 'title': 'Denim Jacket', 'price_paise': 99900, 'sold_out': true, 'stock': 0, 'options': ['S', 'M'], 'colors': [], 'thumb_url': null, 'category_id': null, 'size_stock': {'S': 0, 'M': 0}},
+      {'id': 'py', 'title': 'Linen Shirt', 'price_paise': 59900, 'sold_out': false, 'stock': 5, 'options': ['M', 'L'], 'colors': [], 'thumb_url': null, 'category_id': null, 'size_stock': {'M': 0, 'L': 5}},
+      {'id': 'p4', 'title': 'Old Stock Belt', 'price_paise': 9900, 'sold_out': true, 'stock': 0, 'options': [], 'colors': [], 'thumb_url': null, 'category_id': null},
+      {'id': 'pl', 'title': 'Silk Scarf', 'price_paise': 19900, 'sold_out': false, 'stock': 1, 'options': ['M'], 'colors': [], 'thumb_url': null, 'category_id': null, 'size_stock': {'M': 1}},
+      {'id': 'ps', 'title': 'Tote Bag', 'price_paise': 9900, 'sold_out': false, 'stock': 2, 'options': [], 'colors': [], 'thumb_url': null, 'category_id': null},
+    ];
+    addTearDown(() => extraProducts = []);
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 4500);
+    // prominent, sold out first: Palazzo, Denim Jacket, Old Stock Belt shown; Linen Shirt (partial) is the +1 more
+    expect(find.byKey(const Key('stockrow_p2')), findsOneWidget);
+    expect(find.byKey(const Key('stockrow_pz')), findsOneWidget);
+    expect(find.byKey(const Key('stockrow_p4')), findsOneWidget);
+    expect(find.byKey(const Key('stockrow_py')), findsNothing);
+    expect(find.text('S, M sold out'), findsOneWidget);
+    // single-stock sold out row has its stepper inline
+    expect(find.byKey(const Key('stepper_p2')), findsOneWidget);
+    // size chip opens a stepper; + saves instantly in the background
+    await t.tap(find.byKey(const Key('szchip_pz_S')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('stepper_pz_S')), findsOneWidget);
+    await t.tap(find.byKey(const Key('stkplus_pz_S')));
+    await t.pump();
+    expect(find.descendant(of: find.byKey(const Key('stepper_pz_S')), matching: find.text('1')), findsOneWidget);
+    await t.pump(const Duration(milliseconds: 700));
+    await t.pumpAndSettle();
+    final pb = bodies['PATCH /v1/stores/s1/lite/products/pz'] as Map;
+    expect(pb['size_stock'], {'S': 1, 'M': 0});
+    // low stock stays collapsed behind one row, expands on tap
+    expect(find.text('Low stock'), findsOneWidget);
+    expect(find.byKey(const Key('stockrow_pl')), findsNothing);
+    await t.tap(find.byKey(const Key('lowstock_toggle')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('stockrow_pl')), findsOneWidget);
+    expect(find.byKey(const Key('stockrow_ps')), findsOneWidget);
+    // +1 more opens Products on the stock filter
+    expect(find.text('+1 more'), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('stock_more')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('stock_more')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('prod_search')), findsOneWidget, reason: 'did not land on the Products tab');
+    expect(find.text('Cotton Kurta'), findsNothing, reason: 'stock filter not applied, grid still showing');
+    expect(find.text('Nothing needs stock'), findsNothing, reason: 'stock filter active but issue list empty');
+    expect(find.text('No products yet'), findsNothing, reason: 'products never loaded');
+    // on the Products stock filter: rows for every product with an issue, incl. the overflow one
+    expect(find.byKey(const Key('stockrow_py')), findsOneWidget);
+    expect(find.byKey(const Key('stockrow_pl')), findsOneWidget);
+    expect(find.byKey(const Key('stockrow_p4')), findsOneWidget); // tall test window: all rows visible
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5e_products_stock.png'));
+  });
+
+  testWidgets('home stock rows golden', (t) async {
+    extraProducts = [
+      {'id': 'pz', 'title': 'Denim Jacket', 'price_paise': 99900, 'sold_out': true, 'stock': 0, 'options': ['S', 'M'], 'colors': [], 'thumb_url': null, 'category_id': null, 'size_stock': {'S': 0, 'M': 0}},
+      {'id': 'py', 'title': 'Linen Shirt', 'price_paise': 59900, 'sold_out': false, 'stock': 5, 'options': ['M', 'L'], 'colors': [], 'thumb_url': null, 'category_id': null, 'size_stock': {'M': 0, 'L': 5}},
+      {'id': 'pl', 'title': 'Silk Scarf', 'price_paise': 19900, 'sold_out': false, 'stock': 1, 'options': ['M'], 'colors': [], 'thumb_url': null, 'category_id': null, 'size_stock': {'M': 1}},
+      {'id': 'ps', 'title': 'Tote Bag', 'price_paise': 9900, 'sold_out': false, 'stock': 2, 'options': [], 'colors': [], 'thumb_url': null, 'category_id': null},
+    ];
+    addTearDown(() => extraProducts = []);
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 4500);
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5d_stockactions.png'));
   });
 
   testWidgets('renders: stock per size popup and page summary', (t) async {
@@ -1764,7 +1852,8 @@ void main() {
     expect(find.text('Copy link'), findsOneWidget);
     expect(find.textContaining('Confirm 1'), findsNothing);
     expect(find.text('Ship 2 confirmed orders'), findsOneWidget);
-    expect(find.text('Palazzo is sold out'), findsOneWidget);
+    expect(find.byKey(const Key('stockrow_p2')), findsOneWidget);
+    expect(find.text('Palazzo'), findsWidgets);
     expect(find.textContaining('only 3 left'), findsNothing);
     await expectLater(
       find.byKey(const Key('shot')),

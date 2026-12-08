@@ -88,6 +88,10 @@ class Shop {
   List<dynamic> planReceipts = const [];
   /// Order opened from the bell: the Orders tab shows it first, highlighted.
   final ValueNotifier<String?> focusOrder = ValueNotifier(null);
+  /// Set before goTab=1 to open the Products tab on its stock filter.
+  final ValueNotifier<bool> stockFocus = ValueNotifier(false);
+  /// Set before goTab=2 to open the Orders tab on this filter group (new, confirmed, ...).
+  final ValueNotifier<String?> focusGroup = ValueNotifier(null);
 }
 
 /// Loads the shop after sign in, then shows the tabs.

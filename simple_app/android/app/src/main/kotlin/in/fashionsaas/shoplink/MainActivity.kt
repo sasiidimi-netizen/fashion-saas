@@ -1,5 +1,7 @@
 package `in`.fashionsaas.shoplink
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -13,6 +15,20 @@ import java.io.File
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Order pushes: the worker tags messages with channel "orders". Android 8+ files a push
+        // for an unknown channel into a silent fallback channel, so create ours up front with
+        // sound and heads-up. Created once; Android keeps it afterwards.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = getSystemService(NotificationManager::class.java)
+            if (nm.getNotificationChannel("orders") == null) {
+                nm.createNotificationChannel(
+                    NotificationChannel("orders", "Orders", NotificationManager.IMPORTANCE_HIGH).apply {
+                        description = "New orders and order updates"
+                        enableVibration(true)
+                    }
+                )
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shopmate/update").setMethodCallHandler { call, result ->
             when (call.method) {
                 // Android 8+: the user must allow this app to install packages once.

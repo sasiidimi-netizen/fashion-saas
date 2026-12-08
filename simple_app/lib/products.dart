@@ -8,6 +8,7 @@ import 'api.dart';
 import 'auth.dart';
 import 'home.dart';
 import 'i18n.dart';
+import 'stockrows.dart';
 import 'theme.dart';
 
 const _sizeChoices = ['S', 'M', 'L', 'XL', 'XXL', 'Free'];
@@ -36,6 +37,7 @@ class _ProductsTabState extends State<ProductsTab> {
     load();
     widget.shop.tick.addListener(_tick);
     widget.shop.orderPing.addListener(load);
+    widget.shop.stockFocus.addListener(_stockFocus);
     searchC.addListener(() {
       if (mounted) setState(() {});
     });
@@ -45,10 +47,19 @@ class _ProductsTabState extends State<ProductsTab> {
     if (widget.shop.tab == 1) load();
   }
 
+  // Home's "+n more" asks for the stock filter.
+  void _stockFocus() {
+    if (widget.shop.stockFocus.value) {
+      widget.shop.stockFocus.value = false;
+      setState(() => sel = 'stock');
+    }
+  }
+
   @override
   void dispose() {
     widget.shop.tick.removeListener(_tick);
     widget.shop.orderPing.removeListener(load);
+    widget.shop.stockFocus.removeListener(_stockFocus);
     searchC.dispose();
     super.dispose();
   }
@@ -68,6 +79,7 @@ class _ProductsTabState extends State<ProductsTab> {
           err = null;
           if (sel != 'all' &&
               sel != 'unc' &&
+              sel != 'stock' &&
               !cats.any((c) => (c as Map)['id'] == sel)) {
             sel = 'all';
           }
@@ -85,6 +97,15 @@ class _ProductsTabState extends State<ProductsTab> {
 
   List get shown {
     final q = searchC.text.trim().toLowerCase();
+    if (sel == 'stock') {
+      final ids = {for (final i in stockIssues(items)) i.id};
+      return items.where((p0) {
+        final p = p0 as Map;
+        return ids.contains('${p['id']}') &&
+            (q.isEmpty ||
+                (p['title'] as String? ?? '').toLowerCase().contains(q));
+      }).toList();
+    }
     return items.where((p0) {
       final p = p0 as Map;
       final okC = sel == 'all'
@@ -118,7 +139,8 @@ class _ProductsTabState extends State<ProductsTab> {
       setState(() { items = [for (final x in items) (x as Map)['id'] == changed.id ? ({...x}..remove('_saving')) : x]; });
       if (!ok) toast(context, errText(changed.error ?? Exception('x')));
       load();
-    } else if (changed == true) {
+    } else {
+      // Back without a full Save: the size-sheet stock save may have landed; refresh anyway.
       load();
     }
   }
@@ -541,6 +563,7 @@ class _ProductsTabState extends State<ProductsTab> {
                     catChip('unc', t('uncat')),
                     for (final Map c in cats)
                       catChip('${c['id']}', '${c['name']}'),
+                    catChip('stock', t('needsstock')),
                     GestureDetector(
                       key: const Key('catchip_new'),
                       onTap: newCategory,
@@ -651,6 +674,8 @@ class _ProductsTabState extends State<ProductsTab> {
                             Text(
                               sel == 'unc' && searchC.text.trim().isEmpty
                                   ? t('allcatd')
+                                  : sel == 'stock' && searchC.text.trim().isEmpty
+                                  ? t('nostockissues')
                                   : searchC.text.trim().isNotEmpty
                                   ? t('nomatch')
                                   : t('nochere'),
@@ -659,6 +684,26 @@ class _ProductsTabState extends State<ProductsTab> {
                             ),
                           ],
                         ),
+                      ),
+                    )
+                  : sel == 'stock'
+                  ? RefreshIndicator(
+                      color: ink,
+                      onRefresh: withTap(load),
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
+                        children: [
+                          Container(
+                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line, width: 1)),
+                            clipBehavior: Clip.antiAlias,
+                            child: StockRows(
+                              shop: widget.shop,
+                              issues: stockIssues(list),
+                              onSaved: () => load(),
+                              onOpen: (p) => open(p),
+                            ),
+                          ),
+                        ],
                       ),
                     )
                   : RefreshIndicator(
@@ -1530,6 +1575,19 @@ class _ProductEditState extends State<ProductEdit> {
     );
   }
 
+  // Saves only the per-size stock change, in the background, without closing the form.
+  Future<void> saveStockOnly() async {
+    try {
+      await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/products/$pid', {'size_stock': sizeStock});
+      if (mounted) {
+        setState(() => _dirty = false); // the change that marked the page dirty is now saved
+        toast(context, t('saved'));
+      }
+    } catch (e) {
+      if (mounted) toast(context, errText(e));
+    }
+  }
+
   Future<void> openSizeSheet() async {
     final order = sizeStock != null
         ? sizeOrder()
@@ -1556,8 +1614,9 @@ class _ProductEditState extends State<ProductEdit> {
         badF = null;
         mark();
       });
-      // Editing an existing product: the sheet's Save saves the product at once (instant, in the background). No second Save.
-      if (pid != null && !widget.copy) await save();
+      // Editing an existing product: the sheet's Save saves just the stock change at once,
+      // in the background, and the page STAYS open. Other edits still go through the main Save.
+      if (pid != null && !widget.copy) await saveStockOnly();
     } else if (saved == 'single') {
       setState(() {
         sizeStock = null;
