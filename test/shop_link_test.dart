@@ -801,6 +801,15 @@ void main() {
     await t.tap(find.byKey(const Key('szplus_L')));
     await t.pump();
     expect(find.text('All sizes are at 0. Add stock to at least one size to save.'), findsNothing);
+    // type counts directly with the keyboard; blank means 0
+    await t.enterText(find.byKey(const Key('sznum_M')), '');
+    await t.pump();
+    expect(find.descendant(of: find.byKey(const Key('sheetrow_M')), matching: find.text('Sold out')), findsOneWidget);
+    await t.enterText(find.byKey(const Key('sznum_M')), '2');
+    await t.pump();
+    await t.enterText(find.byKey(const Key('sznum_L')), '12');
+    await t.pump();
+    expect(find.descendant(of: find.byKey(const Key('sheetrow_L')), matching: find.text('12 in stock')), findsOneWidget);
     // save the popup: it closes and the page shows the summary
     await t.tap(find.byKey(const Key('sizesheet_save')));
     await t.pumpAndSettle();
@@ -815,7 +824,7 @@ void main() {
     await t.pumpAndSettle();
     final b = bodies['POST /v1/stores/s1/lite/products'] as Map;
     expect(b['options'], ['M', 'L']);
-    expect(b['size_stock'], {'M': 2, 'L': 1});
+    expect(b['size_stock'], {'M': 2, 'L': 12});
   });
 
   testWidgets('repro: edit existing product, Set up popup shows only picked sizes, summary follows chips', (t) async {
@@ -972,6 +981,14 @@ void main() {
     await t.ensureVisible(find.byKey(const Key('sizesummary')));
     await t.pumpAndSettle();
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/13_sizestock_page.png'));
+    // edit mode popup carries the single-stock switch
+    await t.tap(find.byKey(const Key('size_edit')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('size_single')), findsOneWidget);
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/13_sizestock_sheet_edit.png'));
+    await t.tap(find.byKey(const Key('size_single')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('sizesummary')), findsNothing, reason: 'single-stock switch must drop the per-size summary');
   });
 
   testWidgets(
