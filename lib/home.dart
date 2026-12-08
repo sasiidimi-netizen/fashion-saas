@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -264,30 +265,98 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerPr
       valueListenable: lang,
       builder: (_, _, _) => Scaffold(
         body: SafeArea(bottom: false, child: Column(children: [OfflineBanner(s.api), Expanded(child: FadeTransition(opacity: Tween(begin: 0.4, end: 1.0).animate(CurvedAnimation(parent: _fade, curve: kEaseOut)), child: IndexedStack(index: ix, children: pages)))])),
-        bottomNavigationBar: DecoratedBox(
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: Color(0xFFE6E6E6))),
-            boxShadow: [BoxShadow(color: Color(0x0F000000), blurRadius: 12, offset: Offset(0, -2))],
-          ),
-          child: NavigationBar(
-          height: 72,
-          elevation: 0,
-          backgroundColor: Colors.white,
-          indicatorColor: const Color(0xFFF1F1F1),
-          selectedIndex: ix,
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          onDestinationSelected: (i) { if (i != ix) { HapticFeedback.selectionClick(); _fade.forward(from: 0); } setState(() => ix = i); s.tab = i; s.tick.value++; },
-          destinations: [
-            NavigationDestination(icon: const Icon(Icons.storefront_outlined, size: 26), selectedIcon: const Icon(Icons.storefront, size: 26), label: t('mystore')),
-            NavigationDestination(icon: const Icon(Icons.checkroom_outlined, size: 26), selectedIcon: const Icon(Icons.checkroom, size: 26), label: t('products')),
-            NavigationDestination(
-              icon: ValueListenableBuilder<int>(valueListenable: s.orderBadge, builder: (_, n, _) => Badge(isLabelVisible: n > 0, label: Text('$n'), child: const Icon(Icons.receipt_long_outlined, size: 26))),
-              selectedIcon: const Icon(Icons.receipt_long, size: 26),
-              label: t('orders'),
-            ),
-            NavigationDestination(icon: const Icon(Icons.settings_outlined, size: 26), selectedIcon: const Icon(Icons.settings, size: 26), label: t('settings')),
+        bottomNavigationBar: FloatNav(
+          index: ix,
+          onTap: (i) { if (i != ix) { HapticFeedback.mediumImpact(); _fade.forward(from: 0); } setState(() => ix = i); s.tab = i; s.tick.value++; },
+          items: [
+            FloatNavItem(Icons.storefront_outlined, Icons.storefront, t('mystore')),
+            FloatNavItem(Icons.checkroom_outlined, Icons.checkroom, t('products')),
+            FloatNavItem(Icons.receipt_long_outlined, Icons.receipt_long, t('orders'), badge: s.orderBadge),
+            FloatNavItem(Icons.settings_outlined, Icons.settings, t('settings')),
           ],
-        )),
+        ),
+      ),
+    );
+  }
+}
+
+class FloatNavItem {
+  const FloatNavItem(this.icon, this.selectedIcon, this.label, {this.badge});
+  final IconData icon, selectedIcon;
+  final String label;
+  final ValueListenable<int>? badge;
+}
+
+/// Floating pill navigation: detached from the screen edges, soft shadow, the chosen tab sits in a dark circle.
+class FloatNav extends StatelessWidget {
+  const FloatNav({super.key, required this.index, required this.onTap, required this.items});
+  final int index;
+  final ValueChanged<int> onTap;
+  final List<FloatNavItem> items;
+  @override
+  Widget build(BuildContext context) {
+    // The bar keeps a fixed size: large system text must not push it around.
+    final ts = MediaQuery.textScalerOf(context);
+    return ColoredBox(
+      color: bg,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: ts.clamp(minScaleFactor: 1, maxScaleFactor: 1.15)),
+            child: Container(
+              height: 68,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(34),
+                border: Border.all(color: const Color(0x14000000)),
+                boxShadow: const [BoxShadow(color: Color(0x261A1A1A), blurRadius: 16, offset: Offset(0, 4), spreadRadius: -2)],
+              ),
+              child: Row(children: [
+                for (var i = 0; i < items.length; i++)
+                  Expanded(child: _FloatNavTab(item: items[i], on: i == index, onTap: () => onTap(i))),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FloatNavTab extends StatelessWidget {
+  const _FloatNavTab({required this.item, required this.on, required this.onTap});
+  final FloatNavItem item;
+  final bool on;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final Widget base = Icon(on ? item.selectedIcon : item.icon, size: 22, color: on ? Colors.white : mut);
+    Widget icon = base;
+    if (item.badge != null) {
+      icon = ValueListenableBuilder<int>(valueListenable: item.badge!, builder: (_, n, _) => Badge(isLabelVisible: n > 0, label: Text('$n'), child: base));
+    }
+    return Semantics(
+      button: true,
+      selected: on,
+      label: item.label,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 36,
+        highlightShape: BoxShape.circle,
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          AnimatedContainer(
+            duration: kQuick,
+            curve: kEaseOut,
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: on ? ink : Colors.transparent, shape: BoxShape.circle),
+            child: Center(child: icon),
+          ),
+          const SizedBox(height: 1),
+          Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, height: 1.1, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? ink : mut)),
+        ]),
       ),
     );
   }

@@ -280,7 +280,7 @@ class _StoreTabState extends State<StoreTab> {
                   clipBehavior: Clip.antiAlias,
                   alignment: Alignment.center,
                   child: store?['logo_url'] != null
-                      ? Image.network(frameBuilder: fadeFrame, gaplessPlayback: true, '${store!['logo_url']}', cacheWidth: 160, fit: BoxFit.cover, width: 58, height: 58, errorBuilder: (_, _, _) => const Icon(Icons.storefront, color: Colors.white))
+                      ? Image.network(filterQuality: FilterQuality.high, frameBuilder: fadeFrame, gaplessPlayback: true, '${store!['logo_url']}', cacheWidth: 240, fit: BoxFit.cover, width: 58, height: 58, errorBuilder: (_, _, _) => const Icon(Icons.storefront, color: Colors.white))
                       : Text(
                           ('${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}'.trim().isEmpty ? 'S' : '${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}'.trim().characters.first).toUpperCase(),
                           style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white),
@@ -622,7 +622,7 @@ class _EditLookState extends State<EditLook> {
               children: [
                 Opacity(
                   opacity: 0.55,
-                  child: Image.memory(pendingSlide!, fit: BoxFit.cover),
+                  child: Image.memory(filterQuality: FilterQuality.high, pendingSlide!, fit: BoxFit.cover),
                 ),
                 const Center(
                   child: SizedBox(
@@ -656,11 +656,11 @@ class _EditLookState extends State<EditLook> {
                 Opacity(
                   opacity: on ? 1 : 0.45,
                   child: list[i].startsWith('data:')
-                      ? Image.memory(
+                      ? Image.memory(filterQuality: FilterQuality.high, 
                           UriData.parse(list[i]).contentAsBytes(),
                           fit: BoxFit.cover,
                         )
-                      : Image.network(
+                      : Image.network(filterQuality: FilterQuality.high, 
       frameBuilder: fadeFrame,
       gaplessPlayback: true,
                           list[i],
@@ -870,8 +870,8 @@ class _EditLookState extends State<EditLook> {
       preview: url == null
           ? null
           : (url.startsWith('data:')
-                ? Image.memory(UriData.parse(url).contentAsBytes(), fit: BoxFit.cover, alignment: Alignment.topCenter)
-                : Image.network(frameBuilder: fadeFrame, gaplessPlayback: true, url, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, _, _) => const Icon(Icons.image_outlined))),
+                ? Image.memory(filterQuality: FilterQuality.high, UriData.parse(url).contentAsBytes(), fit: BoxFit.cover, alignment: Alignment.topCenter)
+                : Image.network(filterQuality: FilterQuality.high, frameBuilder: fadeFrame, gaplessPlayback: true, url, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, _, _) => const Icon(Icons.image_outlined))),
     );
     return Scaffold(
       appBar: AppBar(
