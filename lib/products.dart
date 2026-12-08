@@ -1556,6 +1556,8 @@ class _ProductEditState extends State<ProductEdit> {
         badF = null;
         mark();
       });
+      // Editing an existing product: the sheet's Save saves the product at once (instant, in the background). No second Save.
+      if (pid != null && !widget.copy) await save();
     } else if (saved == 'single') {
       setState(() {
         sizeStock = null;

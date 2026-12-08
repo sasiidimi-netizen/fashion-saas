@@ -925,6 +925,31 @@ void main() {
     expect(b['size_stock'], {'M': 0});
   });
 
+  testWidgets('editing a product: Save in the per-size stock popup saves the product at once, no second Save', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Cotton Kurta'));
+    await t.pumpAndSettle();
+    for (var i = 0; i < 10 && find.byKey(const Key('size_setup')).evaluate().isEmpty; i++) {
+      await t.drag(find.byType(ListView).last, const Offset(0, -260));
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(find.byKey(const Key('size_setup')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('size_setup')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('sznum_M')), '5');
+    await t.enterText(find.byKey(const Key('sznum_L')), '2');
+    await t.pump();
+    await t.tap(find.byKey(const Key('sizesheet_save')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('f_title')), findsNothing, reason: 'the form closed');
+    final b = bodies['PATCH /v1/stores/s1/lite/products/p1'] as Map;
+    expect(b['size_stock'], {'M': 5, 'L': 2});
+  });
+
   testWidgets('form order: Name, Price, Offer, Description, Category, Stock, Size, Track per size toggle, Sold out; toggle on/off', (t) async {
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
@@ -1112,8 +1137,17 @@ void main() {
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
     await t.tap(find.text('Products').last);
     await t.pumpAndSettle();
-    await t.tap(find.text('Cotton Kurta')); // p1: options [M, L], no size_stock
+    await t.tap(find.textContaining('Add product')); // new product form: the popup's Save returns to the form
     await t.pumpAndSettle();
+    for (var i = 0; i < 8 && find.text('M').evaluate().isEmpty; i++) {
+      await t.drag(find.byType(ListView).last, const Offset(0, -260));
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(find.text('M').first);
+    await t.tap(find.text('M').first);
+    await t.pump();
+    await t.tap(find.text('L').first);
+    await t.pump();
     for (var i = 0; i < 8 && find.byKey(const Key('size_setup')).evaluate().isEmpty; i++) {
       await t.drag(find.byType(ListView).last, const Offset(0, -260));
       await t.pumpAndSettle();
@@ -1248,24 +1282,11 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('sizesheet_save')));
     await t.pumpAndSettle();
-    expect(track(), true);
-    expect(sold(), false);
-    // Sold out on: per-size switches off and the summary goes
-    await down();
-    await t.tap(soldSwitch);
-    await t.pumpAndSettle();
-    expect(sold(), true);
-    expect(track(), false);
-    expect(find.byKey(const Key('sizesummary')), findsNothing);
-    expect(stockTf().enabled, false);
-    // per-size on again: Sold out goes off
-    await t.tap(trackSwitch);
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('sizesheet_save')));
-    await t.pumpAndSettle();
-    await down();
-    expect(track(), true);
-    expect(sold(), false);
+    // editing an existing product: the popup's Save saves it at once and closes the form; per-size on means Sold out off
+    expect(find.byKey(const Key('sizesheet_save')), findsNothing);
+    final pb = bodies['PATCH /v1/stores/s1/lite/products/py'] as Map;
+    expect(pb['sold_out'], false);
+    expect(pb['size_stock'], {'S': 0, 'M': 0});
   });
 
   testWidgets('repro 2.14.0: saved per-size product reopens with its rows and counts', (t) async {

@@ -1,3 +1,4 @@
+import 'logo.dart';
 import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,7 +21,7 @@ const _grn = Color(0xFF047B5D);
 const _red = Color(0xFF8E0B21);
 
 TextStyle _ts(double s, FontWeight w, Color c, {double h = 1.3, double ls = 0}) =>
-    TextStyle(fontFamily: 'Manrope', fontSize: s, fontWeight: w, color: c, height: h, letterSpacing: ls);
+    TextStyle(fontFamily: 'Inter', fontFamilyFallback: const ['Noto Sans Malayalam', 'Noto Sans'], fontSize: s, fontWeight: w, color: c, height: h, letterSpacing: ls);
 
 /// First-run onboarding: welcome, problem, how it works, real email auth, shop setup, done.
 class OnboardingScreen extends StatefulWidget {
@@ -215,13 +216,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   Widget googleBtn() => Padding(
         padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
         child: pressable(authBusy || gBusy ? null : googleGo, Container(
-          width: double.infinity, height: 56,
+          width: double.infinity, height: 52,
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: _line, width: 1)),
           child: Center(child: gBusy
               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: _pink))
               : Row(mainAxisSize: MainAxisSize.min, children: [
                   const Icon(Icons.account_circle_outlined, size: 22, color: _ink), const SizedBox(width: 10),
-                  Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('Continue with Google', maxLines: 1, style: _ts(16, FontWeight.w700, _ink)))),
+                  Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('Continue with Google', maxLines: 1, style: _ts(16, FontWeight.w600, _ink)))),
                 ])),
         )),
       );
@@ -294,15 +295,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   }
 
   Widget cta(String label, VoidCallback? onTap, {bool busy = false}) => Opacity(opacity: onTap == null && !busy ? 0.55 : 1, child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 0, 22, 26),
+        padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
         child: pressable(busy ? null : onTap, Container(
-          width: double.infinity, height: 58,
-          decoration: BoxDecoration(color: _pink, borderRadius: BorderRadius.circular(12), boxShadow: const [
-            BoxShadow(color: Color(0x261A1A1A), blurRadius: 18, offset: Offset(0, 8)),
-          ]),
+          width: double.infinity, height: 52,
+          decoration: BoxDecoration(color: _pink, borderRadius: BorderRadius.circular(12)),
           child: Center(child: busy
               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
-              : Text(label, style: _ts(16, FontWeight.w700, Colors.white, ls: 0.1))),
+              : Text(label, style: _ts(16, FontWeight.w600, Colors.white))),
         )),
       ));
 
@@ -329,7 +328,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
 
   Widget logo(double s) => ClipRRect(
         borderRadius: BorderRadius.circular(s * 0.24),
-        child: Image.asset('assets/logo.jpg', width: s, height: s, fit: BoxFit.cover),
+        child: ShopLogo(size: s),
       );
 
   Widget livePill() => AnimatedBuilder(
@@ -355,8 +354,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
 
   Widget previewCard(String name) => Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: _line), boxShadow: const [
-          BoxShadow(color: Color(0x14000000), blurRadius: 24, offset: Offset(0, 10)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: _line), boxShadow: const [
+          BoxShadow(color: Color(0x0F000000), blurRadius: 3, offset: Offset(0, 1)),
         ]),
         child: Column(children: [
           Row(children: [
@@ -543,9 +542,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         const Spacer(flex: 34),
         st(0, Container(
           width: 88, height: 88,
-          decoration: const BoxDecoration(color: _pink, shape: BoxShape.circle, boxShadow: [
-            BoxShadow(color: Color(0x261A1A1A), blurRadius: 24, offset: Offset(0, 10)),
-          ]),
+          decoration: const BoxDecoration(color: _pink, shape: BoxShape.circle),
           child: const Icon(Icons.check_outlined, color: Colors.white, size: 40),
         )),
         const SizedBox(height: 30),

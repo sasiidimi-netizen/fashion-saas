@@ -62,6 +62,11 @@ void main() {
       l.addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
     }
     await l.load();
+    final inter = FontLoader('Inter');
+    for (final f in ['Regular', 'Medium', 'SemiBold']) {
+      inter.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Inter-$f.ttf').readAsBytesSync())));
+    }
+    await inter.load();
     final ic = FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(File('/home/sandbox/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf').readAsBytesSync())));
     await ic.load();
   });
@@ -281,13 +286,13 @@ void main() {
       await t.tap(find.text('Next')); await snap('account');
       await t.enterText(find.byType(TextField).at(0), 'new@seller.com');
       await t.enterText(find.byType(TextField).at(1), 'a-long-enough-password');
-      if (find.text('Continue').evaluate().isEmpty) { await t.drag(find.byType(ListView).last, const Offset(0, -700)); await t.pump(); } await t.tap(find.text('Continue')); await snap('otp');
+      if (find.text('Continue').evaluate().isEmpty) { await t.drag(find.byType(ListView).last, const Offset(0, -700)); await t.pump(); } await t.ensureVisible(find.text('Continue')); await t.pump(); await t.tap(find.text('Continue')); await snap('otp');
       await t.enterText(find.byKey(const Key('otp_field')), '123456'); await snap('shop');
       await t.enterText(find.byType(TextField).at(0), 'Fairy Fashion');
       await t.enterText(find.byType(TextField).at(1), '123');
-      if (find.text('Continue').evaluate().isEmpty) { await t.drag(find.byType(ListView).last, const Offset(0, -700)); await t.pump(); } await t.tap(find.text('Continue')); await snap('shop_err');
+      if (find.text('Continue').evaluate().isEmpty) { await t.drag(find.byType(ListView).last, const Offset(0, -700)); await t.pump(); } await t.ensureVisible(find.text('Continue')); await t.pump(); await t.tap(find.text('Continue')); await snap('shop_err');
       await t.enterText(find.byType(TextField).at(1), '9876543210');
-      if (find.text('Continue').evaluate().isEmpty) { await t.drag(find.byType(ListView).last, const Offset(0, -700)); await t.pump(); } await t.tap(find.text('Continue')); await snap('allset');
+      if (find.text('Continue').evaluate().isEmpty) { await t.drag(find.byType(ListView).last, const Offset(0, -700)); await t.pump(); } await t.ensureVisible(find.text('Continue')); await t.pump(); await t.tap(find.text('Continue')); await snap('allset');
       expect(bad, isEmpty);
     });
   }

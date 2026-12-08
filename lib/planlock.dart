@@ -112,15 +112,14 @@ class _FloatChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dy = math.sin((t + phase) * 2 * math.pi) * 7;
-    final op = faded ? 0.2 : 0.97;
     return Transform.translate(
       offset: Offset(0, dy),
       child: Transform.rotate(
         angle: angle,
         child: Container(
           width: size, height: size,
-          decoration: BoxDecoration(color: Colors.white.withValues(alpha: op), shape: BoxShape.circle, boxShadow: faded ? null : const [BoxShadow(color: Color(0x401A1A1A), blurRadius: 18, offset: Offset(0, 8))]),
-          child: Icon(icon, size: size * 0.56, color: faded ? Colors.white : const Color(0xFF303030)),
+          decoration: BoxDecoration(color: faded ? const Color(0xFFE3E3E3) : Colors.white, shape: BoxShape.circle, border: faded ? null : Border.all(color: line), boxShadow: faded ? null : const [BoxShadow(color: Color(0x14000000), blurRadius: 3, offset: Offset(0, 1))]),
+          child: Icon(icon, size: size * 0.56, color: faded ? mut : const Color(0xFF303030)),
         ),
       ),
     );
@@ -144,8 +143,8 @@ class _TrialStartState extends State<TrialStartScreen> with SingleTickerProvider
         final w = bc.maxWidth;
         return Stack(children: [
           // soft glow discs behind the chips
-          Positioned(left: w * 0.08, top: 40, child: Container(width: 190 * scale, height: 190 * scale, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x1FFFFFFF)))),
-          Positioned(right: w * 0.02, top: 120 * scale, child: Container(width: 130 * scale, height: 130 * scale, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x14FFFFFF)))),
+          Positioned(left: w * 0.08, top: 40, child: Container(width: 190 * scale, height: 190 * scale, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x0F1A1A1A)))),
+          Positioned(right: w * 0.02, top: 120 * scale, child: Container(width: 130 * scale, height: 130 * scale, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x0A1A1A1A)))),
           Positioned(left: w * 0.16, top: 70 * scale, child: _FloatChip(icon: Icons.checkroom_outlined, size: 92 * scale, phase: 0, t: t, angle: -0.12)),
           Positioned(right: w * 0.14, top: 44 * scale, child: _FloatChip(icon: Icons.shopping_bag_outlined, size: 66 * scale, phase: 0.35, t: t, angle: 0.1)),
           Positioned(left: w * 0.52, top: 150 * scale, child: _FloatChip(icon: Icons.local_offer_outlined, size: 54 * scale, phase: 0.6, t: t, angle: 0.35)),
@@ -154,13 +153,13 @@ class _TrialStartState extends State<TrialStartScreen> with SingleTickerProvider
         ]);
       });
 
-  static const heroGrad = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF616161), Color(0xFF4A4A4A), Color(0xFF1A1A1A)], stops: [0.0, 0.55, 1.0]);
+  static const heroBg = Color(0xFFF1F1F1);
 
   Widget cta(BuildContext context, {bool dark = true}) => SizedBox(
-        height: 56,
+        height: 52,
         child: FilledButton(
           key: const Key('plan_subscribe'),
-          style: FilledButton.styleFrom(backgroundColor: dark ? ink : Colors.white, foregroundColor: dark ? Colors.white : brand, elevation: 10, shadowColor: const Color(0x4D1A1A1A), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+          style: FilledButton.styleFrom(backgroundColor: dark ? ink : Colors.white, foregroundColor: dark ? Colors.white : brand, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
           onPressed: () => subscribeOnline(context, widget.shop),
           child: const Text('Start with ₹2', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         ),
@@ -174,14 +173,14 @@ class _TrialStartState extends State<TrialStartScreen> with SingleTickerProvider
         final t = c.value;
         // variant 3: hero art, white sheet overlapping with rounded top corners
         return Container(
-          decoration: const BoxDecoration(gradient: heroGrad),
+          color: heroBg,
           child: Column(children: [
             Expanded(flex: 10, child: art(t, scale: 1.05)),
             Expanded(
               flex: 9,
               child: Container(
                 width: double.infinity,
-                decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(36)), boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 24, offset: Offset(0, -6))]),
+                decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(16)), border: Border(top: BorderSide(color: line), left: BorderSide(color: line), right: BorderSide(color: line))),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 28),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
