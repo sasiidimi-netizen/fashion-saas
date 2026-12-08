@@ -43,15 +43,29 @@ class _ProductsTabState extends State<ProductsTab> {
     });
   }
 
+  /// The Out of stock tab exists only after arriving through Home's action row;
+  /// leaving the Products tab hides it again.
+  bool showOut = false;
+
   void _tick() {
-    if (widget.shop.tab == 1) load();
+    if (widget.shop.tab == 1) {
+      load();
+    } else if (showOut) {
+      setState(() {
+        showOut = false;
+        if (sel == 'out') sel = 'all';
+      });
+    }
   }
 
-  // Home's "+n more" asks for the stock filter.
+  // Home's "Products out of stock" action asks for the Out of stock tab.
   void _stockFocus() {
     if (widget.shop.stockFocus.value) {
       widget.shop.stockFocus.value = false;
-      setState(() => sel = 'stock');
+      setState(() {
+        showOut = true;
+        sel = 'out';
+      });
     }
   }
 
@@ -79,7 +93,7 @@ class _ProductsTabState extends State<ProductsTab> {
           err = null;
           if (sel != 'all' &&
               sel != 'unc' &&
-              sel != 'stock' &&
+              sel != 'out' &&
               !cats.any((c) => (c as Map)['id'] == sel)) {
             sel = 'all';
           }
@@ -97,8 +111,8 @@ class _ProductsTabState extends State<ProductsTab> {
 
   List get shown {
     final q = searchC.text.trim().toLowerCase();
-    if (sel == 'stock') {
-      final ids = {for (final i in stockIssues(items)) i.id};
+    if (sel == 'out') {
+      final ids = {for (final i in outIssues(items)) i.id};
       return items.where((p0) {
         final p = p0 as Map;
         return ids.contains('${p['id']}') &&
@@ -413,6 +427,37 @@ class _ProductsTabState extends State<ProductsTab> {
                           ),
                         ),
                       ),
+                    // On the Out of stock tab, name the sizes that are gone.
+                    if (sel == 'out' && p['size_stock'] is Map)
+                      Builder(builder: (_) {
+                        final iss = outIssues([p]);
+                        if (iss.isEmpty || iss.first.outSizes.isEmpty) {
+                          return const SizedBox.shrink();
+                        }
+                        return Positioned(
+                          left: 8,
+                          bottom: 8,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: line),
+                            ),
+                            child: Text(
+                              iss.first.summary(),
+                              style: const TextStyle(
+                                color: ink,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
                     if (selecting)
                       Positioned(
                         right: 8,
@@ -561,9 +606,9 @@ class _ProductsTabState extends State<ProductsTab> {
                   children: [
                     catChip('all', t('all')),
                     catChip('unc', t('uncat')),
+                    if (showOut) catChip('out', t('outofstock')),
                     for (final Map c in cats)
                       catChip('${c['id']}', '${c['name']}'),
-                    catChip('stock', t('needsstock')),
                     GestureDetector(
                       key: const Key('catchip_new'),
                       onTap: newCategory,
@@ -674,8 +719,8 @@ class _ProductsTabState extends State<ProductsTab> {
                             Text(
                               sel == 'unc' && searchC.text.trim().isEmpty
                                   ? t('allcatd')
-                                  : sel == 'stock' && searchC.text.trim().isEmpty
-                                  ? t('nostockissues')
+                                  : sel == 'out' && searchC.text.trim().isEmpty
+                                  ? t('noneout')
                                   : searchC.text.trim().isNotEmpty
                                   ? t('nomatch')
                                   : t('nochere'),
@@ -684,26 +729,6 @@ class _ProductsTabState extends State<ProductsTab> {
                             ),
                           ],
                         ),
-                      ),
-                    )
-                  : sel == 'stock'
-                  ? RefreshIndicator(
-                      color: ink,
-                      onRefresh: withTap(load),
-                      child: ListView(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
-                        children: [
-                          Container(
-                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line, width: 1)),
-                            clipBehavior: Clip.antiAlias,
-                            child: StockRows(
-                              shop: widget.shop,
-                              issues: stockIssues(list),
-                              onSaved: () => load(),
-                              onOpen: (p) => open(p),
-                            ),
-                          ),
-                        ],
                       ),
                     )
                   : RefreshIndicator(
