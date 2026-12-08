@@ -359,6 +359,8 @@ class _ProductsTabState extends State<ProductsTab> {
                               size: 34,
                             )
                           : Image.network(
+      frameBuilder: fadeFrame,
+      gaplessPlayback: true,
                               img,
                               cacheWidth: 480,
                               fit: BoxFit.cover,
@@ -433,11 +435,9 @@ class _ProductsTabState extends State<ProductsTab> {
                       Text(
                         rupees(p['price_paise'] as num),
                         style: TextStyle(
-                          color: p['compare_at_paise'] != null ? ink : mut,
+                          color: ink,
                           fontSize: 15,
-                          fontWeight: p['compare_at_paise'] != null
-                              ? FontWeight.w700
-                              : FontWeight.w400,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       if (p['compare_at_paise'] != null &&
@@ -620,7 +620,7 @@ class _ProductsTabState extends State<ProductsTab> {
             ],
             Expanded(
               child: loading
-                  ? const Center(child: CircularProgressIndicator(color: ink))
+                  ? const SkeletonGrid()
                   : err != null
                   ? Center(
                       child: Padding(
@@ -663,14 +663,14 @@ class _ProductsTabState extends State<ProductsTab> {
                     )
                   : RefreshIndicator(
                       color: ink,
-                      onRefresh: load,
+                      onRefresh: withTap(load),
                       child: GridView.count(
                         crossAxisCount: 2,
                         mainAxisSpacing: 0,
                         crossAxisSpacing: 12,
                         childAspectRatio: 0.62 / (1 + (MediaQuery.textScalerOf(context).scale(14) / 14 - 1).clamp(0.0, 1.0) * 0.55),
                         padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
-                        children: [for (final p in list) tile(p as Map)],
+                        children: [for (var i = 0; i < list.length; i++) RepaintBoundary(child: Appear(index: i, child: tile(list[i] as Map)))],
                       ),
                     ),
             ),
@@ -1611,6 +1611,8 @@ class _ProductEditState extends State<ProductEdit> {
                   for (final im in existing)
                     photoBox(
                       Image.network(
+      frameBuilder: fadeFrame,
+      gaplessPlayback: true,
                         (im as Map)['thumb_url'] as String,
                         fit: BoxFit.cover,
                       ),
@@ -1878,10 +1880,10 @@ class _ProductEditState extends State<ProductEdit> {
             pad: 6,
             child: SwitchListTile(
               value: soldOut,
-              onChanged: (v) => setState(() {
+              onChanged: (v) { HapticFeedback.selectionClick(); setState(() {
                 soldOut = v;
                 mark();
-              }),
+              }); },
               title: Text(
                 t('soldout'),
                 style: const TextStyle(

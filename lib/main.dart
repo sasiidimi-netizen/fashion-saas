@@ -33,6 +33,7 @@ class ShopLinkApp extends StatelessWidget {
           title: 'Shopmate',
           debugShowCheckedModeBanner: false,
           theme: buildTheme(),
+          scrollBehavior: const ShopScroll(),
           home: api.signedIn ? Gate(api) : OnboardingScreen(api),
         ),
       );

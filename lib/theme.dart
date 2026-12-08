@@ -1,10 +1,12 @@
+import 'dart:async';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 
 const bg = Color(0xFFF1F1F1);
 const ink = Color(0xFF212121);
 const mut = Color(0xFF4A4A4A);
-const line = Color(0xFFD6D6D6);
+const line = Color(0xFFDEDEDE);
 const acc = Color(0xFFCC4F75);
 const wagreen = Color(0xFF1FA855);
 
@@ -20,6 +22,12 @@ ThemeData buildTheme() {
   return ThemeData(
     useMaterial3: true,
     colorScheme: base,
+    // Android: the system back preview (Android 14+) with the fade-forward push; iOS keeps its slide and edge swipe.
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+    }),
+    splashFactory: InkRipple.splashFactory,
+    highlightColor: const Color(0x0F000000),
     scaffoldBackgroundColor: bg,
     appBarTheme: const AppBarTheme(
       backgroundColor: bg,
@@ -61,20 +69,14 @@ ThemeData buildTheme() {
     ),
     fontFamily: 'Inter',
     fontFamilyFallback: const ['Noto Sans Malayalam', 'Noto Sans'],
+    // Type scale: tight tracking on big text, relaxed line height on body, figures that line up.
     textTheme: const TextTheme(
-      headlineMedium: TextStyle(
-        fontSize: 34,
-        fontWeight: FontWeight.w800,
-        color: ink,
-        letterSpacing: -0.5,
-      ),
-      titleMedium: TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
-        color: ink,
-      ),
-      bodyLarge: TextStyle(fontSize: 17, color: ink),
-      bodyMedium: TextStyle(fontSize: 16, color: ink),
+      headlineMedium: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: ink, letterSpacing: -0.8, height: 1.15),
+      titleLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: ink, letterSpacing: -0.4, height: 1.2),
+      titleMedium: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.2, height: 1.25),
+      bodyLarge: TextStyle(fontSize: 17, color: ink, height: 1.35, fontFeatures: [FontFeature.tabularFigures()]),
+      bodyMedium: TextStyle(fontSize: 16, color: ink, height: 1.35, fontFeatures: [FontFeature.tabularFigures()]),
+      labelLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, letterSpacing: -0.1),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -126,6 +128,163 @@ const unsavedChip = Padding(
   ),
 );
 
+
+// ---- Motion: short, calm and tied to the tap (Polaris: purposeful, responsive, snappy) ----
+const kFast = Duration(milliseconds: 120);
+const kQuick = Duration(milliseconds: 200);
+const kEase = Cubic(0.25, 0.1, 0.25, 1); // quick start, controlled finish
+const kEaseOut = Cubic(0.19, 0.91, 0.38, 1);
+
+/// One scroll feel everywhere: soft bounce, no glow, drag with mouse or touch.
+class ShopScroll extends MaterialScrollBehavior {
+  const ShopScroll();
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) => const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+  @override
+  Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) => child;
+}
+
+/// Presses in a little on touch (instant feedback) and gives a light tap on release.
+class Press extends StatefulWidget {
+  const Press({super.key, required this.child, this.enabled = true, this.scale = 0.97});
+  final Widget child;
+  final bool enabled;
+  final double scale;
+  @override
+  State<Press> createState() => _PressState();
+}
+
+class _PressState extends State<Press> {
+  bool down = false;
+  void _set(bool v) { if (widget.enabled && down != v) setState(() => down = v); }
+  @override
+  Widget build(BuildContext context) => Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) => _set(true),
+        onPointerUp: (_) => _set(false),
+        onPointerCancel: (_) => _set(false),
+        child: AnimatedScale(scale: down ? widget.scale : 1, duration: kFast, curve: kEase, child: widget.child),
+      );
+}
+
+/// Skeleton blocks pulse together from one clock.
+class SkeletonScope extends StatefulWidget {
+  const SkeletonScope({super.key, required this.child});
+  final Widget child;
+  @override
+  State<SkeletonScope> createState() => _SkeletonScopeState();
+}
+
+class _SkeletonScopeState extends State<SkeletonScope> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat(reverse: true);
+  @override
+  void dispose() { c.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: IgnorePointer(
+          child: FadeTransition(opacity: Tween(begin: 0.55, end: 1.0).animate(CurvedAnimation(parent: c, curve: Curves.easeInOut)), child: widget.child),
+        ),
+      );
+}
+
+class _Bone extends StatelessWidget {
+  const _Bone({this.w, required this.h, this.r = 8});
+  final double? w;
+  final double h, r;
+  @override
+  Widget build(BuildContext context) => Container(width: w, height: h, decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(r)));
+}
+
+/// Placeholder for a list of cards (orders, settings rows) while the first answer loads.
+class SkeletonList extends StatelessWidget {
+  const SkeletonList({super.key, this.count = 5});
+  final int count;
+  @override
+  Widget build(BuildContext context) => SkeletonScope(
+        child: ListView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          children: [
+            for (var i = 0; i < count; i++)
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: line)),
+                child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [_Bone(w: 120, h: 16), Spacer(), _Bone(w: 64, h: 22, r: 11)]),
+                  SizedBox(height: 14),
+                  Row(children: [_Bone(w: 52, h: 52, r: 12), SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_Bone(h: 14), SizedBox(height: 8), _Bone(w: 90, h: 12)]))]),
+                ]),
+              ),
+          ],
+        ),
+      );
+}
+
+/// Placeholder for the two-column product grid.
+class SkeletonGrid extends StatelessWidget {
+  const SkeletonGrid({super.key});
+  @override
+  Widget build(BuildContext context) => SkeletonScope(
+        child: GridView.count(
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 2,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+          childAspectRatio: 0.78,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+          children: [
+            for (var i = 0; i < 6; i++)
+              const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: _Bone(r: 18, h: double.infinity)),
+                SizedBox(height: 10),
+                _Bone(h: 14),
+                SizedBox(height: 6),
+                _Bone(w: 70, h: 12),
+              ]),
+          ],
+        ),
+      );
+}
+
+/// Skeleton, then content: cross-fades in 200 ms so the screen never jumps.
+Widget swapIn(Widget child, {Object? key}) => AnimatedSwitcher(
+      duration: kQuick,
+      switchInCurve: kEaseOut,
+      layoutBuilder: (cur, prev) => Stack(fit: StackFit.expand, children: [...prev, ?cur]),
+      child: KeyedSubtree(key: ValueKey(key ?? child.runtimeType), child: child),
+    );
+
+/// For Image.network / Image.memory: the photo fades in instead of popping in.
+Widget fadeFrame(BuildContext c, Widget child, int? frame, bool sync) => sync
+    ? child
+    : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: kQuick, curve: kEaseOut, child: child);
+
+/// A switch that ticks once when it flips.
+ValueChanged<bool>? tapped(ValueChanged<bool>? f) => f == null ? null : (v) { HapticFeedback.selectionClick(); f(v); };
+
+/// List entrance: a short fade and 8 px rise, staggered by position (Polaris "appear above").
+/// Plays once when the item is first built, never again on refresh.
+class Appear extends StatelessWidget {
+  const Appear({super.key, required this.index, required this.child});
+  final int index;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final d = Duration(milliseconds: 180 + (index > 7 ? 7 : index) * 35);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: d,
+      curve: kEaseOut,
+      builder: (_, v, c) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, (1 - v) * 8), child: c)),
+      child: child,
+    );
+  }
+}
+
+/// Pull to refresh with a light tap when the refresh starts.
+Future<void> Function() withTap(Future<void> Function() f) => () { HapticFeedback.lightImpact(); return f(); };
+
 /// Big, easy-to-tap button used everywhere.
 class Big extends StatelessWidget {
   const Big(
@@ -151,18 +310,20 @@ class Big extends StatelessWidget {
     return SizedBox(
     width: double.infinity,
     child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 56),
-      child: Material(
+      constraints: const BoxConstraints(minHeight: 52),
+      child: Press(enabled: onTap != null && !busy, scale: 0.98, child: Material(
         color: color,
+        elevation: color == acc && onTap != null && !busy ? 3 : 0,
+        shadowColor: const Color(0x66CC4F75),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
           side: border
               ? const BorderSide(color: line, width: 1.5)
               : BorderSide.none,
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: busy ? null : onTap,
+          borderRadius: BorderRadius.circular(16),
+          onTap: busy || onTap == null ? null : () { HapticFeedback.lightImpact(); onTap!(); },
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
             child: Center(
@@ -199,7 +360,7 @@ class Big extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     ),
   );
   }
@@ -220,18 +381,20 @@ class Card1 extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: Material(
+    child: Press(enabled: onTap != null, scale: 0.985, child: Material(
       color: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         side: BorderSide(color: hi ? wagreen : line, width: hi ? 2 : 1),
       ),
+      shadowColor: const Color(0x26000000),
+      elevation: 1.5,
       child: InkWell(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         onTap: onTap,
         child: Padding(padding: EdgeInsets.all(pad), child: child),
       ),
-    ),
+    )),
   );
 }
 

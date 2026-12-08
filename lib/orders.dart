@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
@@ -291,7 +292,7 @@ class _OrdersTabState extends State<OrdersTab> {
             side: const BorderSide(color: line),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-            onSelected: (_) => setState(() => filter = g),
+            onSelected: (_) { HapticFeedback.selectionClick(); setState(() => filter = g); },
           ),
         );
     return Column(children: [
@@ -300,18 +301,18 @@ class _OrdersTabState extends State<OrdersTab> {
       const SizedBox(height: 10),
       Expanded(
         child: loading
-            ? const Center(child: CircularProgressIndicator(color: ink))
+            ? const SkeletonList()
             : err != null
                 ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(err!), const SizedBox(height: 12), Big(t('retry'), load)])))
                 : RefreshIndicator(
                     color: ink,
-                    onRefresh: load,
+                    onRefresh: withTap(load),
                     child: shown.isEmpty
                         ? ListView(children: [Padding(padding: const EdgeInsets.only(top: 60), child: Empty(Icons.receipt_long_outlined, t('noorders_t'), t('noorders'))),
                             if (more) Padding(padding: const EdgeInsets.all(20), child: OutlinedButton(onPressed: loadingOlder ? null : loadOlder, child: Text(loadingOlder ? 'Loading...' : 'Show older orders'))),
                           ])
                         : ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 20), children: [
-                            for (final o in shown) card(o as Map),
+                            for (var i = 0; i < shown.length; i++) RepaintBoundary(child: Appear(index: i, child: card(shown[i] as Map))),
                             if (more) Padding(padding: const EdgeInsets.only(top: 8), child: OutlinedButton(onPressed: loadingOlder ? null : loadOlder, child: Text(loadingOlder ? 'Loading...' : 'Show older orders'))),
                           ]),
                   ),

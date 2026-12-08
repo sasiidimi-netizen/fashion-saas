@@ -266,7 +266,7 @@ class _SettingsTabState extends State<SettingsTab> {
             Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: ink)),
             if (sub != null) Text(sub, style: const TextStyle(fontSize: 13, color: mut)),
           ])),
-          Switch(value: on, onChanged: onChanged, activeThumbColor: Colors.white, activeTrackColor: ink, inactiveThumbColor: Colors.white, inactiveTrackColor: const Color(0xFFD5D7DB), trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent)),
+          Switch(value: on, onChanged: tapped(onChanged), activeThumbColor: Colors.white, activeTrackColor: ink, inactiveThumbColor: Colors.white, inactiveTrackColor: const Color(0xFFD5D7DB), trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent)),
         ]),
       );
 
@@ -285,7 +285,7 @@ class _SettingsTabState extends State<SettingsTab> {
         ),
       );
 
-  Widget toggle(String text, bool v, ValueChanged<bool> on) => Card1(pad: 4, child: SwitchListTile(value: v, onChanged: on, title: Text(text, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)), activeThumbColor: Colors.white, activeTrackColor: acc));
+  Widget toggle(String text, bool v, ValueChanged<bool> on) => Card1(pad: 4, child: SwitchListTile(value: v, onChanged: tapped(on), title: Text(text, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)), activeThumbColor: Colors.white, activeTrackColor: acc));
 
   @override
   Widget build(BuildContext context) {

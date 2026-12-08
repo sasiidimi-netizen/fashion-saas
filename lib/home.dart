@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'onboarding.dart';
@@ -228,8 +229,9 @@ class Tabs extends StatefulWidget {
   State<Tabs> createState() => _TabsState();
 }
 
-class _TabsState extends State<Tabs> with WidgetsBindingObserver {
+class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   int ix = 0;
+  late final AnimationController _fade = AnimationController(vsync: this, duration: kQuick, value: 1);
   Timer? poll;
   void startPoll() { poll?.cancel(); poll = Timer.periodic(const Duration(seconds: 30), (_) => widget.shop.tick.value++); }
   @override
@@ -252,7 +254,7 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver {
   @override
   void initState() { super.initState(); widget.shop.api.reconnected.addListener(_back); widget.shop.goTab.addListener(jump); widget.shop.tick.addListener(_unlockCheck); WidgetsBinding.instance.addObserver(this); startPoll(); }
   @override
-  void dispose() { widget.shop.api.reconnected.removeListener(_back); poll?.cancel(); WidgetsBinding.instance.removeObserver(this); widget.shop.goTab.removeListener(jump); widget.shop.tick.removeListener(_unlockCheck); super.dispose(); }
+  void dispose() { widget.shop.api.reconnected.removeListener(_back); poll?.cancel(); _fade.dispose(); WidgetsBinding.instance.removeObserver(this); widget.shop.goTab.removeListener(jump); widget.shop.tick.removeListener(_unlockCheck); super.dispose(); }
   @override
   Widget build(BuildContext context) {
     final s = widget.shop;
@@ -261,14 +263,20 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver {
     return ValueListenableBuilder<String>(
       valueListenable: lang,
       builder: (_, _, _) => Scaffold(
-        body: SafeArea(bottom: false, child: Column(children: [OfflineBanner(s.api), Expanded(child: IndexedStack(index: ix, children: pages))])),
-        bottomNavigationBar: NavigationBar(
-          height: 74,
+        body: SafeArea(bottom: false, child: Column(children: [OfflineBanner(s.api), Expanded(child: FadeTransition(opacity: Tween(begin: 0.4, end: 1.0).animate(CurvedAnimation(parent: _fade, curve: kEaseOut)), child: IndexedStack(index: ix, children: pages)))])),
+        bottomNavigationBar: DecoratedBox(
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: Color(0xFFE6E6E6))),
+            boxShadow: [BoxShadow(color: Color(0x0F000000), blurRadius: 12, offset: Offset(0, -2))],
+          ),
+          child: NavigationBar(
+          height: 72,
+          elevation: 0,
           backgroundColor: Colors.white,
           indicatorColor: const Color(0xFFF6D8E3),
           selectedIndex: ix,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          onDestinationSelected: (i) { setState(() => ix = i); s.tab = i; s.tick.value++; },
+          onDestinationSelected: (i) { if (i != ix) { HapticFeedback.selectionClick(); _fade.forward(from: 0); } setState(() => ix = i); s.tab = i; s.tick.value++; },
           destinations: [
             NavigationDestination(icon: const Icon(Icons.storefront_outlined, size: 26), selectedIcon: const Icon(Icons.storefront, size: 26), label: t('mystore')),
             NavigationDestination(icon: const Icon(Icons.checkroom_outlined, size: 26), selectedIcon: const Icon(Icons.checkroom, size: 26), label: t('products')),
@@ -279,7 +287,7 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver {
             ),
             NavigationDestination(icon: const Icon(Icons.settings_outlined, size: 26), selectedIcon: const Icon(Icons.settings, size: 26), label: t('settings')),
           ],
-        ),
+        )),
       ),
     );
   }
