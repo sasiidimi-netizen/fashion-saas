@@ -1468,21 +1468,41 @@ class _ProductEditState extends State<ProductEdit> {
     child: Text(s, style: const TextStyle(color: mut, fontSize: 14)),
   );
 
-  Widget sizeRow(String sz) {
+  List<String> sizeOrder([Map<String, int>? m]) {
+    final src = m ?? sizeStock ?? const <String, int>{};
+    return [
+      for (final sz in _sizeChoices)
+        if (src.containsKey(sz)) sz,
+      for (final sz in src.keys)
+        if (!_sizeChoices.contains(sz)) sz,
+    ];
+  }
+
+  Widget sizePill(String sz) {
     final n = sizeStock?[sz] ?? 0;
-    Widget step(IconData ic, int d, String k) => Material(
+    return Container(
+      key: Key('sizerow_$sz'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: n == 0 ? const Color(0xFFFBE9EE) : acc.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Text(sz, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: acc)),
+        const SizedBox(width: 8),
+        Text(n == 0 ? t('soldout') : '$n', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: n == 0 ? acc : ink)),
+      ]),
+    );
+  }
+
+  Widget sheetRow(String sz, int n, bool bad, void Function(String sz, int d) step) {
+    Widget btn(IconData ic, int d, String k) => Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         key: Key(k),
         borderRadius: BorderRadius.circular(12),
-        onTap: () => setState(() {
-          final v = n + d;
-          if (v < 0 || v > 100000) return;
-          sizeStock![sz] = v;
-          if (badF == 'sizestock' && sizeStock!.values.any((x) => x > 0)) badF = null;
-          mark();
-        }),
+        onTap: () => step(sz, d),
         child: Container(
           width: 44, height: 44,
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: line, width: 1.2)),
@@ -1491,16 +1511,16 @@ class _ProductEditState extends State<ProductEdit> {
       ),
     );
     return Container(
-      key: Key('sizerow_$sz'),
+      key: Key('sheetrow_$sz'),
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: badF == 'sizestock' ? const Color(0xFF8E0B21) : line, width: 1.2)),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: bad ? const Color(0xFF8E0B21) : line, width: 1.2)),
       child: Row(children: [
         Container(
           width: 44, height: 44,
           decoration: BoxDecoration(color: acc.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
           alignment: Alignment.center,
-          child: Text(sz == 'Free' ? 'Free' : sz, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: acc)),
+          child: Text(sz, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: acc)),
         ),
         const Spacer(),
         if (n == 0)
@@ -1512,14 +1532,92 @@ class _ProductEditState extends State<ProductEdit> {
         else
           Text(t('instock').replaceFirst('{n}', '$n'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: mut)),
         const SizedBox(width: 10),
-        step(Icons.remove, -1, 'szminus_$sz'),
+        btn(Icons.remove, -1, 'szminus_$sz'),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Text('$n', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ink)),
         ),
-        step(Icons.add, 1, 'szplus_$sz'),
+        btn(Icons.add, 1, 'szplus_$sz'),
       ]),
     );
+  }
+
+  Future<void> openSizeSheet() async {
+    final order = sizeStock != null
+        ? sizeOrder()
+        : [
+            for (final sz in _sizeChoices)
+              if (sizes.contains(sz)) sz,
+            for (final sz in sizes)
+              if (!_sizeChoices.contains(sz)) sz,
+          ];
+    if (order.isEmpty) return;
+    final local = {for (final sz in order) sz: sizeStock?[sz] ?? 0};
+    String? err;
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: bg,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (c) => StatefulBuilder(builder: (c, setS) {
+        void step(String sz, int d) {
+          final v = (local[sz] ?? 0) + d;
+          if (v < 0 || v > 100000) return;
+          setS(() {
+            local[sz] = v;
+            if (local.values.any((x) => x > 0)) err = null;
+          });
+        }
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, 12, 20, 16 + MediaQuery.of(c).viewInsets.bottom),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.75),
+              child: SingleChildScrollView(
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: line, borderRadius: BorderRadius.circular(2)))),
+              const SizedBox(height: 16),
+              Text(t('stockpersize'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: ink)),
+              const SizedBox(height: 4),
+              Text(t('spsizehint'), style: const TextStyle(color: mut, fontSize: 14, height: 1.4)),
+              const SizedBox(height: 16),
+              for (final sz in order) sheetRow(sz, local[sz] ?? 0, err != null, step),
+              if (err != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(children: [
+                    const Icon(Icons.error_outline, size: 18, color: Color(0xFF8E0B21)),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(t('spsizeerr'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF8E0B21), height: 1.35))),
+                  ]),
+                ),
+              const SizedBox(height: 12),
+              FilledButton(
+                key: const Key('sizesheet_save'),
+                style: FilledButton.styleFrom(backgroundColor: acc, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                onPressed: () {
+                  if (local.values.every((v) => v == 0)) {
+                    setS(() => err = 'all0');
+                    return;
+                  }
+                  Navigator.pop(c, true);
+                },
+                child: Text(t('save'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              ),
+                ]),
+              ),
+            ),
+          ),
+        );
+      }),
+    );
+    if (saved == true && mounted) {
+      setState(() {
+        sizeStock = local;
+        badF = null;
+        mark();
+      });
+    }
   }
 
   Widget chip(String s, bool on, VoidCallback tap) => GestureDetector(
@@ -1726,11 +1824,7 @@ class _ProductEditState extends State<ProductEdit> {
               padding: const EdgeInsets.only(top: 12),
               child: GestureDetector(
                 key: const Key('size_setup'),
-                onTap: () => setState(() {
-                  sizeStock = { for (final sz in sizes) sz: 0 };
-                  badF = null;
-                  mark();
-                }),
+                onTap: openSizeSheet,
                 child: Text.rich(
                   TextSpan(children: [
                     TextSpan(text: '${t('tracksizes')} ', style: const TextStyle(fontSize: 14, color: mut)),
@@ -1744,11 +1838,34 @@ class _ProductEditState extends State<ProductEdit> {
             AnimatedSize(
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOut,
-              child: Column(children: [ for (final sz in sizeStock!.keys.toList()) sizeRow(sz) ]),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(t('spsizehint'), style: const TextStyle(color: mut, fontSize: 14, height: 1.4)),
+              child: Container(
+                key: const Key('sizesummary'),
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: badF == 'sizestock' ? const Color(0xFF8E0B21) : line, width: 1.2)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Wrap(spacing: 8, runSpacing: 8, children: [for (final sz in sizeOrder()) sizePill(sz)]),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      key: const Key('size_edit'),
+                      onPressed: openSizeSheet,
+                      icon: const Icon(Icons.tune_rounded, size: 18, color: acc),
+                      label: Text(t('editcounts'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: acc)),
+                      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      key: const Key('size_single'),
+                      onPressed: () => setState(() { sizeStock = null; badF = null; mark(); }),
+                      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                      child: Text(t('singlestock'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: mut)),
+                    ),
+                  ),
+                ]),
+              ),
             ),
             if (badF == 'sizestock')
               Padding(
@@ -1759,14 +1876,6 @@ class _ProductEditState extends State<ProductEdit> {
                   Expanded(child: Text(t('spsizeerr'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF8E0B21), height: 1.35))),
                 ]),
               ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                key: const Key('size_single'),
-                onPressed: () => setState(() { sizeStock = null; badF = null; mark(); }),
-                child: Text(t('singlestock'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: mut)),
-              ),
-            ),
           ],
           label(t('category')),
           Wrap(

@@ -758,7 +758,7 @@ void main() {
     },
   );
 
-  testWidgets('size stock: Free exclusive, set up rows, all-zero blocks save, body carries size_stock', (t) async {
+  testWidgets('size stock: Free exclusive, Set up popup, all-zero blocks, summary on page, body carries size_stock', (t) async {
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
     await t.tap(find.text('Products').last);
@@ -780,20 +780,20 @@ void main() {
     await t.pump();
     await t.tap(find.text('L').first);
     await t.pump();
-    // Set up per-size stock
+    // Set up opens the popup with a row per picked size, in chip order
     await t.tap(find.byKey(const Key('size_setup')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('sizerow_M')), findsOneWidget);
-    expect(find.byKey(const Key('sizerow_L')), findsOneWidget);
-    expect(find.byKey(const Key('sizerow_Free')), findsNothing);
-    // all zero blocks the save with a clear warning
-    await t.scrollUntilVisible(find.text('Save'), 300, scrollable: find.byType(Scrollable).first);
-    await t.tap(find.text('Save'));
+    expect(find.byKey(const Key('sheetrow_M')), findsOneWidget);
+    expect(find.byKey(const Key('sheetrow_L')), findsOneWidget);
+    expect(find.byKey(const Key('sheetrow_Free')), findsNothing);
+    expect(find.text('Stock per size'), findsOneWidget); // sheet title
+    // all zero: Save in the popup shows the warning and closes nothing
+    await t.tap(find.byKey(const Key('sizesheet_save')));
     await t.pumpAndSettle();
     expect(find.text('All sizes are at 0. Add stock to at least one size to save.'), findsOneWidget);
+    expect(find.byKey(const Key('sizesheet_save')), findsOneWidget); // still in the popup
     expect(bodies.keys.where((k) => k.startsWith('POST /v1/stores/s1/lite/products')), isEmpty);
     // enter real counts
-    await t.ensureVisible(find.byKey(const Key('szplus_M')));
     await t.tap(find.byKey(const Key('szplus_M')));
     await t.pump();
     await t.tap(find.byKey(const Key('szplus_M')));
@@ -801,6 +801,15 @@ void main() {
     await t.tap(find.byKey(const Key('szplus_L')));
     await t.pump();
     expect(find.text('All sizes are at 0. Add stock to at least one size to save.'), findsNothing);
+    // save the popup: it closes and the page shows the summary
+    await t.tap(find.byKey(const Key('sizesheet_save')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('sizesheet_save')), findsNothing);
+    expect(find.byKey(const Key('sizesummary')), findsOneWidget);
+    expect(find.byKey(const Key('sizerow_M')), findsOneWidget);
+    expect(find.byKey(const Key('sizerow_L')), findsOneWidget);
+    // single stock field is hidden in per-size mode
+    expect(find.text('Stock'), findsNothing);
     await t.scrollUntilVisible(find.text('Save'), 300, scrollable: find.byType(Scrollable).first);
     await t.tap(find.text('Save'));
     await t.pumpAndSettle();
@@ -809,7 +818,129 @@ void main() {
     expect(b['size_stock'], {'M': 2, 'L': 1});
   });
 
-  testWidgets('renders: stock per size rows', (t) async {
+  testWidgets('repro: edit existing product, Set up popup shows only picked sizes, summary follows chips', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Cotton Kurta')); // p1: options [M, L], no size_stock
+    await t.pumpAndSettle();
+    for (var i = 0; i < 8 && find.byKey(const Key('size_setup')).evaluate().isEmpty; i++) {
+      await t.drag(find.byType(ListView).last, const Offset(0, -260));
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(find.byKey(const Key('size_setup')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('size_setup')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('sheetrow_M')), findsOneWidget);
+    expect(find.byKey(const Key('sheetrow_L')), findsOneWidget);
+    for (final k in ['S', 'XL', 'XXL', 'Free']) {
+      expect(find.byKey(Key('sheetrow_$k')), findsNothing, reason: 'row $k must not exist');
+    }
+    // enter counts and save the popup
+    await t.tap(find.byKey(const Key('szplus_M')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('sizesheet_save')));
+    await t.pumpAndSettle();
+    // summary shows on the page; adding a size adds its pill, removing drops it
+    expect(find.byKey(const Key('sizerow_M')), findsOneWidget);
+    expect(find.byKey(const Key('sizerow_L')), findsOneWidget);
+    await t.ensureVisible(find.text('S').first);
+    await t.tap(find.text('S').first);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('sizerow_S')), findsOneWidget);
+    await t.tap(find.text('L').first);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('sizerow_L')), findsNothing);
+    // Free clears everything; its pill stands alone
+    await t.tap(find.text('Free of size'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('sizerow_Free')), findsOneWidget);
+    expect(find.byKey(const Key('sizerow_M')), findsNothing);
+    expect(find.byKey(const Key('sizerow_S')), findsNothing);
+    // untapping Free drops back to single stock
+    await t.tap(find.text('Free of size'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('sizesummary')), findsNothing);
+    expect(find.byKey(const Key('size_setup')), findsNothing); // no sizes -> no set-up line
+  });
+
+  testWidgets('renders: Free of size popup and page summary', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 2400);
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('Add product'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('f_title')), 'Glass Bangles Set');
+    await t.enterText(find.byKey(const Key('f_price')), '249');
+    for (var i = 0; i < 8 && find.text('Free of size').evaluate().isEmpty; i++) {
+      await t.drag(find.byType(ListView).last, const Offset(0, -260));
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(find.text('Free of size'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Free of size'));
+    await t.pump();
+    await t.tap(find.byKey(const Key('size_setup')));
+    await t.pumpAndSettle();
+    for (var i = 0; i < 5; i++) { await t.tap(find.byKey(const Key('szplus_Free'))); await t.pump(); }
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/14_size_free_sheet.png'));
+    await t.tap(find.byKey(const Key('sizesheet_save')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('sizerow_Free')));
+    await t.pumpAndSettle();
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/14_size_free.png'));
+  });
+
+  testWidgets('repro 2.14.0: saved per-size product reopens with its rows and counts', (t) async {
+    extraProducts = [
+      {
+        'id': 'pz', 'title': 'Denim Jacket', 'price_paise': 99900, 'sold_out': false, 'stock': 11,
+        'options': ['S', 'M', 'L'], 'colors': [], 'thumb_url': null, 'category_id': null,
+        'size_stock': {'S': 4, 'M': 7, 'L': 0},
+      },
+    ];
+    addTearDown(() => extraProducts = []);
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('Denim Jacket'), 200, scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Denim Jacket'));
+    await t.pumpAndSettle();
+    expect(find.text('Edit product'), findsOneWidget);
+    for (var i = 0; i < 10 && find.byKey(const Key('sizerow_M')).evaluate().isEmpty; i++) {
+      await t.drag(find.byType(ListView).last, const Offset(0, -260));
+      await t.pumpAndSettle();
+    }
+    expect(find.byKey(const Key('sizerow_M')), findsOneWidget, reason: 'per-size rows never rendered on reopen');
+    expect(find.byKey(const Key('sizerow_S')), findsOneWidget);
+    expect(find.byKey(const Key('sizerow_M')), findsOneWidget);
+    expect(find.byKey(const Key('sizerow_L')), findsOneWidget);
+    expect(find.byKey(const Key('sizerow_XL')), findsNothing);
+    expect(find.byKey(const Key('sizerow_Free')), findsNothing);
+    expect(find.descendant(of: find.byKey(const Key('sizerow_S')), matching: find.text('4')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('sizerow_M')), matching: find.text('7')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('sizerow_L')), matching: find.text('Sold out')), findsOneWidget);
+    // single stock field must be hidden in per-size mode
+    expect(find.text('Stock'), findsNothing);
+    // Edit counts reopens the popup with the saved counts
+    await t.ensureVisible(find.byKey(const Key('size_edit')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('size_edit')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('sheetrow_S')), findsOneWidget);
+    expect(find.byKey(const Key('sheetrow_L')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('sheetrow_M')), matching: find.text('7 in stock')), findsOneWidget);
+    await t.tap(find.byKey(const Key('sizesheet_save')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('sizesheet_save')), findsNothing);
+  });
+
+  testWidgets('renders: stock per size popup and page summary', (t) async {
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 2400);
     await t.tap(find.text('Products').last);
@@ -825,15 +956,22 @@ void main() {
     }
     await t.ensureVisible(find.text('M').first);
     await t.pumpAndSettle();
-    for (final sz in ['S', 'M', 'L', 'XL']) { await t.tap(find.text(sz).first); await t.pump(); }
+    // picked out of order on purpose: rows must still come out in chip order
+    for (final sz in ['XL', 'S', 'L', 'M']) { await t.tap(find.text(sz).first); await t.pump(); }
     await t.tap(find.byKey(const Key('size_setup')));
     await t.pumpAndSettle();
     for (var i = 0; i < 8; i++) { await t.tap(find.byKey(const Key('szplus_S'))); await t.pump(); }
     for (var i = 0; i < 3; i++) { await t.tap(find.byKey(const Key('szplus_M'))); await t.pump(); }
     for (var i = 0; i < 12; i++) { await t.tap(find.byKey(const Key('szplus_XL'))); await t.pump(); }
-    await t.ensureVisible(find.byKey(const Key('sizerow_XL')));
+    // chip order in the popup: S, M, L, XL even though tapped XL, S, L, M
+    final ys = [for (final sz in ['S', 'M', 'L', 'XL']) t.getTopLeft(find.byKey(Key('sheetrow_$sz'))).dy];
+    expect(ys, orderedEquals(ys.toList()..sort()), reason: 'rows must be in chip order');
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/13_sizestock_sheet.png'));
+    await t.tap(find.byKey(const Key('sizesheet_save')));
     await t.pumpAndSettle();
-    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/13_sizestock.png'));
+    await t.ensureVisible(find.byKey(const Key('sizesummary')));
+    await t.pumpAndSettle();
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/13_sizestock_page.png'));
   });
 
   testWidgets(

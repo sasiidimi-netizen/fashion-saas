@@ -112,6 +112,7 @@ const Map<String, List<String>> _t = {
   'soldout': ['Sold out'],
   'tracksizes': ['Track stock per size?'],
   'setup': ['Set up'],
+  'editcounts': ['Edit counts'],
   'stockpersize': ['Stock per size'],
   'spsizehint': ['Enter the real count for each size. A size at 0 shows Sold out on your store.'],
   'spsizeerr': ['All sizes are at 0. Add stock to at least one size to save.'],
