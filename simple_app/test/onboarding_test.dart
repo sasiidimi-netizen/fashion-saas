@@ -62,6 +62,8 @@ void main() {
       l.addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
     }
     await l.load();
+    final ic = FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(File('/home/sandbox/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf').readAsBytesSync())));
+    await ic.load();
   });
   setUp(calls.clear);
 
