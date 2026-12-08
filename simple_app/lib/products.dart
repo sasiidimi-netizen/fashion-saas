@@ -134,7 +134,7 @@ class _ProductsTabState extends State<ProductsTab> {
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         decoration: BoxDecoration(
           color: on ? acc : Colors.white,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(color: on ? acc : line, width: 1.4),
         ),
         child: Text(
@@ -156,7 +156,7 @@ class _ProductsTabState extends State<ProductsTab> {
           t('newcat'),
           style: const TextStyle(
             fontSize: 20,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: -0.3,
           ),
         ),
@@ -187,7 +187,7 @@ class _ProductsTabState extends State<ProductsTab> {
               foregroundColor: Colors.white,
               minimumSize: const Size(88, 44),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(8),
               ),
             ),
             onPressed: () => Navigator.pop(ctx, c.text.trim()),
@@ -245,7 +245,7 @@ class _ProductsTabState extends State<ProductsTab> {
                 t('movecat'),
                 style: const TextStyle(
                   fontSize: 20,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: -0.3,
                 ),
               ),
@@ -349,7 +349,7 @@ class _ProductsTabState extends State<ProductsTab> {
                   fit: StackFit.expand,
                   children: [
                     Container(
-                      color: const Color(0xFFEFEFEF),
+                      color: const Color(0xFFF1F1F1),
                       child: img == null && p['_local'] is Uint8List
                           ? Image.memory(p['_local'] as Uint8List, cacheWidth: 480, fit: BoxFit.cover)
                           : img == null
@@ -379,7 +379,7 @@ class _ProductsTabState extends State<ProductsTab> {
                           ),
                           decoration: BoxDecoration(
                             color: ink,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             t('soldout'),
@@ -465,7 +465,7 @@ class _ProductsTabState extends State<ProductsTab> {
                         ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFFFEB78),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           t('onlyleft').replaceFirst('{n}', '${p['stock']}'),
@@ -515,7 +515,7 @@ class _ProductsTabState extends State<ProductsTab> {
                       t('seln').replaceFirst('{n}', '${picked.length}'),
                       style: const TextStyle(
                         fontSize: 22,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: -0.3,
                       ),
                     ),
@@ -557,7 +557,7 @@ class _ProductsTabState extends State<ProductsTab> {
                         ),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: line, width: 1.2),
                         ),
                         child: const Row(
@@ -585,7 +585,7 @@ class _ProductsTabState extends State<ProductsTab> {
                         margin: const EdgeInsets.only(top: 2, bottom: 2),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: line, width: 1.2),
                         ),
                         child: const Icon(Icons.tune, size: 20, color: ink),
@@ -607,11 +607,11 @@ class _ProductsTabState extends State<ProductsTab> {
                     fillColor: Colors.white,
                     contentPadding: const EdgeInsets.symmetric(vertical: 14),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(12),
                       borderSide: const BorderSide(color: line, width: 1.2),
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(12),
                       borderSide: const BorderSide(color: ink, width: 1.4),
                     ),
                   ),
@@ -709,11 +709,11 @@ class SqBtn extends StatelessWidget {
     height: 44,
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(8),
       border: Border.all(color: line, width: 1),
     ),
     child: InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(8),
       onTap: onTap,
       child: Icon(icon, size: 19, color: onTap == null ? line : color),
     ),
@@ -774,7 +774,7 @@ class _ManageCatsState extends State<ManageCats> {
           t('renq'),
           style: const TextStyle(
             fontSize: 20,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: -0.3,
           ),
         ),
@@ -805,7 +805,7 @@ class _ManageCatsState extends State<ManageCats> {
               foregroundColor: Colors.white,
               minimumSize: const Size(88, 44),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(8),
               ),
             ),
             onPressed: () => Navigator.pop(ctx, ctl.text.trim()),
@@ -859,7 +859,7 @@ class _ManageCatsState extends State<ManageCats> {
           t('delcatq'),
           style: const TextStyle(
             fontSize: 20,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: -0.3,
           ),
         ),
@@ -882,7 +882,7 @@ class _ManageCatsState extends State<ManageCats> {
               foregroundColor: Colors.white,
               minimumSize: const Size(88, 44),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(8),
               ),
             ),
             onPressed: () => Navigator.pop(ctx, true),
@@ -938,7 +938,7 @@ class _ManageCatsState extends State<ManageCats> {
                   padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: line, width: 1),
                   ),
                   child: Row(
@@ -978,7 +978,7 @@ class _ManageCatsState extends State<ManageCats> {
                         height: 44,
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: line, width: 1),
                         ),
                         child: Column(
@@ -1036,7 +1036,7 @@ class _ManageCatsState extends State<ManageCats> {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: acc,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   t('catnote'),
@@ -1057,11 +1057,11 @@ class _ManageCatsState extends State<ManageCats> {
                       decoration: InputDecoration(
                         hintText: t('newcat'),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(8),
                           borderSide: const BorderSide(color: line, width: 1.2),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(8),
                           borderSide: const BorderSide(color: ink, width: 1.4),
                         ),
                       ),
@@ -1081,10 +1081,10 @@ class _ManageCatsState extends State<ManageCats> {
                     height: 56,
                     child: Material(
                       color: ink,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(8),
                       child: InkWell(
                         key: const Key('cat_add'),
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(8),
                         onTap: add,
                         child: const Icon(Icons.add, color: Colors.white),
                       ),
@@ -1256,7 +1256,7 @@ class _ProductEditState extends State<ProductEdit> {
           t('delcatq'),
           style: const TextStyle(
             fontSize: 20,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: -0.3,
           ),
         ),
@@ -1279,7 +1279,7 @@ class _ProductEditState extends State<ProductEdit> {
               foregroundColor: Colors.white,
               minimumSize: const Size(88, 44),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(8),
               ),
             ),
             onPressed: () => Navigator.pop(c, true),
@@ -1515,9 +1515,9 @@ class _ProductEditState extends State<ProductEdit> {
           constraints: const BoxConstraints(minWidth: 34),
           height: 34,
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: BoxDecoration(color: acc.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: acc.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
           alignment: Alignment.center,
-          child: Text(sz, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: acc)),
+          child: Text(sz, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: acc)),
         ),
         const Spacer(),
         Text(
@@ -1543,7 +1543,7 @@ class _ProductEditState extends State<ProductEdit> {
       context: context,
       backgroundColor: bg,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (c) => SizeStockSheet(order: order, initial: initial, canSingle: sizeStock != null),
     );
     if (!mounted) return;
@@ -1570,7 +1570,7 @@ class _ProductEditState extends State<ProductEdit> {
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       decoration: BoxDecoration(
         color: on ? acc : Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: on ? acc : line, width: 1.4),
       ),
       child: Text(
@@ -1587,8 +1587,8 @@ class _ProductEditState extends State<ProductEdit> {
         height: 96,
         margin: const EdgeInsets.only(right: 10),
         decoration: BoxDecoration(
-          color: const Color(0xFFEFEFEF),
-          borderRadius: BorderRadius.circular(16),
+          color: const Color(0xFFF1F1F1),
+          borderRadius: BorderRadius.circular(12),
         ),
         clipBehavior: Clip.antiAlias,
         child: child,
@@ -1630,7 +1630,7 @@ class _ProductEditState extends State<ProductEdit> {
         children: [
           if (photoCount == 0 && imgsLoading)
             // Holds the photo strip's height while the saved photos load, so the form does not jump when they arrive.
-            SkeletonScope(child: Container(height: widget.product?['thumb_url'] != null ? 100 : 150, margin: const EdgeInsets.only(bottom: 4), decoration: BoxDecoration(color: const Color(0xFFE9E9EC), borderRadius: BorderRadius.circular(16))))
+            SkeletonScope(child: Container(height: widget.product?['thumb_url'] != null ? 100 : 150, margin: const EdgeInsets.only(bottom: 4), decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(12))))
           else if (photoCount == 0)
             UploadCard(label: 'Upload product photos', hint: 'Tap to choose from your gallery', height: 150, onTap: addPhoto)
           else
@@ -1800,9 +1800,9 @@ class _ProductEditState extends State<ProductEdit> {
                 height: 56,
                 child: Material(
                   color: ink,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(12),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
                     onTap: makeCat,
                     child: const Icon(Icons.add, color: Colors.white),
                   ),
@@ -1906,7 +1906,7 @@ class _ProductEditState extends State<ProductEdit> {
                 key: const Key('sizesummary'),
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: badF == 'sizestock' ? const Color(0xFF8E0B21) : line, width: 1.2)),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: badF == 'sizestock' ? const Color(0xFF8E0B21) : line, width: 1.2)),
                 child: Column(children: [
                   for (var i = 0; i < sizeOrder().length; i++) ...[
                     if (i > 0) const Divider(height: 1, thickness: 1, color: line, indent: 44),
@@ -2025,14 +2025,14 @@ class _SizeStockSheetState extends State<SizeStockSheet> {
   Widget sheetRow(String sz, int n, bool bad, void Function(String sz, int d) step, TextEditingController ctrl, void Function(String sz, String v) type) {
     Widget btn(IconData ic, int d, String k) => Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
         key: Key(k),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         onTap: () => step(sz, d),
         child: Container(
           width: 44, height: 44,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: line, width: 1.2)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: line, width: 1.2)),
           child: Icon(ic, size: 22, color: ink),
         ),
       ),
@@ -2041,11 +2041,11 @@ class _SizeStockSheetState extends State<SizeStockSheet> {
       key: Key('sheetrow_$sz'),
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: bad ? const Color(0xFF8E0B21) : line, width: 1.2)),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: bad ? const Color(0xFF8E0B21) : line, width: 1.2)),
       child: Row(children: [
         Container(
           width: 44, height: 44,
-          decoration: BoxDecoration(color: acc.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: acc.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
           alignment: Alignment.center,
           child: Text(sz, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: acc)),
         ),
@@ -2053,7 +2053,7 @@ class _SizeStockSheetState extends State<SizeStockSheet> {
         if (n == 0)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(color: const Color(0xFFFBE9EE), borderRadius: BorderRadius.circular(20)),
+            decoration: BoxDecoration(color: const Color(0xFFF1F1F1), borderRadius: BorderRadius.circular(20)),
             child: Text(t('soldout'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: acc)),
           )
         else
@@ -2068,8 +2068,8 @@ class _SizeStockSheetState extends State<SizeStockSheet> {
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ink),
-            decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(vertical: 6), border: InputBorder.none, hintText: '0', hintStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: line)),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ink),
+            decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(vertical: 6), border: InputBorder.none, hintText: '0', hintStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: line)),
             onChanged: (v) => type(sz, v),
           ),
         ),
@@ -2090,7 +2090,7 @@ class _SizeStockSheetState extends State<SizeStockSheet> {
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: line, borderRadius: BorderRadius.circular(2)))),
               const SizedBox(height: 16),
-              Text(t('stockpersize'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: ink)),
+              Text(t('stockpersize'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: ink)),
               const SizedBox(height: 4),
               Text(t('spsizehint'), style: const TextStyle(color: mut, fontSize: 14, height: 1.4)),
               const SizedBox(height: 16),
@@ -2107,7 +2107,7 @@ class _SizeStockSheetState extends State<SizeStockSheet> {
               const SizedBox(height: 12),
               FilledButton(
                 key: const Key('sizesheet_save'),
-                style: FilledButton.styleFrom(backgroundColor: acc, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                style: FilledButton.styleFrom(backgroundColor: acc, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                 onPressed: () {
                   Navigator.pop(context, Map<String, int>.from(local));
                 },

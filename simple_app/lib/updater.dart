@@ -151,7 +151,7 @@ class _UpdateDialogState extends State<UpdateDialog> with WidgetsBindingObserver
       child: Dialog(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 26, 22, 18),
@@ -159,19 +159,19 @@ class _UpdateDialogState extends State<UpdateDialog> with WidgetsBindingObserver
             Center(
               child: Container(
                 width: 60, height: 60,
-                decoration: const BoxDecoration(color: Color(0xFFF6D8E3), shape: BoxShape.circle),
-                child: Icon(busy ? Icons.downloading_rounded : Icons.system_update_rounded, size: 30, color: acc),
+                decoration: const BoxDecoration(color: Color(0xFFF1F1F1), shape: BoxShape.circle),
+                child: Icon(busy ? Icons.downloading_rounded : Icons.system_update_rounded, size: 30, color: brand),
               ),
             ),
             const SizedBox(height: 16),
-            Text(head, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: ink)),
+            Text(head, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: ink)),
             const SizedBox(height: 8),
             Text(body, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.35, color: mut)),
             if (busy) ...[
               const SizedBox(height: 18),
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(key: const Key('update_progress'), minHeight: 8, value: progress == 0 ? null : progress, color: acc, backgroundColor: const Color(0xFFF6D8E3)),
+                child: LinearProgressIndicator(key: const Key('update_progress'), minHeight: 8, value: progress == 0 ? null : progress, color: brand, backgroundColor: const Color(0xFFF1F1F1)),
               ),
               const SizedBox(height: 8),
               Text('${(progress * 100).round()}%', textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ink)),
@@ -180,7 +180,7 @@ class _UpdateDialogState extends State<UpdateDialog> with WidgetsBindingObserver
               const SizedBox(height: 14),
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: const Color(0xFFFBEFF3), borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: const Color(0xFFF7F7F7), borderRadius: BorderRadius.circular(8)),
                 child: Text(msg!, key: const Key('update_msg'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, height: 1.3, color: ink)),
               ),
             ],
@@ -190,7 +190,7 @@ class _UpdateDialogState extends State<UpdateDialog> with WidgetsBindingObserver
                 height: 50,
                 child: FilledButton(
                   key: const Key('update_go'),
-                  style: FilledButton.styleFrom(backgroundColor: acc, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                  style: FilledButton.styleFrom(backgroundColor: acc, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                   onPressed: allow ? _install : _start,
                   child: Text(allow ? 'Install' : step == _Step.failed ? 'Try again' : 'Update now', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 ),

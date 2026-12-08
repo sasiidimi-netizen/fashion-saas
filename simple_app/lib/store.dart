@@ -265,7 +265,7 @@ class _StoreTabState extends State<StoreTab> {
             margin: const EdgeInsets.only(bottom: 18),
             padding: const EdgeInsets.fromLTRB(20, 22, 14, 24),
             decoration: const BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFCE6EE), Color(0xFFF5C6D6)]),
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF1F1F1), Color(0xFFFFFFFF)]),
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
             ),
             child: Row(
@@ -274,7 +274,7 @@ class _StoreTabState extends State<StoreTab> {
                   width: 58,
                   height: 58,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE0668C), acc]),
+                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4A4A4A), Color(0xFF303030)]),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   clipBehavior: Clip.antiAlias,
@@ -283,7 +283,7 @@ class _StoreTabState extends State<StoreTab> {
                       ? Image.network(frameBuilder: fadeFrame, gaplessPlayback: true, '${store!['logo_url']}', cacheWidth: 160, fit: BoxFit.cover, width: 58, height: 58, errorBuilder: (_, _, _) => const Icon(Icons.storefront, color: Colors.white))
                       : Text(
                           ('${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}'.trim().isEmpty ? 'S' : '${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}'.trim().characters.first).toUpperCase(),
-                          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
+                          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white),
                         ),
                 ),
                 const SizedBox(width: 14),
@@ -291,18 +291,18 @@ class _StoreTabState extends State<StoreTab> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(t('mystore'), style: const TextStyle(color: Color(0xFF8A2C4B), fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+                      Text(t('mystore'), style: const TextStyle(color: Color(0xFF616161), fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
                       const SizedBox(height: 3),
                       Text(
                         '${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}',
-                        style: const TextStyle(color: Color(0xFF2A1520), fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.6, height: 1.1),
+                        style: const TextStyle(color: Color(0xFF303030), fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -0.6, height: 1.1),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 4),
                       Text(
                         DateTime.now().hour < 12 ? 'Good morning' : DateTime.now().hour < 17 ? 'Good afternoon' : 'Good evening',
-                        style: const TextStyle(color: Color(0xFF6B2A41), fontSize: 13.5, fontWeight: FontWeight.w500),
+                        style: const TextStyle(color: Color(0xFF616161), fontSize: 13.5, fontWeight: FontWeight.w500),
                       ),
                     ],
                   ),
@@ -318,7 +318,7 @@ class _StoreTabState extends State<StoreTab> {
                     icon: Badge(
                       isLabelVisible: newCount > 0,
                       label: Text('$newCount'),
-                      child: const Icon(Icons.notifications_none_rounded, size: 26, color: Color(0xFF7A2742)),
+                      child: const Icon(Icons.notifications_none_rounded, size: 26, color: Color(0xFF303030)),
                     ),
                   ),
                 ),
@@ -364,7 +364,7 @@ class _StoreTabState extends State<StoreTab> {
                     key: const Key('sales_skeleton'),
                     height: 309,
                     margin: const EdgeInsets.only(bottom: 12),
-                    decoration: BoxDecoration(color: const Color(0xFFE9E9EC), borderRadius: BorderRadius.circular(28)),
+                    decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(16)),
                   )),
                 if (dash != null) ...[
                   SalesCard(
@@ -613,8 +613,8 @@ class _EditLookState extends State<EditLook> {
           child: Container(
             key: const Key('slide_pending'),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              color: const Color(0xFFEFEFEF),
+              borderRadius: BorderRadius.circular(12),
+              color: const Color(0xFFF1F1F1),
             ),
             clipBehavior: Clip.antiAlias,
             child: Stack(
@@ -646,8 +646,8 @@ class _EditLookState extends State<EditLook> {
           child: Container(
             key: Key('slide_$i'),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              color: const Color(0xFFEFEFEF),
+              borderRadius: BorderRadius.circular(12),
+              color: const Color(0xFFF1F1F1),
             ),
             clipBehavior: Clip.antiAlias,
             child: Stack(
@@ -706,12 +706,12 @@ class _EditLookState extends State<EditLook> {
           onTap: (!tappable || slideOp) ? null : addSlide,
           child: Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(12),
               color: need
-                  ? const Color(0xFFFEDAD9)
+                  ? const Color(0xFFFED9DF)
                   : (tappable
-                        ? const Color(0xFFF6D8E3)
-                        : const Color(0xFFF2F2F2)),
+                        ? const Color(0xFFF1F1F1)
+                        : const Color(0xFFF3F3F3)),
               border: need
                   ? Border.all(color: soft.withValues(alpha: 0.95), width: 1.5)
                   : (tappable ? Border.all(color: acc, width: 1.5) : null),
@@ -720,7 +720,7 @@ class _EditLookState extends State<EditLook> {
                 ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Icon(Icons.add_circle_rounded, color: need ? soft : acc, size: 28),
                     const SizedBox(height: 2),
-                    Text('Add', style: TextStyle(color: need ? soft : ink, fontSize: 12, fontWeight: FontWeight.w800)),
+                    Text('Add', style: TextStyle(color: need ? soft : ink, fontSize: 12, fontWeight: FontWeight.w700)),
                   ])
                 : null,
           ),
@@ -740,7 +740,7 @@ class _EditLookState extends State<EditLook> {
                 width: 38,
                 height: 38,
                 decoration: const BoxDecoration(
-                  color: Color(0xFFF2F2F2),
+                  color: Color(0xFFF3F3F3),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -777,7 +777,7 @@ class _EditLookState extends State<EditLook> {
                 activeThumbColor: Colors.white,
                 activeTrackColor: ink,
                 inactiveThumbColor: Colors.white,
-                inactiveTrackColor: const Color(0xFFD5D7DB),
+                inactiveTrackColor: const Color(0xFFCCCCCC),
                 trackOutlineColor: const WidgetStatePropertyAll(
                   Colors.transparent,
                 ),

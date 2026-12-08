@@ -30,11 +30,11 @@ class QrPoster extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: 300,
         padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
-        decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(28)),
+        decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(16)),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Container(
             width: 72, height: 72,
-            decoration: const BoxDecoration(color: acc, shape: BoxShape.circle),
+            decoration: const BoxDecoration(color: brand, shape: BoxShape.circle),
             clipBehavior: Clip.antiAlias,
             alignment: Alignment.center,
             child: logo != null
@@ -42,24 +42,24 @@ class QrPoster extends StatelessWidget {
                 : _letter(),
           ),
           const SizedBox(height: 14),
-          Text(name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+          Text(name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
           const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
             child: QrImageView(data: url, size: 200, padding: EdgeInsets.zero, backgroundColor: Colors.white, eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: ink), dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: ink)),
           ),
           const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
-            decoration: BoxDecoration(color: acc, borderRadius: BorderRadius.circular(24)),
-            child: const Text('Scan to shop', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+            decoration: BoxDecoration(color: brand, borderRadius: BorderRadius.circular(12)),
+            child: const Text('Scan to shop', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
           ),
           const SizedBox(height: 12),
           Text(url.replaceFirst('https://', ''), textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12)),
         ]),
       );
-  Widget _letter() => Text(name.trim().isEmpty ? 'S' : name.trim().characters.first.toUpperCase(), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: ink));
+  Widget _letter() => Text(name.trim().isEmpty ? 'S' : name.trim().characters.first.toUpperCase(), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: ink));
 }
 
 /// Bottom sheet: the poster, a Download button and a Share button.
@@ -68,7 +68,7 @@ void showQrSheet(BuildContext context, {required String name, required String ur
     context: context,
     backgroundColor: bg,
     isScrollControlled: true,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
     builder: (_) => _QrSheet(name: name, url: url, logo: logo),
   );
 }

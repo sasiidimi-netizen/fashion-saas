@@ -118,15 +118,15 @@ class _SettingsTabState extends State<SettingsTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-        title: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(key: const Key('dlg_field'), controller: c, autofocus: true, keyboardType: kb, style: const TextStyle(fontSize: 17), onChanged: (_) { if (bad != null) setD(() => bad = null); }, decoration: badFieldDec(bad != null)),
         ]),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('dlg_cancel'), style: const TextStyle(color: mut, fontSize: 16))),
-          FilledButton(key: const Key('dlg_save'), style: FilledButton.styleFrom(backgroundColor: acc, foregroundColor: Colors.white, minimumSize: const Size(96, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), onPressed: () async {
+          FilledButton(key: const Key('dlg_save'), style: FilledButton.styleFrom(backgroundColor: acc, foregroundColor: Colors.white, minimumSize: const Size(96, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))), onPressed: () async {
             final ok = await onSave(c.text.trim());
             if (ok) { if (ctx.mounted) Navigator.pop(ctx); } else { setD(() => bad = t('checktyped')); }
           }, child: Text(t('save'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
@@ -144,18 +144,18 @@ class _SettingsTabState extends State<SettingsTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        title: const Text('Delete this store?', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        title: const Text('Delete this store?', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('This permanently erases:', style: TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             const Text('- all products and photos\n- all orders and customers\n- categories, delivery areas and settings\n- notifications and the store link (your shopname.surge.sh page)', style: TextStyle(height: 1.4)),
             const SizedBox(height: 8),
-            const Text('It cannot be undone. Your account stays, and you can create a new store afterwards.', style: TextStyle(color: Color(0xFFD82C0D), fontWeight: FontWeight.w600)),
+            const Text('It cannot be undone. Your account stays, and you can create a new store afterwards.', style: TextStyle(color: Color(0xFFC70A24), fontWeight: FontWeight.w600)),
             const SizedBox(height: 14),
-            Text('Type "$shopName" to confirm', style: const TextStyle(fontSize: 13, color: Color(0xFF6D7175))),
+            Text('Type "$shopName" to confirm', style: const TextStyle(fontSize: 13, color: Color(0xFF616161))),
             const SizedBox(height: 6),
             TextField(key: const Key('delete_confirm'), controller: typed, onChanged: (_) => setD(() {}), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())),
           ]),
@@ -164,7 +164,7 @@ class _SettingsTabState extends State<SettingsTab> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('dlg_cancel'), style: const TextStyle(color: mut, fontSize: 16))),
           FilledButton(
             key: const Key('delete_go'),
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD82C0D), foregroundColor: Colors.white),
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC70A24), foregroundColor: Colors.white),
             onPressed: typed.text.trim().toLowerCase() == shopName.toLowerCase() && shopName.isNotEmpty ? () => Navigator.pop(ctx, true) : null,
             child: const Text('Delete forever'),
           ),
@@ -197,16 +197,16 @@ class _SettingsTabState extends State<SettingsTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 24),
         titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 6),
         contentPadding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
-        title: Text(t('wa_short'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        title: Text(t('wa_short'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
         content: SingleChildScrollView(child: PhoneField(controller: c, country: cc, label: '')),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('dlg_cancel'), style: const TextStyle(color: mut, fontSize: 16))),
-          FilledButton(key: const Key('dlg_save'), style: FilledButton.styleFrom(backgroundColor: acc, foregroundColor: Colors.white, minimumSize: const Size(96, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), onPressed: () {
+          FilledButton(key: const Key('dlg_save'), style: FilledButton.styleFrom(backgroundColor: acc, foregroundColor: Colors.white, minimumSize: const Size(96, 46), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))), onPressed: () {
             if (checkNational(cc.value, c.text) != null) { setD(() {}); return; }
             final full = fullNumber(cc.value, c.text);
             setState(() => wa.text = full);
@@ -233,7 +233,7 @@ class _SettingsTabState extends State<SettingsTab> {
     if (mounted) setState(() => busy = false);
   }
 
-  Widget label(String x) => Padding(padding: const EdgeInsets.only(left: 4, bottom: 8, top: 16), child: Text(x, style: const TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w800)));
+  Widget label(String x) => Padding(padding: const EdgeInsets.only(left: 4, bottom: 8, top: 16), child: Text(x, style: const TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w700)));
 
   bool showPlan = false;
 
@@ -248,7 +248,7 @@ class _SettingsTabState extends State<SettingsTab> {
   }
 
   Widget group(List<Widget> rows) => Container(
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: line)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
         child: Column(children: [
           for (var i = 0; i < rows.length; i++) ...[
             if (i > 0) const Divider(height: 1, thickness: 1, color: line, indent: 16, endIndent: 16),
@@ -261,17 +261,17 @@ class _SettingsTabState extends State<SettingsTab> {
         padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
         child: Row(children: [
           if (dot != null) ...[Container(width: 34, height: 34, alignment: Alignment.center, decoration: BoxDecoration(color: dot.withValues(alpha: 0.14), shape: BoxShape.circle), child: Container(width: 11, height: 11, decoration: BoxDecoration(color: dot, shape: BoxShape.circle))), const SizedBox(width: 12)],
-          if (icon != null) ...[Container(width: 34, height: 34, decoration: const BoxDecoration(color: Color(0xFFF2F2F2), shape: BoxShape.circle), child: Icon(icon, size: 19, color: ink)), const SizedBox(width: 12)],
+          if (icon != null) ...[Container(width: 34, height: 34, decoration: const BoxDecoration(color: Color(0xFFF3F3F3), shape: BoxShape.circle), child: Icon(icon, size: 19, color: ink)), const SizedBox(width: 12)],
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: ink)),
             if (sub != null) Text(sub, style: const TextStyle(fontSize: 13, color: mut)),
           ])),
-          Switch(value: on, onChanged: tapped(onChanged), activeThumbColor: Colors.white, activeTrackColor: ink, inactiveThumbColor: Colors.white, inactiveTrackColor: const Color(0xFFD5D7DB), trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent)),
+          Switch(value: on, onChanged: tapped(onChanged), activeThumbColor: Colors.white, activeTrackColor: ink, inactiveThumbColor: Colors.white, inactiveTrackColor: const Color(0xFFCCCCCC), trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent)),
         ]),
       );
 
   Widget tapRow(String title, String value, VoidCallback onTap) => InkWell(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
@@ -343,16 +343,16 @@ class _SettingsTabState extends State<SettingsTab> {
                 const SizedBox(height: 10),
                 Big(t('logout'), () async { await Push.stop(widget.shop); await widget.shop.api.logout(); if (context.mounted) Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => OnboardingScreen(widget.shop.api, startSignin: true)), (_) => false); }, color: Colors.white, border: true),
                 const SizedBox(height: 28),
-                const Padding(padding: EdgeInsets.only(left: 2, bottom: 8), child: Text('Danger zone', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFFD82C0D)))),
+                const Padding(padding: EdgeInsets.only(left: 2, bottom: 8), child: Text('Danger zone', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFFC70A24)))),
                 Container(
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: const Color(0xFFFFF4F4), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFFED3D1))),
+                  decoration: BoxDecoration(color: const Color(0xFFFEE8EB), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFFED1D7))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('Delete this store', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 4),
-                    const Text('Removes the store and everything in it for good. This cannot be undone.', style: TextStyle(fontSize: 13, color: Color(0xFF6D7175))),
+                    const Text('Removes the store and everything in it for good. This cannot be undone.', style: TextStyle(fontSize: 13, color: Color(0xFF616161))),
                     const SizedBox(height: 12),
-                    Big('Delete store', deleteStore, key: const Key('delete_store'), color: Colors.white, fg: const Color(0xFFD82C0D), border: true),
+                    Big('Delete store', deleteStore, key: const Key('delete_store'), color: Colors.white, fg: const Color(0xFFC70A24), border: true),
                   ]),
                 ),
                 const SizedBox(height: 24),

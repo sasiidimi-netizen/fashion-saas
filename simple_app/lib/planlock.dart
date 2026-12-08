@@ -48,26 +48,26 @@ class PlanLock extends StatelessWidget {
             Center(
               child: Container(
                 width: 84, height: 84,
-                decoration: const BoxDecoration(color: Color(0xFFF6D8E3), shape: BoxShape.circle),
-                child: const Icon(Icons.lock_outline_rounded, size: 40, color: acc),
+                decoration: const BoxDecoration(color: Color(0xFFF1F1F1), shape: BoxShape.circle),
+                child: const Icon(Icons.lock_outline_rounded, size: 40, color: brand),
               ),
             ),
             const SizedBox(height: 20),
-            const Text('Choose a plan', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: ink)),
+            const Text('Choose a plan', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: ink)),
             const SizedBox(height: 8),
             const Text('Your free period has ended. Pick a plan to open your shop again. Your products and orders are safe.', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 1.4, color: mut)),
             const SizedBox(height: 22),
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: line)),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
               child: Row(children: [
-                Container(width: 40, height: 40, decoration: const BoxDecoration(color: Color(0xFFF6D8E3), shape: BoxShape.circle), child: const Icon(Icons.storefront_rounded, size: 21, color: acc)),
+                Container(width: 40, height: 40, decoration: const BoxDecoration(color: Color(0xFFF1F1F1), shape: BoxShape.circle), child: const Icon(Icons.storefront_rounded, size: 21, color: brand)),
                 const SizedBox(width: 12),
                 const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Shopmate', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ink)),
                   Text('Your online shop', style: TextStyle(fontSize: 13, color: mut)),
                 ])),
-                if (price != null) Text('\u20B9$price/mo', key: const Key('plan_price'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: ink)),
+                if (price != null) Text('\u20B9$price/mo', key: const Key('plan_price'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ink)),
               ]),
             ),
             const SizedBox(height: 16),
@@ -76,7 +76,7 @@ class PlanLock extends StatelessWidget {
                 height: 52,
                 child: FilledButton(
                   key: const Key('plan_subscribe'),
-                  style: FilledButton.styleFrom(backgroundColor: ink, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                  style: FilledButton.styleFrom(backgroundColor: ink, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                   onPressed: () => subscribeOnline(context, shop),
                   child: const Text('Subscribe online', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 ),
@@ -87,7 +87,7 @@ class PlanLock extends StatelessWidget {
               height: 52,
               child: FilledButton(
                 key: const Key('plan_pay'),
-                style: FilledButton.styleFrom(backgroundColor: acc, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                style: FilledButton.styleFrom(backgroundColor: acc, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                 onPressed: () => shop.goTab.value = 3,
                 child: const Text('Continue to payment', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ),
@@ -119,8 +119,8 @@ class _FloatChip extends StatelessWidget {
         angle: angle,
         child: Container(
           width: size, height: size,
-          decoration: BoxDecoration(color: Colors.white.withValues(alpha: op), shape: BoxShape.circle, boxShadow: faded ? null : const [BoxShadow(color: Color(0x407A1F3D), blurRadius: 18, offset: Offset(0, 8))]),
-          child: Icon(icon, size: size * 0.56, color: faded ? Colors.white : const Color(0xFFBE3E66)),
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: op), shape: BoxShape.circle, boxShadow: faded ? null : const [BoxShadow(color: Color(0x401A1A1A), blurRadius: 18, offset: Offset(0, 8))]),
+          child: Icon(icon, size: size * 0.56, color: faded ? Colors.white : const Color(0xFF303030)),
         ),
       ),
     );
@@ -154,13 +154,13 @@ class _TrialStartState extends State<TrialStartScreen> with SingleTickerProvider
         ]);
       });
 
-  static const heroGrad = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFEF7BA2), Color(0xFFD4537C), Color(0xFF9E2C54)], stops: [0.0, 0.55, 1.0]);
+  static const heroGrad = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF616161), Color(0xFF4A4A4A), Color(0xFF1A1A1A)], stops: [0.0, 0.55, 1.0]);
 
   Widget cta(BuildContext context, {bool dark = true}) => SizedBox(
         height: 56,
         child: FilledButton(
           key: const Key('plan_subscribe'),
-          style: FilledButton.styleFrom(backgroundColor: dark ? ink : Colors.white, foregroundColor: dark ? Colors.white : acc, elevation: 10, shadowColor: const Color(0x4D9E2C54), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
+          style: FilledButton.styleFrom(backgroundColor: dark ? ink : Colors.white, foregroundColor: dark ? Colors.white : brand, elevation: 10, shadowColor: const Color(0x4D1A1A1A), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
           onPressed: () => subscribeOnline(context, widget.shop),
           child: const Text('Start with ₹2', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         ),
@@ -188,9 +188,9 @@ class _TrialStartState extends State<TrialStartScreen> with SingleTickerProvider
                     const Spacer(flex: 2),
                     RichText(
                       textAlign: TextAlign.center,
-                      text: TextSpan(style: DefaultTextStyle.of(context).style.copyWith(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: -1, height: 1.1), children: const [
+                      text: TextSpan(style: DefaultTextStyle.of(context).style.copyWith(fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: -1, height: 1.1), children: const [
                         TextSpan(text: 'Try Shopmate ', style: TextStyle(color: ink)),
-                        TextSpan(text: 'free', style: TextStyle(color: acc)),
+                        TextSpan(text: 'free', style: TextStyle(color: brand)),
                       ]),
                     ),
                     const Spacer(flex: 3),
