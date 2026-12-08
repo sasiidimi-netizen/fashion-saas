@@ -155,7 +155,7 @@ class _SalesCardState extends State<SalesCard> {
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: [chip('today', 'Today'), chip('7d', '7 days'), chip('custom', 'Custom')]),
         const SizedBox(height: 16),
-        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        SizedBox(height: 46.2, child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(data == null ? (failed ? '-' : '...') : rupees(total), style: const TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w800, letterSpacing: -1.6, height: 1.05)))),
           if (growth != null) ...[
             const SizedBox(width: 10),
@@ -170,9 +170,23 @@ class _SalesCardState extends State<SalesCard> {
               ]),
             ),
           ],
-        ]),
+        ])),
         const SizedBox(height: 2),
         Text('$sub  |  $orders ${orders == 1 ? 'order' : 'orders'}', style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 15, fontWeight: FontWeight.w500)),
+        if (bars.isEmpty) ...[
+          // Same height as the real chart: picking Today / 7 days / Custom never makes the card (and the page under it) jump while the numbers load.
+          const SizedBox(height: 18),
+          SizedBox(height: 96, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            for (var i = 0; i < 7; i++) Expanded(child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                Container(height: 6, decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(4))),
+                const SizedBox(height: 6),
+                const Text('', maxLines: 1, style: TextStyle(fontSize: 12)),
+              ]),
+            )),
+          ])),
+        ],
         if (bars.isNotEmpty) ...[
           const SizedBox(height: 18),
           SizedBox(height: 96, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [

@@ -357,6 +357,14 @@ class _StoreTabState extends State<StoreTab> {
                       ],
                     ),
                   ),
+                if (dash == null && err == null)
+                  // Holds the Sales card's place on first load, so the buttons below do not jump down when the numbers arrive.
+                  SkeletonScope(child: Container(
+                    key: const Key('sales_skeleton'),
+                    height: 309,
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(color: const Color(0xFFE9E9EC), borderRadius: BorderRadius.circular(28)),
+                  )),
                 if (dash != null) ...[
                   SalesCard(
                     (from, to) async => await widget.shop.api.call(

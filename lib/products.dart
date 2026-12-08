@@ -135,7 +135,7 @@ class _ProductsTabState extends State<ProductsTab> {
         decoration: BoxDecoration(
           color: on ? acc : Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: on ? acc : line, width: on ? 1.6 : 1.2),
+          border: Border.all(color: on ? acc : line, width: 1.4),
         ),
         child: Text(
           label,
@@ -928,7 +928,7 @@ class _ManageCatsState extends State<ManageCats> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(t('mancats'))),
     body: loading
-        ? const Center(child: CircularProgressIndicator(color: ink))
+        ? const SkeletonList(count: 4)
         : ListView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
             children: [
@@ -1167,6 +1167,7 @@ class _ProductEditState extends State<ProductEdit> {
       soldOut = widget.copy ? false : p['sold_out'] == true;
       if (!widget.copy && p['size_stock'] is Map) {
         sizeStock = { for (final e in (p['size_stock'] as Map).entries) '${e.key}': (e.value as num).toInt() };
+        soldOut = false; // per-size mode: all counts at 0 already shows Sold out, so the two switches never start both on
       }
       if (p['stock'] != null) stock.text = '${p['stock']}';
       catId = p['category_id'] as String?;
@@ -1178,14 +1179,16 @@ class _ProductEditState extends State<ProductEdit> {
     loadCats();
   }
 
+  bool imgsLoading = false; // edit form: the saved photos are still on their way
   Future<void> loadImages() async {
+    imgsLoading = true;
     try {
       final j = await widget.shop.api.call(
         'GET',
         '${widget.shop.base}/products/$pid/images',
       ) as Map;
-      if (mounted) setState(() => existing = j['images'] as List);
-    } catch (_) {}
+      if (mounted) setState(() { existing = j['images'] as List; imgsLoading = false; });
+    } catch (_) { if (mounted) setState(() => imgsLoading = false); }
   }
 
   Future<void> loadCats() async {
@@ -1314,9 +1317,10 @@ class _ProductEditState extends State<ProductEdit> {
         {'name': n},
       ) as Map;
       newCat.clear();
-      await loadCats();
       if (mounted) {
+        // The answer already carries the new category: add it here instead of a second round trip that rebuilds the page seconds later.
         setState(() {
+          if (r['id'] != null && !cats.any((c) => (c as Map)['id'] == r['id'])) cats = [...cats, {'id': r['id'], 'name': r['name'] ?? n}];
           catId = r['id'] as String?;
           mark();
         });
@@ -1519,6 +1523,7 @@ class _ProductEditState extends State<ProductEdit> {
     if (saved is Map<String, int>) {
       setState(() {
         sizeStock = saved;
+        soldOut = false; // per-size stock and the Sold out switch exclude each other
         badF = null;
         mark();
       });
@@ -1539,7 +1544,7 @@ class _ProductEditState extends State<ProductEdit> {
       decoration: BoxDecoration(
         color: on ? acc : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: on ? acc : line, width: on ? 1.6 : 1.2),
+        border: Border.all(color: on ? acc : line, width: 1.4),
       ),
       child: Text(
         s == 'Free' ? 'Free of size' : s,
@@ -1596,7 +1601,10 @@ class _ProductEditState extends State<ProductEdit> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
         children: [
-          if (photoCount == 0)
+          if (photoCount == 0 && imgsLoading)
+            // Holds the photo strip's height while the saved photos load, so the form does not jump when they arrive.
+            SkeletonScope(child: Container(height: widget.product?['thumb_url'] != null ? 100 : 150, margin: const EdgeInsets.only(bottom: 4), decoration: BoxDecoration(color: const Color(0xFFE9E9EC), borderRadius: BorderRadius.circular(16))))
+          else if (photoCount == 0)
             UploadCard(label: 'Upload product photos', hint: 'Tap to choose from your gallery', height: 150, onTap: addPhoto)
           else
             SizedBox(
@@ -1695,7 +1703,30 @@ class _ProductEditState extends State<ProductEdit> {
               style: const TextStyle(color: mut, fontSize: 14),
             ),
           ),
-          label(t('category')),
+          // Fixed-height heading row: "Delete this category" shows up beside the title, so picking a chip never moves the form.
+          SizedBox(
+            height: 48,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(child: label(t('category'))),
+                if (catId != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: TextButton.icon(
+                      key: const Key('del_cat'),
+                      onPressed: deleteCat,
+                      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                      icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFF8E0B21)),
+                      label: Text(
+                        t('delcat'),
+                        style: const TextStyle(color: Color(0xFF8E0B21), fontSize: 13, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
           Wrap(
             spacing: 10,
             runSpacing: 10,
@@ -1719,27 +1750,6 @@ class _ProductEditState extends State<ProductEdit> {
                 ),
             ],
           ),
-          if (catId != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: const Key('del_cat'),
-                onPressed: deleteCat,
-                icon: const Icon(
-                  Icons.delete_outline,
-                  size: 18,
-                  color: Color(0xFF8E0B21),
-                ),
-                label: Text(
-                  t('delcat'),
-                  style: const TextStyle(
-                    color: Color(0xFF8E0B21),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -1777,6 +1787,7 @@ class _ProductEditState extends State<ProductEdit> {
             label(t('stock')),
             TextField(
               controller: stock,
+              enabled: !soldOut,
               keyboardType: TextInputType.number,
               style: const TextStyle(fontSize: 17),
               onChanged: (_) {
@@ -1894,6 +1905,7 @@ class _ProductEditState extends State<ProductEdit> {
               value: soldOut,
               onChanged: (v) { HapticFeedback.selectionClick(); setState(() {
                 soldOut = v;
+                if (v) { sizeStock = null; badF = null; } // Sold out turns per-size tracking off
                 mark();
               }); },
               title: Text(
