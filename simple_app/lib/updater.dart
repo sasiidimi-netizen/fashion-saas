@@ -160,13 +160,13 @@ class _UpdateDialogState extends State<UpdateDialog> with WidgetsBindingObserver
               child: Container(
                 width: 60, height: 60,
                 decoration: const BoxDecoration(color: Color(0xFFF1F1F1), shape: BoxShape.circle),
-                child: Icon(busy ? Icons.downloading_rounded : Icons.system_update_rounded, size: 30, color: brand),
+                child: Icon(busy ? Icons.downloading_outlined : Icons.system_update_outlined, size: 30, color: brand),
               ),
             ),
             const SizedBox(height: 16),
             Text(head, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: ink)),
             const SizedBox(height: 8),
-            Text(body, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.35, color: mut)),
+            Text(body, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, height: 1.35, color: mut)),
             if (busy) ...[
               const SizedBox(height: 18),
               ClipRRect(
@@ -197,7 +197,7 @@ class _UpdateDialogState extends State<UpdateDialog> with WidgetsBindingObserver
               ),
               if (!force) ...[
                 const SizedBox(height: 4),
-                TextButton(onPressed: () => Navigator.pop(context), child: const Text('Later', style: TextStyle(color: mut, fontSize: 15, fontWeight: FontWeight.w600))),
+                TextButton(onPressed: () => Navigator.pop(context), child: const Text('Later', style: TextStyle(color: mut, fontSize: 14, fontWeight: FontWeight.w600))),
               ],
             ],
           ]),

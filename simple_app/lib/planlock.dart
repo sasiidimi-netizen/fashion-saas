@@ -49,19 +49,19 @@ class PlanLock extends StatelessWidget {
               child: Container(
                 width: 84, height: 84,
                 decoration: const BoxDecoration(color: Color(0xFFF1F1F1), shape: BoxShape.circle),
-                child: const Icon(Icons.lock_outline_rounded, size: 40, color: brand),
+                child: const Icon(Icons.lock_outline, size: 40, color: brand),
               ),
             ),
             const SizedBox(height: 20),
             const Text('Choose a plan', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: ink)),
             const SizedBox(height: 8),
-            const Text('Your free period has ended. Pick a plan to open your shop again. Your products and orders are safe.', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 1.4, color: mut)),
+            const Text('Your free period has ended. Pick a plan to open your shop again. Your products and orders are safe.', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.4, color: mut)),
             const SizedBox(height: 22),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
               child: Row(children: [
-                Container(width: 40, height: 40, decoration: const BoxDecoration(color: Color(0xFFF1F1F1), shape: BoxShape.circle), child: const Icon(Icons.storefront_rounded, size: 21, color: brand)),
+                Container(width: 40, height: 40, decoration: const BoxDecoration(color: Color(0xFFF1F1F1), shape: BoxShape.circle), child: const Icon(Icons.storefront_outlined, size: 21, color: brand)),
                 const SizedBox(width: 12),
                 const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Shopmate', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ink)),
@@ -162,7 +162,7 @@ class _TrialStartState extends State<TrialStartScreen> with SingleTickerProvider
           key: const Key('plan_subscribe'),
           style: FilledButton.styleFrom(backgroundColor: dark ? ink : Colors.white, foregroundColor: dark ? Colors.white : brand, elevation: 10, shadowColor: const Color(0x4D1A1A1A), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
           onPressed: () => subscribeOnline(context, widget.shop),
-          child: const Text('Start with ₹2', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          child: const Text('Start with ₹2', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         ),
       );
 

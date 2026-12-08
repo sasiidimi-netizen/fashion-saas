@@ -428,7 +428,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
               enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: _line)),
               focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: _pink, width: 1.4)),
               suffixIcon: secret
-                  ? IconButton(icon: Icon(showPw ? Icons.visibility_off_rounded : Icons.visibility_rounded, size: 20, color: _faint),
+                  ? IconButton(icon: Icon(showPw ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20, color: _faint),
                       onPressed: () => setState(() => showPw = !showPw))
                   : null,
             ),
@@ -546,7 +546,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
           decoration: const BoxDecoration(color: _pink, shape: BoxShape.circle, boxShadow: [
             BoxShadow(color: Color(0x261A1A1A), blurRadius: 24, offset: Offset(0, 10)),
           ]),
-          child: const Icon(Icons.check_rounded, color: Colors.white, size: 40),
+          child: const Icon(Icons.check_outlined, color: Colors.white, size: 40),
         )),
         const SizedBox(height: 30),
         st(1, head("You're all set!", 'Your shop link is ready. Add your first product and share it.')),

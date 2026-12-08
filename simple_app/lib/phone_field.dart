@@ -51,11 +51,11 @@ class _CountrySheetState extends State<_CountrySheet> {
               key: const Key('country_search'),
               controller: q,
               onChanged: (_) => setState(() {}),
-              style: const TextStyle(fontFamily: 'Manrope', fontSize: 15, fontWeight: FontWeight.w600, color: _ink),
+              style: const TextStyle(fontFamily: 'Manrope', fontSize: 14, fontWeight: FontWeight.w600, color: _ink),
               decoration: InputDecoration(
                 hintText: 'Search country or code',
-                hintStyle: const TextStyle(fontFamily: 'Manrope', fontSize: 14.5, color: _faint),
-                prefixIcon: const Icon(Icons.search_rounded, color: _faint),
+                hintStyle: const TextStyle(fontFamily: 'Manrope', fontSize: 14, color: _faint),
+                prefixIcon: const Icon(Icons.search_outlined, color: _faint),
                 filled: true, fillColor: const Color(0xFFF4F4F4),
                 contentPadding: const EdgeInsets.symmetric(vertical: 12),
                 enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
@@ -65,7 +65,7 @@ class _CountrySheetState extends State<_CountrySheet> {
           ),
           Expanded(
             child: list.isEmpty
-                ? const Center(child: Text('No country found', style: TextStyle(fontFamily: 'Manrope', color: _faint, fontSize: 14.5)))
+                ? const Center(child: Text('No country found', style: TextStyle(fontFamily: 'Manrope', color: _faint, fontSize: 14)))
                 : ListView.builder(
                     itemCount: list.length,
                     itemBuilder: (_, i) {
@@ -80,9 +80,9 @@ class _CountrySheetState extends State<_CountrySheet> {
                           child: Row(children: [
                             Text(c.flag, style: const TextStyle(fontSize: 24)),
                             const SizedBox(width: 14),
-                            Expanded(child: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'Manrope', fontSize: 15, fontWeight: on ? FontWeight.w700 : FontWeight.w600, color: _ink))),
-                            Text('+${c.dial}', style: const TextStyle(fontFamily: 'Manrope', fontSize: 14.5, fontWeight: FontWeight.w700, color: _mut)),
-                            if (on) const Padding(padding: EdgeInsets.only(left: 8), child: Icon(Icons.check_rounded, size: 20, color: _pink)),
+                            Expanded(child: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'Manrope', fontSize: 14, fontWeight: on ? FontWeight.w700 : FontWeight.w600, color: _ink))),
+                            Text('+${c.dial}', style: const TextStyle(fontFamily: 'Manrope', fontSize: 14, fontWeight: FontWeight.w700, color: _mut)),
+                            if (on) const Padding(padding: EdgeInsets.only(left: 8), child: Icon(Icons.check_outlined, size: 20, color: _pink)),
                           ]),
                         ),
                       );
@@ -140,9 +140,9 @@ class _PhoneFieldState extends State<PhoneField> {
             child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
               Text(c.flag, style: const TextStyle(fontSize: 22)),
               const SizedBox(width: 4),
-              Text('+${c.dial}', style: const TextStyle(fontFamily: 'Manrope', fontSize: 15, fontWeight: FontWeight.w700, color: _ink)),
+              Text('+${c.dial}', style: const TextStyle(fontFamily: 'Manrope', fontSize: 14, fontWeight: FontWeight.w700, color: _ink)),
               const SizedBox(width: 2),
-              const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: _faint),
+              const Icon(Icons.keyboard_arrow_down_outlined, size: 20, color: _faint),
             ])),
           ),
         ),
@@ -155,19 +155,19 @@ class _PhoneFieldState extends State<PhoneField> {
             onSubmitted: (_) => widget.onSubmit?.call(),
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]')), LengthLimitingTextInputFormatter(maxLen + 4)],
             onChanged: (_) { HapticFeedback.selectionClick(); setState(() => touched = true); widget.onChanged?.call(); },
-            style: const TextStyle(fontFamily: 'Manrope', fontSize: 15, fontWeight: FontWeight.w600, color: _ink),
+            style: const TextStyle(fontFamily: 'Manrope', fontSize: 14, fontWeight: FontWeight.w600, color: _ink),
             decoration: InputDecoration(
                             filled: true, fillColor: Colors.white,
               contentPadding: const EdgeInsets.only(left: 14, right: 4, top: 15, bottom: 15),
               enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: err != null ? _red : _line)),
               focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: err != null ? _red : _pink, width: 1.4)),
               suffixIconConstraints: const BoxConstraints(minWidth: 34, minHeight: 20),
-              suffixIcon: checkNational(c, widget.controller.text) == null ? const Padding(padding: EdgeInsets.only(right: 10), child: Icon(Icons.check_circle_rounded, color: Color(0xFF047B5D), size: 20)) : null,
+              suffixIcon: checkNational(c, widget.controller.text) == null ? const Padding(padding: EdgeInsets.only(right: 10), child: Icon(Icons.check_circle_outlined, color: Color(0xFF047B5D), size: 20)) : null,
             ),
           ),
         ),
       ])),
-      if (err != null) Padding(padding: const EdgeInsets.only(left: 2, top: 6), child: Text(err, style: const TextStyle(fontFamily: 'Manrope', fontSize: 12.5, fontWeight: FontWeight.w600, color: _red))),
+      if (err != null) Padding(padding: const EdgeInsets.only(left: 2, top: 6), child: Text(err, style: const TextStyle(fontFamily: 'Manrope', fontSize: 12, fontWeight: FontWeight.w600, color: _red))),
     ]);
   }
 }

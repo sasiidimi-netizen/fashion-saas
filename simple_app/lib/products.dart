@@ -139,7 +139,7 @@ class _ProductsTabState extends State<ProductsTab> {
         ),
         child: Text(
           label,
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: on ? Colors.white : ink),
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: on ? Colors.white : ink),
         ),
       ),
     );
@@ -436,7 +436,7 @@ class _ProductsTabState extends State<ProductsTab> {
                         rupees(p['price_paise'] as num),
                         style: TextStyle(
                           color: ink,
-                          fontSize: 15,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -567,7 +567,7 @@ class _ProductsTabState extends State<ProductsTab> {
                             Text(
                               'New',
                               style: TextStyle(
-                                fontSize: 15,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: mut,
                               ),
@@ -654,7 +654,7 @@ class _ProductsTabState extends State<ProductsTab> {
                                   : searchC.text.trim().isNotEmpty
                                   ? t('nomatch')
                                   : t('nochere'),
-                              style: const TextStyle(color: mut, fontSize: 15),
+                              style: const TextStyle(color: mut, fontSize: 14),
                               textAlign: TextAlign.center,
                             ),
                           ],
@@ -865,7 +865,7 @@ class _ManageCatsState extends State<ManageCats> {
         ),
         content: Text(
           t('delcatb'),
-          style: const TextStyle(fontSize: 15, color: mut, height: 1.35),
+          style: const TextStyle(fontSize: 14, color: mut, height: 1.35),
         ),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
         actions: [
@@ -1029,7 +1029,7 @@ class _ManageCatsState extends State<ManageCats> {
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text(
                     t('nochere'),
-                    style: const TextStyle(color: mut, fontSize: 15),
+                    style: const TextStyle(color: mut, fontSize: 14),
                   ),
                 ),
               Container(
@@ -1262,7 +1262,7 @@ class _ProductEditState extends State<ProductEdit> {
         ),
         content: Text(
           t('delcatb'),
-          style: const TextStyle(fontSize: 15, color: mut, height: 1.35),
+          style: const TextStyle(fontSize: 14, color: mut, height: 1.35),
         ),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
         actions: [
@@ -1620,7 +1620,7 @@ class _ProductEditState extends State<ProductEdit> {
           if (pid != null)
             IconButton(
               onPressed: busy ? null : remove,
-              icon: const Icon(Icons.delete_outline_rounded),
+              icon: const Icon(Icons.delete_outline_outlined),
               tooltip: t('delete'),
             ),
         ],
@@ -1666,7 +1666,7 @@ class _ProductEditState extends State<ProductEdit> {
           TextField(
             key: const Key('f_title'),
             controller: title,
-            style: const TextStyle(fontSize: 17),
+            style: const TextStyle(fontSize: 16),
             maxLength: 100,
             onChanged: (_) {
               if (badF == 'title') setState(() => badF = null);
@@ -1691,7 +1691,7 @@ class _ProductEditState extends State<ProductEdit> {
             key: const Key('f_price'),
             controller: price,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: const TextStyle(fontSize: 17),
+            style: const TextStyle(fontSize: 16),
             onChanged: (_) {
               if (badF == 'price') setState(() => badF = null);
             },
@@ -1702,7 +1702,7 @@ class _ProductEditState extends State<ProductEdit> {
             key: const Key('f_offer'),
             controller: offer,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: const TextStyle(fontSize: 17),
+            style: const TextStyle(fontSize: 16),
             onChanged: (_) {
               if (badF == 'offer') setState(() => badF = null);
             },
@@ -1816,7 +1816,7 @@ class _ProductEditState extends State<ProductEdit> {
               controller: stock,
               enabled: !soldOut,
               keyboardType: TextInputType.number,
-              style: const TextStyle(fontSize: 17),
+              style: const TextStyle(fontSize: 16),
               onChanged: (_) {
                 if (badF == 'stock') setState(() => badF = null);
               },
@@ -1871,7 +1871,7 @@ class _ProductEditState extends State<ProductEdit> {
                       },
                 title: Text(
                   t('tracksizes').replaceAll('?', ''),
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
                 activeThumbColor: Colors.white,
                 activeTrackColor: acc,
@@ -1891,7 +1891,7 @@ class _ProductEditState extends State<ProductEdit> {
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(color: acc.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.edit_rounded, size: 14, color: acc),
+                      const Icon(Icons.edit_outlined, size: 14, color: acc),
                       const SizedBox(width: 5),
                       Text(t('edit'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: acc)),
                     ]),
@@ -1938,7 +1938,7 @@ class _ProductEditState extends State<ProductEdit> {
               title: Text(
                 t('soldout'),
                 style: const TextStyle(
-                  fontSize: 17,
+                  fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -2111,7 +2111,7 @@ class _SizeStockSheetState extends State<SizeStockSheet> {
                 onPressed: () {
                   Navigator.pop(context, Map<String, int>.from(local));
                 },
-                child: Text(t('save'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                child: Text(t('save'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ),
               if (widget.canSingle) ...[
                 const SizedBox(height: 4),
