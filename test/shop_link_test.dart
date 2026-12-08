@@ -1356,7 +1356,7 @@ void main() {
     expect(issues.any((i) => i.id == 'e'), false);
   });
 
-  testWidgets('home stock rows: chips, inline stepper saves, low stock collapse, +n more', (t) async {
+  testWidgets('out of stock action row opens the Out of stock tab, managed like normal products', (t) async {
     extraProducts = [
       {'id': 'pz', 'title': 'Denim Jacket', 'price_paise': 99900, 'sold_out': true, 'stock': 0, 'options': ['S', 'M'], 'colors': [], 'thumb_url': null, 'category_id': null, 'size_stock': {'S': 0, 'M': 0}},
       {'id': 'py', 'title': 'Linen Shirt', 'price_paise': 59900, 'sold_out': false, 'stock': 5, 'options': ['M', 'L'], 'colors': [], 'thumb_url': null, 'category_id': null, 'size_stock': {'M': 0, 'L': 5}},
@@ -1367,46 +1367,50 @@ void main() {
     addTearDown(() => extraProducts = []);
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 4500);
-    // prominent, sold out first: Palazzo, Denim Jacket, Old Stock Belt shown; Linen Shirt (partial) is the +1 more
-    expect(find.byKey(const Key('stockrow_p2')), findsOneWidget);
-    expect(find.byKey(const Key('stockrow_pz')), findsOneWidget);
-    expect(find.byKey(const Key('stockrow_p4')), findsOneWidget);
-    expect(find.byKey(const Key('stockrow_py')), findsNothing);
-    expect(find.text('S, M sold out'), findsOneWidget);
-    // single-stock sold out row has its stepper inline
-    expect(find.byKey(const Key('stepper_p2')), findsOneWidget);
-    // size chip opens a stepper; + saves instantly in the background
-    await t.tap(find.byKey(const Key('szchip_pz_S')));
+    // one calm action row, count = fully out + any size out; low stock never counts
+    expect(find.byKey(const Key('stock_more')), findsOneWidget);
+    expect(find.text('Products out of stock'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('stock_more')), matching: find.text('4')), findsOneWidget);
+    // no per-product rows or low-stock row on Home
+    expect(find.byKey(const Key('stockrow_p2')), findsNothing);
+    expect(find.text('Low stock'), findsNothing);
+    // the Out of stock chip does not exist before arriving through the action
+    await t.tap(find.text('Products'));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('stepper_pz_S')), findsOneWidget);
-    await t.tap(find.byKey(const Key('stkplus_pz_S')));
-    await t.pump();
-    expect(find.descendant(of: find.byKey(const Key('stepper_pz_S')), matching: find.text('1')), findsOneWidget);
-    await t.pump(const Duration(milliseconds: 700));
+    expect(find.byKey(const Key('catchip_out')), findsNothing);
+    await t.tap(find.text('My Store'));
     await t.pumpAndSettle();
-    final pb = bodies['PATCH /v1/stores/s1/lite/products/pz'] as Map;
-    expect(pb['size_stock'], {'S': 1, 'M': 0});
-    // low stock stays collapsed behind one row, expands on tap
-    expect(find.text('Low stock'), findsOneWidget);
-    expect(find.byKey(const Key('stockrow_pl')), findsNothing);
-    await t.tap(find.byKey(const Key('lowstock_toggle')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('stockrow_pl')), findsOneWidget);
-    expect(find.byKey(const Key('stockrow_ps')), findsOneWidget);
-    // +1 more opens Products on the stock filter
-    expect(find.text('+1 more'), findsOneWidget);
+    // tap the action: Products opens on the Out of stock tab
     await t.ensureVisible(find.byKey(const Key('stock_more')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('stock_more')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('prod_search')), findsOneWidget, reason: 'did not land on the Products tab');
-    expect(find.text('Cotton Kurta'), findsNothing, reason: 'stock filter not applied, grid still showing');
-    expect(find.text('Nothing needs stock'), findsNothing, reason: 'stock filter active but issue list empty');
-    expect(find.text('No products yet'), findsNothing, reason: 'products never loaded');
-    // on the Products stock filter: rows for every product with an issue, incl. the overflow one
-    expect(find.byKey(const Key('stockrow_py')), findsOneWidget);
-    expect(find.byKey(const Key('stockrow_pl')), findsOneWidget);
-    expect(find.byKey(const Key('stockrow_p4')), findsOneWidget); // tall test window: all rows visible
+    expect(find.byKey(const Key('catchip_out')), findsOneWidget, reason: 'Out of stock chip missing');
+    // same grid, same cards: fully out AND any-size-out products, nothing else
+    expect(find.text('Palazzo'), findsOneWidget);
+    expect(find.text('Denim Jacket'), findsOneWidget);
+    expect(find.text('Linen Shirt'), findsOneWidget);
+    expect(find.text('Old Stock Belt'), findsOneWidget);
+    expect(find.text('Cotton Kurta'), findsNothing);
+    expect(find.text('Silk Scarf'), findsNothing, reason: 'low stock must not appear');
+    expect(find.text('Tote Bag'), findsNothing, reason: 'low stock must not appear');
+    // cards name the sizes that are out
+    expect(find.text('S, M sold out'), findsOneWidget);
+    expect(find.text('M sold out'), findsOneWidget);
+    // restock Denim Jacket fully; after the next load it has left the tab
+    extraProducts[0] = {...extraProducts[0], 'sold_out': false, 'stock': 5, 'size_stock': {'S': 3, 'M': 2}};
+    await t.fling(find.byType(GridView), const Offset(0, 400), 1000);
+    await t.pumpAndSettle();
+    expect(find.text('Denim Jacket'), findsNothing, reason: 'restocked product still on the tab');
+    expect(find.text('Palazzo'), findsOneWidget);
+    // leaving Products hides the tab again
+    await t.tap(find.text('My Store'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Products'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('catchip_out')), findsNothing, reason: 'Out of stock chip should hide after leaving');
+    expect(find.text('Cotton Kurta'), findsOneWidget, reason: 'normal grid should be back');
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5e_products_stock.png'));
   });
 
@@ -1421,6 +1425,10 @@ void main() {
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 4500);
     await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5d_stockactions.png'));
+    // the Out of stock tab over Products
+    await t.tap(find.byKey(const Key('stock_more')));
+    await t.pumpAndSettle();
+    await expectLater(find.byKey(const Key('shot')), matchesGoldenFile('goldens/5f_stocksheet.png'));
   });
 
   testWidgets('renders: stock per size popup and page summary', (t) async {
@@ -1837,6 +1845,46 @@ void main() {
     },
   );
 
+  testWidgets('android back steps one level: tab -> My Store -> leave, inner pages pop first', (t) async {
+    final sys = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (c) async { sys.add(c); return null; });
+    addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    int leaves() => sys.where((c) => c.method == 'SystemNavigator.pop').length;
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    // from the My Store root, back asks the system to leave (and the route stays up)
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(leaves(), 1, reason: 'back on the root tab should leave the app');
+    expect(find.text('My Store'), findsWidgets);
+    sys.clear();
+    // another tab: back steps to My Store, never straight out
+    await t.tap(find.text('Products'));
+    await t.pumpAndSettle();
+    expect(find.text('Search products'), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(leaves(), 0, reason: 'back on Products must not exit the app');
+    expect(find.text('Search products'), findsNothing, reason: 'back should land on My Store');
+    // an inner page pops before the tab moves: open a product, back returns to the same tab
+    await t.tap(find.text('Products'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Cotton Kurta').first);
+    await t.pumpAndSettle();
+    expect(find.text('Search products'), findsNothing, reason: 'editor should cover Products');
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(leaves(), 0);
+    expect(find.text('Search products'), findsOneWidget, reason: 'back should return to the Products tab');
+    // Settings tab behaves like any other tab
+    await t.tap(find.text('Settings'));
+    await t.pumpAndSettle();
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(leaves(), 0);
+    expect(find.text('My Store'), findsWidgets);
+  });
+
   testWidgets('my store shows link and share buttons', (t) async {
     final a = await signedApi();
     await pumpApp(
@@ -1852,7 +1900,9 @@ void main() {
     expect(find.text('Copy link'), findsOneWidget);
     expect(find.textContaining('Confirm 1'), findsNothing);
     expect(find.text('Ship 2 confirmed orders'), findsOneWidget);
-    expect(find.byKey(const Key('stockrow_p2')), findsOneWidget);
+    expect(find.byKey(const Key('stock_more')), findsOneWidget);
+    expect(find.text('Products out of stock'), findsOneWidget);
+    expect(find.byKey(const Key('stockrow_p2')), findsNothing);
     expect(find.text('Palazzo'), findsWidgets);
     expect(find.textContaining('only 3 left'), findsNothing);
     await expectLater(

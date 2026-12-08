@@ -267,7 +267,16 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerPr
     final pages = [gated(StoreTab(s)), gated(ProductsTab(s)), gated(OrdersTab(s)), SettingsTab(s)];
     return ValueListenableBuilder<String>(
       valueListenable: lang,
-      builder: (_, _, _) => Scaffold(
+      // Android back steps one level at a time: dialogs and pushed pages pop above this, any other tab
+      // steps back to My Store first, and only My Store lets the app leave. Never a full exit from the middle.
+      builder: (_, _, _) => PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) { return; }
+          if (ix != 0) { setState(() => ix = 0); s.tab = 0; s.tick.value++; }
+          else { SystemNavigator.pop(); }
+        },
+        child: Scaffold(
         body: SafeArea(bottom: false, child: Column(children: [Expanded(child: FadeTransition(opacity: Tween(begin: 0.4, end: 1.0).animate(CurvedAnimation(parent: _fade, curve: kEaseOut)), child: IndexedStack(index: ix, children: pages)))])),
         bottomNavigationBar: FloatNav(
           index: ix,
@@ -278,6 +287,7 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerPr
             FloatNavItem(Icons.receipt_long_outlined, Icons.receipt_long, t('orders'), badge: s.orderBadge),
             FloatNavItem(Icons.settings_outlined, Icons.settings, t('settings')),
           ],
+        ),
         ),
       ),
     );

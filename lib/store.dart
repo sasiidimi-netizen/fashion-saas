@@ -4,7 +4,6 @@ import 'package:image_picker/image_picker.dart';
 
 import 'dash.dart';
 import 'home.dart';
-import 'products.dart';
 import 'qr.dart';
 import 'stockrows.dart';
 import 'i18n.dart';
@@ -194,52 +193,32 @@ class _StoreTabState extends State<StoreTab> {
         : brand['slideshow'] == true
         ? 'Two photos make the slideshow live'
         : 'The big photo on top of your shop';
-    // Stock problems, one row per product, never per size: fully sold out first,
-    // then partial size stockouts, then one collapsed row for low stock.
-    final sIssues = stockIssues(prods);
-    Future<void> open(Map p) async {
-      await Navigator.of(context).push<bool>(
-        MaterialPageRoute(builder: (_) => ProductEdit(widget.shop, p)),
-      );
-      load();
-    }
-
+    // One calm row whenever anything is out of stock (whole product or any size).
+    // It opens Products on the Out of stock tab; the count matches the tab exactly.
     Widget? stockExtra() {
-      if (sIssues.isEmpty) return null;
-      final prominent = [for (final i in sIssues) if (i.kind != 'low') i];
-      final low = [for (final i in sIssues) if (i.kind == 'low') i];
-      final shown = prominent.take(3).toList();
-      final more = prominent.length - shown.length;
-      return Column(children: [
-        if (shown.isNotEmpty)
-          StockRows(shop: widget.shop, issues: shown, onSaved: () => load(quiet: true), onOpen: open),
-        if (low.isNotEmpty) ...[
-          if (shown.isNotEmpty) const Divider(height: 1, color: line, indent: 72),
-          LowStockSection(shop: widget.shop, issues: low, onSaved: () => load(quiet: true), onOpen: open),
-        ],
-        if (more > 0) ...[
-          if (shown.isNotEmpty || low.isNotEmpty) const Divider(height: 1, color: line, indent: 72),
-          InkWell(
-            key: const Key('stock_more'),
-            onTap: () {
-              widget.shop.stockFocus.value = true;
-              widget.shop.goTab.value = 1;
-            },
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(children: [
-                Container(width: 44, height: 44, decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(8)), child: const Icon(Icons.remove_shopping_cart_outlined, color: Colors.white)),
-                const SizedBox(width: 14),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(t('morestock').replaceFirst('{n}', '$more'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                  const Text('Open Products', style: TextStyle(fontSize: 14, color: mut)),
-                ])),
-                const Icon(Icons.chevron_right, color: mut),
-              ]),
-            ),
-          ),
-        ],
-      ]);
+      final outs = outIssues(prods);
+      if (outs.isEmpty) return null;
+      return InkWell(
+        key: const Key('stock_more'),
+        onTap: () {
+          widget.shop.stockFocus.value = true;
+          widget.shop.goTab.value = 1;
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(children: [
+            Container(width: 44, height: 44, decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(8)), child: const Icon(Icons.remove_shopping_cart_outlined, color: Colors.white)),
+            const SizedBox(width: 14),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t('outofstockaction'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              Text(t('outofstocksub'), style: const TextStyle(fontSize: 14, color: mut)),
+            ])),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2), decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(8)), child: Text('${outs.length}', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))),
+            const SizedBox(width: 8),
+            const Icon(Icons.chevron_right, color: mut),
+          ]),
+        ),
+      );
     }
 
     // Share, link and QR only make sense once the shop has something to show.
@@ -311,16 +290,15 @@ class _StoreTabState extends State<StoreTab> {
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(t('mystore'), style: const TextStyle(color: Color(0xFF616161), fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
-                      const SizedBox(height: 3),
                       Text(
                         '${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}',
                         style: const TextStyle(color: Color(0xFF303030), fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -0.6, height: 1.1),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 5),
                       Text(
                         DateTime.now().hour < 12 ? 'Good morning' : DateTime.now().hour < 17 ? 'Good afternoon' : 'Good evening',
                         style: const TextStyle(color: Color(0xFF616161), fontSize: 13, fontWeight: FontWeight.w500),
@@ -383,7 +361,7 @@ class _StoreTabState extends State<StoreTab> {
                   // Holds the Sales card's place on first load, so the buttons below do not jump down when the numbers arrive.
                   SkeletonScope(child: Container(
                     key: const Key('sales_skeleton'),
-                    height: 309,
+                    height: 263,
                     margin: const EdgeInsets.only(bottom: 12),
                     decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(16)),
                   )),
@@ -397,7 +375,7 @@ class _StoreTabState extends State<StoreTab> {
                     refresh: refresher,
                   ),
                 ],
-                if (dash != null && counts != null) ActionList(actions, extra: stockExtra(), extraCount: sIssues.length),
+                if (dash != null && counts != null) ActionList(actions, extra: stockExtra(), extraCount: outIssues(prods).isEmpty ? 0 : 1),
                 QuickActions([
                   if (hasProd)
                     (
