@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Copy, MessageCircle, Phone, Printer, Truck } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { useStore } from '../lib/store';
-import { inr, when, phoneShow } from '../lib/format';
+import { inr, when, phoneShow, plural } from '../lib/format';
 import { CANCEL_REASONS, canCancel, canReturn, label, nextStep, type Status } from '../lib/status';
 import { Button, Card, CardHead, ErrorState, Field, Input, Modal, PageHeader, RowsSkeleton, StatusPill, cx, useDocTitle, useToast } from '../components/ui';
 import type { Order, Product } from '../lib/types';
@@ -99,7 +99,7 @@ export function OrderDetailPage() {
           </Card>
 
           <Card>
-            <CardHead title="Items" sub={`${o.items.reduce((a, i) => a + i.qty, 0)} items`} />
+            <CardHead title="Items" sub={plural(o.items.reduce((a, i) => a + i.qty, 0), 'item')} />
             <table className="w-full">
               <tbody>
                 {o.items.map((it, i) => (

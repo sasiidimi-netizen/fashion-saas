@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LayoutGrid, List, Package, Plus, Search } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { useStore } from '../lib/store';
-import { inr, when } from '../lib/format';
+import { inr, when, plural } from '../lib/format';
 import { Button, Card, Empty, ErrorState, Input, Modal, PageHeader, RowsSkeleton, Skeleton, Tag, cx, useDocTitle, useToast } from '../components/ui';
 import type { Product } from '../lib/types';
 
@@ -151,7 +151,7 @@ export function ProductsPage() {
                         {p.thumb_url ? <img src={p.thumb_url} alt="" className="h-11 w-11 rounded object-cover" /> : <span className="flex h-11 w-11 items-center justify-center rounded bg-paper text-muted"><Package size={16} /></span>}
                         <div className="min-w-0">
                           <p className="truncate text-[13.5px] font-medium">{p.title}</p>
-                          <p className="text-[12px] text-muted">{sizes.length ? `${sizes.length} sizes` : 'One size'}{p.image_count ? ` · ${p.image_count} photo${p.image_count === 1 ? '' : 's'}` : ''}</p>
+                          <p className="text-[12px] text-muted">{sizes.length ? plural(sizes.length, 'size') : 'One size'}{p.image_count ? ` · ${plural(p.image_count, 'photo')}` : ''}</p>
                         </div>
                       </div>
                     </td>
