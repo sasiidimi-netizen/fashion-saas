@@ -305,7 +305,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         )),
       ));
 
-  Widget dots(int at, int n) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+  Widget dots(int at, int n) => MediaQuery.sizeOf(context).width >= 900 ? const SizedBox.shrink() : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         for (var i = 0; i < n; i++)
           AnimatedContainer(
             duration: const Duration(milliseconds: 280), curve: Curves.easeOut,

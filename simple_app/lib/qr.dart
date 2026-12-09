@@ -1,25 +1,14 @@
 import 'dart:typed_data';
-import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
-import 'package:gal/gal.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:share_plus/share_plus.dart';
+import 'plat/save_png_web.dart' if (dart.library.io) 'plat/save_png_io.dart' as plat;
 import 'theme.dart';
 
 /// Where the PNG goes. Tests replace these two.
-Future<void> Function(Uint8List png, String name) saveToGallery = (png, name) async {
-  final f = File('${(await getTemporaryDirectory()).path}/$name.png');
-  await f.writeAsBytes(png, flush: true);
-  await Gal.putImage(f.path, album: 'Shopmate');
-};
-Future<void> Function(Uint8List png, String name) sharePng = (png, name) async {
-  final f = File('${(await getTemporaryDirectory()).path}/$name.png');
-  await f.writeAsBytes(png, flush: true);
-  await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'image/png')]));
-};
+Future<void> Function(Uint8List png, String name) saveToGallery = plat.saveToGallery;
+Future<void> Function(Uint8List png, String name) sharePng = plat.sharePng;
 
 /// The poster: logo (or first letter), shop name, QR, "Scan to shop".
 class QrPoster extends StatelessWidget {

@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
+import 'plat/gweb_io.dart' if (dart.library.js_interop) 'plat/gweb_web.dart' as gweb;
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'home.dart';
@@ -17,6 +19,12 @@ bool _gInit = false;
 
 /// Google account picker, then the server checks the token. Throws GoogleSignInException (canceled when the user backs out).
 Future<void> googleLogin(Api api) async {
+  if (kIsWeb) {
+    final t = await gweb.webGoogleIdToken(_googleWebClient);
+    if (t == null) throw const GoogleSignInException(code: GoogleSignInExceptionCode.canceled);
+    await api.loginGoogle(t);
+    return;
+  }
   if (!_gInit) { await GoogleSignIn.instance.initialize(serverClientId: _googleWebClient); _gInit = true; }
   final acc = await GoogleSignIn.instance.authenticate();
   final tok = acc.authentication.idToken;

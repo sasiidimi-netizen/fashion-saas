@@ -11,7 +11,8 @@ import 'products.dart';
 import 'settings.dart';
 import 'store.dart';
 import 'theme.dart';
-import 'updater.dart';
+import 'desktop/desk.dart';
+import 'updater_web.dart' if (dart.library.io) 'updater.dart';
 import 'planlock.dart';
 
 bool updateShown = false;
@@ -263,6 +264,7 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerPr
   @override
   Widget build(BuildContext context) {
     final s = widget.shop;
+    if (deskLayout(context)) return Desk(s);
     Widget gated(Widget page) => ValueListenableBuilder<bool>(valueListenable: s.locked, builder: (_, l, _) => l ? PlanLock(s) : page);
     final pages = [gated(StoreTab(s)), gated(ProductsTab(s)), gated(OrdersTab(s)), SettingsTab(s)];
     return ValueListenableBuilder<String>(

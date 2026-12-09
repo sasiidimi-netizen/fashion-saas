@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'home.dart';
@@ -15,7 +16,7 @@ Future<void> main() async {
   api.onSessionEnded = () {
     final n = navKey.currentState;
     if (n == null) return;
-    n.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => OnboardingScreen(api, startSignin: true)), (_) => false);
+    n.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => _WebFrame(OnboardingScreen(api, startSignin: true))), (_) => false);
     final c = navKey.currentContext;
     if (c != null) toast(c, errText('unauthorized'));
   };
@@ -34,7 +35,68 @@ class ShopLinkApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           theme: buildTheme(),
           scrollBehavior: const ShopScroll(),
-          home: api.signedIn ? Gate(api) : OnboardingScreen(api),
+          home: api.signedIn ? Gate(api) : _WebFrame(OnboardingScreen(api, startSignin: true)),
         ),
       );
+}
+
+/// Browser and desktop: sign-in and setup get a split layout, brand panel on the left and the form on the right.
+class _WebFrame extends StatelessWidget {
+  const _WebFrame(this.child);
+  final Widget child;
+  static const _ink = Color(0xFF303030);
+  Widget _point(IconData i, String t, String d) => Padding(
+        padding: const EdgeInsets.only(bottom: 22),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(11)), child: Icon(i, color: Colors.white, size: 20)),
+          const SizedBox(width: 16),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 3),
+            Text(d, style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, height: 1.4)),
+          ])),
+        ]),
+      );
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    if (!kIsWeb || size.width < 900) return child;
+    final showBrand = size.width >= 1100;
+    return Row(children: [
+      if (showBrand)
+        Expanded(
+          flex: 11,
+          child: Material(
+            color: _ink,
+            child: Padding(
+            padding: const EdgeInsets.fromLTRB(72, 56, 72, 56),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(width: 38, height: 38, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)), alignment: Alignment.center, child: const Text('S', style: TextStyle(color: _ink, fontSize: 21, fontWeight: FontWeight.w800))),
+                const SizedBox(width: 12),
+                const Text('SHOPMATE', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 2.4)),
+              ]),
+              const Spacer(),
+              const Text('Run your clothing shop from one calm place.', style: TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -1)),
+              const SizedBox(height: 16),
+              const Text('Orders, products and your storefront link, the same on your phone, in the browser and on your desktop.', style: TextStyle(color: Color(0xB3FFFFFF), fontSize: 16, height: 1.5)),
+              const SizedBox(height: 40),
+              _point(Icons.receipt_long_outlined, 'Every order in one table', 'Confirm, pack and ship without leaving the page.'),
+              _point(Icons.checkroom_outlined, 'Products that stay in sync', 'Change a price here, see it on your phone and your shop.'),
+              _point(Icons.bolt_outlined, 'Set up in minutes', 'No website to build. Share one link and start selling.'),
+              const Spacer(),
+              const Text('Your shop, live in minutes.', style: TextStyle(color: Color(0x80FFFFFF), fontSize: 13)),
+            ]),
+          ),
+          ),
+        ),
+      Expanded(
+        flex: 9,
+        child: ColoredBox(
+          color: Color(0xFFF1F1F1),
+          child: Center(child: SizedBox(width: 460, height: size.height, child: child)),
+        ),
+      ),
+    ]);
+  }
 }
