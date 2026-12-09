@@ -27,7 +27,7 @@ String planStatusText(Map plan) {
     case 'trial':
       return 'Free trial, ${plan['days_left']} ${t('daysleft')}';
     case 'active':
-      return 'Active, ${plan['days_left']} ${t('daysleft')}';
+      return (int.tryParse('${plan['days_left']}') ?? 0) > 0 ? 'Active, ${plan['days_left']} ${t('daysleft')}' : 'Active';
     case 'past_due':
       return 'Payment failed';
     case 'expired':

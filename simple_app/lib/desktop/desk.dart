@@ -517,23 +517,19 @@ class DeskSettings extends StatelessWidget {
   const DeskSettings(this.shop, {super.key});
   final Shop shop;
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(34, 30, 34, 34),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 620),
-              child: SizedBox(
-                // SettingsTab is a ListView and scrolls itself, so it needs a bounded height here.
-                height: (MediaQuery.sizeOf(context).height - 150).clamp(420.0, 2000.0),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(color: Colors.white, child: SettingsTab(shop)),
-                ),
-              ),
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(34, 30, 34, 30),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            // SettingsTab is a ListView and scrolls itself inside the white panel.
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Container(color: Colors.white, child: SettingsTab(shop)),
             ),
           ),
-        ]),
+        ),
       );
 }
 
