@@ -1278,21 +1278,34 @@ class _ProductEditState extends State<ProductEdit> {
     } catch (_) {}
   }
 
+  /// Four photos per product is the rule. The gallery opens in multi-select, and it only
+  /// lets him pick as many as there is still room for, so a product never goes over four.
+  static const int maxPhotos = 4;
+
+  int get photoRoom => maxPhotos - (existing.length + fresh.length);
+
   Future<void> addPhoto() async {
+    final room = photoRoom;
+    if (room <= 0) {
+      toast(context, 'A product can have up to $maxPhotos photos.');
+      return;
+    }
     try {
-      final f = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
+      final files = await ImagePicker().pickMultiImage(
         maxWidth: 1080,
         imageQuality: 72,
+        limit: room,
       );
-      if (f == null) return;
-      final b = await f.readAsBytes();
-      if (mounted) {
-        setState(() {
-          fresh.add(b);
-          mark();
-        });
+      if (files.isEmpty) return;
+      final got = <Uint8List>[];
+      for (final f in files.take(room)) {
+        got.add(await f.readAsBytes());
       }
+      if (!mounted) return;
+      setState(() {
+        fresh.addAll(got);
+        mark();
+      });
     } catch (e) {
       if (mounted) toast(context, errText(e));
     }
@@ -1726,7 +1739,7 @@ class _ProductEditState extends State<ProductEdit> {
             // Holds the photo strip's height while the saved photos load, so the form does not jump when they arrive.
             SkeletonScope(child: Container(height: widget.product?['thumb_url'] != null ? 100 : 150, margin: const EdgeInsets.only(bottom: 4), decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(12))))
           else if (photoCount == 0)
-            UploadCard(label: 'Upload product photos', hint: 'Tap to choose from your gallery', height: 150, onTap: addPhoto)
+            UploadCard(label: 'Upload product photos', hint: 'Pick up to $maxPhotos at once from your gallery', height: 150, onTap: addPhoto)
           else
             SizedBox(
               height: 100,
@@ -1751,8 +1764,8 @@ class _ProductEditState extends State<ProductEdit> {
                         mark();
                       }),
                     ),
-                  if (photoCount < 6)
-                    Padding(padding: const EdgeInsets.only(left: 2), child: UploadCard(label: 'Add photo', hint: '', width: 96, height: 96, compact: true, onTap: addPhoto)),
+                  if (photoCount < maxPhotos)
+                    Padding(padding: const EdgeInsets.only(left: 2), child: UploadCard(label: photoCount == 0 ? 'Add photos' : 'Add ($photoCount/$maxPhotos)', hint: '', width: 96, height: 96, compact: true, onTap: addPhoto)),
                 ],
               ),
             ),

@@ -86,6 +86,11 @@ class FakePicker extends ImagePickerPlatform {
   @override
   Future<XFile?> getImageFromSource({required ImageSource source, ImagePickerOptions options = const ImagePickerOptions()}) async { return
       XFile.fromData(Uint8List.fromList(tallPicBytes), name: 'a.jpg', mimeType: 'image/jpeg'); }
+  // The app picks photos in multi-select now: the gallery answers with a list.
+  @override
+  Future<List<XFile>> getMultiImageWithOptions({MultiImagePickerOptions options = const MultiImagePickerOptions()}) async => [
+    XFile.fromData(Uint8List.fromList(tallPicBytes), name: 'a.jpg', mimeType: 'image/jpeg'),
+  ];
 }
 
 final tallPicBytes = base64Decode(tallPic.split(',').last);

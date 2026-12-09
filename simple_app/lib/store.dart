@@ -531,25 +531,27 @@ class _EditLookState extends State<EditLook> {
 
   Future<void> addSlide() async {
     if (slideOp || slides.length >= 4) return;
+    final room = 4 - slides.length;
     try {
-      final f = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
+      // Cover photos go in together: the gallery opens in multi-select and stops at four in total.
+      final files = await ImagePicker().pickMultiImage(
         maxWidth: 1200,
         imageQuality: 72,
+        limit: room,
       );
-      if (f == null) return;
-      final bytes = await f.readAsBytes();
-      if (!mounted) return;
-      setState(() {
-        slideOp = true;
-        pendingSlide = bytes;
-      });
-      final r = await widget.shop.api.upload(
-        '${widget.shop.base}/slides',
-        bytes,
-      ) as Map;
-      if (mounted) {
-        setLocal((m) => m['slides'] = List<dynamic>.from(r['slides'] as List));
+      if (files.isEmpty) return;
+      setState(() => slideOp = true);
+      for (final f in files.take(room)) {
+        final bytes = await f.readAsBytes();
+        if (!mounted) return;
+        setState(() => pendingSlide = bytes);
+        final r = await widget.shop.api.upload(
+          '${widget.shop.base}/slides',
+          bytes,
+        ) as Map;
+        if (mounted) {
+          setLocal((m) => m['slides'] = List<dynamic>.from(r['slides'] as List));
+        }
       }
     } catch (e) {
       if (mounted) toast(context, errText(e));

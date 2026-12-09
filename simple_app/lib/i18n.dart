@@ -148,7 +148,7 @@ const Map<String, List<String>> _t = {
   'slideshow': ['Slideshow'],
   'ss_need': ['Add 2 photos to start'],
   'ss_on': ['Photos slide on your shop'],
-  'ss_cover_off': ['Single cover photo is off while Slideshow is on'],
+  'ss_cover_off': ['Your shop will slide through these photos'],
   'ss_off': ['Off. Your cover photo shows'],
   'colour': ['Shop colour'],
   'tagline': ['Short line under the name'],
