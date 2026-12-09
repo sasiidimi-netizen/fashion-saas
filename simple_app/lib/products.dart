@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import 'api.dart';
 import 'auth.dart';
 import 'home.dart';
 import 'i18n.dart';
+import 'imgcache.dart';
 import 'stockrows.dart';
 import 'theme.dart';
 
@@ -1252,15 +1254,39 @@ class _ProductEditState extends State<ProductEdit> {
   }
 
   bool imgsLoading = false; // edit form: the saved photos are still on their way
+
   Future<void> loadImages() async {
     imgsLoading = true;
+    final id = pid;
+    // Whatever this phone already has is painted first, without holding up the screen.
+    if (id != null) unawaited(paintFromDevice(id));
     try {
       final j = await widget.shop.api.call(
         'GET',
         '${widget.shop.base}/products/$pid/images',
       ) as Map;
-      if (mounted) setState(() { existing = j['images'] as List; imgsLoading = false; });
+      final list = j['images'] as List;
+      if (mounted) setState(() { existing = list; imgsLoading = false; });
+      if (id != null) unawaited(rememberPhotoList(id, list));
+      unawaited(warmAndRepaint(list));
     } catch (_) { if (mounted) setState(() => imgsLoading = false); }
+  }
+
+  /// The photo strip this phone showed last time, painted before the server answers.
+  Future<void> paintFromDevice(String id) async {
+    final known = await cachedPhotoList(id);
+    if (known == null || known.isEmpty || !mounted || existing.isNotEmpty) return;
+    await warmPhotos([for (final im in known) '${(im as Map)['thumb_url'] ?? im['url'] ?? ''}']);
+    if (mounted && existing.isEmpty) {
+      setState(() { existing = known; imgsLoading = false; });
+    }
+  }
+
+  /// Photos already on this phone are pulled off the disk, then the strip repaints
+  /// from those bytes instead of waiting for each picture to download again.
+  Future<void> warmAndRepaint(List list) async {
+    await warmPhotos([for (final im in list) '${(im as Map)['thumb_url'] ?? (im)['url'] ?? ''}']);
+    if (mounted) setState(() {});
   }
 
   Future<void> loadCats() async {
@@ -1515,7 +1541,12 @@ class _ProductEditState extends State<ProductEdit> {
         Future<bool> one(int n, Uint8List bytes) async {
           for (var tries = 0; tries < 3; tries++) {
             try {
-              await shop.api.upload('${shop.base}/products/$newId/images?order=$n', bytes);
+              final r = await shop.api.upload('${shop.base}/products/$newId/images?order=$n', bytes);
+              // Keep the picture on the phone: opening the product again paints it at once.
+              if (r is Map) {
+                final u = '${r['thumb_url'] ?? r['url'] ?? ''}';
+                if (u.isNotEmpty) unawaited(rememberPhoto(u, bytes));
+              }
               return true;
             } on ApiError catch (e) {
               if (e.status != 502 && e.status != 404 && e.status != 0) return false; // only provider hiccups and "product not there yet" are retried
@@ -1736,8 +1767,22 @@ class _ProductEditState extends State<ProductEdit> {
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
         children: [
           if (photoCount == 0 && imgsLoading)
-            // Holds the photo strip's height while the saved photos load, so the form does not jump when they arrive.
-            SkeletonScope(child: Container(height: widget.product?['thumb_url'] != null ? 100 : 150, margin: const EdgeInsets.only(bottom: 4), decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(12))))
+            // The cover photo the list already painted stands in for the strip while the rest load,
+            // so the area is never blank and the form does not jump when the photos arrive.
+            widget.product?['thumb_url'] != null
+                ? SizedBox(
+                    height: 100,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        photoBox(
+                          photoImage('${widget.product!['thumb_url']}', frameBuilder: fadeFrame, cacheWidth: 600),
+                          null,
+                        ),
+                      ],
+                    ),
+                  )
+                : SkeletonScope(child: Container(height: 150, margin: const EdgeInsets.only(bottom: 4), decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(12))))
           else if (photoCount == 0)
             UploadCard(label: 'Upload product photos', hint: 'Pick up to $maxPhotos at once from your gallery', height: 150, onTap: addPhoto)
           else
@@ -1748,11 +1793,10 @@ class _ProductEditState extends State<ProductEdit> {
                 children: [
                   for (final im in existing)
                     photoBox(
-                      Image.network(filterQuality: FilterQuality.high, 
-      frameBuilder: fadeFrame,
-      gaplessPlayback: true,
-                        (im as Map)['thumb_url'] as String,
-                        fit: BoxFit.cover,
+                      photoImage(
+                        '${(im as Map)['thumb_url'] ?? im['url']}',
+                        frameBuilder: fadeFrame,
+                        cacheWidth: 600,
                       ),
                       () => removeExisting(im),
                     ),

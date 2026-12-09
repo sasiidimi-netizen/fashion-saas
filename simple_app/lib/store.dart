@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'dash.dart';
 import 'home.dart';
+import 'imgcache.dart';
 import 'qr.dart';
 import 'stockrows.dart';
 import 'i18n.dart';
@@ -549,6 +552,9 @@ class _EditLookState extends State<EditLook> {
           '${widget.shop.base}/slides',
           bytes,
         ) as Map;
+        // Keep the photo on the phone so this screen paints it at once next time.
+        final kept = [for (final u in (r['slides'] as List)) '$u'];
+        if (kept.isNotEmpty) unawaited(rememberPhoto(kept.last, bytes));
         if (mounted) {
           setLocal((m) => m['slides'] = List<dynamic>.from(r['slides'] as List));
         }
