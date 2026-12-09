@@ -1,0 +1,9 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource/instrument-serif';
+@tailwind base; @tailwind components; @tailwind utilities;
+html, body, #root { height: 100%; }
+body { @apply bg-paper text-ink font-sans antialiased; font-size: 14px; font-variant-numeric: tabular-nums; }
+*:focus-visible { outline: 2px solid rgba(196,72,44,.6); outline-offset: 2px; border-radius: 6px; }
+@keyframes shimmer { 0% { background-position: -200px 0 } 100% { background-position: 200px 0 } }
+.skel { background: linear-gradient(90deg,#F1EEE9 0,#F8F6F2 40px,#F1EEE9 80px); background-size: 400px 100%; animation: shimmer 1.2s infinite linear; border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

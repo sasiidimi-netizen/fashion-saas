@@ -1,0 +1,53 @@
+// Same-origin proxy to the Shopmate worker. Keeps the refresh token in an httpOnly cookie so the page never holds it.
+const WORKER = 'https://shopmate-workers.uw1o5j.workers.dev';
+const COOKIE = 'sm_rt';
+const AUTH = new Set(['v1/auth/login', 'v1/auth/google', 'v1/auth/refresh', 'v1/auth/register']);
+
+function readCookie(req: Request, name: string): string {
+  const m = (req.headers.get('cookie') || '').split(/;\s*/).find((c) => c.startsWith(name + '='));
+  return m ? decodeURIComponent(m.slice(name.length + 1)) : '';
+}
+const setCookie = (v: string, maxAge: number) => `${COOKIE}=${encodeURIComponent(v)}; Path=/api; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+
+export const onRequest: PagesFunction = async ({ request, params }) => {
+  const parts = ([] as string[]).concat((params.path as string[] | string) || []);
+  const path = parts.join('/');
+  const url = new URL(request.url);
+
+  if (path === 'v1/auth/signout') {
+    return new Response(JSON.stringify({ ok: true }), { headers: { 'content-type': 'application/json', 'set-cookie': setCookie('', 0) } });
+  }
+
+  const headers = new Headers();
+  for (const h of ['authorization', 'content-type', 'accept']) { const v = request.headers.get(h); if (v) headers.set(h, v); }
+  let body: BodyInit | null = request.method === 'GET' || request.method === 'HEAD' ? null : request.body;
+
+  if (path === 'v1/auth/refresh') {
+    const rt = readCookie(request, COOKIE);
+    if (!rt) return new Response(JSON.stringify({ error: 'no_session' }), { status: 401, headers: { 'content-type': 'application/json' } });
+    body = JSON.stringify({ refresh_token: rt });
+    headers.set('content-type', 'application/json');
+  }
+
+  const res = await fetch(WORKER + '/' + path + url.search, { method: request.method, headers, body, redirect: 'manual' });
+
+  if (AUTH.has(path)) {
+    const text = await res.text();
+    const out = new Headers({ 'content-type': 'application/json', 'cache-control': 'no-store' });
+    try {
+      const j = JSON.parse(text);
+      if (res.ok && j.refresh_token) {
+        out.append('set-cookie', setCookie(j.refresh_token, 60 * 60 * 24 * 30));
+        delete j.refresh_token;
+        return new Response(JSON.stringify(j), { status: res.status, headers: out });
+      }
+      if (res.status === 401 && path === 'v1/auth/refresh') out.append('set-cookie', setCookie('', 0));
+      return new Response(JSON.stringify(j), { status: res.status, headers: out });
+    } catch { return new Response(text, { status: res.status, headers: out }); }
+  }
+
+  const out = new Headers(res.headers);
+  out.set('cache-control', 'no-store');
+  out.delete('set-cookie');
+  return new Response(res.body, { status: res.status, headers: out });
+};

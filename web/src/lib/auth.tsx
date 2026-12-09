@@ -1,0 +1,75 @@
+import { createContext, useContext, useEffect, useState, type ReactNode, useCallback, useRef } from 'react';
+import { api, refresh, setOnLogout, setToken } from './api';
+
+const CLIENT_ID = '145145962264-c7vl53hulgosqlgog835iq5g1gdn9793.apps.googleusercontent.com';
+const REDIRECT = 'https://shopmate-app.pages.dev/g.html';
+
+interface AuthValue {
+  ready: boolean;
+  signedIn: boolean;
+  email: string;
+  signIn(email: string, password: string): Promise<void>;
+  signInGoogle(): Promise<void>;
+  signOut(): void;
+}
+const Ctx = createContext<AuthValue>(null as any);
+export const useAuth = () => useContext(Ctx);
+
+function b64url(s: string) {
+  const b = s.replace(/-/g, '+').replace(/_/g, '/');
+  return JSON.parse(decodeURIComponent(escape(atob(b + '='.repeat((4 - (b.length % 4)) % 4)))));
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [email, setEmail] = useState('');
+
+  useEffect(() => {
+    setOnLogout(() => { setSignedIn(false); setToken(''); });
+    (async () => {
+      const ok = await refresh();
+      setSignedIn(ok);
+      setReady(true);
+    })();
+  }, []);
+
+  const signIn = useCallback(async (mail: string, password: string) => {
+    const r = await api<{ access_token: string }>('POST', '/v1/auth/login', { email: mail, password });
+    setToken(r.access_token); setEmail(mail); setSignedIn(true);
+  }, []);
+
+  const signInGoogle = useCallback(async () => {
+    const nonce = Math.random().toString(36).slice(2);
+    const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
+      client_id: CLIENT_ID, redirect_uri: REDIRECT, response_type: 'id_token', scope: 'openid email profile', nonce, prompt: 'select_account',
+    });
+    const w = window.open(url, 'shopmate-google', 'width=480,height=640');
+    if (!w) throw new Error('popup_blocked');
+    const idToken = await new Promise<string>((resolve, reject) => {
+      const timer = setTimeout(() => { window.removeEventListener('message', onMsg); reject(new Error('google_timeout')); }, 180000);
+      function onMsg(e: MessageEvent) {
+        if (e.source !== w) return;
+        const d = String(e.data || '');
+        if (!d.startsWith('shopmate-google:')) return;
+        const hash = new URLSearchParams(d.slice('shopmate-google:'.length));
+        const t = hash.get('id_token');
+        clearTimeout(timer); window.removeEventListener('message', onMsg);
+        t ? resolve(t) : reject(new Error('google_closed'));
+      }
+      window.addEventListener('message', onMsg);
+      const poll = setInterval(() => { if (w.closed) { clearInterval(poll); clearTimeout(timer); window.removeEventListener('message', onMsg); reject(new Error('google_closed')); } }, 500);
+    });
+    const r = await api<{ access_token: string }>('POST', '/v1/auth/google', { id_token: idToken });
+    setToken(r.access_token);
+    try { setEmail(b64url(idToken.split('.')[1]).email || ''); } catch { /* ignore */ }
+    setSignedIn(true);
+  }, []);
+
+  const signOut = useCallback(() => {
+    void fetch('/api/v1/auth/signout', { method: 'POST', credentials: 'same-origin' });
+    setToken(''); setSignedIn(false); setEmail('');
+  }, []);
+
+  return <Ctx.Provider value={{ ready, signedIn, email, signIn, signInGoogle, signOut }}>{children}</Ctx.Provider>;
+}
