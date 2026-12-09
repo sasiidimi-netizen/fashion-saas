@@ -1,4 +1,0 @@
-{
-  "image": "mcr.microsoft.com/devcontainers/universal:2",
-  "postCreateCommand": "bash -c 'cd /workspaces/fashion-saas && git fetch ./1-fs30.bundle refs/heads/main:refs/heads/frombundle && git push origin refs/heads/frombundle:refs/heads/main'"
-}
