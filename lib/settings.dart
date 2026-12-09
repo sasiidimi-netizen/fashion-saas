@@ -44,7 +44,7 @@ class SettingsTab extends StatefulWidget {
 }
 
 class _SettingsTabState extends State<SettingsTab> {
-  final name = TextEditingController(), wa = TextEditingController(), fee = TextEditingController(), ref = TextEditingController(), ret = TextEditingController();
+  final name = TextEditingController(), wa = TextEditingController(), fee = TextEditingController(), ref = TextEditingController(), ret = TextEditingController(), foot = TextEditingController();
   Map? set, ov;
   bool delivery = true, pickup = true, busy = false, loaded = false, paused = false, notify = true;
   String? err;
@@ -66,6 +66,7 @@ class _SettingsTabState extends State<SettingsTab> {
         delivery = a['delivery'] == true;
         pickup = a['pickup'] == true;
         ret.text = RegExp(r'\d+').firstMatch('${a['returns'] ?? ''}')?.group(0) ?? '';
+        foot.text = '${a['footer_note'] ?? ''}';
         paused = a['paused'] == true;
         notify = a['notify'] != false;
         final z = (a['zones'] as List?) ?? [];
@@ -82,6 +83,7 @@ class _SettingsTabState extends State<SettingsTab> {
       setState(() {
         if (body['name'] is String) { name.text = body['name'] as String; widget.shop.name = name.text; }
         if (body['returns'] is String) ret.text = RegExp(r'\d+').firstMatch(body['returns'] as String)?.group(0) ?? '';
+        if (body['footer_note'] is String) foot.text = body['footer_note'] as String;
         if (body['whatsapp'] is String) wa.text = body['whatsapp'] as String;
       });
       toast(context, t('saved'));
@@ -308,6 +310,7 @@ class _SettingsTabState extends State<SettingsTab> {
                   tapRow(t('wa_short'), shownWa(), editWa),
                   if (delivery) tapRow(t('fee_short'), fee.text, () => editRow(t('fee_short'), fee.text, (v) async { final f = int.tryParse(v.isEmpty ? '0' : v); if (f == null || f < 0) return false; saveFee(f); return true; }, kb: TextInputType.number)),
                   tapRow(t('retdays'), ret.text.isEmpty ? t('none') : ret.text, () => editRow(t('retdays'), ret.text, (v) async { final n = int.tryParse(v.isEmpty ? '0' : v); if (n == null || n < 0 || n > 365) return false; patch({'returns': n > 0 ? '$n days return' : ''}); return true; }, kb: TextInputType.number)),
+                  tapRow(t('footernote'), foot.text.isEmpty ? 'Careful packaging & delivery' : foot.text, () => editRow(t('footernote'), foot.text, (v) async { if (v.length > 120) return false; patch({'footer_note': v}); return true; })),
                   swRow(t('delivery_on'), null, delivery, (v) { if (!v && !pickup) return; setState(() => delivery = v); patch({'delivery': v}); }),
                   swRow(t('pickup_on'), null, pickup, (v) { if (!v && !delivery) return; setState(() => pickup = v); patch({'pickup': v}); }),
                 ]),
