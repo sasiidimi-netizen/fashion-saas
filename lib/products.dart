@@ -1603,7 +1603,13 @@ class _ProductEditState extends State<ProductEdit> {
   // Saves only the per-size stock change, in the background, without closing the form.
   Future<void> saveStockOnly() async {
     try {
-      await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/products/$pid', {'size_stock': sizeStock});
+      // Sizes picked in the form go along with the counts: the server checks every tracked size
+      // against the product's sizes, so a newly picked size must travel in the same call.
+      final order = [..._sizeChoices, ...sizes.where((s) => !_sizeChoices.contains(s))];
+      await widget.shop.api.call('PATCH', '${widget.shop.base}/lite/products/$pid', {
+        'options': [for (final s in order) if (sizes.contains(s)) s],
+        'size_stock': sizeStock,
+      });
       if (mounted) {
         setState(() => _dirty = false); // the change that marked the page dirty is now saved
         toast(context, t('saved'));
