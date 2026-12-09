@@ -2408,6 +2408,32 @@ void main() {
     expect(find.text('Kalpetta Threads'), findsNothing);
   });
 
+  testWidgets('storefront note edits save footer_note and clearing it resets to the default', (t) async {
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Settings').last);
+    await t.pumpAndSettle();
+    // empty saved value shows the storefront default text on the row
+    expect(find.text('Careful packaging & delivery'), findsOneWidget);
+    await t.tap(find.text('Storefront note'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('dlg_field')), 'Packed with care');
+    await t.tap(find.byKey(const Key('dlg_save')));
+    await t.pumpAndSettle();
+    expect((bodies['PATCH /v1/stores/s1/lite/settings'] as Map)['footer_note'], 'Packed with care');
+    // over 120 chars is rejected and never sent
+    await t.tap(find.text('Storefront note'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('dlg_field')), 'x' * 121);
+    await t.tap(find.byKey(const Key('dlg_save')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('dlg_field')), findsOneWidget); // dialog stays open
+    await t.enterText(find.byKey(const Key('dlg_field')), '');
+    await t.tap(find.byKey(const Key('dlg_save')));
+    await t.pumpAndSettle();
+    expect((bodies['PATCH /v1/stores/s1/lite/settings'] as Map)['footer_note'], '');
+  });
+
   testWidgets('renders: trial start screen and settings plan card', (t) async {
     addTearDown(() { planStateOverride = ''; planExtra = const {}; planSubscribe = false; planLocked = false; });
     // trial start (pending + gateway): the lock screen becomes the start-trial layout

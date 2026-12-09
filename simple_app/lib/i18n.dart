@@ -70,6 +70,7 @@ const Map<String, List<String>> _t = {
   'offerhint': ['Lower than the price. Shows % OFF'],
   'offer_bad': ['Offer price must be lower than the price'],
   'retdays': ['Return days'],
+  'footernote': ['Storefront note'],
   'dlg_cancel': ['Cancel'],
   'checktyped': ['Please check what you typed.'],
   'more': ['More'],
