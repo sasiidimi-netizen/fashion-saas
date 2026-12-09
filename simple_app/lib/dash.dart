@@ -148,7 +148,8 @@ class _SalesCardState extends State<SalesCard> {
       decoration: BoxDecoration(
         color: ink,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 26, offset: Offset(0, 14))],
+        border: Border.all(color: const Color(0x12FFFFFF)),
+        boxShadow: const [BoxShadow(color: Color(0x26000000), blurRadius: 16, offset: Offset(0, 6), spreadRadius: -4)],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('SALES', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.8)),

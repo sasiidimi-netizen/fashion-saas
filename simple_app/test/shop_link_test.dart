@@ -952,6 +952,40 @@ void main() {
     expect(b['size_stock'], {'M': 5, 'L': 2});
   });
 
+  testWidgets('per-size stock popup on a Free-size product after picking a new size: sizes go with the counts', (t) async {
+    // Repro of the "server 400" report: product had only Free size, the seller picked S and saved from
+    // the stock popup. The popup must send the picked sizes with the counts, or the server rejects it.
+    extraProducts = [
+      {'id': 'pf', 'title': 'Glass Bangles', 'price_paise': 10000, 'sold_out': false, 'stock': 5, 'options': ['Free'], 'colors': [], 'thumb_url': null, 'category_id': null, 'size_stock': {'Free': 5}},
+    ];
+    addTearDown(() => extraProducts = []);
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
+    await t.tap(find.text('Products').last);
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Glass Bangles'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Glass Bangles'));
+    await t.pumpAndSettle();
+    for (var i = 0; i < 10 && find.text('S').evaluate().isEmpty; i++) {
+      await t.drag(find.byType(ListView).last, const Offset(0, -260));
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(find.text('S').first);
+    await t.tap(find.text('S').first);
+    await t.pump();
+    final sheetKey = find.byKey(const Key('size_edit')).evaluate().isNotEmpty ? const Key('size_edit') : const Key('size_setup');
+    await t.ensureVisible(find.byKey(sheetKey));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(sheetKey));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('sizesheet_save')));
+    await t.pumpAndSettle();
+    final b = bodies['PATCH /v1/stores/s1/lite/products/pf'] as Map;
+    expect(b['options'], ['S'], reason: 'picked sizes must travel with the counts');
+    expect(b['size_stock'], {'S': 0});
+  });
+
   testWidgets('form order: Name, Price, Offer, Description, Category, Stock, Size, Track per size toggle, Sold out; toggle on/off', (t) async {
     final a = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)));
@@ -1288,7 +1322,7 @@ void main() {
     expect(find.byKey(const Key('sizesheet_save')), findsNothing);
     expect(find.text('Edit product'), findsOneWidget);
     final pb = bodies['PATCH /v1/stores/s1/lite/products/py'] as Map;
-    expect(pb, {'size_stock': {'S': 0, 'M': 0}});
+    expect(pb, {'options': ['S', 'M'], 'size_stock': {'S': 0, 'M': 0}});
     // the summary on the page shows the new counts
     expect(find.byKey(const Key('sizesummary')), findsOneWidget);
   });

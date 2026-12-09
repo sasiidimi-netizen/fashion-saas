@@ -417,8 +417,8 @@ class Card1 extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: hi ? wagreen : line, width: hi ? 2 : 1),
       ),
-      shadowColor: const Color(0x121A1A1A), // shadow-200: 0 3 1 -1 at 7%
-      elevation: 1,
+      shadowColor: const Color(0x241A1A1A), // shadow-200: 0 3 1 -1 at 7%
+      elevation: 2,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
@@ -557,7 +557,7 @@ class UploadCard extends StatelessWidget {
                     right: 8, bottom: 8,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                      decoration: BoxDecoration(color: acc, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8)]),
+                      decoration: BoxDecoration(color: acc, borderRadius: BorderRadius.circular(20), boxShadow: const [BoxShadow(color: Color(0x26000000), blurRadius: 8, offset: Offset(0, 2), spreadRadius: -2)]),
                       child: const Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(Icons.edit_outlined, size: 15, color: Colors.white),
                         SizedBox(width: 5),
