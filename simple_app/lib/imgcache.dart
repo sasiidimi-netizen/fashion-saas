@@ -87,18 +87,21 @@ Widget photoImage(
   FilterQuality quality = FilterQuality.high,
   ImageFrameBuilder? frameBuilder,
   int? cacheWidth,
+  AlignmentGeometry alignment = Alignment.center,
+  Color? errorColor,
 }) {
   final bytes = photoMem[url];
   if (bytes != null) {
-    return Image.memory(bytes, fit: fit, filterQuality: quality, gaplessPlayback: true, cacheWidth: cacheWidth);
+    return Image.memory(bytes, fit: fit, filterQuality: quality, gaplessPlayback: true, cacheWidth: cacheWidth, alignment: alignment);
   }
   return Image.network(
     url,
     fit: fit,
+    alignment: alignment,
     filterQuality: quality,
     gaplessPlayback: true,
     frameBuilder: frameBuilder,
     cacheWidth: cacheWidth,
-    errorBuilder: (_, _, _) => const Icon(Icons.image_outlined),
+    errorBuilder: (_, _, _) => Icon(Icons.image_outlined, color: errorColor),
   );
 }

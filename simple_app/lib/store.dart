@@ -486,6 +486,21 @@ class _EditLookState extends State<EditLook> {
     } catch (e) {
       if (mounted) toast(context, errText(e));
     }
+    unawaited(_warmSlides());
+  }
+
+  // Cover photos already on this phone paint at once, before the network answers.
+  Future<void> _warmSlides() async {
+    final list = slides;
+    final extra = [
+      for (final k in ['hero_url', 'logo_url'])
+        if (('${s?[k] ?? ''}').isNotEmpty && !('${s?[k] ?? ''}').startsWith('data:')) '${s?[k]}'
+    ];
+    if (list.isEmpty && extra.isEmpty) return;
+    final had = photoMem.length;
+    await warmPhotos([...list, ...extra]);
+    // Only repaint when something new arrived, so a screen with nothing cached looks exactly as before.
+    if (mounted && photoMem.length != had) setState(() {});
   }
 
   Future<void> pick(String kind) async {
@@ -667,14 +682,11 @@ class _EditLookState extends State<EditLook> {
                           UriData.parse(list[i]).contentAsBytes(),
                           fit: BoxFit.cover,
                         )
-                      : Image.network(filterQuality: FilterQuality.high, 
-      frameBuilder: fadeFrame,
-      gaplessPlayback: true,
-                          list[i],
+                      : photoImage(list[i],
                           cacheWidth: 480,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) =>
-                              const Icon(Icons.image_outlined, color: mut),
+                          frameBuilder: fadeFrame,
+                          errorColor: mut,
                         ),
                 ),
                 if (on)
@@ -878,7 +890,7 @@ class _EditLookState extends State<EditLook> {
           ? null
           : (url.startsWith('data:')
                 ? Image.memory(filterQuality: FilterQuality.high, UriData.parse(url).contentAsBytes(), fit: BoxFit.cover, alignment: Alignment.topCenter)
-                : Image.network(filterQuality: FilterQuality.high, frameBuilder: fadeFrame, gaplessPlayback: true, url, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, _, _) => const Icon(Icons.image_outlined))),
+                : photoImage(url, fit: BoxFit.cover, alignment: Alignment.topCenter, frameBuilder: fadeFrame)),
     );
     return Scaffold(
       appBar: AppBar(
