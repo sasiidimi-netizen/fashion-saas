@@ -245,7 +245,11 @@ class Tabs extends StatefulWidget {
 
 class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   int ix = 0;
-  late final AnimationController _fade = AnimationController(vsync: this, duration: kQuick, value: 1);
+  // Tab switch: the incoming page fades up 6 px in 180 ms. Direction follows the tab order, so a
+  // move right rises from below and a move left settles from above - the switch reads as movement
+  // instead of a flash. The old page leaves at once (IndexedStack); the fade hides the swap.
+  late final AnimationController _fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 200), value: 1);
+  int _dir = 1;
   Timer? poll;
   void startPoll() { poll?.cancel(); poll = Timer.periodic(const Duration(seconds: 30), (_) => widget.shop.tick.value++); }
   @override
@@ -253,7 +257,7 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerPr
     if (s == AppLifecycleState.resumed) { widget.shop.tick.value++; startPoll(); }
     else { poll?.cancel(); poll = null; }
   }
-  void jump() { final v = widget.shop.goTab.value; if (v >= 0 && mounted) { setState(() => ix = v); widget.shop.tab = v; widget.shop.tick.value++; widget.shop.goTab.value = -1; } }
+  void jump() { final v = widget.shop.goTab.value; if (v >= 0 && mounted) { setState(() { _dir = v >= ix ? 1 : -1; ix = v; }); _fade.forward(from: 0); widget.shop.tab = v; widget.shop.tick.value++; widget.shop.goTab.value = -1; } }
   void _back() { widget.shop.tick.value++; }
   /// While locked the Store tab is not on screen, so this checks on every tick whether the plan is back (paid, or the switch turned off).
   Future<void> _unlockCheck() async {
@@ -283,14 +287,23 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerPr
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
           if (didPop) { return; }
-          if (ix != 0) { setState(() => ix = 0); s.tab = 0; s.tick.value++; }
+          if (ix != 0) { setState(() { _dir = -1; ix = 0; }); _fade.forward(from: 0); s.tab = 0; s.tick.value++; }
           else { SystemNavigator.pop(); }
         },
         child: Scaffold(
-        body: SafeArea(bottom: false, child: Column(children: [Expanded(child: FadeTransition(opacity: Tween(begin: 0.4, end: 1.0).animate(CurvedAnimation(parent: _fade, curve: kEaseOut)), child: IndexedStack(index: ix, children: pages)))])),
+        body: SafeArea(bottom: false, child: Column(children: [Expanded(child: AnimatedBuilder(
+          animation: _fade,
+          builder: (_, child) {
+            // easeInOut, not kEaseOut: kEaseOut finishes most of the travel in the first 50 ms of a
+            // 200 ms run, which reads as a pop. This spends the travel across the whole duration.
+            final v = Curves.easeInOut.transform(_fade.value);
+            return Opacity(opacity: v, child: Transform.translate(offset: Offset(0, (1 - v) * 6 * _dir), child: child));
+          },
+          child: IndexedStack(index: ix, children: pages),
+        ))])),
         bottomNavigationBar: FloatNav(
           index: ix,
-          onTap: (i) { if (i != ix) { HapticFeedback.mediumImpact(); _fade.forward(from: 0); } setState(() => ix = i); s.tab = i; s.tick.value++; },
+          onTap: (i) { if (i != ix) { HapticFeedback.mediumImpact(); _fade.forward(from: 0); } setState(() { _dir = i >= ix ? 1 : -1; ix = i; }); s.tab = i; s.tick.value++; },
           items: [
             // The site's own four icons (store, box, shopping bag for Orders, gear), line when idle and filled when
             // chosen. No shape sits behind the chosen tab: the glyph itself carries the state.
@@ -359,7 +372,16 @@ class _FloatNavTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget base = NavIcon(name: item.icon, active: on, color: on ? ink : mut, cut: Colors.white, size: 22);
-    Widget icon = base;
+    // The chosen glyph settles in: a 160 ms 6% scale with the fade, so the selection lands on the
+    // icon instead of the icon changing between frames.
+    Widget icon = TweenAnimationBuilder<double>(
+      key: ValueKey<bool>(on),
+      tween: Tween(begin: on ? 0.94 : 1, end: 1),
+      duration: const Duration(milliseconds: 160),
+      curve: Curves.easeInOut,
+      builder: (_, t, child) => Opacity(opacity: on ? 0.55 + 0.45 * t : 1, child: Transform.scale(scale: 0.94 + 0.06 * t, child: child)),
+      child: base,
+    );
     if (item.badge != null) {
       icon = ValueListenableBuilder<int>(valueListenable: item.badge!, builder: (_, n, _) => Badge(isLabelVisible: n > 0, label: Text('$n'), child: base));
     }
