@@ -109,20 +109,48 @@ class _OrdersTabState extends State<OrdersTab> {
     }
   }
 
-  Future<String?> askReason() => showDialog<String>(
+  // Choosing is a sheet, the same shape as the category and country pickers: it rises from the
+  // bottom, one row per reason, and a swipe away cancels.
+  Future<String?> askReason() => showModalBottomSheet<String>(
         context: context,
-        builder: (c) => SimpleDialog(title: Text(t('cwhy')), children: [
-          for (final k in ['r1', 'r2', 'r3', 'r4', 'r5']) SimpleDialogOption(onPressed: () => Navigator.pop(c, t(k)), child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(t(k), style: TxStyles.h3))),
-        ]),
+        backgroundColor: Colors.white,
+        barrierColor: const Color(0x66000000),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(kRadiusSheet))),
+        builder: (c) => SafeArea(
+          top: false,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const SizedBox(height: 10),
+            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: line, borderRadius: BorderRadius.circular(2)))),
+            const SizedBox(height: 16),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text(t('cwhy'), style: const TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700, letterSpacing: -0.2))),
+            const SizedBox(height: 10),
+            for (final k in ['r1', 'r2', 'r3', 'r4', 'r5'])
+              Column(children: [
+                const Divider(height: 1, thickness: 1, color: line),
+                InkWell(
+                  key: Key('reason_$k'),
+                  onTap: () => Navigator.pop(c, t(k)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                    child: Row(children: [
+                      Expanded(child: Text(t(k), style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600))),
+                      const Icon(Icons.arrow_forward_ios, size: 14, color: mut),
+                    ]),
+                  ),
+                ),
+              ]),
+            const SizedBox(height: 12),
+          ]),
+        ),
       );
 
-  Future<bool> askYes(String title) async => (await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(title: Text(title), actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('back'))),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(t('yes'))),
-        ]),
-      )) == true;
+  Future<bool> askYes(String title) => confirmDialog(
+        context,
+        title: title,
+        action: t('yes'),
+        cancel: t('back'),
+        danger: false,
+      );
 
   Future<void> step(Map o, String kind) async {
     String? reason;

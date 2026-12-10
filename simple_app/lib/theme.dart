@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -197,13 +196,26 @@ const kQuick = Duration(milliseconds: 200);
 const kEase = Cubic(0.25, 0.1, 0.25, 1); // quick start, controlled finish
 const kEaseOut = Cubic(0.19, 0.91, 0.38, 1);
 
-/// One scroll feel everywhere: soft bounce, no glow, drag with mouse or touch.
+/// One scroll feel everywhere, and the platform's own feel at that: Android lists stop at the
+/// edge with the system's own overscroll, iOS lists stretch and bounce. Both always scroll, so a
+/// short list can still be pulled.
 class ShopScroll extends MaterialScrollBehavior {
   const ShopScroll();
+  static bool _ios(BuildContext context) {
+    final p = Theme.of(context).platform;
+    return p == TargetPlatform.iOS || p == TargetPlatform.macOS;
+  }
+
   @override
-  ScrollPhysics getScrollPhysics(BuildContext context) => kIsWeb ? const ClampingScrollPhysics() : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+  ScrollPhysics getScrollPhysics(BuildContext context) => _ios(context)
+      ? const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics())
+      : const ClampingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+
+  // The bounce is its own feedback, so iOS gets no indicator on top of it. Android keeps the
+  // platform's indicator instead of the list stopping dead at the edge.
   @override
-  Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) => child;
+  Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) =>
+      _ios(context) ? child : super.buildOverscrollIndicator(context, child, details);
 }
 
 /// Presses in a little on touch (instant feedback) and gives a light tap on release.
@@ -503,6 +515,49 @@ class ErrorState extends StatelessWidget {
           ],
         ),
       );
+}
+
+/// The one confirmation dialog in the app: centred, interrupting, same card, same action
+/// colour, same words. Sheets are for choosing and for forms; a confirmation interrupts, so
+/// it is a dialog, and every confirmation in the app uses this one.
+Future<bool> confirmDialog(
+  BuildContext context, {
+  required String title,
+  String? body,
+  required String action,
+  String cancel = 'Cancel',
+  bool danger = true,
+}) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadiusCard)),
+      title: Text(title, style: const TextStyle(fontSize: Tx.dlg, fontWeight: FontWeight.w700, letterSpacing: -0.3, height: 1.25)),
+      content: body == null || body.isEmpty
+          ? null
+          : Text(body, style: const TextStyle(fontSize: Tx.body, color: mut, height: 1.4)),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: Text(cancel, style: const TextStyle(color: mut, fontSize: Tx.h3)),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: danger ? const Color(0xFF8E0B21) : acc,
+            foregroundColor: Colors.white,
+            minimumSize: const Size(88, 44),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadiusBtn)),
+          ),
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(action, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: Tx.h3)),
+        ),
+      ],
+    ),
+  );
+  return ok == true;
 }
 
 class Big extends StatelessWidget {
