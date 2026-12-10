@@ -1833,9 +1833,22 @@ class _ProductEditState extends State<ProductEdit> {
             ),
         ],
       ),
+      // Save stays on screen: the form is long, and the primary action should never be something
+      // you have to scroll to find. It also keeps it above the keyboard on a short viewport.
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          decoration: const BoxDecoration(
+            color: bg,
+            border: Border(top: BorderSide(color: line)),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          child: Big(t('save'), save, busy: busy),
+        ),
+      ),
       body: ListView(
         controller: _sc,
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         children: [
           if (widget.notice != null)
             Container(
@@ -2196,7 +2209,6 @@ class _ProductEditState extends State<ProductEdit> {
               activeTrackColor: acc,
             ),
           ),
-          Big(t('save'), save, busy: busy),
           if (pid != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
