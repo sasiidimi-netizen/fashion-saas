@@ -140,6 +140,7 @@ const Map<String, List<String>> _t = {
   'ok_returned': ['Marked as returned'],
   'psaved': ['Changes saved'],
   'padded': ['Product added'],
+  'savefail': ["Couldn't save. What you typed is still here. Tap Save to try again."],
   'e_title': ['Enter a product name.'],
   'e_price': ['Enter a price, like 899.'],
   'addphotos_t': ['Add photos'],

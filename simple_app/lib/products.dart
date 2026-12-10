@@ -136,10 +136,17 @@ class _ProductsTabState extends State<ProductsTab> {
   }
 
   Future<void> open([Map? p]) async {
-    final changed = await Navigator.of(context).push<Object>(
-      MaterialPageRoute(builder: (_) => ProductEdit(widget.shop, p)),
-    );
-    if (changed is SaveJob) {
+    Map? prod = p;
+    String? notice;
+    while (true) {
+      final changed = await Navigator.of(context).push<Object>(
+        MaterialPageRoute(builder: (_) => ProductEdit(widget.shop, prod, notice: notice)),
+      );
+      if (changed is! SaveJob) {
+        // Back without a full Save: the size-sheet stock save may have landed; refresh anyway.
+        load();
+        return;
+      }
       // Show the saved product in the list at once; the server confirms in the background.
       if (mounted) {
         setState(() {
@@ -153,17 +160,21 @@ class _ProductsTabState extends State<ProductsTab> {
       if (!mounted) return;
       // the spinner goes away the moment the server confirms; the fresh list follows behind it
       setState(() { items = [for (final x in items) (x as Map)['id'] == changed.id ? ({...x}..remove('_saving')) : x]; });
-      if (!ok) {
-        toast(context, errText(changed.error ?? Exception('x')));
-      } else if (changed.body['_new'] == true) {
-        toast(context, t('padded'));
-      } else {
-        toast(context, t('psaved'));
+      if (ok) {
+        toast(context, changed.body['_new'] == true ? t('padded') : t('psaved'));
+        load();
+        return;
       }
-      load();
-    } else {
-      // Back without a full Save: the size-sheet stock save may have landed; refresh anyway.
-      load();
+      // A save that failed must not cost the seller their work: drop the row that never landed and
+      // open the form again with everything they typed, so Save is the only thing left to do.
+      setState(() => items = [for (final x in items) if ((x as Map)['id'] != changed.id) x]);
+      toast(context, errText(changed.error ?? Exception('x')));
+      prod = {
+        if (changed.body['_new'] != true) 'id': changed.id,
+        for (final e in changed.body.entries)
+          if (!e.key.startsWith('_')) e.key: e.value,
+      };
+      notice = t('savefail');
     }
   }
 
@@ -1196,10 +1207,11 @@ class SaveJob {
 }
 
 class ProductEdit extends StatefulWidget {
-  const ProductEdit(this.shop, this.product, {this.copy = false, super.key});
+  const ProductEdit(this.shop, this.product, {this.copy = false, this.notice, super.key});
   final Shop shop;
   final Map? product;
   final bool copy;
+  final String? notice; // why this form is back (a save that failed), shown above the fields
   @override
   State<ProductEdit> createState() => _ProductEditState();
 }
@@ -1267,7 +1279,7 @@ class _ProductEditState extends State<ProductEdit> {
       }
       if (p['stock'] != null) stock.text = '${p['stock']}';
       catId = p['category_id'] as String?;
-      if (!widget.copy) loadImages();
+      if (!widget.copy && p['id'] != null) loadImages();
     }
     for (final c in [title, desc, price, offer, stock, newCat]) {
       c.addListener(mark); // after the initial values are set
@@ -1802,6 +1814,27 @@ class _ProductEditState extends State<ProductEdit> {
         controller: _sc,
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
         children: [
+          if (widget.notice != null)
+            Container(
+              margin: const EdgeInsets.only(top: 8, bottom: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFDECEF),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFF3C6CE)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 1),
+                    child: Icon(Icons.error_outline, size: 18, color: Color(0xFF8E0B21)),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(widget.notice!, style: const TextStyle(color: Color(0xFF8E0B21), fontSize: 14, height: 1.35))),
+                ],
+              ),
+            ),
           if (photoCount == 0 && imgsLoading)
             // The cover photo the list already painted stands in for the strip while the rest load,
             // so the area is never blank and the form does not jump when the photos arrive.

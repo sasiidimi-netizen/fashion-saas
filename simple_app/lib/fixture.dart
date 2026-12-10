@@ -1,3 +1,4 @@
+import 'api.dart';
 // Preview-only sample shop. Compiled in only with --dart-define=FIXTURE=true; never set for the live app or the APK.
 const bool kFixture = bool.fromEnvironment('FIXTURE');
 const _w = 'https://shopmate-workers.uw1o5j.workers.dev/media/tg/';
@@ -37,6 +38,8 @@ dynamic fixtureReply(String method, String path, [Object? body]) {
     return {'ok': true};
   }
   if (method == 'POST' && p.endsWith('/lite/products')) {
+    // Preview hook: a title containing "fail" makes the save fail, so the error and retry path can be shown.
+    if ('${b['title'] ?? ''}'.toLowerCase().contains('fail')) throw ApiError(503, 'server_down_write');
     final id = b['id'] as String? ?? 'new-${_products.length}';
     _products.insert(0, {
       'id': id, 'title': b['title'], 'price_paise': b['price_paise'], 'compare_at_paise': b['compare_at_paise'],
@@ -48,6 +51,7 @@ dynamic fixtureReply(String method, String path, [Object? body]) {
     return {'ok': true, 'id': id};
   }
   if (method == 'PATCH' && p.contains('/lite/products/')) {
+    if ('${b['title'] ?? ''}'.toLowerCase().contains('fail')) throw ApiError(503, 'server_down_write');
     final id = p.split('/lite/products/').last;
     final i = _products.indexWhere((x) => x['id'] == id);
     if (i >= 0) _products[i] = {..._products[i], ...b};
