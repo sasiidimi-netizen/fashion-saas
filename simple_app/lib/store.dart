@@ -527,6 +527,10 @@ class _EditLookState extends State<EditLook> {
   Map? s;
   String color = '#B3214F';
   bool busy = false;
+  // First frame: the settings call has not answered yet. Without this the form paints
+  // blank fields with a default colour, which looks like the shop's data was wiped.
+  bool loading = true;
+  String? loadErr;
   bool _dirty = false, _hooked = false; // _dirty: text/colour changed since the last save (logo, cover and slides save instantly)
   void mark() {
     if (!_dirty) setState(() => _dirty = true);
@@ -547,6 +551,8 @@ class _EditLookState extends State<EditLook> {
       if (!mounted) return;
       setState(() {
         s = j;
+        loading = false;
+        loadErr = null;
         color = '${j['brand_color'] ?? '#1B6B4F'}'.toUpperCase();
         if (tag.text.isEmpty) tag.text = '${j['tagline'] ?? ''}';
         if (about.text.isEmpty) about.text = '${j['about'] ?? ''}';
@@ -560,7 +566,12 @@ class _EditLookState extends State<EditLook> {
         }
       });
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) {
+        setState(() {
+          loading = false;
+          loadErr = errText(e);
+        });
+      }
     }
     unawaited(_warmSlides());
   }
@@ -973,7 +984,20 @@ class _EditLookState extends State<EditLook> {
         title: Text(t('editshop')),
         actions: [if (_dirty) unsavedChip],
       ),
-      body: ListView(
+      body: loading
+          ? const SkeletonGroups(groups: [1, 3, 3])
+          : loadErr != null
+          ? ErrorState(
+              label: t('retry'),
+              onRetry: () {
+                setState(() {
+                  loading = true;
+                  loadErr = null;
+                });
+                load();
+              },
+            )
+          : ListView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
         children: [
           label(t('logo')),
