@@ -337,7 +337,17 @@ class _SettingsTabState extends State<SettingsTab> {
             ? (err == null ? const SkeletonGroups() : ErrorState(label: t('retry'), onRetry: load))
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 group([
-                  swRow(paused ? t('paused_t') : t('open_t'), paused ? t('paused_s') : t('open_s'), !paused, (v) => quick('paused', !v), dot: paused ? const Color(0xFF5E4200) : wagreen, hero: true),
+                  // The screen's first object is the shop itself: its name, whether it is taking
+                // orders, and the switch that decides it. A seller opening Settings sees what
+                // state the shop is in before he sees any control.
+                swRow(
+                  name.text.trim().isEmpty ? t('settings') : name.text.trim(),
+                  paused ? '${t('paused_t')} - ${t('paused_s')}' : '${t('open_t')} - ${t('open_s')}',
+                  !paused,
+                  (v) => quick('paused', !v),
+                  dot: paused ? const Color(0xFF5E4200) : wagreen,
+                  hero: true,
+                ),
                   swRow(t('notif_t'), notify ? t('notif_on') : t('notif_off'), notify, (v) => quick('notify', v), icon: Icons.notifications_none_outlined),
                 ]),
                 label(t('details')),
