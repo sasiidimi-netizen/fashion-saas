@@ -102,13 +102,15 @@ ThemeData buildTheme() {
       bodyMedium: TextStyle(fontSize: Tx.body, color: ink, height: 1.35, fontFeatures: [FontFeature.tabularFigures()]),
       labelLarge: TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600, letterSpacing: -0.1),
     ),
+    // One field shape everywhere: same radius as buttons, same fill, same 1.4px focus ring.
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      hintStyle: const TextStyle(fontSize: Tx.h3, color: mut),
       border: b(inputLine),
       enabledBorder: b(inputLine),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF1A1A1A), width: 2)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(kRadiusBtn), borderSide: const BorderSide(color: ink, width: 1.4)),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((s) => Colors.white),
@@ -127,7 +129,7 @@ ThemeData buildTheme() {
 /// No helper text under the field; the red goes away as soon as the value is fixed.
 InputDecoration badFieldDec(bool bad, {String? hintText}) {
   final b = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: BorderRadius.circular(kRadiusBtn),
     borderSide: const BorderSide(color: Color(0xFF8E0B21), width: 1.4),
   );
   return InputDecoration(

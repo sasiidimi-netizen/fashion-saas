@@ -7,6 +7,7 @@ import 'auth.dart';
 import 'home.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'i18n.dart';
+import 'theme.dart';
 import 'countries.dart';
 import 'phone_field.dart';
 
@@ -175,8 +176,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
               decoration: InputDecoration(
                 filled: true, fillColor: Colors.white,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: _line)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: _pink, width: 1.4)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(kRadiusBtn), borderSide: const BorderSide(color: _line)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(kRadiusBtn), borderSide: const BorderSide(color: _pink, width: 1.4)),
               ),
             ),
           ]),
@@ -379,7 +380,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Container(height: 64, decoration: BoxDecoration(
                   gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF0F0EE), Color(0xFFE2E2DF)]),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(kRadiusBtn),
                 ), child: Center(child: Icon(const [Icons.checkroom_outlined, Icons.dry_cleaning_outlined, Icons.shopping_bag_outlined][i], size: 24, color: const Color(0xFFB9B9B4)))),
                 const SizedBox(height: 6),
                 Text(const ['Cotton Kurta', 'Palazzo Pant', 'Silk Dupatta'][i], maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -424,8 +425,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
               hintText: hint, hintStyle: _ts(14.5, FontWeight.w500, _faint),
               filled: true, fillColor: Colors.white,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: _line)),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: _pink, width: 1.4)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(kRadiusBtn), borderSide: const BorderSide(color: _line)),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(kRadiusBtn), borderSide: const BorderSide(color: _pink, width: 1.4)),
               suffixIcon: secret
                   ? IconButton(icon: Icon(showPw ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20, color: _faint),
                       onPressed: () => setState(() => showPw = !showPw))

@@ -170,7 +170,7 @@ class _SettingsTabState extends State<SettingsTab> {
             const SizedBox(height: 16),
             Text('Type "$shopName" to confirm', style: const TextStyle(fontSize: Tx.sm, color: Color(0xFF616161))),
             const SizedBox(height: 4),
-            TextField(key: const Key('delete_confirm'), controller: typed, onChanged: (_) => setD(() {}), decoration: const InputDecoration(isDense: true, border: OutlineInputBorder())),
+            TextField(key: const Key('delete_confirm'), controller: typed, onChanged: (_) => setD(() {}), decoration: const InputDecoration(isDense: true)),
           ]),
         ),
         actions: [

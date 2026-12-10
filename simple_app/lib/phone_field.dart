@@ -60,8 +60,8 @@ class _CountrySheetState extends State<_CountrySheet> {
                 prefixIcon: const Icon(Icons.search_outlined, color: _faint),
                 filled: true, fillColor: const Color(0xFFF4F4F4),
                 contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: _pink, width: 1.4)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(kRadiusBtn), borderSide: BorderSide.none),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(kRadiusBtn), borderSide: const BorderSide(color: _pink, width: 1.4)),
               ),
             ),
           ),
@@ -138,7 +138,7 @@ class _PhoneFieldState extends State<PhoneField> {
           },
           child: Container(
             constraints: const BoxConstraints(minHeight: 52), alignment: Alignment.center, padding: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: err != null ? _red : _line)),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadiusBtn), border: Border.all(color: err != null ? _red : _line)),
             child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
               Text(c.flag, style: const TextStyle(fontSize: Tx.h1)),
               const SizedBox(width: 4),
@@ -161,8 +161,8 @@ class _PhoneFieldState extends State<PhoneField> {
             decoration: InputDecoration(
                             filled: true, fillColor: Colors.white,
               contentPadding: const EdgeInsets.only(left: 14, right: 4, top: 15, bottom: 15),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: err != null ? _red : _line)),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: err != null ? _red : _pink, width: 1.4)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(kRadiusBtn), borderSide: BorderSide(color: err != null ? _red : _line)),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(kRadiusBtn), borderSide: BorderSide(color: err != null ? _red : _pink, width: 1.4)),
               suffixIconConstraints: const BoxConstraints(minWidth: 34, minHeight: 20),
               suffixIcon: checkNational(c, widget.controller.text) == null ? const Padding(padding: EdgeInsets.only(right: 10), child: Icon(Icons.check_circle_outlined, color: Color(0xFF047B5D), size: 20)) : null,
             ),

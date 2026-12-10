@@ -626,17 +626,7 @@ class _ProductsTabState extends State<ProductsTab> {
                       prefixIcon: const Icon(Icons.search, size: 18, color: mut),
                       prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                       isDense: true,
-                      filled: true,
-                      fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: line, width: 1),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: ink, width: 1.4),
-                      ),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
                     ),
                   ),
                 ),
@@ -1186,17 +1176,7 @@ class _ManageCatsState extends State<ManageCats> {
                     child: TextField(
                       controller: newC,
                       style: const TextStyle(fontSize: Tx.h3),
-                      decoration: InputDecoration(
-                        hintText: t('newcat'),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: line, width: 1),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: ink, width: 1.4),
-                        ),
-                      ),
+                      decoration: InputDecoration(hintText: t('newcat')),
                       maxLength: 40,
                       buildCounter: (
                         _, {
@@ -1319,8 +1299,12 @@ class _ProductEditState extends State<ProductEdit> {
       catId = p['category_id'] as String?;
       if (!widget.copy && p['id'] != null) loadImages();
     }
+    // Only real text edits count as unsaved work: a caret moving in a field is not a change.
     for (final c in [title, desc, price, offer, stock, newCat]) {
-      c.addListener(mark); // after the initial values are set
+      final seen = c.text;
+      c.addListener(() {
+        if (c.text != seen) mark();
+      });
     }
     loadCats();
   }
