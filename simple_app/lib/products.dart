@@ -428,10 +428,24 @@ class _ProductsTabState extends State<ProductsTab> {
                       child: img == null && p['_local'] is Uint8List
                           ? Image.memory(filterQuality: FilterQuality.high, p['_local'] as Uint8List, cacheWidth: 600, fit: BoxFit.cover)
                           : img == null
-                          ? const Icon(
-                              Icons.image_outlined,
-                              color: mut,
-                              size: 34,
+                          // No photo yet is a normal catalogue state, not an error: the tile
+                          // wears the product's initial the way the shop and QR tiles do, on a
+                          // warmer neutral than the loading grey so it reads as designed.
+                          ? ColoredBox(
+                              color: const Color(0xFFF4F3EF),
+                              child: Center(
+                                child: Text(
+                                  (p['title'] ?? '').toString().trim().isEmpty
+                                      ? 'S'
+                                      : (p['title'] ?? '').toString().trim().characters.first.toUpperCase(),
+                                  style: TextStyle(
+                                    fontSize: 34,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.5,
+                                    color: mut.withValues(alpha: 0.42),
+                                  ),
+                                ),
+                              ),
                             )
                           : Image.network(filterQuality: FilterQuality.high, 
       frameBuilder: fadeFrame,
