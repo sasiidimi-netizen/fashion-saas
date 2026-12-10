@@ -298,7 +298,7 @@ class _SettingsTabState extends State<SettingsTab> {
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: !loaded
-            ? (err == null ? const SkeletonGroups() : ErrorState(message: err!, label: t('retry'), onRetry: load))
+            ? (err == null ? const SkeletonGroups() : ErrorState(label: t('retry'), onRetry: load))
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 group([
                   swRow(paused ? t('paused_t') : t('open_t'), paused ? t('paused_s') : t('open_s'), !paused, (v) => quick('paused', !v), dot: paused ? const Color(0xFF5E4200) : wagreen),

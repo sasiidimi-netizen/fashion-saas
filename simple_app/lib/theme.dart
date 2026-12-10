@@ -332,20 +332,21 @@ class Appear extends StatelessWidget {
 Future<void> Function() withTap(Future<void> Function() f) => () { HapticFeedback.lightImpact(); return f(); };
 
 /// Big, easy-to-tap button used everywhere.
-/// The one error block in the app: what happened, why, and a way out.
-/// Every screen that can fail to load uses this, so a failed load looks the same
-/// whether it is Orders, Products or Settings.
+/// The one error block in the app: what happened, that the app retries on its own,
+/// and one button. Two lines of copy, so the message never repeats the button.
 class ErrorState extends StatelessWidget {
   const ErrorState({
-    required this.message,
     required this.onRetry,
     required this.label,
     this.title = 'Cannot connect',
+    this.body = 'The server is not answering right now.',
+    this.hint = 'We keep trying in the background.',
     this.icon = Icons.cloud_off_outlined,
     super.key,
   });
   final String title;
-  final String message;
+  final String body;
+  final String hint;
   final String label;
   final IconData icon;
   final VoidCallback onRetry;
@@ -370,15 +371,15 @@ class ErrorState extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              message,
+              body,
               textAlign: TextAlign.center,
               style: const TextStyle(color: mut, fontSize: Tx.body, height: 1.35),
             ),
-            const SizedBox(height: 6),
-            const Text(
-              'We will try again by ourselves.',
+            const SizedBox(height: 4),
+            Text(
+              hint,
               textAlign: TextAlign.center,
-              style: TextStyle(color: mut, fontSize: Tx.cap),
+              style: const TextStyle(color: mut, fontSize: Tx.cap),
             ),
             const SizedBox(height: 20),
             Big(label, onRetry),

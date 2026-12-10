@@ -324,7 +324,7 @@ class _OrdersTabState extends State<OrdersTab> {
         child: loading
             ? const SkeletonList()
             : err != null
-                ? Center(child: ErrorState(message: err!, label: t('retry'), onRetry: load))
+                ? Center(child: ErrorState(label: t('retry'), onRetry: load))
                 : RefreshIndicator(
                     color: ink,
                     onRefresh: withTap(load),
