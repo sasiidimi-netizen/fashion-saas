@@ -502,6 +502,44 @@ class TabHead extends StatelessWidget {
   );
 }
 
+/// One filter pill for every screen. 32 px of visual height inside a 44 px touch
+/// target, so the Products categories and the Orders status tabs cannot drift apart.
+class Pill extends StatelessWidget {
+  const Pill(this.label, {super.key, required this.on, required this.onTap, this.leading});
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+  final Widget? leading;
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Center(
+          child: Container(
+            height: 32,
+            alignment: Alignment.center,
+            margin: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: on ? acc : Colors.white,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: on ? acc : line, width: 1),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (leading != null) ...[leading!, const SizedBox(width: 3)],
+                Text(
+                  label,
+                  style: TextStyle(fontSize: Tx.sm, fontWeight: FontWeight.w600, color: on ? Colors.white : ink),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
 /// Calm empty state: icon, one line of title, one line of hint.
 class Empty extends StatelessWidget {
   const Empty(this.icon, this.title, this.hint, {super.key});

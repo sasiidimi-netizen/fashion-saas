@@ -308,23 +308,17 @@ class _OrdersTabState extends State<OrdersTab> {
     final shown = all.where((o) => groupOf('${o['status']}') == filter).toList();
     final fo = widget.shop.focusOrder.value;
     shown.sort((a, b) => (b['id'] == fo ? 1 : 0).compareTo(a['id'] == fo ? 1 : 0));
-    Widget chip(String g, String label) => Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: ChoiceChip(
-            label: Text('$label (${n(g)})', style: TextStyle(fontSize: Tx.body, fontWeight: FontWeight.w600, color: filter == g ? Colors.white : ink)),
-            selected: filter == g,
-            showCheckmark: false,
-            selectedColor: ink,
-            backgroundColor: Colors.white,
-            side: const BorderSide(color: line),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-            onSelected: (_) { HapticFeedback.selectionClick(); setState(() => filter = g); },
-          ),
+    Widget chip(String g, String label) => Pill(
+          '$label (${n(g)})',
+          on: filter == g,
+          onTap: () { HapticFeedback.selectionClick(); setState(() => filter = g); },
         );
     return Column(children: [
       ValueListenableBuilder<String>(valueListenable: lang, builder: (_, v, _) => TabHead(t('orders'), lang: v, onLang: (c) => setLang(widget.shop.api, c))),
-      SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 20), child: Row(children: [chip('new', t('newo')), chip('confirmed', t('confirmed')), chip('shipped', t('shipped')), chip('done', t('done')), chip('cancelled', t('cancelled')), chip('returned', t('returned'))])),
+      SizedBox(
+        height: 44,
+        child: SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 20), child: Row(children: [chip('new', t('newo')), chip('confirmed', t('confirmed')), chip('shipped', t('shipped')), chip('done', t('done')), chip('cancelled', t('cancelled')), chip('returned', t('returned'))])),
+      ),
       const SizedBox(height: 10),
       Expanded(
         child: loading

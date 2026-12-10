@@ -178,31 +178,12 @@ class _ProductsTabState extends State<ProductsTab> {
     }
   }
 
-  Widget catChip(String key, String label) {
-    final on = sel == key;
-    return GestureDetector(
-      key: Key('catchip_$key'),
-      behavior: HitTestBehavior.opaque,
-      onTap: () => setState(() => sel = key),
-      child: Center(
-        child: Container(
-          height: 32,
-          alignment: Alignment.center,
-          margin: const EdgeInsets.only(right: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: on ? acc : Colors.white,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: on ? acc : line, width: 1),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(fontSize: Tx.sm, fontWeight: FontWeight.w600, color: on ? Colors.white : ink),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget catChip(String key, String label) => Pill(
+        label,
+        key: Key('catchip_$key'),
+        on: sel == key,
+        onTap: () => setState(() => sel = key),
+      );
 
   Future<void> newCategory() async {
     final c = TextEditingController();
