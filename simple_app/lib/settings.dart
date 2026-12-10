@@ -51,7 +51,18 @@ class _SettingsTabState extends State<SettingsTab> {
   bool payBad = false; // invalid UPI ref: the field itself is outlined red, no helper text
 
   @override
-  void initState() { super.initState(); load(); }
+  void initState() {
+    super.initState();
+    load();
+    // The same 30-second tick the other tabs use, so a failed load here recovers on its own too.
+    widget.shop.tick.addListener(load);
+  }
+
+  @override
+  void dispose() {
+    widget.shop.tick.removeListener(load);
+    super.dispose();
+  }
 
   Future<void> load() async {
     try {
