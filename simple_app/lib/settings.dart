@@ -270,14 +270,16 @@ class _SettingsTabState extends State<SettingsTab> {
         ]),
       );
 
-  Widget swRow(String title, String? sub, bool on, ValueChanged<bool> onChanged, {Color? dot, IconData? icon}) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+  /// [hero] makes one row the thing the eye lands on first: the shop's own open or closed
+  /// state at heading size, instead of a toggle that looks like every other toggle.
+  Widget swRow(String title, String? sub, bool on, ValueChanged<bool> onChanged, {Color? dot, IconData? icon, bool hero = false}) => Padding(
+        padding: hero ? const EdgeInsets.fromLTRB(20, 18, 12, 18) : const EdgeInsets.fromLTRB(16, 8, 8, 8),
         child: Row(children: [
-          if (dot != null) ...[Container(width: 34, height: 34, alignment: Alignment.center, decoration: BoxDecoration(color: dot.withValues(alpha: 0.14), shape: BoxShape.circle), child: Container(width: 11, height: 11, decoration: BoxDecoration(color: dot, shape: BoxShape.circle))), const SizedBox(width: 12)],
+          if (dot != null) ...[Container(width: hero ? 44 : 34, height: hero ? 44 : 34, alignment: Alignment.center, decoration: BoxDecoration(color: dot.withValues(alpha: 0.14), shape: BoxShape.circle), child: Container(width: hero ? 15 : 11, height: hero ? 15 : 11, decoration: BoxDecoration(color: dot, shape: BoxShape.circle))), SizedBox(width: hero ? 14 : 12)],
           if (icon != null) ...[Container(width: 34, height: 34, decoration: const BoxDecoration(color: Color(0xFFF3F3F3), shape: BoxShape.circle), child: Icon(icon, size: 19, color: ink)), const SizedBox(width: 12)],
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: TxStyles.h3.copyWith(color: ink)),
-            if (sub != null) Text(sub, style: const TextStyle(fontSize: Tx.sm, color: mut)),
+            Text(title, style: (hero ? TxStyles.h2 : TxStyles.h3).copyWith(color: ink)),
+            if (sub != null) Text(sub, style: hero ? TxStyles.body.copyWith(color: mut) : const TextStyle(fontSize: Tx.sm, color: mut)),
           ])),
           Switch(value: on, onChanged: tapped(onChanged), activeThumbColor: Colors.white, activeTrackColor: ink, inactiveThumbColor: Colors.white, inactiveTrackColor: const Color(0xFFCCCCCC), trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent)),
         ]),
@@ -335,7 +337,7 @@ class _SettingsTabState extends State<SettingsTab> {
             ? (err == null ? const SkeletonGroups() : ErrorState(label: t('retry'), onRetry: load))
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 group([
-                  swRow(paused ? t('paused_t') : t('open_t'), paused ? t('paused_s') : t('open_s'), !paused, (v) => quick('paused', !v), dot: paused ? const Color(0xFF5E4200) : wagreen),
+                  swRow(paused ? t('paused_t') : t('open_t'), paused ? t('paused_s') : t('open_s'), !paused, (v) => quick('paused', !v), dot: paused ? const Color(0xFF5E4200) : wagreen, hero: true),
                   swRow(t('notif_t'), notify ? t('notif_on') : t('notif_off'), notify, (v) => quick('notify', v), icon: Icons.notifications_none_outlined),
                 ]),
                 label(t('details')),
