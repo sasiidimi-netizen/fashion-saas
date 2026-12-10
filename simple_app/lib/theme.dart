@@ -328,7 +328,9 @@ class Big extends StatelessWidget {
     this.busy = false,
     this.icon,
     this.height = 56,
+    this.oneLine = false,
   });
+  final bool oneLine;
   final double height;
   final String label;
   final VoidCallback? onTap;
@@ -378,7 +380,15 @@ class Big extends StatelessWidget {
                           const SizedBox(width: 8),
                         ],
                         Flexible(
-                          child: Text(
+                          child: oneLine ? FittedBox(fit: BoxFit.scaleDown, child: Text(
+                            label,
+                            textAlign: TextAlign.center, maxLines: 1,
+                            style: TextStyle(
+                              color: onTap == null ? mut : fg,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),) : Text(
                             label,
                             textAlign: TextAlign.center,
                             style: TextStyle(

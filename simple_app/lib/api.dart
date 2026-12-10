@@ -1,3 +1,4 @@
+import 'fixture.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -58,7 +59,7 @@ class Api {
   final Map<String, String> _mem = {};
   String? _access, _refresh;
 
-  bool get signedIn => _refresh != null;
+  bool get signedIn => kFixture || _refresh != null;
 
   Future<String?> read(String k) async {
     try { return await _s.read(key: k) ?? _mem[k]; } catch (_) { return _mem[k]; }
@@ -180,6 +181,7 @@ class Api {
   Future<void>? pendingDelete;
 
   Future<dynamic> call(String method, String path, [Object? body]) async {
+    if (kFixture) return fixtureReply(method, path);
     final pd = pendingDelete;
     if (pd != null && !path.contains('/lite/delete')) await pd;
     dynamic j;

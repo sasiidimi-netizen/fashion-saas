@@ -270,20 +270,20 @@ class _OrdersTabState extends State<OrdersTab> {
         Container(height: 1, color: line),
         const SizedBox(height: 14),
         if (g == 'new') ...[
-          IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: Big(t('askconf'), () => askConfirm(o), color: Colors.white, border: true, icon: Icons.chat_outlined, height: 46)), const SizedBox(width: 8), Expanded(child: callBtn)])),
+          IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: Big(t('askconf'), () => askConfirm(o), color: Colors.white, border: true, icon: Icons.chat_outlined, height: 46, oneLine: true)), const SizedBox(width: 8), Expanded(child: callBtn)])),
           const SizedBox(height: 10),
           Big(t('confirm'), () => step(o, 'confirm'), busy: busy),
         ] else if (g == 'confirmed') ...[
-          IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined, height: 46)), const SizedBox(width: 8), Expanded(child: callBtn)])),
+          IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined, height: 46, oneLine: true)), const SizedBox(width: 8), Expanded(child: callBtn)])),
           const SizedBox(height: 10),
           Big(isDel ? t('markship') : t('markdone'), () => step(o, isDel ? 'ship' : 'deliver'), busy: busy),
         ] else if (g == 'shipped') ...[
-          IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined, height: 46)), const SizedBox(width: 8), Expanded(child: callBtn)])),
+          IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined, height: 46, oneLine: true)), const SizedBox(width: 8), Expanded(child: callBtn)])),
           const SizedBox(height: 10),
           Big(t('markdone'), () => step(o, 'deliver'), busy: busy),
           Center(child: TextButton(onPressed: busy ? null : () => step(o, 'return'), child: Text(t('markret'), style: const TextStyle(color: Color(0xFF5E4200), fontSize: 14)))),
         ] else if (g == 'done' || g == 'returned') ...[
-          IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined, height: 46)), const SizedBox(width: 8), Expanded(child: callBtn)])),
+          IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined, height: 46, oneLine: true)), const SizedBox(width: 8), Expanded(child: callBtn)])),
         ] else
           callBtn,
         if (g == 'new' || g == 'confirmed' || g == 'shipped')
