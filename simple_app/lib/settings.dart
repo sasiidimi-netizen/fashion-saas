@@ -163,10 +163,28 @@ class _SettingsTabState extends State<SettingsTab> {
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('This permanently erases:', style: TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 4),
-            const Text('- all products and photos\n- all orders and customers\n- categories, delivery areas and settings\n- notifications and the store link (your shopname.surge.sh page)', style: TextStyle(height: 1.4)),
-            const SizedBox(height: 8),
-            const Text('It cannot be undone. Your account stays, and you can create a new store afterwards.', style: TextStyle(color: Color(0xFF8E0B21), fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            for (final l in const [
+              'All products and photos',
+              'All orders and customers',
+              'Categories, delivery areas and settings',
+              'Notifications and the store link (your shopname.surge.sh page)',
+            ])
+              Padding(
+                padding: const EdgeInsets.only(top: 5),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 7, right: 10),
+                    child: Container(width: 4, height: 4, decoration: const BoxDecoration(color: mut, shape: BoxShape.circle)),
+                  ),
+                  Expanded(child: Text(l, style: const TextStyle(height: 1.4))),
+                ]),
+              ),
+            const SizedBox(height: 10),
+            // Red means the consequence, once. The reassurance reads as ordinary text.
+            const Text('It cannot be undone.', style: TextStyle(color: Color(0xFF8E0B21), fontWeight: FontWeight.w700)),
+            const SizedBox(height: 2),
+            const Text('Your account stays, and you can create a new store afterwards.', style: TextStyle(color: mut, height: 1.4)),
             const SizedBox(height: 16),
             Text('Type "$shopName" to confirm', style: const TextStyle(fontSize: Tx.sm, color: Color(0xFF616161))),
             const SizedBox(height: 4),
@@ -379,11 +397,14 @@ class _SettingsTabState extends State<SettingsTab> {
                 Padding(padding: const EdgeInsets.only(left: 4, bottom: 8), child: Text('Danger zone', style: TxStyles.h2.copyWith(color: const Color(0xFF8E0B21)))),
                 Container(
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: const Color(0xFFFEE8EB), borderRadius: BorderRadius.circular(kRadiusCard), border: Border.all(color: const Color(0xFFFED1D7))),
+                  // No pink fill: the rarest, most destructive control was the loudest surface on
+                  // the page. Red now sits on the heading and the action, and a hairline holds the
+                  // block together, so the operating switches above stay the primary thing.
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadiusCard), border: Border.all(color: const Color(0xFFEFD3D7))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('Delete this store', style: TextStyle(fontSize: Tx.body, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 4),
-                    const Text('Removes the store and everything in it for good. This cannot be undone.', style: TextStyle(fontSize: Tx.sm, color: Color(0xFF616161))),
+                    const Text('Removes the store and everything in it for good. This cannot be undone.', style: TextStyle(fontSize: Tx.sm, color: mut)),
                     const SizedBox(height: 12),
                     Big('Delete store', deleteStore, key: const Key('delete_store'), color: Colors.white, fg: const Color(0xFF8E0B21), border: true),
                   ]),
