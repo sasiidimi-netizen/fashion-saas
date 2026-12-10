@@ -28,9 +28,22 @@ final List<Map<String, dynamic>> _products = [
   _p('5', 'Block Print Dupatta', 899, 1299, 3, null), _p('6', 'Anarkali Kurta Set', 3299, 4199, 12, null),
   _p('7', 'Handloom Cotton Saree', 2499, 3199, 0, null), _p('8', 'Kanjivaram Silk Saree', 7499, 8999, 6, null)];
 
+/// The installed build code this preview pretends to run as: ?inst=81 on the page URL.
+int fixtureBuildCode() => int.tryParse(Uri.base.queryParameters['inst'] ?? '') ?? 80;
+
 dynamic fixtureReply(String method, String path, [Object? body]) {
   final p = path.split('?').first;
   final b = body is Map ? body : const {};
+  if (method == 'GET' && p.endsWith('/v1/app/version')) {
+    // Preview inputs: ?upd=81 says the server offers build 81, ?inst=80 says this build is 80.
+    final latest = int.tryParse(Uri.base.queryParameters['upd'] ?? '') ?? 78;
+    return {
+      'latest_code': latest, 'latest_name': '2.17.0', 'min_code': 0,
+      'url': 'https://shopmate.in/update',
+      'apk_url': 'https://apk-2169.shopmate-preview.pages.dev/shopmate.apk',
+      'apk_sha256': 'abb89a51e6d703c8373b3c432d569a22adccdaec7bdd4c88b2f2b07ed168cb7f',
+    };
+  }
   if (method == 'POST' && p.contains('/lite/orders/') && p.endsWith('/status')) {
     final id = p.split('/lite/orders/').last.split('/').first;
     final st = b['status'];

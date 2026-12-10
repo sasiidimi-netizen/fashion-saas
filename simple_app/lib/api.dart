@@ -45,7 +45,10 @@ int? parseRupees(String input) {
 }
 
 /// Build number of this app. Keep in step with flutter.versionCode.
-const int kBuildCode = 78;
+const int kBuildCode = 78; // the release constant; the next APK should report the version it was built as
+/// The build code this app compares against the server. Preview builds take it from the page URL so the
+/// update cases can be shown without a new APK; the release build uses the constant above.
+int get buildCode => kFixture ? fixtureBuildCode() : kBuildCode;
 const String kBuildName = '2.16.7';
 
 /// Small client for the Shopmate server. Tokens are kept in secure storage.

@@ -29,8 +29,11 @@ Future<String?> checkForUpdate(BuildContext context, Api api, {bool manual = fal
     final min = (r['min_code'] as num?)?.toInt() ?? 0;
     final url = Uri.tryParse('${r['url'] ?? ''}');
     if (url == null || !context.mounted) return null;
-    final force = kBuildCode < min;
-    if (!force && kBuildCode >= latest) return manual ? 'You have the latest version.' : null;
+    // A missing or zero code is a server with nothing to say, not a reason to nag the seller.
+    if (latest <= 0) return manual ? 'Could not check right now.' : null;
+    final force = buildCode < min;
+    // This build is at least as new as the release on offer: never prompt it towards its own version.
+    if (!force && buildCode >= latest) return manual ? 'You have the latest version.' : null;
     updateShown = true;
     final apk = Uri.tryParse('${r['apk_url'] ?? ''}');
     await showDialog<void>(
