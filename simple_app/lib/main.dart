@@ -35,6 +35,13 @@ class ShopLinkApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           theme: buildTheme(),
           scrollBehavior: const ShopScroll(),
+          // Preview hook: ?scale=1.3 renders the app at a system text size the way an Android
+          // device set to Large would, so text-size defects can be seen instead of guessed.
+          builder: (context, child) {
+            final s = double.tryParse(Uri.base.queryParameters['scale'] ?? '');
+            if (s == null || s <= 0 || s > 2 || child == null) return child ?? const SizedBox.shrink();
+            return MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(s)), child: child);
+          },
           home: api.signedIn ? Gate(api) : _WebFrame(OnboardingScreen(api, startSignin: true)),
         ),
       );

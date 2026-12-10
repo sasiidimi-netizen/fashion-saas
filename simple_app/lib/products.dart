@@ -17,36 +17,8 @@ const _sizeChoices = ['S', 'M', 'L', 'XL', 'XXL', 'Free'];
 
 /// One confirmation for every destructive tap in the app: same card, same red action, same words.
 /// Every delete and every discard goes through here, so the shape can never drift screen to screen.
-Future<bool> confirmAction(BuildContext context, String title, String body, String action) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (c) => AlertDialog(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadiusCard)),
-      title: Text(title, style: const TextStyle(fontSize: Tx.dlg, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
-      content: Text(body, style: const TextStyle(fontSize: Tx.body, color: mut, height: 1.35)),
-      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(c, false),
-          child: Text(t('cancelbtn'), style: const TextStyle(color: mut, fontSize: Tx.h3)),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFF8E0B21),
-            foregroundColor: Colors.white,
-            minimumSize: const Size(88, 44),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadiusBtn)),
-          ),
-          onPressed: () => Navigator.pop(c, true),
-          child: Text(action, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: Tx.h3)),
-        ),
-      ],
-    ),
-  );
-  return ok == true;
-}
+Future<bool> confirmAction(BuildContext context, String title, String body, String action) =>
+    confirmDialog(context, title: title, body: body, action: action);
 
 class ProductsTab extends StatefulWidget {
   const ProductsTab(this.shop, {super.key});
@@ -543,7 +515,9 @@ class _ProductsTabState extends State<ProductsTab> {
                   // Two lines are reserved for every name, so the price and stock lines
                   // sit at the same height on both cards in a row and the grid edge stays level.
                   SizedBox(
-                    height: Tx.h3 * 1.25 * 2,
+                    // Two lines reserved at the system text size, so the cards stay level with
+                    // each other and the name is never clipped when the phone is set to Large.
+                    height: MediaQuery.textScalerOf(context).scale(Tx.h3) * 1.25 * 2,
                     child: Text(
                       '${p['title']}',
                       maxLines: 2,
@@ -566,15 +540,17 @@ class _ProductsTabState extends State<ProductsTab> {
                     final priceText = rupees(p['price_paise'] as num);
                     final cmp = p['compare_at_paise'] as num?;
                     final hasCmp = cmp != null && cmp > (p['price_paise'] as num);
+                    final scaler = MediaQuery.textScalerOf(ctx);
                     final tp = TextPainter(
                       text: TextSpan(text: priceText, style: priceStyle),
                       textDirection: Directionality.of(ctx),
                       maxLines: 1,
+                      textScaler: scaler,
                     )..layout();
                     final room = cons.maxWidth - tp.width - 6;
                     final cmpText = hasCmp ? rupees(cmp) : '';
                     final cmpW = hasCmp
-                        ? (TextPainter(text: TextSpan(text: cmpText, style: cmpStyle), textDirection: Directionality.of(ctx), maxLines: 1)..layout()).width
+                        ? (TextPainter(text: TextSpan(text: cmpText, style: cmpStyle), textDirection: Directionality.of(ctx), maxLines: 1, textScaler: scaler)..layout()).width
                         : 0.0;
                     // Shown whole or not at all: a truncated strike price is worse than none.
                     return Row(children: [
