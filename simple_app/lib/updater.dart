@@ -168,7 +168,7 @@ class _UpdateDialogState extends State<UpdateDialog> with WidgetsBindingObserver
             const SizedBox(height: 8),
             Text(body, textAlign: TextAlign.center, style: const TextStyle(fontSize: Tx.body, height: 1.35, color: mut)),
             if (busy) ...[
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: LinearProgressIndicator(key: const Key('update_progress'), minHeight: 8, value: progress == 0 ? null : progress, color: brand, backgroundColor: const Color(0xFFF1F1F1)),
@@ -177,7 +177,7 @@ class _UpdateDialogState extends State<UpdateDialog> with WidgetsBindingObserver
               Text('${(progress * 100).round()}%', textAlign: TextAlign.center, style: const TextStyle(fontSize: Tx.body, fontWeight: FontWeight.w700, color: ink)),
             ],
             if (msg != null) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: const Color(0xFFF7F7F7), borderRadius: BorderRadius.circular(8)),

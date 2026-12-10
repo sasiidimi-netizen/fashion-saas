@@ -200,7 +200,7 @@ class _GateState extends State<Gate> {
                   Text(off ? 'You are offline' : 'Cannot connect', style: const TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
                   const SizedBox(height: 8),
                   Text(err!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF616161))),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   const Text('We will try again by ourselves.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF616161), fontSize: Tx.cap)),
                   const SizedBox(height: 20),
                   Big(t('retry'), load),

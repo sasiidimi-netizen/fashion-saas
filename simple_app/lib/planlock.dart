@@ -56,7 +56,7 @@ class PlanLock extends StatelessWidget {
             const Text('Choose a plan', textAlign: TextAlign.center, style: TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w700, color: ink)),
             const SizedBox(height: 8),
             const Text('Your free period has ended. Pick a plan to open your shop again. Your products and orders are safe.', textAlign: TextAlign.center, style: TextStyle(fontSize: Tx.body, height: 1.4, color: mut)),
-            const SizedBox(height: 22),
+            const SizedBox(height: 24),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
@@ -81,7 +81,7 @@ class PlanLock extends StatelessWidget {
                   child: const Text('Subscribe online', style: TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700)),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
             ],
             SizedBox(
               height: 52,
@@ -194,7 +194,7 @@ class _TrialStartState extends State<TrialStartScreen> with SingleTickerProvider
                     ),
                     const Spacer(flex: 3),
                     cta(context),
-                    const SizedBox(height: 30),
+                    const SizedBox(height: 32),
                   ]),
                 ),
               ),

@@ -159,10 +159,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   }
 
   Widget otpView() => ListView(padding: EdgeInsets.zero, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
-        const SizedBox(height: 14), dots(2, 3),
+        const SizedBox(height: 12), dots(2, 3),
         const SizedBox(height: 60),
         st(0, head('Check your email', 'We sent a 6-digit code to ${email.text.trim()}.')),
-        const SizedBox(height: 26),
+        const SizedBox(height: 24),
         st(1, Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -183,7 +183,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
           ]),
         )),
         errLine(authErr),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         cta('Verify', otpGo, busy: otpBusy),
         Center(child: GestureDetector(
           key: const Key('otp_resend'),
@@ -371,9 +371,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
             ])),
             livePill(),
           ]),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Container(height: 1, color: _line),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Row(children: [
             for (var i = 0; i < 3; i++) ...[
               if (i > 0) const SizedBox(width: 10),
@@ -382,7 +382,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                   gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF0F0EE), Color(0xFFE2E2DF)]),
                   borderRadius: BorderRadius.circular(kRadiusBtn),
                 ), child: Center(child: Icon(const [Icons.checkroom_outlined, Icons.dry_cleaning_outlined, Icons.shopping_bag_outlined][i], size: 24, color: const Color(0xFFB9B9B4)))),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text(const ['Cotton Kurta', 'Palazzo Pant', 'Silk Dupatta'][i], maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: _ts(10.5, FontWeight.w700, _ink, ls: -0.1)),
                 Text(const ['Rs 899', 'Rs 749', 'Rs 499'][i], style: _ts(9.5, FontWeight.w700, _mut)),
@@ -445,9 +445,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   Widget welcome() => Column(children: [
         const Spacer(flex: 34),
         st(0, logo(92)),
-        const SizedBox(height: 26),
+        const SizedBox(height: 24),
         st(1, Text('S H O P M A T E', style: _ts(12, FontWeight.w700, _faint, ls: 2))),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         st(2, head('Your shop, live in minutes.', 'Your own online clothing store, without the cost or complexity of building a website.')),
         const Spacer(flex: 40),
         st(3, cta('Get started', () { signin = false; goPage(1); })),
@@ -462,7 +462,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
       ]);
 
   Widget problem() => Column(children: [
-        const SizedBox(height: 14), dots(0, 3),
+        const SizedBox(height: 12), dots(0, 3),
         const Spacer(flex: 14),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 22),
@@ -482,7 +482,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
       ]);
 
   Widget howItWorks() => Column(children: [
-        const SizedBox(height: 14), dots(1, 3),
+        const SizedBox(height: 12), dots(1, 3),
         const Spacer(flex: 12),
         st(0, Padding(padding: const EdgeInsets.symmetric(horizontal: 22), child: previewCard('Fairy Fashion'))),
         const Spacer(flex: 14),
@@ -492,14 +492,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
       ]);
 
   Widget auth() => otpMode ? otpView() : ListView(padding: EdgeInsets.zero, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
-        const SizedBox(height: 14), dots(2, 3),
+        const SizedBox(height: 12), dots(2, 3),
         const SizedBox(height: 60),
         st(0, head(signin ? 'Welcome back' : 'Create your account', signin ? 'Sign in to your shop.' : 'Set up your shop in a minute.')),
-        const SizedBox(height: 26),
+        const SizedBox(height: 24),
         st(1, field('Email', email, kb: TextInputType.emailAddress, action: TextInputAction.next, hints: const [AutofillHints.email])),
         st(2, field('Password', pw, secret: true, action: TextInputAction.done, onSubmit: authGo, hints: [signin ? AutofillHints.password : AutofillHints.newPassword])),
         errLine(authErr),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         cta(signin ? 'Sign in' : 'Continue', gBusy ? null : authGo, busy: authBusy),
         Padding(padding: const EdgeInsets.only(bottom: 12), child: Center(child: Text('or', style: _ts(13, FontWeight.w600, _mut)))),
         googleBtn(),
@@ -512,10 +512,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
       ]);
 
   Widget shop() => ListView(padding: EdgeInsets.zero, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
-        const SizedBox(height: 14), dots(2, 3),
-        const SizedBox(height: 22),
+        const SizedBox(height: 12), dots(2, 3),
+        const SizedBox(height: 24),
         st(0, Padding(padding: const EdgeInsets.symmetric(horizontal: 22), child: previewCard(shopName.text.trim()))),
-        const SizedBox(height: 22),
+        const SizedBox(height: 24),
         st(1, Padding(padding: const EdgeInsets.symmetric(horizontal: 22), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Name your shop', style: _ts(26, FontWeight.w700, _ink, ls: -0.7)),
           const SizedBox(height: 8),
@@ -525,7 +525,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         st(2, field('Shop name', shopName, onChanged: (_) => setState(() {}), action: TextInputAction.next)),
         st(3, Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 14), child: PhoneField(controller: wa, country: waCountry, action: TextInputAction.done, onSubmit: shopGo))),
         errLine(shopErr),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         cta('Continue', shopGo, busy: shopBusy),
         if (widget.shopOnly) Center(child: GestureDetector(
           key: const Key('shop_signout'),
@@ -546,7 +546,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
           decoration: const BoxDecoration(color: _pink, shape: BoxShape.circle),
           child: const Icon(Icons.check_outlined, color: Colors.white, size: 40),
         )),
-        const SizedBox(height: 30),
+        const SizedBox(height: 32),
         st(1, head("You're all set!", 'Your shop link is ready. Add your first product and share it.')),
         const Spacer(flex: 40),
         st(2, cta('Go to home', done)),

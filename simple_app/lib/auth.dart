@@ -110,13 +110,13 @@ class _AuthScreenState extends State<AuthScreen> {
             Row(children: [
               Expanded(child: Text(signin ? t('signin') : t('start'), style: Theme.of(context).textTheme.headlineMedium)),
             ]),
-            if (!signin) Padding(padding: const EdgeInsets.only(top: 6, bottom: 18), child: Text(t('startsub'), style: const TextStyle(color: mut, fontSize: Tx.h3))) else const SizedBox(height: 22),
+            if (!signin) Padding(padding: const EdgeInsets.only(top: 6, bottom: 18), child: Text(t('startsub'), style: const TextStyle(color: mut, fontSize: Tx.h3))) else const SizedBox(height: 24),
             if (!signin) field(t('shopname'), name),
             if (!signin) Padding(padding: const EdgeInsets.only(bottom: 14), child: PhoneField(controller: wa, country: waCountry, label: t('wanumber'))),
             if (!widget.createOnly) field(t('email'), email, kb: TextInputType.emailAddress),
             if (!widget.createOnly) field(t('password'), pw, secret: true),
             if (err != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(err!, style: const TextStyle(color: Color(0xFF8E0B21), fontSize: Tx.body))),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Big(signin ? t('signin') : t('create'), go, busy: busy),
             if (!widget.createOnly) ...[
               const SizedBox(height: 12),

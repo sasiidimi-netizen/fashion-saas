@@ -175,14 +175,14 @@ class _StoreTabState extends State<StoreTab> {
                 logo: null,
               );
             }, color: ink, icon: Icons.qr_code_2),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Big(t('copy'), () async {
               await Clipboard.setData(ClipboardData(text: widget.shop.url));
               if (c.mounted) Navigator.pop(c);
               if (!mounted) return;
               toast(context, t('copied'));
             }, color: Colors.white, border: true, icon: Icons.copy_outlined),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Big('Send on WhatsApp', () {
               Navigator.pop(c);
               shareWa();

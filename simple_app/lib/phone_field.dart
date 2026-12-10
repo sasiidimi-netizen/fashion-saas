@@ -41,7 +41,7 @@ class _CountrySheetState extends State<_CountrySheet> {
       child: SizedBox(
         height: h * 0.72,
         child: Column(children: [
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Container(width: 38, height: 4, decoration: BoxDecoration(color: _line, borderRadius: BorderRadius.circular(2))),
           const Padding(
             padding: EdgeInsets.fromLTRB(22, 16, 22, 4),

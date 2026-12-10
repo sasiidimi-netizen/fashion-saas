@@ -50,6 +50,20 @@ class TxStyles {
 
 const wagreen = Color(0xFF1FA855);
 
+/// The vertical rhythm, in one place. Every gap between blocks comes from here:
+/// 4 inside a component, 8 label to its control, 12 between rows in a card,
+/// 16 card padding, 24 between sections, 32 before a major section, 48 around a hero.
+/// A value that is not one of those steps is a bug, not a choice.
+class Gap {
+  static const inComp = 4.0;
+  static const label = 8.0;
+  static const row = 12.0;
+  static const card = 16.0;
+  static const section = 24.0;
+  static const major = 32.0;
+  static const hero = 48.0;
+}
+
 ThemeData buildTheme() {
   final base = ColorScheme.fromSeed(
     seedColor: acc,
@@ -259,19 +273,19 @@ class StoreSkeleton extends StatelessWidget {
             child: Row(children: [
               _Bone(w: 52, h: 52, r: 26),
               SizedBox(width: 12),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_Bone(w: 148, h: 20, r: 6), SizedBox(height: 9), _Bone(w: 96, h: 13, r: 6)]),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_Bone(w: 148, h: 20, r: 6), SizedBox(height: 8), _Bone(w: 96, h: 13, r: 6)]),
               Spacer(),
               _Bone(w: 28, h: 28, r: 14),
             ]),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 24),
           Container(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
             decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(kRadiusSheet)),
             child: const SkeletonScope(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 _Bone(w: 54, h: 11, r: 5, color: _onDark),
-                SizedBox(height: 14),
+                SizedBox(height: 12),
                 Row(children: [
                   _Bone(w: 62, h: 32, r: 16, color: _onDark),
                   SizedBox(width: 8),
@@ -281,14 +295,14 @@ class StoreSkeleton extends StatelessWidget {
                 ]),
                 SizedBox(height: 20),
                 _Bone(w: 138, h: 34, r: 8, color: _onDark),
-                SizedBox(height: 14),
+                SizedBox(height: 12),
                 _Bone(w: 108, h: 13, r: 6, color: _onDark),
                 SizedBox(height: 20),
                 _Bone(h: 64, r: 10, color: Color(0x1AFFFFFF)),
               ]),
             ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 24),
           const SkeletonScope(child: Align(alignment: Alignment.centerLeft, child: _Bone(w: 112, h: 16, r: 6))),
           const SizedBox(height: 12),
           Container(
@@ -302,7 +316,7 @@ class StoreSkeleton extends StatelessWidget {
                     child: Row(children: [
                       _Bone(w: 44, h: 44, r: 12),
                       SizedBox(width: 14),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [_Bone(w: 190, h: 15, r: 6), SizedBox(height: 9), _Bone(w: 130, h: 12, r: 6)])),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [_Bone(w: 190, h: 15, r: 6), SizedBox(height: 8), _Bone(w: 130, h: 12, r: 6)])),
                     ]),
                   ),
               ]),
@@ -339,7 +353,7 @@ class SkeletonList extends StatelessWidget {
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
                 child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [_Bone(w: 120, h: 16), Spacer(), _Bone(w: 64, h: 22, r: 11)]),
-                  SizedBox(height: 14),
+                  SizedBox(height: 12),
                   Row(children: [_Bone(w: 52, h: 52, r: 12), SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_Bone(h: 14), SizedBox(height: 8), _Bone(w: 90, h: 12)]))]),
                 ]),
               ),
@@ -386,9 +400,9 @@ class SkeletonGrid extends StatelessWidget {
             for (var i = 0; i < 6; i++)
               const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(child: _Bone(r: 18, h: double.infinity)),
-                SizedBox(height: 10),
+                SizedBox(height: 8),
                 _Bone(h: 14),
-                SizedBox(height: 6),
+                SizedBox(height: 8),
                 _Bone(w: 70, h: 12),
               ]),
           ],
@@ -466,7 +480,7 @@ class ErrorState extends StatelessWidget {
               decoration: const BoxDecoration(color: Color(0xFFEDEDEA), shape: BoxShape.circle),
               child: Icon(icon, size: 38, color: ink),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             Text(
               title,
               textAlign: TextAlign.center,
@@ -720,7 +734,7 @@ class Empty extends StatelessWidget {
             ),
             child: Icon(icon, size: 32, color: Colors.white),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Text(
             title,
             textAlign: TextAlign.center,
@@ -730,7 +744,7 @@ class Empty extends StatelessWidget {
               color: ink,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             hint,
             textAlign: TextAlign.center,

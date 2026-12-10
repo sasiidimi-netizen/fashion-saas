@@ -379,7 +379,7 @@ class _SettingsTabState extends State<SettingsTab> {
                 ],
                 const SizedBox(height: 12),
                 Big(t('logout'), () async { await Push.stop(widget.shop); await widget.shop.api.logout(); if (context.mounted) Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => OnboardingScreen(widget.shop.api, startSignin: true)), (_) => false); }, color: Colors.white, border: true),
-                const SizedBox(height: 28),
+                const SizedBox(height: 24),
                 Padding(padding: const EdgeInsets.only(left: 4, bottom: 8), child: Text('Danger zone', style: TxStyles.h2.copyWith(color: const Color(0xFFC70A24)))),
                 Container(
                   padding: const EdgeInsets.all(16),

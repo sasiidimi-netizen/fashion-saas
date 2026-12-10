@@ -160,7 +160,7 @@ class _SalesCardState extends State<SalesCard> {
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [chip('today', 'Today'), chip('7d', '7 days'), chip('custom', 'Custom')]),
         const SizedBox(height: 16),
-        SizedBox(height: 46.2, child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        SizedBox(height: 48.2, child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           Flexible(
             child: data == null
                 // A bar the size of the number while it loads, so the figure does not pop in from a dot.

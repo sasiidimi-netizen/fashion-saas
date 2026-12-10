@@ -30,7 +30,7 @@ class QrPoster extends StatelessWidget {
                 ? Image.network(filterQuality: FilterQuality.high, frameBuilder: fadeFrame, gaplessPlayback: true, logo!, width: 72, height: 72, fit: BoxFit.cover, errorBuilder: (_, _, _) => _letter())
                 : _letter(),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Text(name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: Tx.h1, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
           const SizedBox(height: 20),
           Container(
@@ -119,9 +119,9 @@ class _QrSheetState extends State<_QrSheet> {
         padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Center(child: RepaintBoundary(key: key, child: QrPoster(name: widget.name, url: widget.url, logo: widget.logo))),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Big('Download', () => run(saveToGallery, 'Saved to your gallery'), busy: busy, icon: Icons.download_outlined),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Big('Share', () => run(sharePng, ''), busy: busy, color: Colors.white, border: true, icon: Icons.share_outlined),
         ]),
       )));
