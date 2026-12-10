@@ -1696,7 +1696,11 @@ class _ProductEditState extends State<ProductEdit> {
             for (final sz in sizes)
               if (!_sizeChoices.contains(sz)) sz,
           ];
-    if (order.isEmpty) return;
+    // No sizes yet: the sheet has nothing to show, so say why instead of a dead tap.
+    if (order.isEmpty) {
+      toast(context, t('size_stock_needs_sizes'));
+      return;
+    }
     final initial = {for (final sz in order) sz: sizeStock?[sz] ?? 0};
     final saved = await showModalBottomSheet<Object>(
       context: context,
