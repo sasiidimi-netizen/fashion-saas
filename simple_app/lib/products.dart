@@ -2102,8 +2102,18 @@ class _ProductEditState extends State<ProductEdit> {
                         },
                   title: Text(
                     t('tracksizes').replaceAll('?', ''),
-                    style: TxStyles.h3,
+                    style: (sizeStock == null && sizes.isEmpty)
+                        ? TxStyles.h3.copyWith(color: mut)
+                        : TxStyles.h3,
                   ),
+                  // A switch that is off and a switch that is disabled look identical. Say which
+                  // this is, so a seller is not left tapping a control that cannot move yet.
+                  subtitle: (sizeStock == null && sizes.isEmpty)
+                      ? Text(
+                          'Pick at least one size above first.',
+                          style: TextStyle(fontSize: Tx.sm, color: mut),
+                        )
+                      : null,
                   activeThumbColor: Colors.white,
                   activeTrackColor: acc,
                 ),
