@@ -557,32 +557,34 @@ class _ProductsTabState extends State<ProductsTab> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Text(
-                        rupees(p['price_paise'] as num),
-                        style: TextStyle(
-                          color: ink,
-                          fontSize: Tx.h3,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.3,
-                        ),
-                      ),
-                      if (p['compare_at_paise'] != null &&
-                          (p['compare_at_paise'] as num) >
-                              (p['price_paise'] as num)) ...[
+                  // The price and the struck-through price share one line. A six-figure price
+                  // leaves no room beside it, so the struck price is dropped rather than clipped
+                  // at the card edge: a half-drawn "Rs 1,45,9..." reads as a rendering fault.
+                  LayoutBuilder(builder: (ctx, cons) {
+                    const priceStyle = TextStyle(color: ink, fontSize: Tx.h3, fontWeight: FontWeight.w800, letterSpacing: -0.3);
+                    const cmpStyle = TextStyle(color: Color(0xFF9A9A94), fontSize: Tx.cap, decoration: TextDecoration.lineThrough);
+                    final priceText = rupees(p['price_paise'] as num);
+                    final cmp = p['compare_at_paise'] as num?;
+                    final hasCmp = cmp != null && cmp > (p['price_paise'] as num);
+                    final tp = TextPainter(
+                      text: TextSpan(text: priceText, style: priceStyle),
+                      textDirection: Directionality.of(ctx),
+                      maxLines: 1,
+                    )..layout();
+                    final room = cons.maxWidth - tp.width - 6;
+                    final cmpText = hasCmp ? rupees(cmp) : '';
+                    final cmpW = hasCmp
+                        ? (TextPainter(text: TextSpan(text: cmpText, style: cmpStyle), textDirection: Directionality.of(ctx), maxLines: 1)..layout()).width
+                        : 0.0;
+                    // Shown whole or not at all: a truncated strike price is worse than none.
+                    return Row(children: [
+                      Text(priceText, style: priceStyle, maxLines: 1),
+                      if (hasCmp && room >= cmpW) ...[
                         const SizedBox(width: 6),
-                        Text(
-                          rupees(p['compare_at_paise'] as num),
-                          style: const TextStyle(
-                            color: Color(0xFF9A9A94),
-                            fontSize: Tx.cap,
-                            decoration: TextDecoration.lineThrough,
-                          ),
-                        ),
+                        Text(cmpText, style: cmpStyle, maxLines: 1),
                       ],
-                    ],
-                  ),
+                    ]);
+                  }),
                   if (p['stock'] != null && p['sold_out'] != true) ...[
                     const SizedBox(height: 8),
                     StockLine(
