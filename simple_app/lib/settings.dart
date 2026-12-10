@@ -132,9 +132,9 @@ class _SettingsTabState extends State<SettingsTab> {
       builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(title, style: const TextStyle(fontSize: Tx.dlg, fontWeight: FontWeight.w700)),
+        title: Text(title, style: TxStyles.h2),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(key: const Key('dlg_field'), controller: c, autofocus: true, keyboardType: kb, style: const TextStyle(fontSize: Tx.h3), onChanged: (_) { if (bad != null) setD(() => bad = null); }, decoration: badFieldDec(bad != null)),
+          TextField(key: const Key('dlg_field'), controller: c, autofocus: true, keyboardType: kb, style: TxStyles.h3, onChanged: (_) { if (bad != null) setD(() => bad = null); }, decoration: badFieldDec(bad != null)),
         ]),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
         actions: [
@@ -159,7 +159,7 @@ class _SettingsTabState extends State<SettingsTab> {
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        title: const Text('Delete this store?', style: TextStyle(fontSize: Tx.dlg, fontWeight: FontWeight.w700)),
+        title: const Text('Delete this store?', style: TxStyles.h2),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('This permanently erases:', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -214,7 +214,7 @@ class _SettingsTabState extends State<SettingsTab> {
         insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 24),
         titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 6),
         contentPadding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
-        title: Text(t('wa_short'), style: const TextStyle(fontSize: Tx.dlg, fontWeight: FontWeight.w700)),
+        title: Text(t('wa_short'), style: TxStyles.h2),
         content: SingleChildScrollView(child: PhoneField(controller: c, country: cc, label: '')),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
         actions: [
@@ -276,15 +276,15 @@ class _SettingsTabState extends State<SettingsTab> {
           if (dot != null) ...[Container(width: 34, height: 34, alignment: Alignment.center, decoration: BoxDecoration(color: dot.withValues(alpha: 0.14), shape: BoxShape.circle), child: Container(width: 11, height: 11, decoration: BoxDecoration(color: dot, shape: BoxShape.circle))), const SizedBox(width: 12)],
           if (icon != null) ...[Container(width: 34, height: 34, decoration: const BoxDecoration(color: Color(0xFFF3F3F3), shape: BoxShape.circle), child: Icon(icon, size: 19, color: ink)), const SizedBox(width: 12)],
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600, color: ink)),
+            Text(title, style: TxStyles.h3.copyWith(color: ink)),
             if (sub != null) Text(sub, style: const TextStyle(fontSize: Tx.sm, color: mut)),
           ])),
           Switch(value: on, onChanged: tapped(onChanged), activeThumbColor: Colors.white, activeTrackColor: ink, inactiveThumbColor: Colors.white, inactiveTrackColor: const Color(0xFFCCCCCC), trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent)),
         ]),
       );
 
-  static const _rowValue = TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600);
-  static const _rowTitle = TextStyle(fontSize: Tx.body, color: mut);
+  static const _rowValue = TxStyles.h3;
+  static final _rowTitle = TxStyles.body.copyWith(color: mut);
   static double _textWidth(String s, TextStyle st) {
     final tp = TextPainter(text: TextSpan(text: s, style: st), maxLines: 1, textDirection: TextDirection.ltr)..layout();
     return tp.width;
@@ -321,7 +321,7 @@ class _SettingsTabState extends State<SettingsTab> {
         ),
       );
 
-  Widget toggle(String text, bool v, ValueChanged<bool> on) => Card1(pad: 4, child: SwitchListTile(value: v, onChanged: tapped(on), title: Text(text, style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600)), activeThumbColor: Colors.white, activeTrackColor: acc));
+  Widget toggle(String text, bool v, ValueChanged<bool> on) => Card1(pad: 4, child: SwitchListTile(value: v, onChanged: tapped(on), title: Text(text, style: TxStyles.h3), activeThumbColor: Colors.white, activeTrackColor: acc));
 
   @override
   Widget build(BuildContext context) {
@@ -352,7 +352,7 @@ class _SettingsTabState extends State<SettingsTab> {
                   label(t('plan')),
                   Card1(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [Expanded(child: Text(planStatusText(plan), style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600))),
+                      Row(children: [Expanded(child: Text(planStatusText(plan), style: TxStyles.h3)),
                         if (plan['state'] == 'trial' && plan['subscribe'] != true) TextButton(onPressed: () => setState(() => showPlan = !showPlan), child: Text(t('upgrade'), style: const TextStyle(color: mut))),
                       ]),
                       if ('${plan['cancel_at_period_end']}' == 'true')
@@ -363,12 +363,12 @@ class _SettingsTabState extends State<SettingsTab> {
                           Text(t('payupi'), style: const TextStyle(color: mut, fontSize: Tx.body)),
                           const SizedBox(height: 8),
                           Row(children: [
-                            Expanded(child: SelectableText('${pay['upi_id']}${'${pay['payee']}'.isEmpty ? '' : '  (${pay['payee']})'}', style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700))),
+                            Expanded(child: SelectableText('${pay['upi_id']}${'${pay['payee']}'.isEmpty ? '' : '  (${pay['payee']})'}', style: TxStyles.h3)),
                             IconButton(onPressed: () async { await Clipboard.setData(ClipboardData(text: '${pay['upi_id']}')); if (context.mounted) toast(context, t('copied')); }, icon: const Icon(Icons.copy_outlined)),
                           ]),
                           const SizedBox(height: 8),
                           if (pending) Text(t('pending'), style: const TextStyle(color: mut, fontSize: Tx.body)) else ...[
-                            TextField(controller: ref, style: const TextStyle(fontSize: Tx.h3), onChanged: (_) { if (payBad) setState(() => payBad = false); }, decoration: badFieldDec(payBad, hintText: t('upiref'))),
+                            TextField(controller: ref, style: TxStyles.h3, onChanged: (_) { if (payBad) setState(() => payBad = false); }, decoration: badFieldDec(payBad, hintText: t('upiref'))),
                             const SizedBox(height: 12),
                             Big(t('sendref'), sendRef, busy: busy),
                           ],
@@ -380,7 +380,7 @@ class _SettingsTabState extends State<SettingsTab> {
                 const SizedBox(height: 12),
                 Big(t('logout'), () async { await Push.stop(widget.shop); await widget.shop.api.logout(); if (context.mounted) Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => OnboardingScreen(widget.shop.api, startSignin: true)), (_) => false); }, color: Colors.white, border: true),
                 const SizedBox(height: 28),
-                const Padding(padding: EdgeInsets.only(left: 4, bottom: 8), child: Text('Danger zone', style: TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700, color: Color(0xFFC70A24)))),
+                Padding(padding: const EdgeInsets.only(left: 4, bottom: 8), child: Text('Danger zone', style: TxStyles.h2.copyWith(color: const Color(0xFFC70A24)))),
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(color: const Color(0xFFFEE8EB), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFFED1D7))),

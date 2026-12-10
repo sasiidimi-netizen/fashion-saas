@@ -112,7 +112,7 @@ class _OrdersTabState extends State<OrdersTab> {
   Future<String?> askReason() => showDialog<String>(
         context: context,
         builder: (c) => SimpleDialog(title: Text(t('cwhy')), children: [
-          for (final k in ['r1', 'r2', 'r3', 'r4', 'r5']) SimpleDialogOption(onPressed: () => Navigator.pop(c, t(k)), child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(t(k), style: const TextStyle(fontSize: Tx.h3)))),
+          for (final k in ['r1', 'r2', 'r3', 'r4', 'r5']) SimpleDialogOption(onPressed: () => Navigator.pop(c, t(k)), child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(t(k), style: TxStyles.h3))),
         ]),
       );
 
@@ -239,8 +239,8 @@ class _OrdersTabState extends State<OrdersTab> {
       hi: widget.shop.focusOrder.value == o['id'],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: Text('${o['customer_name']}', style: const TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700, letterSpacing: -0.3))),
-          Text(rupees(o['total_paise'] as num), style: const TextStyle(fontSize: Tx.dlg, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+          Expanded(child: Text('${o['customer_name']}', style: TxStyles.h2)),
+          Text(rupees(o['total_paise'] as num), style: TxStyles.h2),
         ]),
         const SizedBox(height: 4),
         Row(children: [
@@ -258,7 +258,7 @@ class _OrdersTabState extends State<OrdersTab> {
           if (o['confirmed_by'] == 'customer' && g != 'new') ...[const SizedBox(width: 8), const Icon(Icons.verified_outlined, size: 15, color: Color(0xFF047B5D)), const SizedBox(width: 3), Flexible(child: Text(t('confby'), style: const TextStyle(fontSize: Tx.cap, color: Color(0xFF047B5D), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis))],
         ]),
         const SizedBox(height: 12),
-        for (final i in items) Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(itemLine(i), style: const TextStyle(fontSize: Tx.h3, color: Color(0xFF3A3A37), height: 1.3))),
+        for (final i in items) Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(itemLine(i), style: TxStyles.h3.copyWith(color: Color(0xFF3A3A37), height: 1.3))),
         if (g == 'new') ...[
           const SizedBox(height: 8),
           Container(

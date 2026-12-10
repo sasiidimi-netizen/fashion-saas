@@ -657,7 +657,7 @@ class _ProductsTabState extends State<ProductsTab> {
                     textAlignVertical: TextAlignVertical.center,
                     decoration: InputDecoration(
                       hintText: t('searchp'),
-                      hintStyle: const TextStyle(fontSize: Tx.body, color: mut),
+                      hintStyle: TxStyles.body.copyWith(color: mut),
                       prefixIcon: const Icon(Icons.search, size: 18, color: mut),
                       prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                       isDense: true,
@@ -1167,7 +1167,7 @@ class _ManageCatsState extends State<ManageCats> {
                   Expanded(
                     child: TextField(
                       controller: newC,
-                      style: const TextStyle(fontSize: Tx.h3),
+                      style: TxStyles.h3,
                       decoration: InputDecoration(hintText: t('newcat')),
                       maxLength: 40,
                       buildCounter: (
@@ -1723,7 +1723,7 @@ class _ProductEditState extends State<ProductEdit> {
       ),
       child: Text(
         s == 'Free' ? 'Free of size' : s,
-        style: TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600, color: on ? Colors.white : ink),
+        style: TxStyles.h3.copyWith(color: on ? Colors.white : ink),
       ),
     ),
   );
@@ -1872,7 +1872,7 @@ class _ProductEditState extends State<ProductEdit> {
             TextField(
               key: const Key('f_title'),
               controller: title,
-              style: const TextStyle(fontSize: Tx.h3),
+              style: TxStyles.h3,
               maxLength: 100,
               onChanged: (_) {
                 if (badF == 'title') setState(() => badF = null);
@@ -1898,7 +1898,7 @@ class _ProductEditState extends State<ProductEdit> {
               key: const Key('f_price'),
               controller: price,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              style: const TextStyle(fontSize: Tx.h3),
+              style: TxStyles.h3,
               onChanged: (_) {
                 if (badF == 'price') setState(() => badF = null);
               },
@@ -1911,7 +1911,7 @@ class _ProductEditState extends State<ProductEdit> {
               key: const Key('f_offer'),
               controller: offer,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              style: const TextStyle(fontSize: Tx.h3),
+              style: TxStyles.h3,
               onChanged: (_) {
                 if (badF == 'offer') setState(() => badF = null);
               },
@@ -1923,7 +1923,7 @@ class _ProductEditState extends State<ProductEdit> {
             TextField(
               key: const Key('f_desc'),
               controller: desc,
-              style: const TextStyle(fontSize: Tx.h3),
+              style: TxStyles.h3,
               minLines: 3,
               maxLines: 6,
               maxLength: 1000,
@@ -1994,7 +1994,7 @@ class _ProductEditState extends State<ProductEdit> {
                 Expanded(
                   child: TextField(
                     controller: newCat,
-                    style: const TextStyle(fontSize: Tx.h3),
+                    style: TxStyles.h3,
                     decoration: InputDecoration(hintText: t('newcat')),
                     maxLength: 30,
                     buildCounter: (
@@ -2027,7 +2027,7 @@ class _ProductEditState extends State<ProductEdit> {
                 controller: stock,
                 enabled: !soldOut,
                 keyboardType: TextInputType.number,
-                style: const TextStyle(fontSize: Tx.h3),
+                style: TxStyles.h3,
                 onChanged: (_) {
                   if (badF == 'stock') setState(() => badF = null);
                 },
@@ -2084,7 +2084,7 @@ class _ProductEditState extends State<ProductEdit> {
                         },
                   title: Text(
                     t('tracksizes').replaceAll('?', ''),
-                    style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600),
+                    style: TxStyles.h3,
                   ),
                   activeThumbColor: Colors.white,
                   activeTrackColor: acc,
@@ -2180,7 +2180,7 @@ class _ProductEditState extends State<ProductEdit> {
                     }
                   },
                   icon: const Icon(Icons.copy_outlined),
-                  label: Text(t('dup'), style: const TextStyle(fontSize: Tx.h3)),
+                  label: Text(t('dup'), style: TxStyles.h3),
                 ),
               ),
           ],
@@ -2260,7 +2260,7 @@ class _SizeStockSheetState extends State<SizeStockSheet> {
           width: 44, height: 44,
           decoration: BoxDecoration(color: acc.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
           alignment: Alignment.center,
-          child: Text(sz, style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700, color: acc)),
+          child: Text(sz, style: TxStyles.h3.copyWith(color: acc)),
         ),
         const Spacer(),
         if (n == 0)
@@ -2281,8 +2281,8 @@ class _SizeStockSheetState extends State<SizeStockSheet> {
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700, color: ink),
-            decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(vertical: 6), border: InputBorder.none, hintText: '0', hintStyle: TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700, color: line)),
+            style: TxStyles.h2.copyWith(color: ink),
+            decoration: InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(vertical: 6), border: InputBorder.none, hintText: '0', hintStyle: TxStyles.h2.copyWith(color: line)),
             onChanged: (v) => type(sz, v),
           ),
         ),
@@ -2324,7 +2324,7 @@ class _SizeStockSheetState extends State<SizeStockSheet> {
                 onPressed: () {
                   Navigator.pop(context, Map<String, int>.from(local));
                 },
-                child: Text(t('save'), style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700)),
+                child: Text(t('save'), style: TxStyles.h3),
               ),
               if (widget.canSingle) ...[
                 const SizedBox(height: 4),

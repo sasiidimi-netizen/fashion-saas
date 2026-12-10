@@ -106,6 +106,9 @@ class _SalesCardState extends State<SalesCard> {
 
   @override
   Widget build(BuildContext context) {
+    // On a short phone the numbers stay, but the card gives back height so the seller's
+    // next action still lands above the fold.
+    final compact = MediaQuery.of(context).size.height < 700;
     final trend = [for (final x in (data?['trend'] as List? ?? [])) (x as Map)];
     final shown = mode == 'today' ? trend.skip(trend.length > 1 ? trend.length - 1 : 0).toList() : trend;
     final total = shown.fold<num>(0, (m, x) => m + ((x['total_paise'] as num?) ?? 0));
@@ -145,7 +148,7 @@ class _SalesCardState extends State<SalesCard> {
     final sub = mode == 'custom' && custom != null ? '${_dm(custom!.start)} - ${_dm(custom!.end)}' : (mode == '7d' ? 'Last 7 days' : 'Today');
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(compact ? 16 : 24),
       decoration: BoxDecoration(
         gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2E2E2B), Color(0xFF141413)]),
         borderRadius: BorderRadius.circular(28),
@@ -198,7 +201,7 @@ class _SalesCardState extends State<SalesCard> {
         if (bars.isEmpty) ...[
           // Same height as the real chart: picking Today / 7 days / Custom never makes the card (and the page under it) jump while the numbers load.
           const SizedBox(height: 16),
-          SizedBox(height: 84, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          SizedBox(height: compact ? 56 : 84, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             for (var i = 0; i < 7; i++) Expanded(child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
@@ -211,7 +214,7 @@ class _SalesCardState extends State<SalesCard> {
         ],
         if (bars.isNotEmpty) ...[
           const SizedBox(height: 16),
-          SizedBox(height: 84, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          SizedBox(height: compact ? 56 : 84, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             for (var i = 0; i < bars.length; i++) Expanded(child: Padding(
               padding: EdgeInsets.symmetric(horizontal: bars.length > 10 ? 2 : 4),
               child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
@@ -221,7 +224,7 @@ class _SalesCardState extends State<SalesCard> {
                   const SizedBox(height: 4),
                 ] else
                   const SizedBox(height: 16),
-                Container(height: 6 + 30.0 * (bars[i].$2 / mx), decoration: BoxDecoration(color: (mode == 'today' || mode == '7d') ? (i == bars.length - 1 ? Colors.white : Colors.white24) : Colors.white.withValues(alpha: bars[i].$2 > 0 ? 1 : 0.35), borderRadius: BorderRadius.circular(6))),
+                Container(height: 6 + (compact ? 15.0 : 30.0) * (bars[i].$2 / mx), decoration: BoxDecoration(color: (mode == 'today' || mode == '7d') ? (i == bars.length - 1 ? Colors.white : Colors.white24) : Colors.white.withValues(alpha: bars[i].$2 > 0 ? 1 : 0.35), borderRadius: BorderRadius.circular(6))),
                 const SizedBox(height: 4),
                 Text(bars.length > 9 && i % 2 == 1 ? '' : bars[i].$1, maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: const TextStyle(color: Colors.white70, fontSize: Tx.micro, height: 1.2)),
               ]),
