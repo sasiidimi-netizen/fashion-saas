@@ -156,7 +156,7 @@ class _SalesCardState extends State<SalesCard> {
         boxShadow: const [BoxShadow(color: Color(0x1F1B1B19), blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: Color(0x4D1B1B19), blurRadius: 36, offset: Offset(0, 18), spreadRadius: -12)],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('SALES', style: TextStyle(color: Colors.white70, fontSize: Tx.cap, fontWeight: FontWeight.w700, letterSpacing: 1.8)),
+        Text('SALES', style: TxStyles.overline.copyWith(color: Colors.white70)),
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [chip('today', 'Today'), chip('7d', '7 days'), chip('custom', 'Custom')]),
         const SizedBox(height: 16),
@@ -178,7 +178,7 @@ class _SalesCardState extends State<SalesCard> {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(growth >= 0 ? Icons.trending_up_outlined : Icons.trending_down_outlined, size: 15, color: Colors.white),
                 const SizedBox(width: 3),
-                Text('${growth >= 0 ? '+' : ''}$growth%', style: const TextStyle(color: Colors.white, fontSize: Tx.cap, fontWeight: FontWeight.w700)),
+                Text('${growth >= 0 ? '+' : ''}$growth%', style: TxStyles.cap.copyWith(color: Colors.white)),
               ]),
             ),
           ],
@@ -250,7 +250,7 @@ class ActionRow extends StatelessWidget {
           Container(width: 46, height: 46, decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A3A37), Color(0xFF141413)]), borderRadius: BorderRadius.circular(15)), child: Icon(icon, color: Colors.white, size: 22)),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700)),
+            Text(title, style: TxStyles.h3),
             Text(sub, style: const TextStyle(fontSize: Tx.body, color: mut)),
           ])),
           const Icon(Icons.chevron_right, color: mut),

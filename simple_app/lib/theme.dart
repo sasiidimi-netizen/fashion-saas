@@ -44,6 +44,8 @@ class TxStyles {
   static const sm = TextStyle(fontSize: Tx.sm, height: 1.45);
   static const cap = TextStyle(fontSize: Tx.cap, fontWeight: FontWeight.w600, letterSpacing: 0.6, height: 1.2);
   static const micro = TextStyle(fontSize: Tx.micro, fontWeight: FontWeight.w600, letterSpacing: 0.8, height: 1.2);
+  // All-caps section overlines: one definition, so the tracking cannot drift per screen.
+  static const overline = TextStyle(fontSize: Tx.cap, fontWeight: FontWeight.w700, letterSpacing: 1.6, height: 1.2);
 }
 
 const wagreen = Color(0xFF1FA855);
