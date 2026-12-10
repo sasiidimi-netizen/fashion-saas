@@ -199,8 +199,15 @@ class _GateState extends State<Gate> {
                   const SizedBox(height: 20),
                   Text(off ? 'You are offline' : 'Cannot connect', style: const TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
                   const SizedBox(height: 8),
-                  Text(err!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF616161))),
-                  const SizedBox(height: 8),
+                  ConstrainedBox(
+                    // One sentence per line, so the last line is never a single orphaned word.
+                    constraints: const BoxConstraints(maxWidth: 300),
+                    child: Text(
+                      err!.contains('. ') ? err!.split('. ').map((x) => x.trim()).join('.\n') : err!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: mut, fontSize: Tx.body, height: 1.35),
+                    ),
+                  ),
                   const SizedBox(height: 20),
                   Big(t('retry'), load),
                 ]),
