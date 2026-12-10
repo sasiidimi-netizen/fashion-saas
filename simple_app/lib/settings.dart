@@ -342,7 +342,7 @@ class _SettingsTabState extends State<SettingsTab> {
                 // state the shop is in before he sees any control.
                 swRow(
                   name.text.trim().isEmpty ? t('settings') : name.text.trim(),
-                  paused ? '${t('paused_t')} - ${t('paused_s')}' : '${t('open_t')} - ${t('open_s')}',
+                  paused ? 'Closed - not taking orders' : 'Open - taking orders',
                   !paused,
                   (v) => quick('paused', !v),
                   dot: paused ? const Color(0xFF5E4200) : wagreen,
