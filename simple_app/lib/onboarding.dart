@@ -163,7 +163,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         st(0, head('Check your email', 'We sent a 6-digit code to ${email.text.trim()}.')),
         const SizedBox(height: 26),
         st(1, Padding(
-          padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(padding: const EdgeInsets.only(left: 2, bottom: 7), child: Text('Code', style: _ts(13, FontWeight.w700, _ink))),
             TextField(
@@ -188,7 +188,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
           key: const Key('otp_resend'),
           behavior: HitTestBehavior.opaque,
           onTap: otpCool > 0 || otpBusy ? null : otpResend,
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14), child: Text(otpCool > 0 ? 'Resend code in ${otpCool}s' : 'Resend code',
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14), child: Text(otpCool > 0 ? 'Resend code in ${otpCool}s' : 'Resend code',
               textAlign: TextAlign.center, style: _ts(13.5, FontWeight.w700, otpCool > 0 ? _mut : _pink))),
         )),
         Center(child: GestureDetector(
@@ -214,7 +214,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   }
 
   Widget googleBtn() => Padding(
-        padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
         child: pressable(authBusy || gBusy ? null : googleGo, Container(
           width: double.infinity, height: 52,
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: _line, width: 1)),
@@ -412,7 +412,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   Widget field(String label, TextEditingController c,
           {TextInputType? kb, bool secret = false, String? hint, void Function(String)? onChanged, TextInputAction? action, VoidCallback? onSubmit, Iterable<String>? hints}) =>
       Padding(
-        padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(padding: const EdgeInsets.only(left: 2, bottom: 7), child: Text(label, style: _ts(13, FontWeight.w700, _ink))),
           TextField(
@@ -505,7 +505,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         Center(child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: authBusy || gBusy ? null : () => setState(() { signin = !signin; authErr = null; }),
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14), child: Text(signin ? 'New to Shopmate? Create an account' : 'Already have an account? Sign in',
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14), child: Text(signin ? 'New to Shopmate? Create an account' : 'Already have an account? Sign in',
               textAlign: TextAlign.center, style: _ts(13, FontWeight.w600, _mut))),
         )),
       ]);
@@ -522,7 +522,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         ]))),
         const SizedBox(height: 20),
         st(2, field('Shop name', shopName, onChanged: (_) => setState(() {}), action: TextInputAction.next)),
-        st(3, Padding(padding: const EdgeInsets.fromLTRB(22, 0, 22, 14), child: PhoneField(controller: wa, country: waCountry, action: TextInputAction.done, onSubmit: shopGo))),
+        st(3, Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 14), child: PhoneField(controller: wa, country: waCountry, action: TextInputAction.done, onSubmit: shopGo))),
         errLine(shopErr),
         const SizedBox(height: 6),
         cta('Continue', shopGo, busy: shopBusy),
@@ -534,7 +534,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
             if (!mounted) return;
             Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => OnboardingScreen(widget.api, startSignin: true)), (_) => false);
           },
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14), child: Text('Use a different account', style: _ts(13, FontWeight.w600, _mut))),
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14), child: Text('Use a different account', style: _ts(13, FontWeight.w600, _mut))),
         )),
       ]);
 

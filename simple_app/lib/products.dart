@@ -491,12 +491,13 @@ class _ProductsTabState extends State<ProductsTab> {
                 children: [
                   Text(
                     '${p['title']}',
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: Tx.h3,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.2,
+                      height: 1.25,
                     ),
                   ),
                   const SizedBox(height: 4),

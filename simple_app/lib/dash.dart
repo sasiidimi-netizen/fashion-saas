@@ -177,7 +177,7 @@ class _SalesCardState extends State<SalesCard> {
         if (bars.isEmpty) ...[
           // Same height as the real chart: picking Today / 7 days / Custom never makes the card (and the page under it) jump while the numbers load.
           const SizedBox(height: 14),
-          SizedBox(height: 68, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          SizedBox(height: 84, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             for (var i = 0; i < 7; i++) Expanded(child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
@@ -190,10 +190,16 @@ class _SalesCardState extends State<SalesCard> {
         ],
         if (bars.isNotEmpty) ...[
           const SizedBox(height: 14),
-          SizedBox(height: 68, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          SizedBox(height: 84, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             for (var i = 0; i < bars.length; i++) Expanded(child: Padding(
               padding: EdgeInsets.symmetric(horizontal: bars.length > 10 ? 2 : 4),
               child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                // The number above the bar: a chart you can read without tapping.
+                if (bars[i].$2 > 0) ...[
+                  Text('${bars[i].$2}', maxLines: 1, style: TextStyle(color: (mode == 'today' || mode == '7d') && i == bars.length - 1 ? Colors.white : Colors.white70, fontSize: Tx.micro, fontWeight: FontWeight.w600, height: 1.1)),
+                  const SizedBox(height: 4),
+                ] else
+                  const SizedBox(height: 17),
                 Container(height: 6 + 30.0 * (bars[i].$2 / mx), decoration: BoxDecoration(color: (mode == 'today' || mode == '7d') ? (i == bars.length - 1 ? Colors.white : Colors.white24) : Colors.white.withValues(alpha: bars[i].$2 > 0 ? 1 : 0.35), borderRadius: BorderRadius.circular(6))),
                 const SizedBox(height: 6),
                 Text(bars.length > 9 && i % 2 == 1 ? '' : bars[i].$1, maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: const TextStyle(color: Colors.white70, fontSize: Tx.micro, height: 1.2)),
