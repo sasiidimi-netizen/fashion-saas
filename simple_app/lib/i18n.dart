@@ -274,7 +274,7 @@ String errText(Object e, [String? code]) {
     'empty_file': 'The photo is empty. Please choose another.',
     'no_internet': 'No internet connection. Check your Wi-Fi or mobile data.',
     'no_internet_write': 'No internet, so this was not saved. Connect and try again.',
-    'server_down': 'Shopmate is not answering. Try again in a minute.',
+    'server_down': 'Shopmate is not answering. We will keep trying.',
     'server_down_write': 'Not saved: Shopmate is not answering. Try again in a minute.',
     'timeout': 'This is taking too long. Check your connection.',
     'timeout_write': 'Not saved yet. Check your connection, then check the product before saving again.',
