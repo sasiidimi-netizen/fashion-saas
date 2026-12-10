@@ -34,6 +34,13 @@ int fixtureBuildCode() => int.tryParse(Uri.base.queryParameters['inst'] ?? '') ?
 dynamic fixtureReply(String method, String path, [Object? body]) {
   final p = path.split('?').first;
   final b = body is Map ? body : const {};
+  // Preview hook: ?err=1 on the page URL makes every read fail, so the load-error state
+  // on Orders, Products and Settings can be seen and checked without breaking the real app.
+  // ?err=1 fails every read; ?err=orders fails only the reads whose path contains "orders".
+  final errIn = Uri.base.queryParameters['err'];
+  if (method == 'GET' && errIn != null && errIn.isNotEmpty && (errIn == '1' || p.contains(errIn))) {
+    throw ApiError(503, 'server_down');
+  }
   if (method == 'GET' && p.endsWith('/v1/app/version')) {
     // Preview inputs: ?upd=81 says the server offers build 81, ?inst=80 says this build is 80.
     final latest = int.tryParse(Uri.base.queryParameters['upd'] ?? '') ?? 78;

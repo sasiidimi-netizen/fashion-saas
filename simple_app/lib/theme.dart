@@ -332,6 +332,61 @@ class Appear extends StatelessWidget {
 Future<void> Function() withTap(Future<void> Function() f) => () { HapticFeedback.lightImpact(); return f(); };
 
 /// Big, easy-to-tap button used everywhere.
+/// The one error block in the app: what happened, why, and a way out.
+/// Every screen that can fail to load uses this, so a failed load looks the same
+/// whether it is Orders, Products or Settings.
+class ErrorState extends StatelessWidget {
+  const ErrorState({
+    required this.message,
+    required this.onRetry,
+    required this.label,
+    this.title = 'Cannot connect',
+    this.icon = Icons.cloud_off_outlined,
+    super.key,
+  });
+  final String title;
+  final String message;
+  final String label;
+  final IconData icon;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 34, horizontal: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 84,
+              height: 84,
+              decoration: const BoxDecoration(color: Color(0xFFEDEDEA), shape: BoxShape.circle),
+              child: Icon(icon, size: 38, color: ink),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700, letterSpacing: -0.2),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: mut, fontSize: Tx.body, height: 1.35),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'We will try again by ourselves.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: mut, fontSize: Tx.cap),
+            ),
+            const SizedBox(height: 20),
+            Big(label, onRetry),
+          ],
+        ),
+      );
+}
+
 class Big extends StatelessWidget {
   const Big(
     this.label,

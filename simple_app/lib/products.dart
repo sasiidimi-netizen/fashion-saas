@@ -688,19 +688,7 @@ class _ProductsTabState extends State<ProductsTab> {
               child: loading
                   ? const SkeletonGrid()
                   : err != null
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(err!),
-                            const SizedBox(height: 12),
-                            Big(t('retry'), load),
-                          ],
-                        ),
-                      ),
-                    )
+                  ? Center(child: ErrorState(message: err!, label: t('retry'), onRetry: load))
                   : items.isEmpty
                   ? Empty(
                       Icons.checkroom_outlined,
