@@ -5,18 +5,18 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 
 // ---- Design tokens: the public Polaris design language (colour, radius, shadow). ----
-const bg = Color(0xFFF1F1F1); // page background
-const ink = Color(0xFF303030); // text and primary button fill
-const mut = Color(0xFF616161); // secondary text
-const line = Color(0xFFE3E3E3); // borders and dividers
-const acc = Color(0xFF303030); // interactive fill: primary buttons, selected chips, switches
+const bg = Color(0xFFF5F5F2); // page background
+const ink = Color(0xFF1B1B19); // text and primary button fill
+const mut = Color(0xFF6B6B66); // secondary text
+const line = Color(0xFFE9E9E4); // borders and dividers
+const acc = Color(0xFF1B1B19); // interactive fill: primary buttons, selected chips, switches
 const inputLine = Color(0xFF8A8A8A); // input border
 const linkBlue = Color(0xFF005BD3);
 const okGreen = Color(0xFF047B5D);
 const badRed = Color(0xFFC70A24);
 // ONE-LINE SWITCH: the app's brand accent (icon tiles, QR badge, lock and update icons). Pink was `Color(0xFFCC4F75)`; now neutral.
 const brand = ink;
-const kRadiusBtn = 8.0, kRadiusCard = 12.0, kRadiusSheet = 16.0; // radius-200, 300, 400
+const kRadiusBtn = 14.0, kRadiusCard = 20.0, kRadiusSheet = 28.0; // radius-200, 300, 400
 const wagreen = Color(0xFF1FA855);
 
 ThemeData buildTheme() {
@@ -48,15 +48,15 @@ ThemeData buildTheme() {
         fontFamily: 'Inter',
         fontFamilyFallback: ['Noto Sans Malayalam', 'Noto Sans'],
         fontSize: 22,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w800,
         color: ink,
-        letterSpacing: -0.3,
+        letterSpacing: -0.6,
       ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       titleTextStyle: const TextStyle(
         fontFamily: 'Inter',
         fontFamilyFallback: ['Noto Sans Malayalam', 'Noto Sans'],
@@ -69,7 +69,7 @@ ThemeData buildTheme() {
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
     ),
     chipTheme: ChipThemeData(
@@ -80,9 +80,9 @@ ThemeData buildTheme() {
     fontFamilyFallback: const ['Noto Sans Malayalam', 'Noto Sans'],
     // Type scale: tight tracking on big text, relaxed line height on body, figures that line up.
     textTheme: const TextTheme(
-      headlineMedium: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.8, height: 1.15),
+      headlineMedium: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: ink, letterSpacing: -1.2, height: 1.1),
       titleLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.4, height: 1.2),
-      titleMedium: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.2, height: 1.25),
+      titleMedium: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.3, height: 1.25),
       bodyLarge: TextStyle(fontSize: 16, color: ink, height: 1.35, fontFeatures: [FontFeature.tabularFigures()]),
       bodyMedium: TextStyle(fontSize: 14, color: ink, height: 1.35, fontFeatures: [FontFeature.tabularFigures()]),
       labelLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, letterSpacing: -0.1),
@@ -341,18 +341,19 @@ class Big extends StatelessWidget {
     return SizedBox(
     width: double.infinity,
     child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 52),
+      constraints: const BoxConstraints(minHeight: 56),
       child: Press(enabled: onTap != null && !busy, scale: 0.98, child: Material(
         color: color,
-        elevation: 0,
+        elevation: border ? 0 : 6,
+        shadowColor: const Color(0x401B1B19),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           side: border
               ? const BorderSide(color: line, width: 1)
               : BorderSide.none,
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           onTap: busy || onTap == null ? null : () { HapticFeedback.lightImpact(); onTap!(); },
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
@@ -411,19 +412,26 @@ class Card1 extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: Press(enabled: onTap != null, scale: 0.985, child: Material(
-      color: Colors.white,
-      clipBehavior: Clip.antiAlias, // everything inside is cut to the card's rounded edge
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: hi ? wagreen : line, width: hi ? 2 : 1),
+    child: Press(enabled: onTap != null, scale: 0.985, child: DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0F1B1B19), blurRadius: 2, offset: Offset(0, 1)),
+          BoxShadow(color: Color(0x141B1B19), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -8),
+        ],
       ),
-      shadowColor: const Color(0x241A1A1A), // shadow-200: 0 3 1 -1 at 7%
-      elevation: 2,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(padding: EdgeInsets.all(pad), child: child),
+      child: Material(
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: hi ? wagreen : const Color(0x0D1B1B19), width: hi ? 2 : 1),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Padding(padding: EdgeInsets.all(pad + 2), child: child),
+        ),
       ),
     )),
   );
@@ -449,7 +457,7 @@ class TabHead extends StatelessWidget {
   final ValueChanged<String>? onLang;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+    padding: const EdgeInsets.fromLTRB(22, 22, 22, 16),
     child: Row(
       children: [
         Expanded(

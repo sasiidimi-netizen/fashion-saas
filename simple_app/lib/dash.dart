@@ -144,12 +144,12 @@ class _SalesCardState extends State<SalesCard> {
     final sub = mode == 'custom' && custom != null ? '${_dm(custom!.start)} - ${_dm(custom!.end)}' : (mode == '7d' ? 'Last 7 days' : 'Today');
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: ink,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0x12FFFFFF)),
-        boxShadow: const [BoxShadow(color: Color(0x26000000), blurRadius: 16, offset: Offset(0, 6), spreadRadius: -4)],
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2E2E2B), Color(0xFF141413)]),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: const Color(0x1AFFFFFF)),
+        boxShadow: const [BoxShadow(color: Color(0x1F1B1B19), blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: Color(0x4D1B1B19), blurRadius: 36, offset: Offset(0, 18), spreadRadius: -12)],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('SALES', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.8)),

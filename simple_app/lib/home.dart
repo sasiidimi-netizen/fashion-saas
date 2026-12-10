@@ -329,8 +329,8 @@ class FloatNav extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(34),
-                border: Border.all(color: const Color(0x26000000)),
-                boxShadow: const [BoxShadow(color: Color(0x1C1A1A1A), blurRadius: 12, offset: Offset(0, 3), spreadRadius: -3)],
+                border: Border.all(color: const Color(0x0F1B1B19)),
+                boxShadow: const [BoxShadow(color: Color(0x0F1B1B19), blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: Color(0x261B1B19), blurRadius: 32, offset: Offset(0, 14), spreadRadius: -10)],
               ),
               child: Row(children: [
                 for (var i = 0; i < items.length; i++)
