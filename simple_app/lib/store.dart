@@ -468,7 +468,7 @@ class _StoreTabState extends State<StoreTab> {
                       url: widget.shop.url,
                       logo: store?['logo_url'] as String?,
                     ),
-                    icon: const Icon(Icons.qr_code_2, color: mut),
+                    icon: const Icon(Icons.qr_code_2, color: mut, size: 18),
                     label: Text(
                       t('showqr'),
                       style: const TextStyle(color: mut, fontSize: Tx.body),

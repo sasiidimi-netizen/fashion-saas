@@ -283,18 +283,41 @@ class _SettingsTabState extends State<SettingsTab> {
         ]),
       );
 
+  static const _rowValue = TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600);
+  static const _rowTitle = TextStyle(fontSize: Tx.body, color: mut);
+  static double _textWidth(String s, TextStyle st) {
+    final tp = TextPainter(text: TextSpan(text: s, style: st), maxLines: 1, textDirection: TextDirection.ltr)..layout();
+    return tp.width;
+  }
+
+  /// Label and value share one line while the value fits; a value that would wrap takes
+  /// its own line under the label, left aligned, so nothing wraps under the chevron.
   Widget tapRow(String title, String value, VoidCallback onTap) => InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
-          child: Row(children: [
-            Flexible(flex: 0, child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: Tx.body, color: mut))),
-            const SizedBox(width: 12),
-            Expanded(child: Text(value, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600))),
-            const SizedBox(width: 4),
-            const Icon(Icons.chevron_right_outlined, color: mut, size: 22),
-          ]),
+          child: LayoutBuilder(builder: (ctx, cons) {
+            final avail = cons.maxWidth - _textWidth(title, _rowTitle) - 12 - 4 - 22;
+            if (_textWidth(value, _rowValue) <= avail) {
+              return Row(children: [
+                Flexible(flex: 0, child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: _rowTitle)),
+                const SizedBox(width: 12),
+                Expanded(child: Text(value, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: _rowValue)),
+                const SizedBox(width: 4),
+                const Icon(Icons.chevron_right_outlined, color: mut, size: 22),
+              ]);
+            }
+            return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: _rowTitle),
+                const SizedBox(height: 4),
+                Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: _rowValue),
+              ])),
+              const SizedBox(width: 4),
+              const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.chevron_right_outlined, color: mut, size: 22)),
+            ]);
+          }),
         ),
       );
 
@@ -357,7 +380,7 @@ class _SettingsTabState extends State<SettingsTab> {
                 const SizedBox(height: 12),
                 Big(t('logout'), () async { await Push.stop(widget.shop); await widget.shop.api.logout(); if (context.mounted) Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => OnboardingScreen(widget.shop.api, startSignin: true)), (_) => false); }, color: Colors.white, border: true),
                 const SizedBox(height: 28),
-                const Padding(padding: EdgeInsets.only(left: 2, bottom: 8), child: Text('Danger zone', style: TextStyle(fontSize: Tx.sm, fontWeight: FontWeight.w700, color: Color(0xFFC70A24)))),
+                const Padding(padding: EdgeInsets.only(left: 4, bottom: 8), child: Text('Danger zone', style: TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700, color: Color(0xFFC70A24)))),
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(color: const Color(0xFFFEE8EB), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFFED1D7))),
