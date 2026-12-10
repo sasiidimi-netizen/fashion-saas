@@ -201,7 +201,6 @@ class _GateState extends State<Gate> {
                   const SizedBox(height: 8),
                   Text(err!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF616161))),
                   const SizedBox(height: 8),
-                  const Text('We will try again by ourselves.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF616161), fontSize: Tx.cap)),
                   const SizedBox(height: 20),
                   Big(t('retry'), load),
                 ]),
@@ -250,6 +249,11 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerPr
   // instead of a flash. The old page leaves at once (IndexedStack); the fade hides the swap.
   late final AnimationController _fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 200), value: 1);
   int _dir = 1;
+  // Reduced motion: the platform flag, not a setting of our own. The page change stays instant in
+  // position (no rise) and the crossfade goes very short rather than to zero, because a hard cut
+  // on a page change reads as a glitch. ?reduce=1 is a preview-only hook, same as ?err and ?slow.
+  bool _reduce = false;
+  static bool get _forceReduce => Uri.base.queryParameters['reduce'] == '1';
   Timer? poll;
   void startPoll() { poll?.cancel(); poll = Timer.periodic(const Duration(seconds: 30), (_) => widget.shop.tick.value++); }
   @override
@@ -269,6 +273,15 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerPr
       if (pl is Map && mounted) s.locked.value = pl['locked'] == true;
     } catch (_) {/* stays locked until the next try */}
   }
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduce = (MediaQuery.maybeOf(context)?.disableAnimations ?? false) || _forceReduce;
+    if (reduce != _reduce) _reduce = reduce;
+    final want = reduce ? const Duration(milliseconds: 80) : const Duration(milliseconds: 200);
+    if (_fade.duration != want) _fade.duration = want;
+  }
+
   @override
   void initState() { super.initState(); widget.shop.api.reconnected.addListener(_back); widget.shop.goTab.addListener(jump); widget.shop.tick.addListener(_unlockCheck); WidgetsBinding.instance.addObserver(this); startPoll(); }
   @override
@@ -297,7 +310,8 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerPr
             // easeInOut, not kEaseOut: kEaseOut finishes most of the travel in the first 50 ms of a
             // 200 ms run, which reads as a pop. This spends the travel across the whole duration.
             final v = Curves.easeInOut.transform(_fade.value);
-            return Opacity(opacity: v, child: Transform.translate(offset: Offset(0, (1 - v) * 6 * _dir), child: child));
+            final rise = _reduce ? 0.0 : (1 - v) * 6 * _dir;
+            return Opacity(opacity: v, child: Transform.translate(offset: Offset(0, rise), child: child));
           },
           child: IndexedStack(index: ix, children: pages),
         ))])),
@@ -371,13 +385,14 @@ class _FloatNavTab extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
+    final reduce = (MediaQuery.maybeOf(context)?.disableAnimations ?? false) || Uri.base.queryParameters['reduce'] == '1';
     final Widget base = NavIcon(name: item.icon, active: on, color: on ? ink : mut, cut: Colors.white, size: 22);
     // The chosen glyph settles in: a 160 ms 6% scale with the fade, so the selection lands on the
     // icon instead of the icon changing between frames.
     Widget icon = TweenAnimationBuilder<double>(
       key: ValueKey<bool>(on),
-      tween: Tween(begin: on ? 0.94 : 1, end: 1),
-      duration: const Duration(milliseconds: 160),
+      tween: Tween(begin: (on && !reduce) ? 0.94 : 1, end: 1),
+      duration: reduce ? Duration.zero : const Duration(milliseconds: 160),
       curve: Curves.easeInOut,
       builder: (_, t, child) => Opacity(opacity: on ? 0.55 + 0.45 * t : 1, child: Transform.scale(scale: 0.94 + 0.06 * t, child: child)),
       child: base,
