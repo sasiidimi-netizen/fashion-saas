@@ -268,7 +268,7 @@ class _OrdersTabState extends State<OrdersTab> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: Text('${o['customer_name']}', style: TxStyles.h2)),
-          Text(rupees(o['total_paise'] as num), style: TxStyles.h2),
+          Text(rupees(o['total_paise'] as num), style: TxStyles.h2.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
         ]),
         const SizedBox(height: 4),
         Row(children: [

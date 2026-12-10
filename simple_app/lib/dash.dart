@@ -167,7 +167,7 @@ class _SalesCardState extends State<SalesCard> {
                 ? (failed
                     ? const Text('—', style: TextStyle(color: Colors.white, fontSize: Tx.display, fontWeight: FontWeight.w700, height: 1.05))
                     : Container(width: 138, height: 34, decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(8))))
-                : FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(rupees(total), style: const TextStyle(color: Colors.white, fontSize: Tx.display, fontWeight: FontWeight.w700, letterSpacing: -1.6, height: 1.05))),
+                : FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(rupees(total), style: const TextStyle(color: Colors.white, fontSize: Tx.display, fontWeight: FontWeight.w700, letterSpacing: -1.6, height: 1.05, fontFeatures: [FontFeature.tabularFigures()]))),
           ),
           if (growth != null) ...[
             const SizedBox(width: 10),

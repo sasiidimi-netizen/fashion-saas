@@ -535,8 +535,8 @@ class _ProductsTabState extends State<ProductsTab> {
                   // leaves no room beside it, so the struck price is dropped rather than clipped
                   // at the card edge: a half-drawn "Rs 1,45,9..." reads as a rendering fault.
                   LayoutBuilder(builder: (ctx, cons) {
-                    const priceStyle = TextStyle(color: ink, fontSize: Tx.h3, fontWeight: FontWeight.w800, letterSpacing: -0.3);
-                    const cmpStyle = TextStyle(color: Color(0xFF9A9A94), fontSize: Tx.cap, decoration: TextDecoration.lineThrough);
+                    const priceStyle = TextStyle(color: ink, fontSize: Tx.h3, fontWeight: FontWeight.w800, letterSpacing: -0.3, fontFeatures: [FontFeature.tabularFigures()]);
+                    const cmpStyle = TextStyle(color: Color(0xFF9A9A94), fontSize: Tx.cap, decoration: TextDecoration.lineThrough, fontFeatures: [FontFeature.tabularFigures()]);
                     final priceText = rupees(p['price_paise'] as num);
                     final cmp = p['compare_at_paise'] as num?;
                     final hasCmp = cmp != null && cmp > (p['price_paise'] as num);

@@ -128,7 +128,9 @@ ThemeData buildTheme() {
       titleLarge: TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.4, height: 1.2),
       titleMedium: TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.3, height: 1.25),
       bodyLarge: TextStyle(fontSize: Tx.h3, color: ink, height: 1.35, fontFeatures: [FontFeature.tabularFigures()]),
-      bodyMedium: TextStyle(fontSize: Tx.body, color: ink, height: 1.35, fontFeatures: [FontFeature.tabularFigures()]),
+      // Same size, same line height as TxStyles.body: body text must not change leading depending on
+      // whether a widget took its style from the theme or from the scale.
+      bodyMedium: TextStyle(fontSize: Tx.body, color: ink, height: 1.5, fontFeatures: [FontFeature.tabularFigures()]),
       labelLarge: TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600, letterSpacing: -0.1),
     ),
     // One field shape everywhere: same radius as buttons, same fill, same 1.4px focus ring.
