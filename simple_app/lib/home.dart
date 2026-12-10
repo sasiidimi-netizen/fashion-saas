@@ -285,9 +285,9 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerPr
           index: ix,
           onTap: (i) { if (i != ix) { HapticFeedback.mediumImpact(); _fade.forward(from: 0); } setState(() => ix = i); s.tab = i; s.tick.value++; },
           items: [
-            // The site's own four icons (house, box, shopping bag for Orders, gear), line when idle and filled when
+            // The site's own four icons (store, box, shopping bag for Orders, gear), line when idle and filled when
             // chosen. No shape sits behind the chosen tab: the glyph itself carries the state.
-            FloatNavItem('home', t('mystore')),
+            FloatNavItem('store', t('mystore')),
             FloatNavItem('package', t('products')),
             FloatNavItem('bag', t('orders'), badge: s.orderBadge),
             FloatNavItem('settings', t('settings')),
