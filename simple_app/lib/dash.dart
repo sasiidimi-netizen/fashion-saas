@@ -265,14 +265,16 @@ class QuickActions extends StatelessWidget {
         child: Row(children: [
           for (var i = 0; i < items.length; i++) ...[
             if (i > 0) const SizedBox(width: 10),
-            Expanded(child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x0F1B1B19), blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: Color(0x141B1B19), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -8)]), child: Material(
+            // Same card radius and same badge shape as the action rows above, so the page has one
+            // shape language: 20 for cards, 15 for the dark icon badge.
+            Expanded(child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(kRadiusCard), boxShadow: const [BoxShadow(color: Color(0x0F1B1B19), blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: Color(0x141B1B19), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -8)]), child: Material(
               color: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0x0D1B1B19))),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadiusCard), side: const BorderSide(color: Color(0x0D1B1B19))),
               child: InkWell(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(kRadiusCard),
                 onTap: items[i].$3,
                 child: Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Column(children: [
-                  Container(width: 46, height: 46, decoration: const BoxDecoration(color: brand, shape: BoxShape.circle), child: Icon(items[i].$1, color: Colors.white)),
+                  Container(width: 46, height: 46, decoration: BoxDecoration(color: brand, borderRadius: BorderRadius.circular(15)), child: Icon(items[i].$1, color: Colors.white)),
                   const SizedBox(height: 8),
                   Text(items[i].$2, style: const TextStyle(fontSize: Tx.body, fontWeight: FontWeight.w700)),
                 ])),

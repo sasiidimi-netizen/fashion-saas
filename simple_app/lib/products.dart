@@ -15,6 +15,39 @@ import 'theme.dart';
 
 const _sizeChoices = ['S', 'M', 'L', 'XL', 'XXL', 'Free'];
 
+/// One confirmation for every destructive tap in the app: same card, same red action, same words.
+/// Every delete and every discard goes through here, so the shape can never drift screen to screen.
+Future<bool> confirmAction(BuildContext context, String title, String body, String action) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadiusCard)),
+      title: Text(title, style: const TextStyle(fontSize: Tx.dlg, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
+      content: Text(body, style: const TextStyle(fontSize: Tx.body, color: mut, height: 1.35)),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: Text(t('cancelbtn'), style: const TextStyle(color: mut, fontSize: Tx.h3)),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFF8E0B21),
+            foregroundColor: Colors.white,
+            minimumSize: const Size(88, 44),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadiusBtn)),
+          ),
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(action, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: Tx.h3)),
+        ),
+      ],
+    ),
+  );
+  return ok == true;
+}
+
 class ProductsTab extends StatefulWidget {
   const ProductsTab(this.shop, {super.key});
   final Shop shop;
@@ -161,7 +194,9 @@ class _ProductsTabState extends State<ProductsTab> {
       // the spinner goes away the moment the server confirms; the fresh list follows behind it
       setState(() { items = [for (final x in items) (x as Map)['id'] == changed.id ? ({...x}..remove('_saving')) : x]; });
       if (ok) {
-        toast(context, changed.body['_new'] == true ? t('padded') : t('psaved'));
+        toast(context, changed.body['_deleted'] == true
+            ? t('pdeleted')
+            : changed.body['_new'] == true ? t('padded') : t('psaved'));
         load();
         return;
       }
@@ -938,51 +973,8 @@ class _ManageCatsState extends State<ManageCats> {
   }
 
   Future<void> del(Map c) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          t('delcatq'),
-          style: const TextStyle(
-            fontSize: Tx.dlg,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.3,
-          ),
-        ),
-        content: Text(
-          t('delcatb'),
-          style: const TextStyle(fontSize: Tx.body, color: mut, height: 1.35),
-        ),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
-              t('no'),
-              style: const TextStyle(color: mut, fontSize: Tx.h3),
-            ),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF8E0B21),
-              foregroundColor: Colors.white,
-              minimumSize: const Size(88, 44),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              t('yes'),
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: Tx.h3),
-            ),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
+    final ok = await confirmAction(context, t('delcatq'), t('delcatb'), t('delete'));
+    if (!ok) return;
     if (mounted) { setState(() => cats = [for (final x in cats) if ((x as Map)['id'] != c['id']) x]); toast(context, t('catdeleted')); }
     try {
       await widget.shop.api.call(
@@ -1414,51 +1406,8 @@ class _ProductEditState extends State<ProductEdit> {
     if (pc != null) { await pc; if (!mounted) return; } // a category that is still being saved gets its real id first
     final id = catId;
     if (id == null) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          t('delcatq'),
-          style: const TextStyle(
-            fontSize: Tx.dlg,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.3,
-          ),
-        ),
-        content: Text(
-          t('delcatb'),
-          style: const TextStyle(fontSize: Tx.body, color: mut, height: 1.35),
-        ),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: Text(
-              t('no'),
-              style: const TextStyle(color: mut, fontSize: Tx.h3),
-            ),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF8E0B21),
-              foregroundColor: Colors.white,
-              minimumSize: const Size(88, 44),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(
-              t('yes'),
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: Tx.h3),
-            ),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
+    final ok = await confirmAction(context, t('delcatq'), t('delcatb'), t('delete'));
+    if (!ok || !mounted) return;
     // Optimistic: the chip goes at once; a refusal brings it back.
     final before = List.of(cats);
     setState(() {
@@ -1634,23 +1583,14 @@ class _ProductEditState extends State<ProductEdit> {
   }
 
   Future<void> remove() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(t('deleteq')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: Text(t('no')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(t('yes')),
-          ),
-        ],
-      ),
+    final pname = title.text.trim();
+    final ok = await confirmAction(
+      context,
+      t('deleteq'),
+      pname.isEmpty ? t('deleteb') : '"$pname". ${t('deleteb')}',
+      t('delete'),
     );
-    if (ok != true) return;
+    if (!ok) return;
     final shop = widget.shop, id = pid;
     final job = SaveJob(id, {'_deleted': true}, () async {
       try {
@@ -1820,420 +1760,431 @@ class _ProductEditState extends State<ProductEdit> {
   @override
   Widget build(BuildContext context) {
     final photoCount = existing.length + fresh.length;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(pid == null ? t('addproduct') : t('editproduct')),
-        actions: [
-          if (_dirty) unsavedChip,
-          if (pid != null)
-            IconButton(
-              onPressed: busy ? null : remove,
-              icon: const Icon(Icons.delete_outline_outlined),
-              tooltip: t('delete'),
-            ),
-        ],
-      ),
-      // Save stays on screen: the form is long, and the primary action should never be something
-      // you have to scroll to find. It also keeps it above the keyboard on a short viewport.
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Container(
-          decoration: const BoxDecoration(
-            color: bg,
-            border: Border(top: BorderSide(color: line)),
-          ),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-          child: Big(t('save'), save, busy: busy),
+    // A back tap must not silently throw away what the seller typed: the arrow, the phone's back
+    // and the browser's back all come through here.
+    return PopScope(
+      canPop: !_dirty || busy,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop || busy || !mounted) return;
+        final nav = Navigator.of(context);
+        final leave = await confirmAction(context, t('discardq'), t('discardb'), t('discard'));
+        if (leave && mounted) nav.pop();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(pid == null ? t('addproduct') : t('editproduct')),
+          actions: [
+            if (_dirty) unsavedChip,
+            if (pid != null)
+              IconButton(
+                onPressed: busy ? null : remove,
+                icon: const Icon(Icons.delete_outline_outlined),
+                tooltip: t('delete'),
+              ),
+          ],
         ),
-      ),
-      body: ListView(
-        controller: _sc,
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-        children: [
-          if (widget.notice != null)
-            Container(
-              margin: const EdgeInsets.only(top: 8, bottom: 14),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFDECEF),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFF3C6CE)),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 1),
-                    child: Icon(Icons.error_outline, size: 18, color: Color(0xFF8E0B21)),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(widget.notice!, style: const TextStyle(color: Color(0xFF8E0B21), fontSize: Tx.body, height: 1.35))),
-                ],
-              ),
+        // Save stays on screen: the form is long, and the primary action should never be something
+        // you have to scroll to find. It also keeps it above the keyboard on a short viewport.
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Container(
+            decoration: const BoxDecoration(
+              color: bg,
+              border: Border(top: BorderSide(color: line)),
             ),
-          if (photoCount == 0 && imgsLoading)
-            // The cover photo the list already painted stands in for the strip while the rest load,
-            // so the area is never blank and the form does not jump when the photos arrive.
-            widget.product?['thumb_url'] != null
-                ? SizedBox(
-                    height: 100,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        photoBox(
-                          photoImage('${widget.product!['thumb_url']}', frameBuilder: fadeFrame, cacheWidth: 600),
-                          null,
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            child: Big(t('save'), save, busy: busy),
+          ),
+        ),
+        body: ListView(
+          controller: _sc,
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          children: [
+            if (widget.notice != null)
+              Container(
+                margin: const EdgeInsets.only(top: 8, bottom: 14),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFDECEF),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFF3C6CE)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 1),
+                      child: Icon(Icons.error_outline, size: 18, color: Color(0xFF8E0B21)),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(widget.notice!, style: const TextStyle(color: Color(0xFF8E0B21), fontSize: Tx.body, height: 1.35))),
+                  ],
+                ),
+              ),
+            if (photoCount == 0 && imgsLoading)
+              // The cover photo the list already painted stands in for the strip while the rest load,
+              // so the area is never blank and the form does not jump when the photos arrive.
+              widget.product?['thumb_url'] != null
+                  ? SizedBox(
+                      height: 100,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          photoBox(
+                            photoImage('${widget.product!['thumb_url']}', frameBuilder: fadeFrame, cacheWidth: 600),
+                            null,
+                          ),
+                        ],
+                      ),
+                    )
+                  : SkeletonScope(child: Container(height: 150, margin: const EdgeInsets.only(bottom: 4), decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(12))))
+            else if (photoCount == 0)
+              UploadCard(label: t('addphotos_t'), hint: t('addphotos_s').replaceFirst('{n}', '$maxPhotos'), height: 150, onTap: addPhoto)
+            else
+              SizedBox(
+                height: 100,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final im in existing)
+                      photoBox(
+                        photoImage(
+                          '${(im as Map)['thumb_url'] ?? im['url']}',
+                          frameBuilder: fadeFrame,
+                          cacheWidth: 600,
                         ),
-                      ],
-                    ),
-                  )
-                : SkeletonScope(child: Container(height: 150, margin: const EdgeInsets.only(bottom: 4), decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(12))))
-          else if (photoCount == 0)
-            UploadCard(label: t('addphotos_t'), hint: t('addphotos_s').replaceFirst('{n}', '$maxPhotos'), height: 150, onTap: addPhoto)
-          else
-            SizedBox(
-              height: 100,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  for (final im in existing)
-                    photoBox(
-                      photoImage(
-                        '${(im as Map)['thumb_url'] ?? im['url']}',
-                        frameBuilder: fadeFrame,
-                        cacheWidth: 600,
+                        () => removeExisting(im),
                       ),
-                      () => removeExisting(im),
+                    for (var i = 0; i < fresh.length; i++)
+                      photoBox(
+                        Image.memory(filterQuality: FilterQuality.high, fresh[i], fit: BoxFit.cover),
+                        () => setState(() {
+                          fresh.removeAt(i);
+                          mark();
+                        }),
+                      ),
+                    if (photoCount < maxPhotos)
+                      Padding(padding: const EdgeInsets.only(left: 2), child: UploadCard(label: photoCount == 0 ? 'Add photos' : 'Add ($photoCount/$maxPhotos)', hint: '', width: 96, height: 96, compact: true, onTap: addPhoto)),
+                  ],
+                ),
+              ),
+            KeyedSubtree(key: _gTitle, child: label(t('name'))),
+            TextField(
+              key: const Key('f_title'),
+              controller: title,
+              style: const TextStyle(fontSize: Tx.h3),
+              maxLength: 100,
+              onChanged: (_) {
+                if (badF == 'title') setState(() => badF = null);
+              },
+              decoration: badFieldDec(badF == 'title'),
+              buildCounter: (
+                _, {
+                required currentLength,
+                required isFocused,
+                maxLength,
+              }) => null,
+            ),
+            fieldErr('title', t('e_title')),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                t('colourhint'),
+                style: const TextStyle(color: mut, fontSize: Tx.body),
+              ),
+            ),
+            KeyedSubtree(key: _gPrice, child: label(t('price'))),
+            TextField(
+              key: const Key('f_price'),
+              controller: price,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              style: const TextStyle(fontSize: Tx.h3),
+              onChanged: (_) {
+                if (badF == 'price') setState(() => badF = null);
+              },
+              decoration: badFieldDec(badF == 'price'),
+            ),
+            fieldErr('price', t('e_price')),
+            hint(t('pricehint')),
+            KeyedSubtree(key: _gOffer, child: label(t('offer'))),
+            TextField(
+              key: const Key('f_offer'),
+              controller: offer,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              style: const TextStyle(fontSize: Tx.h3),
+              onChanged: (_) {
+                if (badF == 'offer') setState(() => badF = null);
+              },
+              decoration: badFieldDec(badF == 'offer'),
+            ),
+            fieldErr('offer', t('offer_bad')),
+            hint(t('offerhint')),
+            label(t('pdesc')),
+            TextField(
+              key: const Key('f_desc'),
+              controller: desc,
+              style: const TextStyle(fontSize: Tx.h3),
+              minLines: 3,
+              maxLines: 6,
+              maxLength: 1000,
+              buildCounter: (
+                _, {
+                required currentLength,
+                required isFocused,
+                maxLength,
+              }) => null,
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                t('pdeschint'),
+                style: const TextStyle(color: mut, fontSize: Tx.body),
+              ),
+            ),
+            // Fixed-height heading row: "Delete this category" shows up beside the title, so picking a chip never moves the form.
+            SizedBox(
+              height: 48,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(child: label(t('category'))),
+                  if (catId != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: TextButton.icon(
+                        key: const Key('del_cat'),
+                        onPressed: deleteCat,
+                        style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                        icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFF8E0B21)),
+                        label: Text(
+                          t('delcat'),
+                          style: const TextStyle(color: Color(0xFF8E0B21), fontSize: Tx.sm, fontWeight: FontWeight.w600),
+                        ),
+                      ),
                     ),
-                  for (var i = 0; i < fresh.length; i++)
-                    photoBox(
-                      Image.memory(filterQuality: FilterQuality.high, fresh[i], fit: BoxFit.cover),
-                      () => setState(() {
-                        fresh.removeAt(i);
-                        mark();
-                      }),
-                    ),
-                  if (photoCount < maxPhotos)
-                    Padding(padding: const EdgeInsets.only(left: 2), child: UploadCard(label: photoCount == 0 ? 'Add photos' : 'Add ($photoCount/$maxPhotos)', hint: '', width: 96, height: 96, compact: true, onTap: addPhoto)),
                 ],
               ),
             ),
-          KeyedSubtree(key: _gTitle, child: label(t('name'))),
-          TextField(
-            key: const Key('f_title'),
-            controller: title,
-            style: const TextStyle(fontSize: Tx.h3),
-            maxLength: 100,
-            onChanged: (_) {
-              if (badF == 'title') setState(() => badF = null);
-            },
-            decoration: badFieldDec(badF == 'title'),
-            buildCounter: (
-              _, {
-              required currentLength,
-              required isFocused,
-              maxLength,
-            }) => null,
-          ),
-          fieldErr('title', t('e_title')),
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              t('colourhint'),
-              style: const TextStyle(color: mut, fontSize: Tx.body),
-            ),
-          ),
-          KeyedSubtree(key: _gPrice, child: label(t('price'))),
-          TextField(
-            key: const Key('f_price'),
-            controller: price,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: const TextStyle(fontSize: Tx.h3),
-            onChanged: (_) {
-              if (badF == 'price') setState(() => badF = null);
-            },
-            decoration: badFieldDec(badF == 'price'),
-          ),
-          fieldErr('price', t('e_price')),
-          hint(t('pricehint')),
-          KeyedSubtree(key: _gOffer, child: label(t('offer'))),
-          TextField(
-            key: const Key('f_offer'),
-            controller: offer,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: const TextStyle(fontSize: Tx.h3),
-            onChanged: (_) {
-              if (badF == 'offer') setState(() => badF = null);
-            },
-            decoration: badFieldDec(badF == 'offer'),
-          ),
-          fieldErr('offer', t('offer_bad')),
-          hint(t('offerhint')),
-          label(t('pdesc')),
-          TextField(
-            key: const Key('f_desc'),
-            controller: desc,
-            style: const TextStyle(fontSize: Tx.h3),
-            minLines: 3,
-            maxLines: 6,
-            maxLength: 1000,
-            buildCounter: (
-              _, {
-              required currentLength,
-              required isFocused,
-              maxLength,
-            }) => null,
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              t('pdeschint'),
-              style: const TextStyle(color: mut, fontSize: Tx.body),
-            ),
-          ),
-          // Fixed-height heading row: "Delete this category" shows up beside the title, so picking a chip never moves the form.
-          SizedBox(
-            height: 48,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
               children: [
-                Expanded(child: label(t('category'))),
-                if (catId != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: TextButton.icon(
-                      key: const Key('del_cat'),
-                      onPressed: deleteCat,
-                      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                      icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFF8E0B21)),
-                      label: Text(
-                        t('delcat'),
-                        style: const TextStyle(color: Color(0xFF8E0B21), fontSize: Tx.sm, fontWeight: FontWeight.w600),
-                      ),
-                    ),
+                chip(
+                  t('none'),
+                  catId == null,
+                  () => setState(() {
+                    catId = null;
+                    mark();
+                  }),
+                ),
+                for (final c in cats)
+                  chip(
+                    '${(c as Map)['name']}',
+                    catId == c['id'],
+                    () => setState(() {
+                      catId = c['id'] as String;
+                      mark();
+                    }),
                   ),
               ],
             ),
-          ),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              chip(
-                t('none'),
-                catId == null,
-                () => setState(() {
-                  catId = null;
-                  mark();
-                }),
-              ),
-              for (final c in cats)
-                chip(
-                  '${(c as Map)['name']}',
-                  catId == c['id'],
-                  () => setState(() {
-                    catId = c['id'] as String;
-                    mark();
-                  }),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: newCat,
-                  style: const TextStyle(fontSize: Tx.h3),
-                  decoration: InputDecoration(hintText: t('newcat')),
-                  maxLength: 30,
-                  buildCounter: (
-                    _, {
-                    required currentLength,
-                    required isFocused,
-                    maxLength,
-                  }) => null,
-                ),
-              ),
-              const SizedBox(width: 10),
-              SizedBox(
-                width: 56,
-                height: 56,
-                child: Material(
-                  color: ink,
-                  borderRadius: BorderRadius.circular(12),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: makeCat,
-                    child: const Icon(Icons.add, color: Colors.white),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: newCat,
+                    style: const TextStyle(fontSize: Tx.h3),
+                    decoration: InputDecoration(hintText: t('newcat')),
+                    maxLength: 30,
+                    buildCounter: (
+                      _, {
+                      required currentLength,
+                      required isFocused,
+                      maxLength,
+                    }) => null,
                   ),
                 ),
-              ),
-            ],
-          ),
-          if (sizeStock == null) ...[
-            KeyedSubtree(key: _gStock, child: label(t('stock'))),
-            TextField(
-              controller: stock,
-              enabled: !soldOut,
-              keyboardType: TextInputType.number,
-              style: const TextStyle(fontSize: Tx.h3),
-              onChanged: (_) {
-                if (badF == 'stock') setState(() => badF = null);
-              },
-              decoration: badFieldDec(badF == 'stock'),
+                const SizedBox(width: 10),
+                SizedBox(
+                  width: 56,
+                  height: 56,
+                  child: Material(
+                    color: ink,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: makeCat,
+                      child: const Icon(Icons.add, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            fieldErr('stock', t('stock_bad')),
-            hint(t('stockhint')),
-          ],
-          label(t('sizes')),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final s in _sizeChoices)
-                chip(
-                  s,
-                  sizes.contains(s),
-                  () => setState(() {
-                    if (sizes.contains(s)) {
-                      sizes.remove(s);
-                      sizeStock?.remove(s);
-                      if (sizeStock != null && sizeStock!.isEmpty) sizeStock = null;
-                    } else {
-                      if (s == 'Free') { sizes.clear(); sizeStock?.clear(); }
-                      else { sizes.remove('Free'); sizeStock?.remove('Free'); }
-                      sizes.add(s);
-                      sizeStock?.putIfAbsent(s, () => 0);
-                    }
-                    mark();
-                  }),
+            if (sizeStock == null) ...[
+              KeyedSubtree(key: _gStock, child: label(t('stock'))),
+              TextField(
+                controller: stock,
+                enabled: !soldOut,
+                keyboardType: TextInputType.number,
+                style: const TextStyle(fontSize: Tx.h3),
+                onChanged: (_) {
+                  if (badF == 'stock') setState(() => badF = null);
+                },
+                decoration: badFieldDec(badF == 'stock'),
+              ),
+              fieldErr('stock', t('stock_bad')),
+              hint(t('stockhint')),
+            ],
+            label(t('sizes')),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final s in _sizeChoices)
+                  chip(
+                    s,
+                    sizes.contains(s),
+                    () => setState(() {
+                      if (sizes.contains(s)) {
+                        sizes.remove(s);
+                        sizeStock?.remove(s);
+                        if (sizeStock != null && sizeStock!.isEmpty) sizeStock = null;
+                      } else {
+                        if (s == 'Free') { sizes.clear(); sizeStock?.clear(); }
+                        else { sizes.remove('Free'); sizeStock?.remove('Free'); }
+                        sizes.add(s);
+                        sizeStock?.putIfAbsent(s, () => 0);
+                      }
+                      mark();
+                    }),
+                  ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Card1(
+                pad: 6,
+                child: SwitchListTile(
+                  key: const Key('size_setup'),
+                  value: sizeStock != null,
+                  onChanged: (sizeStock == null && sizes.isEmpty)
+                      ? null
+                      : (v) {
+                          HapticFeedback.selectionClick();
+                          if (v) {
+                            openSizeSheet();
+                          } else {
+                            setState(() {
+                              sizeStock = null;
+                              badF = null;
+                              mark();
+                            });
+                          }
+                        },
+                  title: Text(
+                    t('tracksizes').replaceAll('?', ''),
+                    style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600),
+                  ),
+                  activeThumbColor: Colors.white,
+                  activeTrackColor: acc,
+                ),
+              ),
+            ),
+            if (sizeStock != null) ...[
+              Padding(
+                padding: const EdgeInsets.only(left: 4, right: 4, bottom: 8, top: 16),
+                child: Row(children: [
+                  Text(t('stockpersize'), style: const TextStyle(color: mut, fontSize: Tx.body)),
+                  const Spacer(),
+                  GestureDetector(
+                    key: const Key('size_edit'),
+                    onTap: openSizeSheet,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(color: acc.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(16)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.edit_outlined, size: 14, color: acc),
+                        const SizedBox(width: 5),
+                        Text(t('edit'), style: const TextStyle(fontSize: Tx.sm, fontWeight: FontWeight.w700, color: acc)),
+                      ]),
+                    ),
+                  ),
+                ]),
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+                child: Container(
+                  key: const Key('sizesummary'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: badF == 'sizestock' ? const Color(0xFF8E0B21) : line, width: 1)),
+                  child: Column(children: [
+                    for (var i = 0; i < sizeOrder().length; i++) ...[
+                      if (i > 0) const Divider(height: 1, thickness: 1, color: line, indent: 44),
+                      sizeLine(sizeOrder()[i]),
+                    ],
+                  ]),
+                ),
+              ),
+              if (badF == 'sizestock')
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(children: [
+                    const Icon(Icons.error_outline, size: 18, color: Color(0xFF8E0B21)),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(t('spsizeerr'), style: const TextStyle(fontSize: Tx.sm, fontWeight: FontWeight.w600, color: Color(0xFF8E0B21), height: 1.35))),
+                  ]),
                 ),
             ],
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Card1(
+            const SizedBox(height: 16),
+            Card1(
               pad: 6,
               child: SwitchListTile(
-                key: const Key('size_setup'),
-                value: sizeStock != null,
-                onChanged: (sizeStock == null && sizes.isEmpty)
-                    ? null
-                    : (v) {
-                        HapticFeedback.selectionClick();
-                        if (v) {
-                          openSizeSheet();
-                        } else {
-                          setState(() {
-                            sizeStock = null;
-                            badF = null;
-                            mark();
-                          });
-                        }
-                      },
+                value: soldOut,
+                onChanged: (v) { HapticFeedback.selectionClick(); setState(() {
+                  soldOut = v;
+                  if (v) { sizeStock = null; badF = null; } // Sold out turns per-size tracking off
+                  mark();
+                }); },
                 title: Text(
-                  t('tracksizes').replaceAll('?', ''),
-                  style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600),
+                  t('soldout'),
+                  style: const TextStyle(
+                    fontSize: Tx.h3,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 activeThumbColor: Colors.white,
                 activeTrackColor: acc,
               ),
             ),
-          ),
-          if (sizeStock != null) ...[
-            Padding(
-              padding: const EdgeInsets.only(left: 4, right: 4, bottom: 8, top: 16),
-              child: Row(children: [
-                Text(t('stockpersize'), style: const TextStyle(color: mut, fontSize: Tx.body)),
-                const Spacer(),
-                GestureDetector(
-                  key: const Key('size_edit'),
-                  onTap: openSizeSheet,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(color: acc.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(16)),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.edit_outlined, size: 14, color: acc),
-                      const SizedBox(width: 5),
-                      Text(t('edit'), style: const TextStyle(fontSize: Tx.sm, fontWeight: FontWeight.w700, color: acc)),
-                    ]),
-                  ),
-                ),
-              ]),
-            ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOut,
-              child: Container(
-                key: const Key('sizesummary'),
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: badF == 'sizestock' ? const Color(0xFF8E0B21) : line, width: 1)),
-                child: Column(children: [
-                  for (var i = 0; i < sizeOrder().length; i++) ...[
-                    if (i > 0) const Divider(height: 1, thickness: 1, color: line, indent: 44),
-                    sizeLine(sizeOrder()[i]),
-                  ],
-                ]),
-              ),
-            ),
-            if (badF == 'sizestock')
+            if (pid != null)
               Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Row(children: [
-                  const Icon(Icons.error_outline, size: 18, color: Color(0xFF8E0B21)),
-                  const SizedBox(width: 6),
-                  Expanded(child: Text(t('spsizeerr'), style: const TextStyle(fontSize: Tx.sm, fontWeight: FontWeight.w600, color: Color(0xFF8E0B21), height: 1.35))),
-                ]),
+                padding: const EdgeInsets.only(top: 12),
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(56),
+                    foregroundColor: ink,
+                    side: const BorderSide(color: line),
+                  ),
+                  onPressed: () async {
+                    final ok = await Navigator.of(context).push<Object>(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            ProductEdit(widget.shop, widget.product, copy: true),
+                      ),
+                    );
+                    if (ok != null && context.mounted) {
+                      Navigator.pop(context, ok);
+                    }
+                  },
+                  icon: const Icon(Icons.copy_outlined),
+                  label: Text(t('dup'), style: const TextStyle(fontSize: Tx.h3)),
+                ),
               ),
           ],
-          const SizedBox(height: 16),
-          Card1(
-            pad: 6,
-            child: SwitchListTile(
-              value: soldOut,
-              onChanged: (v) { HapticFeedback.selectionClick(); setState(() {
-                soldOut = v;
-                if (v) { sizeStock = null; badF = null; } // Sold out turns per-size tracking off
-                mark();
-              }); },
-              title: Text(
-                t('soldout'),
-                style: const TextStyle(
-                  fontSize: Tx.h3,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              activeThumbColor: Colors.white,
-              activeTrackColor: acc,
-            ),
-          ),
-          if (pid != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(56),
-                  foregroundColor: ink,
-                  side: const BorderSide(color: line),
-                ),
-                onPressed: () async {
-                  final ok = await Navigator.of(context).push<Object>(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          ProductEdit(widget.shop, widget.product, copy: true),
-                    ),
-                  );
-                  if (ok != null && context.mounted) {
-                    Navigator.pop(context, ok);
-                  }
-                },
-                icon: const Icon(Icons.copy_outlined),
-                label: Text(t('dup'), style: const TextStyle(fontSize: Tx.h3)),
-              ),
-            ),
-        ],
+        ),
       ),
     );
   }

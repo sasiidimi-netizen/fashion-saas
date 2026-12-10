@@ -143,12 +143,18 @@ InputDecoration badFieldDec(bool bad, {String? hintText}) {
 const unsavedChip = Padding(
   padding: EdgeInsets.only(right: 14),
   child: Center(
-    child: Text(
-      'Unsaved',
-      style: TextStyle(
-        fontSize: Tx.sm,
-        fontWeight: FontWeight.w700,
-        color: Color(0xFF5E4200),
+    child: DecoratedBox(
+      decoration: BoxDecoration(color: Color(0xFFFBF0D2), borderRadius: BorderRadius.all(Radius.circular(999))),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        child: Text(
+          'Unsaved',
+          style: TextStyle(
+            fontSize: Tx.cap,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF5E4200),
+          ),
+        ),
       ),
     ),
   ),

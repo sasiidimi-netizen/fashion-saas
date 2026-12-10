@@ -19,7 +19,7 @@ class QrPoster extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: 300,
         padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
-        decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(kRadiusCard)),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Container(
             width: 72, height: 72,
@@ -45,9 +45,28 @@ class QrPoster extends StatelessWidget {
             child: const Text('Scan to shop', style: TextStyle(color: Colors.white, fontSize: Tx.h3, fontWeight: FontWeight.w700)),
           ),
           const SizedBox(height: 12),
-          Text(url.replaceFirst('https://', ''), textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: Tx.cap)),
+          // The whole address, never cut: the host sits on its own line, the path under it, so a
+          // long slug stays readable instead of ending in an ellipsis nobody can paste.
+          Text(_host, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: Tx.cap, fontWeight: FontWeight.w600)),
+          if (_path.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(_path, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: Tx.cap)),
+          ],
         ]),
       );
+  String get _bare => url.replaceFirst(RegExp(r'^https?://'), '');
+  String get _host {
+    final s = _bare;
+    final i = s.indexOf('/');
+    return i < 0 ? s : s.substring(0, i);
+  }
+
+  String get _path {
+    final s = _bare;
+    final i = s.indexOf('/');
+    return i < 0 ? '' : s.substring(i);
+  }
+
   Widget _letter() => Text(name.trim().isEmpty ? 'S' : name.trim().characters.first.toUpperCase(), style: const TextStyle(fontSize: Tx.display, fontWeight: FontWeight.w700, color: ink));
 }
 
@@ -57,7 +76,7 @@ void showQrSheet(BuildContext context, {required String name, required String ur
     context: context,
     backgroundColor: bg,
     isScrollControlled: true,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(kRadiusSheet))),
     builder: (_) => _QrSheet(name: name, url: url, logo: logo),
   );
 }
