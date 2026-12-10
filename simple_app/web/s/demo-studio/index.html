@@ -28,7 +28,8 @@
   .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .card{background:var(--card);border-radius:var(--r-card);overflow:hidden;box-shadow:0 1px 2px rgba(27,27,25,.06)}
-  .thumb{aspect-ratio:3/4;display:grid;place-items:center;font:700 34px/1 inherit;letter-spacing:1px}
+  .thumb{aspect-ratio:3/4;display:grid;place-items:center;font:700 34px/1 inherit;letter-spacing:1px;overflow:hidden}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
   .t1{background:linear-gradient(160deg,#F6D9C8,#E9A98C);color:#7A3B22}
   .t2{background:linear-gradient(160deg,#F4E3DC,#D9A79A);color:#7A3B37}
   .t3{background:linear-gradient(160deg,#FBE3EC,#E6A9C0);color:#8A2D55}
@@ -68,7 +69,7 @@
 
   <div class="grid">
     <article class="card">
-      <div class="thumb t1" aria-hidden="true">SC</div>
+      <div class="thumb t1" aria-hidden="true"><img src="img/saree.jpg" alt="" loading="lazy">SC</div>
       <div class="body">
         <h2 class="name">Silk Cotton Blend Saree</h2>
         <p class="price">₹1,899 <span class="was">₹2,399</span></p>
@@ -77,7 +78,7 @@
       </div>
     </article>
     <article class="card">
-      <div class="thumb t2" aria-hidden="true">KK</div>
+      <div class="thumb t2" aria-hidden="true"><img src="img/kurta.jpg" alt="" loading="lazy">KK</div>
       <div class="body">
         <h2 class="name">Kalamkari Kurta</h2>
         <p class="price">₹2,199 <span class="was">₹2,799</span></p>
@@ -86,7 +87,7 @@
       </div>
     </article>
     <article class="card">
-      <div class="thumb t3" aria-hidden="true">CS</div>
+      <div class="thumb t3" aria-hidden="true"><img src="img/churi.jpg" alt="" loading="lazy">CS</div>
       <div class="body">
         <h2 class="name">Churidar Set</h2>
         <p class="price">₹1,599 <span class="was">₹1,999</span></p>
