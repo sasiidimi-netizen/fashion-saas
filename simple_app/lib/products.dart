@@ -489,15 +489,20 @@ class _ProductsTabState extends State<ProductsTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '${p['title']}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: Tx.h3,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.2,
-                      height: 1.25,
+                  // Two lines are reserved for every name, so the price and stock lines
+                  // sit at the same height on both cards in a row and the grid edge stays level.
+                  SizedBox(
+                    height: Tx.h3 * 1.25 * 2,
+                    child: Text(
+                      '${p['title']}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: Tx.h3,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                        height: 1.25,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 4),
