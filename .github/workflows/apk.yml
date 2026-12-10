@@ -2,6 +2,9 @@ name: apk
 
 # Builds the release APK on a runner with enough memory for the Dart AOT compiler.
 # The build box here OOM-kills the AOT frontend at about 1 GB, so this runs on GitHub instead.
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
   push:
@@ -45,3 +48,13 @@ jobs:
           path: simple_app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+      # Publish the APK as a release asset on this repo so a machine can fetch it with plain
+      # Contents access; the public download link is the release on the downloads repo.
+      - name: Publish APK as a release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v${{ steps.v.outputs.name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Shopmate ${{ steps.v.outputs.name }}" --notes "Release APK built on GitHub Actions."
+          gh release upload "$TAG" build/app/outputs/flutter-apk/app-release.apk#shopmate.apk --clobber
