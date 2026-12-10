@@ -212,11 +212,90 @@ class _SkeletonScopeState extends State<SkeletonScope> with SingleTickerProvider
 }
 
 class _Bone extends StatelessWidget {
-  const _Bone({this.w, required this.h, this.r = 8});
+  const _Bone({this.w, required this.h, this.r = 8, this.color = const Color(0xFFE3E3E3)});
   final double? w;
   final double h, r;
+  final Color color;
   @override
-  Widget build(BuildContext context) => Container(width: w, height: h, decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(r)));
+  Widget build(BuildContext context) => Container(width: w, height: h, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(r)));
+}
+
+/// Placeholder for the Store dashboard on first launch, before the shop is known:
+/// the same header, sales card, action rows and quick tiles as the real screen.
+/// Surfaces stay solid and only the bars pulse, so the dark card does not fade from grey to black.
+class StoreSkeleton extends StatelessWidget {
+  const StoreSkeleton({super.key});
+  static const _onDark = Color(0x2EFFFFFF);
+  @override
+  Widget build(BuildContext context) => ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        children: [
+          const SkeletonScope(
+            child: Row(children: [
+              _Bone(w: 52, h: 52, r: 26),
+              SizedBox(width: 12),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_Bone(w: 148, h: 20, r: 6), SizedBox(height: 9), _Bone(w: 96, h: 13, r: 6)]),
+              Spacer(),
+              _Bone(w: 28, h: 28, r: 14),
+            ]),
+          ),
+          const SizedBox(height: 22),
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+            decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(kRadiusSheet)),
+            child: const SkeletonScope(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _Bone(w: 54, h: 11, r: 5, color: _onDark),
+                SizedBox(height: 14),
+                Row(children: [
+                  _Bone(w: 62, h: 32, r: 16, color: _onDark),
+                  SizedBox(width: 8),
+                  _Bone(w: 74, h: 32, r: 16, color: _onDark),
+                  SizedBox(width: 8),
+                  _Bone(w: 84, h: 32, r: 16, color: _onDark),
+                ]),
+                SizedBox(height: 20),
+                _Bone(w: 138, h: 34, r: 8, color: _onDark),
+                SizedBox(height: 14),
+                _Bone(w: 108, h: 13, r: 6, color: _onDark),
+                SizedBox(height: 20),
+                _Bone(h: 64, r: 10, color: Color(0x1AFFFFFF)),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 22),
+          const SkeletonScope(child: Align(alignment: Alignment.centerLeft, child: _Bone(w: 112, h: 16, r: 6))),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(kRadiusCard), border: Border.all(color: line)),
+            child: SkeletonScope(
+              child: Column(children: [
+                for (var i = 0; i < 3; i++)
+                  SizedBox(
+                    height: 74,
+                    child: Row(children: [
+                      _Bone(w: 44, h: 44, r: 12),
+                      SizedBox(width: 14),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [_Bone(w: 190, h: 15, r: 6), SizedBox(height: 9), _Bone(w: 130, h: 12, r: 6)])),
+                    ]),
+                  ),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const SkeletonScope(
+            child: Row(children: [
+              Expanded(child: _Bone(h: 88, r: kRadiusCard)),
+              SizedBox(width: 12),
+              Expanded(child: _Bone(h: 88, r: kRadiusCard)),
+              SizedBox(width: 12),
+              Expanded(child: _Bone(h: 88, r: kRadiusCard)),
+            ]),
+          ),
+        ],
+      );
 }
 
 /// Placeholder for a list of cards (orders, settings rows) while the first answer loads.

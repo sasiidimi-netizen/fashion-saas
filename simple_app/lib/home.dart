@@ -180,11 +180,10 @@ class _GateState extends State<Gate> {
     if (noShop) return OnboardingScreen(widget.api, shopOnly: true);
     if (shop != null) return Tabs(shop!);
     final off = widget.api.status.value == 1;
+    if (err == null) return const Scaffold(body: SafeArea(child: StoreSkeleton()));
     return Scaffold(
       body: Center(
-        child: err == null
-            ? const CircularProgressIndicator(color: ink)
-            : Padding(
+        child: Padding(
                 padding: const EdgeInsets.all(28),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Container(
