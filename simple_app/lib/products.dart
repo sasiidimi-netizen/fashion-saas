@@ -1662,9 +1662,10 @@ class _ProductEditState extends State<ProductEdit> {
         )
       : const SizedBox.shrink();
 
+  // Field label: ink and semibold, so it reads as the label and the grey line under it as help.
   Widget label(String s) => Padding(
     padding: const EdgeInsets.only(left: 4, bottom: 8, top: 16),
-    child: Text(s, style: const TextStyle(color: mut, fontSize: Tx.body)),
+    child: Text(s, style: const TextStyle(color: ink, fontSize: Tx.sm, fontWeight: FontWeight.w600)),
   );
 
   List<String> sizeOrder([Map<String, int>? m]) {
