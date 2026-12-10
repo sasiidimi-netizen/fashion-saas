@@ -217,7 +217,7 @@ class ActionRow extends StatelessWidget {
         onTap: onTap,
         pad: 14,
         child: Row(children: [
-          Container(width: 44, height: 44, decoration: BoxDecoration(color: brand, borderRadius: BorderRadius.circular(8)), child: Icon(icon, color: Colors.white)),
+          Container(width: 46, height: 46, decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A3A37), Color(0xFF141413)]), borderRadius: BorderRadius.circular(15)), child: Icon(icon, color: Colors.white, size: 22)),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
@@ -238,11 +238,11 @@ class QuickActions extends StatelessWidget {
         child: Row(children: [
           for (var i = 0; i < items.length; i++) ...[
             if (i > 0) const SizedBox(width: 10),
-            Expanded(child: Material(
+            Expanded(child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x0F1B1B19), blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: Color(0x141B1B19), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -8)]), child: Material(
               color: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: line)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0x0D1B1B19))),
               child: InkWell(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(22),
                 onTap: items[i].$3,
                 child: Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Column(children: [
                   Container(width: 46, height: 46, decoration: const BoxDecoration(color: brand, shape: BoxShape.circle), child: Icon(items[i].$1, color: Colors.white)),
@@ -250,7 +250,7 @@ class QuickActions extends StatelessWidget {
                   Text(items[i].$2, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                 ])),
               ),
-            )),
+            ))),
           ],
         ]),
       );
@@ -288,7 +288,7 @@ class TopSellers extends StatelessWidget {
               return Container(
                 width: 148,
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0x0D1B1B19)), boxShadow: const [BoxShadow(color: Color(0x0F1B1B19), blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: Color(0x141B1B19), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -8)]),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Stack(children: [
                     Container(
@@ -385,7 +385,7 @@ class ActionList extends StatelessWidget {
               InkWell(
                 onTap: items[i].$4,
                 child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [
-                  Container(width: 44, height: 44, decoration: BoxDecoration(color: brand, borderRadius: BorderRadius.circular(8)), child: Icon(items[i].$1, color: Colors.white)),
+                  Container(width: 46, height: 46, decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A3A37), Color(0xFF141413)]), borderRadius: BorderRadius.circular(15)), child: Icon(items[i].$1, color: Colors.white, size: 22)),
                   const SizedBox(width: 14),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(items[i].$2, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),

@@ -327,7 +327,9 @@ class Big extends StatelessWidget {
     this.border = false,
     this.busy = false,
     this.icon,
+    this.height = 56,
   });
+  final double height;
   final String label;
   final VoidCallback? onTap;
   final Color color, fg;
@@ -341,7 +343,7 @@ class Big extends StatelessWidget {
     return SizedBox(
     width: double.infinity,
     child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 56),
+      constraints: BoxConstraints(minHeight: height),
       child: Press(enabled: onTap != null && !busy, scale: 0.98, child: Material(
         color: color,
         elevation: border ? 0 : 6,

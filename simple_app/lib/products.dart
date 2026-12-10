@@ -377,12 +377,10 @@ class _ProductsTabState extends State<ProductsTab> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AspectRatio(
-              aspectRatio: 1.15,
+            Padding(padding: const EdgeInsets.fromLTRB(8, 8, 8, 0), child: AspectRatio(
+              aspectRatio: 1.0,
               child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(11),
-                ),
+                borderRadius: BorderRadius.circular(16),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -483,9 +481,9 @@ class _ProductsTabState extends State<ProductsTab> {
                   ],
                 ),
               ),
-            ),
+            )),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -494,19 +492,21 @@ class _ProductsTabState extends State<ProductsTab> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   Row(
                     children: [
                       Text(
                         rupees(p['price_paise'] as num),
                         style: TextStyle(
                           color: ink,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
                         ),
                       ),
                       if (p['compare_at_paise'] != null &&
@@ -516,8 +516,8 @@ class _ProductsTabState extends State<ProductsTab> {
                         Text(
                           rupees(p['compare_at_paise'] as num),
                           style: const TextStyle(
-                            color: mut,
-                            fontSize: 13,
+                            color: Color(0xFF9A9A94),
+                            fontSize: 12,
                             decoration: TextDecoration.lineThrough,
                           ),
                         ),
@@ -525,25 +525,28 @@ class _ProductsTabState extends State<ProductsTab> {
                     ],
                   ),
                   if (p['stock'] != null && p['sold_out'] != true) ...[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     if ((p['stock'] as num) <= 5)
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
+                        padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFEB78),
-                          borderRadius: BorderRadius.circular(8),
+                          color: const Color(0xFFFFF1C2),
+                          borderRadius: BorderRadius.circular(20),
                         ),
-                        child: Text(
-                          t('onlyleft').replaceFirst('{n}', '${p['stock']}'),
-                          style: const TextStyle(
-                            color: Color(0xFF5E4200),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Container(width: 6, height: 6, decoration: const BoxDecoration(color: Color(0xFFD08A00), shape: BoxShape.circle)),
+                          const SizedBox(width: 6),
+                          Flexible(child: Text(
+                            t('onlyleft').replaceFirst('{n}', '${p['stock']}'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF6B4A00),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          )),
+                        ]),
                       )
                     else
                       Text(
@@ -741,7 +744,7 @@ class _ProductsTabState extends State<ProductsTab> {
                         mainAxisSpacing: 0,
                         crossAxisSpacing: 12,
                         childAspectRatio: 0.62 / (1 + (MediaQuery.textScalerOf(context).scale(14) / 14 - 1).clamp(0.0, 1.0) * 0.55),
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 150),
                         children: [for (var i = 0; i < list.length; i++) RepaintBoundary(child: Appear(index: i, child: tile(list[i] as Map)))],
                       ),
                     ),

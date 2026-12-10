@@ -224,36 +224,40 @@ class _OrdersTabState extends State<OrdersTab> {
     final isDel = o['method'] == 'delivery';
     final col = _chipCol[g]!;
     final label = switch (g) { 'new' => t('newo'), 'confirmed' => t('confirmed'), 'shipped' => t('shipped'), 'done' => t('done'), 'cancelled' => t('cancelled'), _ => t('returned') };
-    final callBtn = Big(t('call'), () => openExternal(context, Uri.parse('tel:${o['customer_phone']}')), color: Colors.white, border: true, icon: Icons.call_outlined);
+    final callBtn = Big(t('call'), () => openExternal(context, Uri.parse('tel:${o['customer_phone']}')), color: Colors.white, border: true, icon: Icons.call_outlined, height: 46);
     return Card1(
       hi: widget.shop.focusOrder.value == o['id'],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: Text('${o['customer_name']}', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700))),
-          Text(rupees(o['total_paise'] as num), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+          Expanded(child: Text('${o['customer_name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.3))),
+          Text(rupees(o['total_paise'] as num), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
         ]),
         const SizedBox(height: 6),
         Row(children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.fromLTRB(9, 4, 11, 4),
             decoration: BoxDecoration(color: col.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-            child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: col)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(width: 6, height: 6, decoration: BoxDecoration(color: col, shape: BoxShape.circle)),
+              const SizedBox(width: 6),
+              Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: col)),
+            ]),
           ),
           const SizedBox(width: 8),
           Text('#${o['number']}', style: const TextStyle(fontSize: 13, color: mut)),
           if (o['confirmed_by'] == 'customer' && g != 'new') ...[const SizedBox(width: 8), const Icon(Icons.verified_outlined, size: 15, color: Color(0xFF047B5D)), const SizedBox(width: 3), Flexible(child: Text(t('confby'), style: const TextStyle(fontSize: 12, color: Color(0xFF047B5D), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis))],
         ]),
         const SizedBox(height: 10),
-        for (final i in items) Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(itemLine(i), style: const TextStyle(fontSize: 16))),
+        for (final i in items) Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(itemLine(i), style: const TextStyle(fontSize: 15, color: Color(0xFF3A3A37), height: 1.3))),
         if (g == 'new') ...[
           const SizedBox(height: 8),
           Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: const Color(0xFFFFEB78), borderRadius: BorderRadius.circular(8)),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: const Color(0xFFFFF6D6), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFF3E1A0))),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Icon(Icons.hourglass_empty_outlined, size: 18, color: Color(0xFF5E4200)),
               const SizedBox(width: 8),
-              Expanded(child: Text(t('unconf'), style: const TextStyle(fontSize: 14, color: Color(0xFF5E4200)))),
+              Expanded(child: Text(t('unconf'), style: const TextStyle(fontSize: 13.5, color: Color(0xFF6B4A00), height: 1.3))),
             ]),
           ),
         ],
@@ -262,30 +266,24 @@ class _OrdersTabState extends State<OrdersTab> {
         Text(isDel ? '${t('delivery')}${(o['zone_name'] ?? '') != '' ? ', ${o['zone_name']}' : ''}' : t('pickup'), style: const TextStyle(color: Color(0xFF00527C), fontSize: 14, fontWeight: FontWeight.w600)),
         if (isDel && '${o['address'] ?? ''}'.isNotEmpty) Text('${o['address']}', style: const TextStyle(color: mut, fontSize: 14)),
         if ('${o['note'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t('note')}: ${o['note']}', style: const TextStyle(color: mut, fontSize: 14))),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
+        Container(height: 1, color: line),
+        const SizedBox(height: 14),
         if (g == 'new') ...[
-          Big(t('askconf'), () => askConfirm(o), color: Colors.white, border: true, icon: Icons.chat_outlined),
-          const SizedBox(height: 8),
-          callBtn,
+          Row(children: [Expanded(child: Big(t('askconf'), () => askConfirm(o), color: Colors.white, border: true, icon: Icons.chat_outlined, height: 46)), const SizedBox(width: 8), Expanded(child: callBtn)]),
           const SizedBox(height: 10),
           Big(t('confirm'), () => step(o, 'confirm'), busy: busy),
         ] else if (g == 'confirmed') ...[
-          Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined),
-          const SizedBox(height: 8),
-          callBtn,
+          Row(children: [Expanded(child: Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined, height: 46)), const SizedBox(width: 8), Expanded(child: callBtn)]),
           const SizedBox(height: 10),
           Big(isDel ? t('markship') : t('markdone'), () => step(o, isDel ? 'ship' : 'deliver'), busy: busy),
         ] else if (g == 'shipped') ...[
-          Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined),
-          const SizedBox(height: 8),
-          callBtn,
+          Row(children: [Expanded(child: Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined, height: 46)), const SizedBox(width: 8), Expanded(child: callBtn)]),
           const SizedBox(height: 10),
           Big(t('markdone'), () => step(o, 'deliver'), busy: busy),
           Center(child: TextButton(onPressed: busy ? null : () => step(o, 'return'), child: Text(t('markret'), style: const TextStyle(color: Color(0xFF5E4200), fontSize: 14)))),
         ] else if (g == 'done' || g == 'returned') ...[
-          Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined),
-          const SizedBox(height: 8),
-          callBtn,
+          Row(children: [Expanded(child: Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined, height: 46)), const SizedBox(width: 8), Expanded(child: callBtn)]),
         ] else
           callBtn,
         if (g == 'new' || g == 'confirmed' || g == 'shipped')
