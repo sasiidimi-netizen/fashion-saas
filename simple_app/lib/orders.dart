@@ -332,7 +332,7 @@ class _OrdersTabState extends State<OrdersTab> {
                         ? ListView(children: [Padding(padding: const EdgeInsets.only(top: 60), child: Empty(Icons.receipt_long_outlined, t('empty_${filter}_t'), t('empty_${filter}_s'))),
                             if (more) Padding(padding: const EdgeInsets.all(20), child: OutlinedButton(onPressed: loadingOlder ? null : loadOlder, child: Text(loadingOlder ? 'Loading...' : 'Show older orders'))),
                           ])
-                        : ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 20), children: [
+                        : ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 100), children: [
                             for (var i = 0; i < shown.length; i++) RepaintBoundary(child: Appear(index: i, child: card(shown[i] as Map))),
                             if (more) Padding(padding: const EdgeInsets.only(top: 8), child: OutlinedButton(onPressed: loadingOlder ? null : loadOlder, child: Text(loadingOlder ? 'Loading...' : 'Show older orders'))),
                           ]),

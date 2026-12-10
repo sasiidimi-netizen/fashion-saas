@@ -25,7 +25,7 @@ class Tx {
   static const display = 32.0; // hero figures only (revenue, plan price, initials)
   static const h1 = 24.0; // screen title in the app bar
   static const dlg = 20.0; // dialog and sheet title
-  static const h2 = 17.0; // section header inside a page
+  static const h2 = 19.0; // section header inside a page (19 against the 16 card title: a step you can see without weight doing all the work)
   static const h3 = 16.0; // card title, button label, lead paragraph (16 vs 14 body: a visible step, not a nudge)
   static const body = 14.0; // body text
   static const sm = 13.0; // secondary line, list subtitle
@@ -306,7 +306,7 @@ class SkeletonList extends StatelessWidget {
   Widget build(BuildContext context) => SkeletonScope(
         child: ListView(
           physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
           children: [
             for (var i = 0; i < count; i++)
               Container(
