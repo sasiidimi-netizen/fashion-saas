@@ -301,7 +301,9 @@ class _OrdersTabState extends State<OrdersTab> {
         ],
         if ((g == 'cancelled' || g == 'returned') && '${o['cancel_reason'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${o['cancelled_by'] == 'customer' ? '${t('cby_c')}: ' : ''}${o['cancel_reason']}', style: const TextStyle(fontSize: Tx.body, color: Color(0xFF8E0B21), fontWeight: FontWeight.w700))),
         const SizedBox(height: 4),
-        Text(isDel ? '${t('delivery')}${(o['zone_name'] ?? '') != '' ? ', ${o['zone_name']}' : ''}' : t('pickup'), style: const TextStyle(color: Color(0xFF00527C), fontSize: Tx.body, fontWeight: FontWeight.w600)),
+        // A label, not a link: it reads as the section heading for the address below, so it uses the
+        // same quiet grey as every other label and adds no fifth hue to the card.
+        Text(isDel ? '${t('delivery')}${(o['zone_name'] ?? '') != '' ? ', ${o['zone_name']}' : ''}' : t('pickup'), style: const TextStyle(color: mut, fontSize: Tx.body, fontWeight: FontWeight.w600)),
         if (isDel && '${o['address'] ?? ''}'.isNotEmpty) Text('${o['address']}', style: const TextStyle(color: mut, fontSize: Tx.body)),
         if ('${o['note'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t('note')}: ${o['note']}', style: const TextStyle(color: mut, fontSize: Tx.body))),
         const SizedBox(height: 16),
