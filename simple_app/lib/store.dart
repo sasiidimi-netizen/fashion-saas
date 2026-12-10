@@ -151,6 +151,48 @@ class _StoreTabState extends State<StoreTab> {
     );
   }
 
+  /// One tap from the page, then the three ways to share, in the order a seller
+  /// needs them: the QR code for a counter, the link to paste, WhatsApp to send.
+  void shareSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: bg,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(kRadiusSheet))),
+      builder: (c) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16), decoration: BoxDecoration(color: const Color(0xFFD9D9D3), borderRadius: BorderRadius.circular(2)))),
+            const Text('Share your store', style: TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 16),
+            Big('Show QR code', () {
+              Navigator.pop(c);
+              showQrSheet(
+                context,
+                name: widget.shop.name.isNotEmpty ? widget.shop.name : 'Our shop',
+                url: widget.shop.url,
+                logo: null,
+              );
+            }, color: ink, icon: Icons.qr_code_2),
+            const SizedBox(height: 10),
+            Big(t('copy'), () async {
+              await Clipboard.setData(ClipboardData(text: widget.shop.url));
+              if (c.mounted) Navigator.pop(c);
+              if (!mounted) return;
+              toast(context, t('copied'));
+            }, color: Colors.white, border: true, icon: Icons.copy_outlined),
+            const SizedBox(height: 10),
+            Big('Send on WhatsApp', () {
+              Navigator.pop(c);
+              shareWa();
+            }, color: Colors.white, border: true, icon: Icons.send_outlined),
+          ]),
+        ),
+      ),
+    );
+  }
+
   Future<void> edit() async {
     final r = await Navigator.of(context)
         .push<Object>(MaterialPageRoute(builder: (_) => EditLook(widget.shop)));
@@ -429,6 +471,18 @@ class _StoreTabState extends State<StoreTab> {
                   ),
                 ],
                 if (dash != null && counts != null) ActionList(actions, extra: stockExtra(), extraCount: outIssues(prods).isEmpty ? 0 : 1),
+                // One way to share, in one row: the page reads numbers, then what needs
+                // doing, then this. Copy link and the QR code sit one tap inside it.
+                if (hasProd)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: ActionRow(
+                      Icons.ios_share,
+                      'Share your store',
+                      'QR code, link or WhatsApp',
+                      shareSheet,
+                    ),
+                  ),
                 QuickActions([
                   if (hasProd)
                     (
@@ -436,45 +490,10 @@ class _StoreTabState extends State<StoreTab> {
                       'See my store',
                       () => openExternal(context, Uri.parse(widget.shop.url)),
                     ),
-                  if (hasProd) (Icons.share_outlined, 'Share', shareWa),
                   (Icons.palette_outlined, 'Edit look', edit),
                 ]),
                 if (dash != null)
                   TopSellers((dash!['top_products'] as List?) ?? [], prods, orders: (dash!['counted_orders'] as num?)?.toInt() ?? 0),
-                if (hasProd) Row(
-                  children: [
-                    Expanded(
-                      child: Big(
-                        t('copy'),
-                        () async {
-                          await Clipboard.setData(
-                            ClipboardData(text: widget.shop.url),
-                          );
-                          if (context.mounted) toast(context, t('copied'));
-                        },
-                        color: Colors.white,
-                        border: true,
-                        icon: Icons.copy_outlined,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                if (hasProd) Center(
-                  child: TextButton.icon(
-                    onPressed: () => showQrSheet(
-                      context,
-                      name: '${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}',
-                      url: widget.shop.url,
-                      logo: store?['logo_url'] as String?,
-                    ),
-                    icon: const Icon(Icons.qr_code_2, color: mut, size: 18),
-                    label: Text(
-                      t('showqr'),
-                      style: const TextStyle(color: mut, fontSize: Tx.body),
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
