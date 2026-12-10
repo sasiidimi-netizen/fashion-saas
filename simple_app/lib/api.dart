@@ -181,7 +181,7 @@ class Api {
   Future<void>? pendingDelete;
 
   Future<dynamic> call(String method, String path, [Object? body]) async {
-    if (kFixture) return fixtureReply(method, path);
+    if (kFixture) return fixtureReply(method, path, body);
     final pd = pendingDelete;
     if (pd != null && !path.contains('/lite/delete')) await pd;
     dynamic j;

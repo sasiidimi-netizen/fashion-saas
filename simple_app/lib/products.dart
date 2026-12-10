@@ -153,7 +153,13 @@ class _ProductsTabState extends State<ProductsTab> {
       if (!mounted) return;
       // the spinner goes away the moment the server confirms; the fresh list follows behind it
       setState(() { items = [for (final x in items) (x as Map)['id'] == changed.id ? ({...x}..remove('_saving')) : x]; });
-      if (!ok) toast(context, errText(changed.error ?? Exception('x')));
+      if (!ok) {
+        toast(context, errText(changed.error ?? Exception('x')));
+      } else if (changed.body['_new'] == true) {
+        toast(context, t('padded'));
+      } else {
+        toast(context, t('psaved'));
+      }
       load();
     } else {
       // Back without a full Save: the size-sheet stock save may have landed; refresh anyway.
@@ -1211,7 +1217,20 @@ class _ProductEditState extends State<ProductEdit> {
   bool soldOut = false, busy = false;
   List existing = [], cats = [];
   final List<Uint8List> fresh = [];
-  String? catId, badF; // badF: which field failed validation (red outline on that field, no helper text)
+  String? catId, badF; // badF: which field failed validation (red outline plus a line saying what to fix)
+  final _gTitle = GlobalKey(), _gPrice = GlobalKey(), _gOffer = GlobalKey(), _gStock = GlobalKey();
+  final _sc = ScrollController();
+
+  /// Marks the field that needs fixing and brings it into view, so Save never fails off-screen.
+  /// The form is a lazy list, so an off-screen field has no context yet: scroll by position instead.
+  void _bad(String f) {
+    setState(() => badF = f);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_sc.hasClients) return;
+      final to = f == 'stock' ? _sc.position.maxScrollExtent : 0.0;
+      _sc.animateTo(to, duration: const Duration(milliseconds: 260), curve: Curves.easeOut);
+    });
+  }
   bool _dirty =
       false; // anything changed since the form opened or was last saved
   void mark() {
@@ -1476,11 +1495,11 @@ class _ProductEditState extends State<ProductEdit> {
     if (catId != null && catId!.startsWith('tmp_')) catId = null;
     final paise = parseRupees(price.text);
     if (title.text.trim().isEmpty) {
-      setState(() => badF = 'title');
+      _bad('title');
       return;
     }
     if (paise == null) {
-      setState(() => badF = 'price');
+      _bad('price');
       return;
     }
     final offerPaise = offer.text.trim().isEmpty
@@ -1488,7 +1507,7 @@ class _ProductEditState extends State<ProductEdit> {
         : parseRupees(offer.text);
     if (offer.text.trim().isNotEmpty &&
         (offerPaise == null || offerPaise >= paise)) {
-      setState(() => badF = 'offer');
+      _bad('offer');
       return;
     }
     final st = stock.text.trim();
@@ -1497,7 +1516,7 @@ class _ProductEditState extends State<ProductEdit> {
         (int.tryParse(st) == null ||
             int.parse(st) < 0 ||
             int.parse(st) > 100000)) {
-      setState(() => badF = 'stock');
+      _bad('stock');
       return;
     }
     setState(() {
@@ -1535,6 +1554,7 @@ class _ProductEditState extends State<ProductEdit> {
       'title': body['title'], 'description': body['description'], 'price_paise': body['price_paise'],
       'compare_at_paise': body['compare_at_paise'], 'options': body['options'], 'colors': body['colors'],
       'sold_out': body['sold_out'], 'stock': body['stock'], 'size_stock': body['size_stock'], 'category_id': body['category_id'],
+      '_new': editing == null,
       if (photos.isNotEmpty) '_local': photos.first, '_saving': true,
     }, Future.value(true));
     // The id is chosen here so the photos leave at the same moment as the create call (no waiting for the product first).
@@ -1608,6 +1628,18 @@ class _ProductEditState extends State<ProductEdit> {
     }());
     if (mounted) Navigator.pop(context, job);
   }
+
+  Widget hint(String s) => Padding(
+        padding: const EdgeInsets.only(left: 4, top: 6),
+        child: Text(s, style: const TextStyle(color: mut, fontSize: 14)),
+      );
+
+  Widget fieldErr(String k, String msg) => badF == k
+      ? Padding(
+          padding: const EdgeInsets.only(left: 4, top: 6),
+          child: Text(msg, style: const TextStyle(color: Color(0xFF8E0B21), fontSize: 13.5)),
+        )
+      : const SizedBox.shrink();
 
   Widget label(String s) => Padding(
     padding: const EdgeInsets.only(left: 4, bottom: 8, top: 16),
@@ -1767,6 +1799,7 @@ class _ProductEditState extends State<ProductEdit> {
         ],
       ),
       body: ListView(
+        controller: _sc,
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
         children: [
           if (photoCount == 0 && imgsLoading)
@@ -1787,7 +1820,7 @@ class _ProductEditState extends State<ProductEdit> {
                   )
                 : SkeletonScope(child: Container(height: 150, margin: const EdgeInsets.only(bottom: 4), decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(12))))
           else if (photoCount == 0)
-            UploadCard(label: 'Upload product photos', hint: 'Pick up to $maxPhotos at once from your gallery', height: 150, onTap: addPhoto)
+            UploadCard(label: t('addphotos_t'), hint: t('addphotos_s').replaceFirst('{n}', '$maxPhotos'), height: 150, onTap: addPhoto)
           else
             SizedBox(
               height: 100,
@@ -1816,7 +1849,7 @@ class _ProductEditState extends State<ProductEdit> {
                 ],
               ),
             ),
-          label(t('name')),
+          KeyedSubtree(key: _gTitle, child: label(t('name'))),
           TextField(
             key: const Key('f_title'),
             controller: title,
@@ -1833,6 +1866,7 @@ class _ProductEditState extends State<ProductEdit> {
               maxLength,
             }) => null,
           ),
+          fieldErr('title', t('e_title')),
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
@@ -1840,7 +1874,7 @@ class _ProductEditState extends State<ProductEdit> {
               style: const TextStyle(color: mut, fontSize: 14),
             ),
           ),
-          label(t('price')),
+          KeyedSubtree(key: _gPrice, child: label(t('price'))),
           TextField(
             key: const Key('f_price'),
             controller: price,
@@ -1851,7 +1885,9 @@ class _ProductEditState extends State<ProductEdit> {
             },
             decoration: badFieldDec(badF == 'price'),
           ),
-          label(t('offer')),
+          fieldErr('price', t('e_price')),
+          hint(t('pricehint')),
+          KeyedSubtree(key: _gOffer, child: label(t('offer'))),
           TextField(
             key: const Key('f_offer'),
             controller: offer,
@@ -1860,8 +1896,10 @@ class _ProductEditState extends State<ProductEdit> {
             onChanged: (_) {
               if (badF == 'offer') setState(() => badF = null);
             },
-            decoration: badFieldDec(badF == 'offer', hintText: t('offerhint')),
+            decoration: badFieldDec(badF == 'offer'),
           ),
+          fieldErr('offer', t('offer_bad')),
+          hint(t('offerhint')),
           label(t('pdesc')),
           TextField(
             key: const Key('f_desc'),
@@ -1965,7 +2003,7 @@ class _ProductEditState extends State<ProductEdit> {
             ],
           ),
           if (sizeStock == null) ...[
-            label(t('stock')),
+            KeyedSubtree(key: _gStock, child: label(t('stock'))),
             TextField(
               controller: stock,
               enabled: !soldOut,
@@ -1974,8 +2012,10 @@ class _ProductEditState extends State<ProductEdit> {
               onChanged: (_) {
                 if (badF == 'stock') setState(() => badF = null);
               },
-              decoration: badFieldDec(badF == 'stock', hintText: t('stockhint')),
+              decoration: badFieldDec(badF == 'stock'),
             ),
+            fieldErr('stock', t('stock_bad')),
+            hint(t('stockhint')),
           ],
           label(t('sizes')),
           Wrap(

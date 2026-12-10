@@ -145,6 +145,16 @@ class _OrdersTabState extends State<OrdersTab> {
         'status': status,
         'reason': ?reason,
       });
+      if (mounted) {
+        toast(context, t(switch (kind) {
+          'confirm' => 'ok_confirmed',
+          'ship' => 'ok_shipped',
+          'deliver' => 'ok_delivered',
+          'cancel' => 'ok_cancelled',
+          'return' => 'ok_returned',
+          _ => 'saved',
+        }));
+      }
       await load(quiet: true);
     } catch (e) {
       if (mounted) { setState(() { orders = before; older = beforeOlder; }); toast(context, errText(e)); if (e is ApiError && e.status == 409) await load(quiet: true); }
@@ -325,7 +335,7 @@ class _OrdersTabState extends State<OrdersTab> {
                     color: ink,
                     onRefresh: withTap(load),
                     child: shown.isEmpty
-                        ? ListView(children: [Padding(padding: const EdgeInsets.only(top: 60), child: Empty(Icons.receipt_long_outlined, t('noorders_t'), t('noorders'))),
+                        ? ListView(children: [Padding(padding: const EdgeInsets.only(top: 60), child: Empty(Icons.receipt_long_outlined, t('empty_${filter}_t'), t('empty_${filter}_s'))),
                             if (more) Padding(padding: const EdgeInsets.all(20), child: OutlinedButton(onPressed: loadingOlder ? null : loadOlder, child: Text(loadingOlder ? 'Loading...' : 'Show older orders'))),
                           ])
                         : ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 20), children: [

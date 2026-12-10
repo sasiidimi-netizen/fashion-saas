@@ -15,13 +15,50 @@ String _ago(int h) => DateTime.now().toUtc().subtract(Duration(hours: h)).toIso8
 Map<String, dynamic> _o(int n, String name, String st, int total, List<List<Object>> items, {String? by}) => {
       'id': 'demo-$n', 'number': n, 'customer_name': name, 'customer_phone': '9000000000', 'method': 'delivery', 'address': 'Sample Lane 1, Test Town, Demo State 000000',
       'zone_name': '', 'delivery_fee_paise': 0, 'note': '', 'items': [for (final i in items) {'title': i[0], 'qty': i[1], 'option': i[2], 'unit_price_paise': 0}],
-      'total_paise': total * 100, 'status': st, 'created_at': _ago(n * 5), 'updated_at': _ago(n * 5), 'confirm_url': 'https://example.invalid/c/demo', 'confirmed_by': by,
+      'total_paise': total * 100, 'status': _orderStatus['demo-$n'] ?? st, 'created_at': _ago(n * 5), 'updated_at': _ago(n * 5), 'confirm_url': 'https://example.invalid/c/demo', 'confirmed_by': by,
       'confirmed_at': null, 'cancel_reason': '', 'cancelled_by': null, 'shipped_at': null, 'delivered_at': null, 'returned_at': null, 'courier': '', 'tracking': '',
     };
 
-dynamic fixtureReply(String method, String path) {
-  if (method != 'GET') return {'ok': true};
+// Preview-only mutable state, so the sample shop reacts to taps the way the real one does.
+final Map<String, String> _orderStatus = {};
+final List<Map<String, dynamic>> _products = [
+  _p('1', 'Silk Cotton Blend Saree', 1899, 2399, 5, _saree), _p('2', 'Kalamkari Kurta', 2199, 2799, 15, _kurta),
+  _p('3', 'Churidar Set', 1599, 1999, 2, _churi), _p('4', 'Cotton Kurta Set', 1299, 1699, 12, null),
+  _p('5', 'Block Print Dupatta', 899, 1299, 3, null), _p('6', 'Anarkali Kurta Set', 3299, 4199, 12, null),
+  _p('7', 'Handloom Cotton Saree', 2499, 3199, 0, null), _p('8', 'Kanjivaram Silk Saree', 7499, 8999, 6, null)];
+
+dynamic fixtureReply(String method, String path, [Object? body]) {
   final p = path.split('?').first;
+  final b = body is Map ? body : const {};
+  if (method == 'POST' && p.contains('/lite/orders/') && p.endsWith('/status')) {
+    final id = p.split('/lite/orders/').last.split('/').first;
+    final st = b['status'];
+    if (st is String) _orderStatus[id] = st;
+    return {'ok': true};
+  }
+  if (method == 'POST' && p.endsWith('/lite/products')) {
+    final id = b['id'] as String? ?? 'new-${_products.length}';
+    _products.insert(0, {
+      'id': id, 'title': b['title'], 'price_paise': b['price_paise'], 'compare_at_paise': b['compare_at_paise'],
+      'description': b['description'], 'sold_out': b['sold_out'] == true, 'stock': b['stock'],
+      'options': b['options'] ?? const [], 'colors': b['colors'] ?? const [], 'category_id': b['category_id'],
+      'created_at': DateTime.now().toUtc().toIso8601String(), 'image_url': null, 'image_count': 0,
+      'taps_7d': 0, 'thumb_url': null,
+    });
+    return {'ok': true, 'id': id};
+  }
+  if (method == 'PATCH' && p.contains('/lite/products/')) {
+    final id = p.split('/lite/products/').last;
+    final i = _products.indexWhere((x) => x['id'] == id);
+    if (i >= 0) _products[i] = {..._products[i], ...b};
+    return {'ok': true};
+  }
+  if (method == 'DELETE' && p.contains('/lite/products/')) {
+    final id = p.split('/lite/products/').last;
+    _products.removeWhere((x) => x['id'] == id);
+    return {'ok': true};
+  }
+  if (method != 'GET') return {'ok': true};
   final orders = [
     _o(5, 'Demo Buyer One', 'new', 3498, [['Silk Cotton Blend Saree', 1, 'Free'], ['Churidar Set', 1, 'M']]),
     _o(4, 'Demo Buyer Two', 'preparing', 2199, [['Kalamkari Kurta', 1, 'L']], by: 'buyer'),
@@ -39,13 +76,9 @@ dynamic fixtureReply(String method, String path) {
   }
   if (p == '/v1/stores') return {'stores': [{'id': 'demo-store', 'slug': 'demo-studio', 'name': 'Demo Studio', 'status': 'published', 'role': 'owner'}]};
   if (p == '/v1/app/version') return {};
-  if (p.endsWith('/lite/orders')) return {'orders': orders, 'more': false, 'counts': {'new': 1, 'preparing': 2, 'ready': 0, 'on_the_way': 1, 'delivered': 1, 'cancelled': 0, 'returned': 0}, 'today': {'orders': 1, 'total_paise': 349800}};
+  if (p.endsWith('/lite/orders')) return {'orders': orders, 'more': false, 'counts': {for (final k in ['new', 'preparing', 'ready', 'on_the_way', 'delivered', 'cancelled', 'returned']) k: orders.where((o) => o['status'] == k).length}, 'today': {'orders': 1, 'total_paise': 349800}};
   if (p.endsWith('/lite/products')) {
-    return {'max': 50, 'products': [
-      _p('1', 'Silk Cotton Blend Saree', 1899, 2399, 5, _saree), _p('2', 'Kalamkari Kurta', 2199, 2799, 15, _kurta),
-      _p('3', 'Churidar Set', 1599, 1999, 2, _churi), _p('4', 'Cotton Kurta Set', 1299, 1699, 12, null),
-      _p('5', 'Block Print Dupatta', 899, 1299, 3, null), _p('6', 'Anarkali Kurta Set', 3299, 4199, 12, null),
-      _p('7', 'Handloom Cotton Saree', 2499, 3199, 0, null), _p('8', 'Kanjivaram Silk Saree', 7499, 8999, 6, null)]};
+    return {'max': 50, 'products': _products};
   }
   if (p.endsWith('/lite/settings')) {
     return {'paused': false, 'notify': true, 'name': 'Demo Studio', 'whatsapp': '9000000000', 'brand_color': '#1B1B19', 'tagline': 'Sample shop', 'pay_note': '', 'pickup': true, 'delivery': true,
