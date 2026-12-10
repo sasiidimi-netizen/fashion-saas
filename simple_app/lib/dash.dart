@@ -396,33 +396,65 @@ class ActionList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty && extra == null) return const SizedBox.shrink();
+    // The first item is the one thing this screen wants done, so it is the only filled control
+    // above the fold. Everything else stays a light row underneath it.
+    final lead = items.isNotEmpty ? items.first : null;
+    final rest = items.length > 1 ? items.sublist(1) : const <(IconData, String, String, VoidCallback)>[];
+    Widget row((IconData, String, String, VoidCallback) it) => InkWell(
+          onTap: it.$4,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(children: [
+              Container(width: 46, height: 46, decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(15)), child: Icon(it.$1, color: Colors.white, size: 22)),
+              const SizedBox(width: 14),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(it.$2, style: TxStyles.h3),
+                Text(it.$3, style: const TextStyle(fontSize: Tx.body, color: mut, height: 1.5)),
+              ])),
+              const Icon(Icons.chevron_right, color: mut),
+            ]),
+          ),
+        );
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(padding: const EdgeInsets.fromLTRB(4, 4, 4, 10), child: Row(children: [
-          const Text('Action needed', style: TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700)),
-          const SizedBox(width: 10),
-          Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2), decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(8)), child: Text('${items.length + extraCount}', style: const TextStyle(color: Colors.white, fontSize: Tx.sm, fontWeight: FontWeight.w700))),
-        ])),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
+          child: Row(children: [
+            Text('Action needed', style: TxStyles.h2),
+            const SizedBox(width: 10),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2), decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(8)), child: Text('${items.length + extraCount}', style: const TextStyle(color: Colors.white, fontSize: Tx.cap, fontWeight: FontWeight.w600))),
+          ]),
+        ),
         Material(
           color: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: line)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadiusCard), side: const BorderSide(color: line)),
           clipBehavior: Clip.antiAlias,
           child: Column(children: [
-            for (var i = 0; i < items.length; i++) ...[
-              if (i > 0) const Divider(height: 1, color: line, indent: 74),
-              InkWell(
-                onTap: items[i].$4,
-                child: Padding(padding: const EdgeInsets.all(14), child: Row(children: [
-                  Container(width: 46, height: 46, decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A3A37), Color(0xFF141413)]), borderRadius: BorderRadius.circular(15)), child: Icon(items[i].$1, color: Colors.white, size: 22)),
-                  const SizedBox(width: 14),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(items[i].$2, style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700)),
-                    Text(items[i].$3, style: const TextStyle(fontSize: Tx.body, color: mut)),
-                  ])),
-                  const Icon(Icons.chevron_right, color: mut),
-                ])),
+            if (lead != null)
+              Material(
+                color: ink,
+                child: InkWell(
+                  onTap: lead.$4,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 18, 14, 18),
+                    child: Row(children: [
+                      Container(width: 46, height: 46, decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(15)), child: Icon(lead.$1, color: Colors.white, size: 22)),
+                      const SizedBox(width: 14),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(lead.$2, style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600, color: Colors.white, height: 1.35)),
+                        const SizedBox(height: 2),
+                        Text(lead.$3, style: const TextStyle(fontSize: Tx.body, color: Color(0xB3FFFFFF), height: 1.5)),
+                      ])),
+                      const SizedBox(width: 8),
+                      Container(width: 34, height: 34, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle), child: const Icon(Icons.arrow_forward, size: 18, color: ink)),
+                    ]),
+                  ),
+                ),
               ),
+            for (var i = 0; i < rest.length; i++) ...[
+              const Divider(height: 1, color: line, indent: 74),
+              row(rest[i]),
             ],
             if (extra != null) ...[
               if (items.isNotEmpty) const Divider(height: 1, color: line, indent: 74),

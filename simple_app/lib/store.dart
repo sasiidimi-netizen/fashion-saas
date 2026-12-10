@@ -339,7 +339,7 @@ class _StoreTabState extends State<StoreTab> {
                     children: [
                       Text(
                         '${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}',
-                        style: const TextStyle(color: Color(0xFF1B1B19), fontSize: Tx.h1, fontWeight: FontWeight.w800, letterSpacing: -0.9, height: 1.1),
+                        style: TxStyles.h1.copyWith(color: ink),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),

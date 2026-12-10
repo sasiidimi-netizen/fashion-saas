@@ -32,6 +32,20 @@ class Tx {
   static const cap = 12.0; // caption, chip, badge
   static const micro = 11.0; // overline, eyebrow
 }
+/// The same ramp with the tracking and line height that make a level read as a level.
+/// Size, tracking and leading carry the step; weight only firms it up, so a heading does not
+/// have to be bolder than the thing under it to look bigger.
+class TxStyles {
+  static const display = TextStyle(fontSize: Tx.display, fontWeight: FontWeight.w700, letterSpacing: -1.6, height: 1.05);
+  static const h1 = TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w600, letterSpacing: -0.6, height: 1.15);
+  static const h2 = TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w600, letterSpacing: -0.3, height: 1.25);
+  static const h3 = TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600, letterSpacing: -0.1, height: 1.35);
+  static const body = TextStyle(fontSize: Tx.body, height: 1.5);
+  static const sm = TextStyle(fontSize: Tx.sm, height: 1.45);
+  static const cap = TextStyle(fontSize: Tx.cap, fontWeight: FontWeight.w600, letterSpacing: 0.6, height: 1.2);
+  static const micro = TextStyle(fontSize: Tx.micro, fontWeight: FontWeight.w600, letterSpacing: 0.8, height: 1.2);
+}
+
 const wagreen = Color(0xFF1FA855);
 
 ThemeData buildTheme() {

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
+import 'fixture.dart';
 import 'onboarding.dart';
 import 'i18n.dart';
 import 'orders.dart';
@@ -65,7 +66,11 @@ class Shop {
   String get base => '/v1/stores/$id';
   /// The shop's own surge.sh address once it exists; until then the worker link.
   String? front;
-  String get url => (front != null && front!.isNotEmpty) ? front! : '${api.base}/s/$slug';
+  // The preview serves its own storefront at /s/<slug> on whatever host it is opened from, so a tap on
+  // "See my store" lands on a page that exists instead of the live workers host.
+  String get url => (front != null && front!.isNotEmpty)
+      ? front!
+      : (kFixture ? '${Uri.base.origin}/s/$slug' : '${api.base}/s/$slug');
   /// The tab on screen (0 store, 1 products, 2 orders, 3 settings). Hidden tabs skip their timed reload.
   int tab = 0;
   final ValueNotifier<int> orderBadge = ValueNotifier(0);
