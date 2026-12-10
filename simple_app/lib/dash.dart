@@ -154,7 +154,7 @@ class _SalesCardState extends State<SalesCard> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('SALES', style: TextStyle(color: Colors.white70, fontSize: Tx.cap, fontWeight: FontWeight.w700, letterSpacing: 1.8)),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [chip('today', 'Today'), chip('7d', '7 days'), chip('custom', 'Custom')]),
         const SizedBox(height: 16),
         SizedBox(height: 46.2, child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
@@ -197,20 +197,20 @@ class _SalesCardState extends State<SalesCard> {
           Text('$sub  |  $orders ${orders == 1 ? 'order' : 'orders'}', style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: Tx.body, fontWeight: FontWeight.w500)),
         if (bars.isEmpty) ...[
           // Same height as the real chart: picking Today / 7 days / Custom never makes the card (and the page under it) jump while the numbers load.
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           SizedBox(height: 84, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             for (var i = 0; i < 7; i++) Expanded(child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                 Container(height: 6, decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(4))),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 const Text('', maxLines: 1, style: TextStyle(fontSize: Tx.cap)),
               ]),
             )),
           ])),
         ],
         if (bars.isNotEmpty) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           SizedBox(height: 84, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             for (var i = 0; i < bars.length; i++) Expanded(child: Padding(
               padding: EdgeInsets.symmetric(horizontal: bars.length > 10 ? 2 : 4),
@@ -220,9 +220,9 @@ class _SalesCardState extends State<SalesCard> {
                   Text('${bars[i].$2}', maxLines: 1, style: TextStyle(color: (mode == 'today' || mode == '7d') && i == bars.length - 1 ? Colors.white : Colors.white70, fontSize: Tx.micro, fontWeight: FontWeight.w600, height: 1.1)),
                   const SizedBox(height: 4),
                 ] else
-                  const SizedBox(height: 17),
+                  const SizedBox(height: 16),
                 Container(height: 6 + 30.0 * (bars[i].$2 / mx), decoration: BoxDecoration(color: (mode == 'today' || mode == '7d') ? (i == bars.length - 1 ? Colors.white : Colors.white24) : Colors.white.withValues(alpha: bars[i].$2 > 0 ? 1 : 0.35), borderRadius: BorderRadius.circular(6))),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 Text(bars.length > 9 && i % 2 == 1 ? '' : bars[i].$1, maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: const TextStyle(color: Colors.white70, fontSize: Tx.micro, height: 1.2)),
               ]),
             )),
@@ -334,7 +334,7 @@ class TopSellers extends StatelessWidget {
                       child: Text('${i + 1}', style: TextStyle(color: i == 0 ? Colors.white : ink, fontWeight: FontWeight.w700, fontSize: Tx.body)),
                     )),
                   ]),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: Tx.body, fontWeight: FontWeight.w700))),
                   const SizedBox(height: 2),
                   Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text('${x['qty']} sold', style: const TextStyle(fontSize: Tx.body, color: mut, fontWeight: FontWeight.w600))),

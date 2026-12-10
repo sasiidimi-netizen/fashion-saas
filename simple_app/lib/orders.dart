@@ -242,7 +242,7 @@ class _OrdersTabState extends State<OrdersTab> {
           Expanded(child: Text('${o['customer_name']}', style: const TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700, letterSpacing: -0.3))),
           Text(rupees(o['total_paise'] as num), style: const TextStyle(fontSize: Tx.dlg, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
         ]),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         Row(children: [
           Container(
             padding: const EdgeInsets.fromLTRB(9, 4, 11, 4),
@@ -257,7 +257,7 @@ class _OrdersTabState extends State<OrdersTab> {
           Text('#${o['number']}', style: const TextStyle(fontSize: Tx.sm, color: mut)),
           if (o['confirmed_by'] == 'customer' && g != 'new') ...[const SizedBox(width: 8), const Icon(Icons.verified_outlined, size: 15, color: Color(0xFF047B5D)), const SizedBox(width: 3), Flexible(child: Text(t('confby'), style: const TextStyle(fontSize: Tx.cap, color: Color(0xFF047B5D), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis))],
         ]),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         for (final i in items) Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(itemLine(i), style: const TextStyle(fontSize: Tx.h3, color: Color(0xFF3A3A37), height: 1.3))),
         if (g == 'new') ...[
           const SizedBox(height: 8),
@@ -272,24 +272,24 @@ class _OrdersTabState extends State<OrdersTab> {
           ),
         ],
         if ((g == 'cancelled' || g == 'returned') && '${o['cancel_reason'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${o['cancelled_by'] == 'customer' ? '${t('cby_c')}: ' : ''}${o['cancel_reason']}', style: const TextStyle(fontSize: Tx.body, color: Color(0xFF8E0B21), fontWeight: FontWeight.w700))),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         Text(isDel ? '${t('delivery')}${(o['zone_name'] ?? '') != '' ? ', ${o['zone_name']}' : ''}' : t('pickup'), style: const TextStyle(color: Color(0xFF00527C), fontSize: Tx.body, fontWeight: FontWeight.w600)),
         if (isDel && '${o['address'] ?? ''}'.isNotEmpty) Text('${o['address']}', style: const TextStyle(color: mut, fontSize: Tx.body)),
         if ('${o['note'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t('note')}: ${o['note']}', style: const TextStyle(color: mut, fontSize: Tx.body))),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         Container(height: 1, color: line),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         if (g == 'new') ...[
           IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: Big(t('askconf'), () => askConfirm(o), color: Colors.white, border: true, icon: Icons.chat_outlined, height: 46, oneLine: true)), const SizedBox(width: 8), Expanded(child: callBtn)])),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Big(t('confirm'), () => step(o, 'confirm'), busy: busy),
         ] else if (g == 'confirmed') ...[
           IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined, height: 46, oneLine: true)), const SizedBox(width: 8), Expanded(child: callBtn)])),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Big(isDel ? t('markship') : t('markdone'), () => step(o, isDel ? 'ship' : 'deliver'), busy: busy),
         ] else if (g == 'shipped') ...[
           IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined, height: 46, oneLine: true)), const SizedBox(width: 8), Expanded(child: callBtn)])),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Big(t('markdone'), () => step(o, 'deliver'), busy: busy),
           Center(child: TextButton(onPressed: busy ? null : () => step(o, 'return'), child: Text(t('markret'), style: const TextStyle(color: Color(0xFF5E4200), fontSize: Tx.body)))),
         ] else if (g == 'done' || g == 'returned') ...[
@@ -319,7 +319,7 @@ class _OrdersTabState extends State<OrdersTab> {
         height: 44,
         child: SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 20), child: Row(children: [chip('new', t('newo')), chip('confirmed', t('confirmed')), chip('shipped', t('shipped')), chip('done', t('done')), chip('cancelled', t('cancelled')), chip('returned', t('returned'))])),
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 12),
       Expanded(
         child: loading
             ? const SkeletonList()

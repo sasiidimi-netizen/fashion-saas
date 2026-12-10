@@ -535,7 +535,7 @@ class _ProductsTabState extends State<ProductsTab> {
                     ],
                   ),
                   if (p['stock'] != null && p['sold_out'] != true) ...[
-                    const SizedBox(height: 7),
+                    const SizedBox(height: 8),
                     StockLine(
                       low: (p['stock'] as num) <= 5,
                       text: ((p['stock'] as num) <= 5
@@ -1142,7 +1142,7 @@ class _ManageCatsState extends State<ManageCats> {
                           color: ink,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       Text(
                         t('nocathint'),
                         textAlign: TextAlign.center,
@@ -1179,7 +1179,7 @@ class _ManageCatsState extends State<ManageCats> {
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(
@@ -2041,7 +2041,7 @@ class _ProductEditState extends State<ProductEdit> {
                 ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
@@ -2191,7 +2191,7 @@ class _ProductEditState extends State<ProductEdit> {
                 ]),
               ),
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Card1(
             pad: 6,
             child: SwitchListTile(

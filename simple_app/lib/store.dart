@@ -301,7 +301,7 @@ class _StoreTabState extends State<StoreTab> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 4),
                       Text(
                         DateTime.now().hour < 12 ? 'Good morning' : DateTime.now().hour < 17 ? 'Good afternoon' : 'Good evening',
                         style: const TextStyle(color: Color(0xFF616161), fontSize: Tx.sm, fontWeight: FontWeight.w500),
@@ -406,7 +406,7 @@ class _StoreTabState extends State<StoreTab> {
                                   Expanded(
                                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                       Container(width: 190, height: 15, decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(6))),
-                                      const SizedBox(height: 9),
+                                      const SizedBox(height: 8),
                                       Container(width: 130, height: 12, decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(6))),
                                     ]),
                                   ),
@@ -459,7 +459,7 @@ class _StoreTabState extends State<StoreTab> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 if (hasProd) Center(
                   child: TextButton.icon(
                     onPressed: () => showQrSheet(
