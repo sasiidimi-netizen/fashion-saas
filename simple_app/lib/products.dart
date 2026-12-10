@@ -381,8 +381,10 @@ class _ProductsTabState extends State<ProductsTab> {
           children: [
             Padding(padding: const EdgeInsets.fromLTRB(8, 8, 8, 0), child: AspectRatio(
               aspectRatio: 1.0,
+              // Concentric with the card: card radius minus the 8px inset, so the photo's
+              // corners sit parallel to the card's instead of cutting across them.
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(kRadiusCard - 8),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [

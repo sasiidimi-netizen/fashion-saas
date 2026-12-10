@@ -497,7 +497,7 @@ class Card1 extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 12),
     child: Press(enabled: onTap != null, scale: 0.985, child: DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(kRadiusCard),
         boxShadow: const [
           BoxShadow(color: Color(0x0F1B1B19), blurRadius: 2, offset: Offset(0, 1)),
           BoxShadow(color: Color(0x141B1B19), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -8),
@@ -507,11 +507,11 @@ class Card1 extends StatelessWidget {
         color: Colors.white,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(kRadiusCard),
           side: BorderSide(color: hi ? wagreen : const Color(0x0D1B1B19), width: hi ? 2 : 1),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(kRadiusCard),
           onTap: onTap,
           child: Padding(padding: EdgeInsets.all(pad + 2), child: child),
         ),
