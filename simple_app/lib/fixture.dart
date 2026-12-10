@@ -31,12 +31,15 @@ final List<Map<String, dynamic>> _products = [
 /// The installed build code this preview pretends to run as: ?inst=81 on the page URL.
 int fixtureBuildCode() => int.tryParse(Uri.base.queryParameters['inst'] ?? '') ?? 80;
 
-dynamic fixtureReply(String method, String path, [Object? body]) {
+Future<dynamic> fixtureReply(String method, String path, [Object? body]) async {
   final p = path.split('?').first;
   final b = body is Map ? body : const {};
   // Preview hook: ?err=1 on the page URL makes every read fail, so the load-error state
   // on Orders, Products and Settings can be seen and checked without breaking the real app.
   // ?err=1 fails every read; ?err=orders fails only the reads whose path contains "orders".
+  // ?slow=1200 holds every read for that many milliseconds, so loading states can be seen.
+  final slow = int.tryParse(Uri.base.queryParameters['slow'] ?? '') ?? 0;
+  if (slow > 0) await Future<void>.delayed(Duration(milliseconds: slow));
   final errIn = Uri.base.queryParameters['err'];
   if (method == 'GET' && errIn != null && errIn.isNotEmpty && (errIn == '1' || p.contains(errIn))) {
     throw ApiError(503, 'server_down');

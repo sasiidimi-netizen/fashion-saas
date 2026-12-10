@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'theme.dart';
@@ -157,7 +158,14 @@ class _SalesCardState extends State<SalesCard> {
         Wrap(spacing: 8, runSpacing: 8, children: [chip('today', 'Today'), chip('7d', '7 days'), chip('custom', 'Custom')]),
         const SizedBox(height: 16),
         SizedBox(height: 46.2, child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(data == null ? (failed ? '-' : '...') : rupees(total), style: const TextStyle(color: Colors.white, fontSize: Tx.display, fontWeight: FontWeight.w700, letterSpacing: -1.6, height: 1.05)))),
+          Flexible(
+            child: data == null
+                // A bar the size of the number while it loads, so the figure does not pop in from a dot.
+                ? (failed
+                    ? const Text('—', style: TextStyle(color: Colors.white, fontSize: Tx.display, fontWeight: FontWeight.w700, height: 1.05))
+                    : Container(width: 138, height: 34, decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(8))))
+                : FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(rupees(total), style: const TextStyle(color: Colors.white, fontSize: Tx.display, fontWeight: FontWeight.w700, letterSpacing: -1.6, height: 1.05))),
+          ),
           if (growth != null) ...[
             const SizedBox(width: 10),
             Container(
@@ -172,6 +180,15 @@ class _SalesCardState extends State<SalesCard> {
             ),
           ],
         ])),
+        if (failed)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: GestureDetector(
+              onTap: () { HapticFeedback.lightImpact(); load(); },
+              behavior: HitTestBehavior.opaque,
+              child: const Text('Could not load sales. Tap to retry.', style: TextStyle(color: Colors.white70, fontSize: Tx.cap, decoration: TextDecoration.underline)),
+            ),
+          ),
         const SizedBox(height: 2),
         Text('$sub  |  $orders ${orders == 1 ? 'order' : 'orders'}', style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: Tx.body, fontWeight: FontWeight.w500)),
         if (bars.isEmpty) ...[
