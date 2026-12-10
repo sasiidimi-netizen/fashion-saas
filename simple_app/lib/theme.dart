@@ -17,6 +17,21 @@ const badRed = Color(0xFFC70A24);
 // ONE-LINE SWITCH: the app's brand accent (icon tiles, QR badge, lock and update icons). Pink was `Color(0xFFCC4F75)`; now neutral.
 const brand = ink;
 const kRadiusBtn = 14.0, kRadiusCard = 20.0, kRadiusSheet = 28.0; // radius-200, 300, 400
+
+/// Type scale. One ramp for the whole app: nothing outside it, so a label never
+/// competes with the title next to it. Steps are far enough apart to read as
+/// hierarchy and close enough that the page looks made by one hand.
+class Tx {
+  static const display = 32.0; // hero figures only (revenue, plan price, initials)
+  static const h1 = 24.0; // screen title in the app bar
+  static const dlg = 20.0; // dialog and sheet title
+  static const h2 = 17.0; // section header inside a page
+  static const h3 = 15.0; // card title, button label, lead paragraph
+  static const body = 14.0; // body text
+  static const sm = 13.0; // secondary line, list subtitle
+  static const cap = 12.0; // caption, chip, badge
+  static const micro = 11.0; // overline, eyebrow
+}
 const wagreen = Color(0xFF1FA855);
 
 ThemeData buildTheme() {
@@ -47,7 +62,7 @@ ThemeData buildTheme() {
       titleTextStyle: TextStyle(
         fontFamily: 'Inter',
         fontFamilyFallback: ['Noto Sans Malayalam', 'Noto Sans'],
-        fontSize: 22,
+        fontSize: Tx.h1,
         fontWeight: FontWeight.w800,
         color: ink,
         letterSpacing: -0.6,
@@ -60,7 +75,7 @@ ThemeData buildTheme() {
       titleTextStyle: const TextStyle(
         fontFamily: 'Inter',
         fontFamilyFallback: ['Noto Sans Malayalam', 'Noto Sans'],
-        fontSize: 20,
+        fontSize: Tx.dlg,
         fontWeight: FontWeight.w700,
         color: ink,
       ),
@@ -80,12 +95,12 @@ ThemeData buildTheme() {
     fontFamilyFallback: const ['Noto Sans Malayalam', 'Noto Sans'],
     // Type scale: tight tracking on big text, relaxed line height on body, figures that line up.
     textTheme: const TextTheme(
-      headlineMedium: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: ink, letterSpacing: -1.2, height: 1.1),
-      titleLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.4, height: 1.2),
-      titleMedium: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.3, height: 1.25),
-      bodyLarge: TextStyle(fontSize: 16, color: ink, height: 1.35, fontFeatures: [FontFeature.tabularFigures()]),
-      bodyMedium: TextStyle(fontSize: 14, color: ink, height: 1.35, fontFeatures: [FontFeature.tabularFigures()]),
-      labelLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, letterSpacing: -0.1),
+      headlineMedium: TextStyle(fontSize: Tx.display, fontWeight: FontWeight.w800, color: ink, letterSpacing: -1.2, height: 1.1),
+      titleLarge: TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.4, height: 1.2),
+      titleMedium: TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.3, height: 1.25),
+      bodyLarge: TextStyle(fontSize: Tx.h3, color: ink, height: 1.35, fontFeatures: [FontFeature.tabularFigures()]),
+      bodyMedium: TextStyle(fontSize: Tx.body, color: ink, height: 1.35, fontFeatures: [FontFeature.tabularFigures()]),
+      labelLarge: TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600, letterSpacing: -0.1),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -129,7 +144,7 @@ const unsavedChip = Padding(
     child: Text(
       'Unsaved',
       style: TextStyle(
-        fontSize: 13,
+        fontSize: Tx.sm,
         fontWeight: FontWeight.w700,
         color: Color(0xFF5E4200),
       ),
@@ -376,7 +391,7 @@ class Big extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (icon != null) ...[
-                          Icon(icon, color: fg, size: 22),
+                          Icon(icon, color: fg, size: height >= 50 ? 22 : 18),
                           const SizedBox(width: 8),
                         ],
                         Flexible(
@@ -385,7 +400,7 @@ class Big extends StatelessWidget {
                             textAlign: TextAlign.center, maxLines: 1,
                             style: TextStyle(
                               color: onTap == null ? mut : fg,
-                              fontSize: 16,
+                              fontSize: Tx.h3,
                               fontWeight: FontWeight.w600,
                             ),
                           ),) : Text(
@@ -393,7 +408,7 @@ class Big extends StatelessWidget {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: onTap == null ? mut : fg,
-                              fontSize: 16,
+                              fontSize: Tx.h3,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -463,23 +478,25 @@ String hexOf(Color c) =>
     '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
 class TabHead extends StatelessWidget {
-  const TabHead(this.title, {super.key, this.lang, this.onLang});
+  const TabHead(this.title, {super.key, this.lang, this.onLang, this.trailing});
   final String title;
   final String? lang;
   final ValueChanged<String>? onLang;
+  final Widget? trailing;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(22, 22, 22, 16),
+    padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
     child: Row(
       children: [
         Expanded(
           child: Text(
             title,
-            style: Theme.of(context).textTheme.headlineMedium,
+            style: Theme.of(context).textTheme.titleLarge,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
         ),
+        ?trailing,
       ],
     ),
   );
@@ -511,7 +528,7 @@ class Empty extends StatelessWidget {
             title,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 20,
+              fontSize: Tx.dlg,
               fontWeight: FontWeight.w700,
               color: ink,
             ),
@@ -520,7 +537,7 @@ class Empty extends StatelessWidget {
           Text(
             hint,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14, color: mut, height: 1.35),
+            style: const TextStyle(fontSize: Tx.body, color: mut, height: 1.35),
           ),
         ],
       ),
@@ -582,7 +599,7 @@ class UploadCard extends StatelessWidget {
                       child: const Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(Icons.edit_outlined, size: 15, color: Colors.white),
                         SizedBox(width: 5),
-                        Text('Change', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+                        Text('Change', style: TextStyle(color: Colors.white, fontSize: Tx.sm, fontWeight: FontWeight.w700)),
                       ]),
                     ),
                   ),
@@ -594,8 +611,8 @@ class UploadCard extends StatelessWidget {
                     child: Icon(Icons.cloud_upload_outlined, color: Colors.white, size: compact ? 20 : 25),
                   ),
                   SizedBox(height: compact ? 5 : 9),
-                  Text(label, textAlign: TextAlign.center, style: TextStyle(color: ink, fontSize: compact ? 13 : 16, fontWeight: FontWeight.w700)),
-                  if (!compact && hint.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(hint, textAlign: TextAlign.center, style: const TextStyle(color: mut, fontSize: 13))),
+                  Text(label, textAlign: TextAlign.center, style: TextStyle(color: ink, fontSize: compact ? Tx.sm : Tx.h3, fontWeight: FontWeight.w700)),
+                  if (!compact && hint.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(hint, textAlign: TextAlign.center, style: const TextStyle(color: mut, fontSize: Tx.sm))),
                 ]))),
         ),
       ),

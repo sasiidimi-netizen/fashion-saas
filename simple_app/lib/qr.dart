@@ -31,7 +31,7 @@ class QrPoster extends StatelessWidget {
                 : _letter(),
           ),
           const SizedBox(height: 14),
-          Text(name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+          Text(name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: Tx.h1, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
           const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.all(16),
@@ -42,13 +42,13 @@ class QrPoster extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
             decoration: BoxDecoration(color: brand, borderRadius: BorderRadius.circular(12)),
-            child: const Text('Scan to shop', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+            child: const Text('Scan to shop', style: TextStyle(color: Colors.white, fontSize: Tx.h3, fontWeight: FontWeight.w700)),
           ),
           const SizedBox(height: 12),
-          Text(url.replaceFirst('https://', ''), textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+          Text(url.replaceFirst('https://', ''), textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: Tx.cap)),
         ]),
       );
-  Widget _letter() => Text(name.trim().isEmpty ? 'S' : name.trim().characters.first.toUpperCase(), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: ink));
+  Widget _letter() => Text(name.trim().isEmpty ? 'S' : name.trim().characters.first.toUpperCase(), style: const TextStyle(fontSize: Tx.display, fontWeight: FontWeight.w700, color: ink));
 }
 
 /// Bottom sheet: the poster, a Download button and a Share button.

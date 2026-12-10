@@ -136,7 +136,7 @@ class _SalesCardState extends State<SalesCard> {
           decoration: BoxDecoration(color: on ? Colors.white : const Color(0x24FFFFFF), borderRadius: BorderRadius.circular(20)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (key == 'custom') Padding(padding: const EdgeInsets.only(right: 5), child: Icon(Icons.calendar_month_outlined, size: 16, color: on ? ink : Colors.white)),
-            Text(l, style: TextStyle(color: on ? ink : Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
+            Text(l, style: TextStyle(color: on ? ink : Colors.white, fontWeight: FontWeight.w700, fontSize: Tx.body)),
           ]),
         ),
       );
@@ -152,12 +152,12 @@ class _SalesCardState extends State<SalesCard> {
         boxShadow: const [BoxShadow(color: Color(0x1F1B1B19), blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: Color(0x4D1B1B19), blurRadius: 36, offset: Offset(0, 18), spreadRadius: -12)],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('SALES', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.8)),
+        const Text('SALES', style: TextStyle(color: Colors.white70, fontSize: Tx.cap, fontWeight: FontWeight.w700, letterSpacing: 1.8)),
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: [chip('today', 'Today'), chip('7d', '7 days'), chip('custom', 'Custom')]),
         const SizedBox(height: 16),
         SizedBox(height: 46.2, child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(data == null ? (failed ? '-' : '...') : rupees(total), style: const TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w700, letterSpacing: -1.6, height: 1.05)))),
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(data == null ? (failed ? '-' : '...') : rupees(total), style: const TextStyle(color: Colors.white, fontSize: Tx.display, fontWeight: FontWeight.w700, letterSpacing: -1.6, height: 1.05)))),
           if (growth != null) ...[
             const SizedBox(width: 10),
             Container(
@@ -167,13 +167,13 @@ class _SalesCardState extends State<SalesCard> {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(growth >= 0 ? Icons.trending_up_outlined : Icons.trending_down_outlined, size: 15, color: Colors.white),
                 const SizedBox(width: 3),
-                Text('${growth >= 0 ? '+' : ''}$growth%', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                Text('${growth >= 0 ? '+' : ''}$growth%', style: const TextStyle(color: Colors.white, fontSize: Tx.cap, fontWeight: FontWeight.w700)),
               ]),
             ),
           ],
         ])),
         const SizedBox(height: 2),
-        Text('$sub  |  $orders ${orders == 1 ? 'order' : 'orders'}', style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 14, fontWeight: FontWeight.w500)),
+        Text('$sub  |  $orders ${orders == 1 ? 'order' : 'orders'}', style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: Tx.body, fontWeight: FontWeight.w500)),
         if (bars.isEmpty) ...[
           // Same height as the real chart: picking Today / 7 days / Custom never makes the card (and the page under it) jump while the numbers load.
           const SizedBox(height: 14),
@@ -183,7 +183,7 @@ class _SalesCardState extends State<SalesCard> {
               child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                 Container(height: 6, decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(4))),
                 const SizedBox(height: 6),
-                const Text('', maxLines: 1, style: TextStyle(fontSize: 12)),
+                const Text('', maxLines: 1, style: TextStyle(fontSize: Tx.cap)),
               ]),
             )),
           ])),
@@ -196,7 +196,7 @@ class _SalesCardState extends State<SalesCard> {
               child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                 Container(height: 6 + 30.0 * (bars[i].$2 / mx), decoration: BoxDecoration(color: (mode == 'today' || mode == '7d') ? (i == bars.length - 1 ? Colors.white : Colors.white24) : Colors.white.withValues(alpha: bars[i].$2 > 0 ? 1 : 0.35), borderRadius: BorderRadius.circular(6))),
                 const SizedBox(height: 6),
-                Text(bars.length > 9 && i % 2 == 1 ? '' : bars[i].$1, maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: const TextStyle(color: Colors.white70, fontSize: 10, height: 1.2)),
+                Text(bars.length > 9 && i % 2 == 1 ? '' : bars[i].$1, maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: const TextStyle(color: Colors.white70, fontSize: Tx.micro, height: 1.2)),
               ]),
             )),
           ])),
@@ -220,8 +220,8 @@ class ActionRow extends StatelessWidget {
           Container(width: 46, height: 46, decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A3A37), Color(0xFF141413)]), borderRadius: BorderRadius.circular(15)), child: Icon(icon, color: Colors.white, size: 22)),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-            Text(sub, style: const TextStyle(fontSize: 14, color: mut)),
+            Text(title, style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700)),
+            Text(sub, style: const TextStyle(fontSize: Tx.body, color: mut)),
           ])),
           const Icon(Icons.chevron_right, color: mut),
         ]),
@@ -247,7 +247,7 @@ class QuickActions extends StatelessWidget {
                 child: Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Column(children: [
                   Container(width: 46, height: 46, decoration: const BoxDecoration(color: brand, shape: BoxShape.circle), child: Icon(items[i].$1, color: Colors.white)),
                   const SizedBox(height: 8),
-                  Text(items[i].$2, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                  Text(items[i].$2, style: const TextStyle(fontSize: Tx.body, fontWeight: FontWeight.w700)),
                 ])),
               ),
             ))),
@@ -273,7 +273,7 @@ class TopSellers extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Padding(padding: EdgeInsets.fromLTRB(4, 4, 4, 10), child: Text('Best sellers', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
+        const Padding(padding: EdgeInsets.fromLTRB(4, 4, 4, 10), child: Text('Best sellers', style: TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700))),
         SizedBox(
           height: 206,
           child: ListView.separated(
@@ -298,19 +298,19 @@ class TopSellers extends StatelessWidget {
                       alignment: Alignment.center,
                       child: img != null
                           ? Image.network(filterQuality: FilterQuality.high, frameBuilder: fadeFrame, gaplessPlayback: true, img, cacheWidth: 480, width: 132, height: 112, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.checkroom, size: 34, color: mut))
-                          : Text(title.characters.first.toUpperCase(), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w700, color: ink)),
+                          : Text(title.characters.first.toUpperCase(), style: const TextStyle(fontSize: Tx.display, fontWeight: FontWeight.w700, color: ink)),
                     ),
                     Positioned(left: 8, top: 8, child: Container(
                       width: 28, height: 28,
                       decoration: BoxDecoration(color: i == 0 ? ink : Colors.white, shape: BoxShape.circle),
                       alignment: Alignment.center,
-                      child: Text('${i + 1}', style: TextStyle(color: i == 0 ? Colors.white : ink, fontWeight: FontWeight.w700, fontSize: 14)),
+                      child: Text('${i + 1}', style: TextStyle(color: i == 0 ? Colors.white : ink, fontWeight: FontWeight.w700, fontSize: Tx.body)),
                     )),
                   ]),
                   const SizedBox(height: 10),
-                  Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: Tx.body, fontWeight: FontWeight.w700))),
                   const SizedBox(height: 2),
-                  Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text('${x['qty']} sold', style: const TextStyle(fontSize: 14, color: mut, fontWeight: FontWeight.w600))),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text('${x['qty']} sold', style: const TextStyle(fontSize: Tx.body, color: mut, fontWeight: FontWeight.w600))),
                 ]),
               );
             },
@@ -333,9 +333,9 @@ void showAlerts(BuildContext context, List recent, void Function(String id) open
     builder: (c) => SafeArea(child: Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('Notifications', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+        const Text('Notifications', style: TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
-        if (fresh.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Text('Nothing yet. New and confirmed orders show up here.', style: TextStyle(color: mut, fontSize: 16)))
+        if (fresh.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Text('Nothing yet. New and confirmed orders show up here.', style: TextStyle(color: mut, fontSize: Tx.h3)))
         else for (final o in fresh) InkWell(
           borderRadius: BorderRadius.circular(8),
           onTap: () { Navigator.pop(c); openOrder('${o['id']}'); },
@@ -345,8 +345,8 @@ void showAlerts(BuildContext context, List recent, void Function(String id) open
               Container(width: 34, height: 34, decoration: BoxDecoration(color: o['status'] == 'new' ? brand : const Color(0xFFCDFEE1), shape: BoxShape.circle), child: Icon(o['status'] == 'new' ? Icons.shopping_bag_outlined : Icons.check_outlined, size: 19, color: o['status'] == 'new' ? Colors.white : wagreen)),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(o['status'] == 'new' ? 'Order #${o['number']} from ${o['customer_name']}' : '${o['customer_name']} confirmed order #${o['number']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text('${rupees((o['total_paise'] as num?) ?? 0)}  |  ${o['status'] == 'new' ? 'Tap to confirm' : 'Ready to ship'}', style: const TextStyle(fontSize: 14, color: mut)),
+                Text(o['status'] == 'new' ? 'Order #${o['number']} from ${o['customer_name']}' : '${o['customer_name']} confirmed order #${o['number']}', style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text('${rupees((o['total_paise'] as num?) ?? 0)}  |  ${o['status'] == 'new' ? 'Tap to confirm' : 'Ready to ship'}', style: const TextStyle(fontSize: Tx.body, color: mut)),
               ])),
               const Icon(Icons.chevron_right, color: mut),
             ]),
@@ -371,9 +371,9 @@ class ActionList extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(padding: const EdgeInsets.fromLTRB(4, 4, 4, 10), child: Row(children: [
-          const Text('Action needed', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+          const Text('Action needed', style: TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700)),
           const SizedBox(width: 10),
-          Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2), decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(8)), child: Text('${items.length + extraCount}', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2), decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(8)), child: Text('${items.length + extraCount}', style: const TextStyle(color: Colors.white, fontSize: Tx.sm, fontWeight: FontWeight.w700))),
         ])),
         Material(
           color: Colors.white,
@@ -388,8 +388,8 @@ class ActionList extends StatelessWidget {
                   Container(width: 46, height: 46, decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A3A37), Color(0xFF141413)]), borderRadius: BorderRadius.circular(15)), child: Icon(items[i].$1, color: Colors.white, size: 22)),
                   const SizedBox(width: 14),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(items[i].$2, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                    Text(items[i].$3, style: const TextStyle(fontSize: 14, color: mut)),
+                    Text(items[i].$2, style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700)),
+                    Text(items[i].$3, style: const TextStyle(fontSize: Tx.body, color: mut)),
                   ])),
                   const Icon(Icons.chevron_right, color: mut),
                 ])),

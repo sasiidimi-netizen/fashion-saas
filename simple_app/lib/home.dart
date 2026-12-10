@@ -193,11 +193,11 @@ class _GateState extends State<Gate> {
                     child: Icon(off ? Icons.wifi_off_outlined : Icons.cloud_off_outlined, size: 40, color: brand),
                   ),
                   const SizedBox(height: 20),
-                  Text(off ? 'You are offline' : 'Cannot connect', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
+                  Text(off ? 'You are offline' : 'Cannot connect', style: const TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
                   const SizedBox(height: 8),
                   Text(err!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF616161))),
                   const SizedBox(height: 6),
-                  const Text('We will try again by ourselves.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF616161), fontSize: 12)),
+                  const Text('We will try again by ourselves.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF616161), fontSize: Tx.cap)),
                   const SizedBox(height: 20),
                   Big(t('retry'), load),
                 ]),
@@ -225,7 +225,7 @@ class OfflineBanner extends StatelessWidget {
                   child: Row(children: [
                     Icon(v == 1 ? Icons.wifi_off_outlined : Icons.cloud_off_outlined, size: 16, color: const Color(0xFF8A6116)),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(v == 1 ? 'Offline, showing saved data' : 'Server not answering, showing saved data', style: const TextStyle(fontSize: 12, color: Color(0xFF8A6116)), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    Expanded(child: Text(v == 1 ? 'Offline, showing saved data' : 'Server not answering, showing saved data', style: const TextStyle(fontSize: Tx.cap, color: Color(0xFF8A6116)), maxLines: 1, overflow: TextOverflow.ellipsis)),
                   ]),
                 ),
         ),
@@ -370,7 +370,7 @@ class _FloatNavTab extends StatelessWidget {
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           SizedBox(width: 40, height: 40, child: Center(child: icon)),
           const SizedBox(height: 1),
-          Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, height: 1.1, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? ink : mut)),
+          Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: Tx.micro, height: 1.1, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? ink : mut)),
         ]),
       ),
     );

@@ -112,7 +112,7 @@ class _OrdersTabState extends State<OrdersTab> {
   Future<String?> askReason() => showDialog<String>(
         context: context,
         builder: (c) => SimpleDialog(title: Text(t('cwhy')), children: [
-          for (final k in ['r1', 'r2', 'r3', 'r4', 'r5']) SimpleDialogOption(onPressed: () => Navigator.pop(c, t(k)), child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(t(k), style: const TextStyle(fontSize: 16)))),
+          for (final k in ['r1', 'r2', 'r3', 'r4', 'r5']) SimpleDialogOption(onPressed: () => Navigator.pop(c, t(k)), child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(t(k), style: const TextStyle(fontSize: Tx.h3)))),
         ]),
       );
 
@@ -207,7 +207,7 @@ class _OrdersTabState extends State<OrdersTab> {
               Expanded(child: Container(height: 2, color: k == 3 ? Colors.transparent : (k < reached ? ink : line))),
             ]),
             const SizedBox(height: 4),
-            Text(labels[k], style: TextStyle(fontSize: 11, color: k <= reached ? ink : mut, fontWeight: k == reached ? FontWeight.w700 : FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(labels[k], style: TextStyle(fontSize: Tx.micro, color: k <= reached ? ink : mut, fontWeight: k == reached ? FontWeight.w700 : FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis),
           ])),
         ],
       ]),
@@ -239,8 +239,8 @@ class _OrdersTabState extends State<OrdersTab> {
       hi: widget.shop.focusOrder.value == o['id'],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: Text('${o['customer_name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.3))),
-          Text(rupees(o['total_paise'] as num), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+          Expanded(child: Text('${o['customer_name']}', style: const TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700, letterSpacing: -0.3))),
+          Text(rupees(o['total_paise'] as num), style: const TextStyle(fontSize: Tx.dlg, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
         ]),
         const SizedBox(height: 6),
         Row(children: [
@@ -250,15 +250,15 @@ class _OrdersTabState extends State<OrdersTab> {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Container(width: 6, height: 6, decoration: BoxDecoration(color: col, shape: BoxShape.circle)),
               const SizedBox(width: 6),
-              Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: col)),
+              Text(label, style: TextStyle(fontSize: Tx.sm, fontWeight: FontWeight.w700, color: col)),
             ]),
           ),
           const SizedBox(width: 8),
-          Text('#${o['number']}', style: const TextStyle(fontSize: 13, color: mut)),
-          if (o['confirmed_by'] == 'customer' && g != 'new') ...[const SizedBox(width: 8), const Icon(Icons.verified_outlined, size: 15, color: Color(0xFF047B5D)), const SizedBox(width: 3), Flexible(child: Text(t('confby'), style: const TextStyle(fontSize: 12, color: Color(0xFF047B5D), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis))],
+          Text('#${o['number']}', style: const TextStyle(fontSize: Tx.sm, color: mut)),
+          if (o['confirmed_by'] == 'customer' && g != 'new') ...[const SizedBox(width: 8), const Icon(Icons.verified_outlined, size: 15, color: Color(0xFF047B5D)), const SizedBox(width: 3), Flexible(child: Text(t('confby'), style: const TextStyle(fontSize: Tx.cap, color: Color(0xFF047B5D), fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis))],
         ]),
         const SizedBox(height: 10),
-        for (final i in items) Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(itemLine(i), style: const TextStyle(fontSize: 15, color: Color(0xFF3A3A37), height: 1.3))),
+        for (final i in items) Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(itemLine(i), style: const TextStyle(fontSize: Tx.h3, color: Color(0xFF3A3A37), height: 1.3))),
         if (g == 'new') ...[
           const SizedBox(height: 8),
           Container(
@@ -267,15 +267,15 @@ class _OrdersTabState extends State<OrdersTab> {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Icon(Icons.hourglass_empty_outlined, size: 18, color: Color(0xFF5E4200)),
               const SizedBox(width: 8),
-              Expanded(child: Text(t('unconf'), style: const TextStyle(fontSize: 13.5, color: Color(0xFF6B4A00), height: 1.3))),
+              Expanded(child: Text(t('unconf'), style: const TextStyle(fontSize: Tx.sm, color: Color(0xFF6B4A00), height: 1.3))),
             ]),
           ),
         ],
-        if ((g == 'cancelled' || g == 'returned') && '${o['cancel_reason'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${o['cancelled_by'] == 'customer' ? '${t('cby_c')}: ' : ''}${o['cancel_reason']}', style: const TextStyle(fontSize: 14, color: Color(0xFF8E0B21), fontWeight: FontWeight.w700))),
+        if ((g == 'cancelled' || g == 'returned') && '${o['cancel_reason'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${o['cancelled_by'] == 'customer' ? '${t('cby_c')}: ' : ''}${o['cancel_reason']}', style: const TextStyle(fontSize: Tx.body, color: Color(0xFF8E0B21), fontWeight: FontWeight.w700))),
         const SizedBox(height: 6),
-        Text(isDel ? '${t('delivery')}${(o['zone_name'] ?? '') != '' ? ', ${o['zone_name']}' : ''}' : t('pickup'), style: const TextStyle(color: Color(0xFF00527C), fontSize: 14, fontWeight: FontWeight.w600)),
-        if (isDel && '${o['address'] ?? ''}'.isNotEmpty) Text('${o['address']}', style: const TextStyle(color: mut, fontSize: 14)),
-        if ('${o['note'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t('note')}: ${o['note']}', style: const TextStyle(color: mut, fontSize: 14))),
+        Text(isDel ? '${t('delivery')}${(o['zone_name'] ?? '') != '' ? ', ${o['zone_name']}' : ''}' : t('pickup'), style: const TextStyle(color: Color(0xFF00527C), fontSize: Tx.body, fontWeight: FontWeight.w600)),
+        if (isDel && '${o['address'] ?? ''}'.isNotEmpty) Text('${o['address']}', style: const TextStyle(color: mut, fontSize: Tx.body)),
+        if ('${o['note'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t('note')}: ${o['note']}', style: const TextStyle(color: mut, fontSize: Tx.body))),
         const SizedBox(height: 14),
         Container(height: 1, color: line),
         const SizedBox(height: 14),
@@ -291,13 +291,13 @@ class _OrdersTabState extends State<OrdersTab> {
           IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined, height: 46, oneLine: true)), const SizedBox(width: 8), Expanded(child: callBtn)])),
           const SizedBox(height: 10),
           Big(t('markdone'), () => step(o, 'deliver'), busy: busy),
-          Center(child: TextButton(onPressed: busy ? null : () => step(o, 'return'), child: Text(t('markret'), style: const TextStyle(color: Color(0xFF5E4200), fontSize: 14)))),
+          Center(child: TextButton(onPressed: busy ? null : () => step(o, 'return'), child: Text(t('markret'), style: const TextStyle(color: Color(0xFF5E4200), fontSize: Tx.body)))),
         ] else if (g == 'done' || g == 'returned') ...[
           IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: Big(t('sendupd'), () => sendUpdate(o), color: Colors.white, border: true, icon: Icons.chat_outlined, height: 46, oneLine: true)), const SizedBox(width: 8), Expanded(child: callBtn)])),
         ] else
           callBtn,
         if (g == 'new' || g == 'confirmed' || g == 'shipped')
-          Center(child: TextButton(onPressed: busy ? null : () => step(o, 'cancel'), child: Text(t('cancel'), style: const TextStyle(color: Color(0xFF8E0B21), fontSize: 14)))),
+          Center(child: TextButton(onPressed: busy ? null : () => step(o, 'cancel'), child: Text(t('cancel'), style: const TextStyle(color: Color(0xFF8E0B21), fontSize: Tx.body)))),
       ]),
     );
   }
@@ -311,7 +311,7 @@ class _OrdersTabState extends State<OrdersTab> {
     Widget chip(String g, String label) => Padding(
           padding: const EdgeInsets.only(right: 8),
           child: ChoiceChip(
-            label: Text('$label (${n(g)})', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: filter == g ? Colors.white : ink)),
+            label: Text('$label (${n(g)})', style: TextStyle(fontSize: Tx.body, fontWeight: FontWeight.w600, color: filter == g ? Colors.white : ink)),
             selected: filter == g,
             showCheckmark: false,
             selectedColor: ink,

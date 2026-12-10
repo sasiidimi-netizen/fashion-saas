@@ -97,8 +97,8 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget field(String label, TextEditingController c, {TextInputType? kb, bool secret = false, String? hint}) => Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(padding: const EdgeInsets.only(left: 4, bottom: 6), child: Text(label, style: const TextStyle(color: mut, fontSize: 14))),
-          TextField(controller: c, keyboardType: kb, obscureText: secret && !show, style: const TextStyle(fontSize: 16), decoration: InputDecoration(hintText: hint),
+          Padding(padding: const EdgeInsets.only(left: 4, bottom: 6), child: Text(label, style: const TextStyle(color: mut, fontSize: Tx.body))),
+          TextField(controller: c, keyboardType: kb, obscureText: secret && !show, style: const TextStyle(fontSize: Tx.h3), decoration: InputDecoration(hintText: hint),
               autocorrect: false, enableSuggestions: !secret),
         ]),
       );
@@ -110,17 +110,17 @@ class _AuthScreenState extends State<AuthScreen> {
             Row(children: [
               Expanded(child: Text(signin ? t('signin') : t('start'), style: Theme.of(context).textTheme.headlineMedium)),
             ]),
-            if (!signin) Padding(padding: const EdgeInsets.only(top: 6, bottom: 18), child: Text(t('startsub'), style: const TextStyle(color: mut, fontSize: 16))) else const SizedBox(height: 22),
+            if (!signin) Padding(padding: const EdgeInsets.only(top: 6, bottom: 18), child: Text(t('startsub'), style: const TextStyle(color: mut, fontSize: Tx.h3))) else const SizedBox(height: 22),
             if (!signin) field(t('shopname'), name),
             if (!signin) Padding(padding: const EdgeInsets.only(bottom: 14), child: PhoneField(controller: wa, country: waCountry, label: t('wanumber'))),
             if (!widget.createOnly) field(t('email'), email, kb: TextInputType.emailAddress),
             if (!widget.createOnly) field(t('password'), pw, secret: true),
-            if (err != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(err!, style: const TextStyle(color: Color(0xFF8E0B21), fontSize: 14))),
+            if (err != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(err!, style: const TextStyle(color: Color(0xFF8E0B21), fontSize: Tx.body))),
             const SizedBox(height: 6),
             Big(signin ? t('signin') : t('create'), go, busy: busy),
             if (!widget.createOnly) ...[
               const SizedBox(height: 12),
-              Row(children: const [Expanded(child: Divider(color: line)), Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text('or', style: TextStyle(color: mut, fontSize: 14))), Expanded(child: Divider(color: line))]),
+              Row(children: const [Expanded(child: Divider(color: line)), Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text('or', style: TextStyle(color: mut, fontSize: Tx.body))), Expanded(child: Divider(color: line))]),
               const SizedBox(height: 12),
               Big('Continue with Google', google, color: Colors.white, border: true, busy: gbusy, icon: Icons.account_circle_outlined),
             ],
@@ -129,7 +129,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 padding: const EdgeInsets.only(top: 10),
                 child: TextButton(
                   onPressed: () => setState(() { signin = !signin; err = null; }),
-                  child: Text(signin ? t('newshop') : t('haveshop'), style: const TextStyle(fontSize: 16, color: ink, decoration: TextDecoration.underline)),
+                  child: Text(signin ? t('newshop') : t('haveshop'), style: const TextStyle(fontSize: Tx.h3, color: ink, decoration: TextDecoration.underline)),
                 ),
               ),
           ]),
