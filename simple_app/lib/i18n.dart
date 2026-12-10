@@ -104,6 +104,8 @@ const Map<String, List<String>> _t = {
   'nomatch': ['No products match this search'],
   'seln': ['{n} selected'],
   'catnote': ['Deleting a category never deletes products. They move to Uncategorised.'],
+  'nocat': ['No categories yet'],
+  'nocathint': ['Add one below to group products, so buyers can browse by type.'],
 
 
   'stock_bad': ['Enter a whole number, like 5. Leave it empty for no limit.'],

@@ -528,34 +528,14 @@ class _ProductsTabState extends State<ProductsTab> {
                     ],
                   ),
                   if (p['stock'] != null && p['sold_out'] != true) ...[
-                    const SizedBox(height: 8),
-                    if ((p['stock'] as num) <= 5)
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFF1C2),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Container(width: 6, height: 6, decoration: const BoxDecoration(color: Color(0xFFD08A00), shape: BoxShape.circle)),
-                          const SizedBox(width: 6),
-                          Flexible(child: Text(
-                            t('onlyleft').replaceFirst('{n}', '${p['stock']}'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFF6B4A00),
-                              fontSize: Tx.cap,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          )),
-                        ]),
-                      )
-                    else
-                      Text(
-                        t('instock').replaceFirst('{n}', '${p['stock']}'),
-                        style: const TextStyle(color: mut, fontSize: Tx.sm),
-                      ),
+                    const SizedBox(height: 7),
+                    StockLine(
+                      low: (p['stock'] as num) <= 5,
+                      text: ((p['stock'] as num) <= 5
+                              ? t('onlyleft')
+                              : t('instock'))
+                          .replaceFirst('{n}', '${p['stock']}'),
+                    ),
                   ],
                 ],
               ),
@@ -751,7 +731,7 @@ class _ProductsTabState extends State<ProductsTab> {
                         crossAxisCount: 2,
                         mainAxisSpacing: 0,
                         crossAxisSpacing: 12,
-                        childAspectRatio: 0.62 / (1 + (MediaQuery.textScalerOf(context).scale(14) / 14 - 1).clamp(0.0, 1.0) * 0.55),
+                        childAspectRatio: (MediaQuery.sizeOf(context).width < 380 ? 0.55 : 0.60) / (1 + (MediaQuery.textScalerOf(context).scale(14) / 14 - 1).clamp(0.0, 1.0) * 0.55),
                         padding: const EdgeInsets.fromLTRB(20, 4, 20, 150),
                         children: [for (var i = 0; i < list.length; i++) RepaintBoundary(child: Appear(index: i, child: tile(list[i] as Map)))],
                       ),
@@ -771,6 +751,44 @@ class _ProductsTabState extends State<ProductsTab> {
                   picked.isEmpty ? () {} : movePicked,
                 )
               : Big('+  ${t('addproduct')}', () => open()),
+        ),
+      ],
+    );
+  }
+}
+
+/// Stock status in one treatment on every card: a 12px caption with a status dot.
+/// Low stock only changes the colour, never the shape, so the grid stays calm.
+class StockLine extends StatelessWidget {
+  const StockLine({required this.text, required this.low, super.key});
+  final String text;
+  final bool low;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 5,
+          height: 5,
+          decoration: BoxDecoration(
+            color: low ? const Color(0xFFD08A00) : const Color(0xFFB4B4AE),
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: low ? const Color(0xFF8A5A00) : mut,
+              fontSize: Tx.cap,
+              fontWeight: low ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
         ),
       ],
     );
@@ -1110,26 +1128,60 @@ class _ManageCatsState extends State<ManageCats> {
                 ),
               ],
               if (cats.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(
-                    t('nochere'),
-                    style: const TextStyle(color: mut, fontSize: Tx.body),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: line),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        t('nocat'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: Tx.h3,
+                          fontWeight: FontWeight.w600,
+                          color: ink,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        t('nocathint'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: Tx.sm, color: mut, height: 1.35),
+                      ),
+                    ],
                   ),
                 ),
               Container(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
                 decoration: BoxDecoration(
-                  color: acc,
-                  borderRadius: BorderRadius.circular(8),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: line),
                 ),
-                child: Text(
-                  t('catnote'),
-                  style: const TextStyle(
-                    fontSize: Tx.body,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 1),
+                      child: Icon(Icons.info_outline, size: 17, color: mut),
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        t('catnote'),
+                        style: const TextStyle(
+                          fontSize: Tx.sm,
+                          height: 1.35,
+                          color: ink,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 14),
@@ -1142,11 +1194,11 @@ class _ManageCatsState extends State<ManageCats> {
                       decoration: InputDecoration(
                         hintText: t('newcat'),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(12),
                           borderSide: const BorderSide(color: line, width: 1),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(12),
                           borderSide: const BorderSide(color: ink, width: 1.4),
                         ),
                       ),
@@ -1166,12 +1218,12 @@ class _ManageCatsState extends State<ManageCats> {
                     height: 56,
                     child: Material(
                       color: ink,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(16),
                       child: InkWell(
                         key: const Key('cat_add'),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(16),
                         onTap: add,
-                        child: const Icon(Icons.add, color: Colors.white),
+                        child: const Icon(Icons.add, color: Colors.white, size: 24),
                       ),
                     ),
                   ),
