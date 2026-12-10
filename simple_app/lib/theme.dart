@@ -40,7 +40,7 @@ ThemeData buildTheme() {
     brightness: Brightness.light,
   ).copyWith(primary: ink, onPrimary: Colors.white, surface: bg);
   OutlineInputBorder b(Color c) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: BorderRadius.circular(kRadiusBtn),
     borderSide: BorderSide(color: c, width: 1.2),
   );
   return ThemeData(
@@ -422,13 +422,13 @@ class Big extends StatelessWidget {
         elevation: border ? 0 : 6,
         shadowColor: const Color(0x401B1B19),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(kRadiusBtn),
           side: border
               ? const BorderSide(color: line, width: 1)
               : BorderSide.none,
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(kRadiusBtn),
           onTap: busy || onTap == null ? null : () { HapticFeedback.lightImpact(); onTap!(); },
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
