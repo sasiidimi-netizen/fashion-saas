@@ -190,7 +190,11 @@ class _SalesCardState extends State<SalesCard> {
             ),
           ),
         const SizedBox(height: 2),
-        Text('$sub  |  $orders ${orders == 1 ? 'order' : 'orders'}', style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: Tx.body, fontWeight: FontWeight.w500)),
+        if (data == null && !failed)
+          // A bar where the order count goes: 0 must only ever mean a real zero, never "not loaded yet".
+          Container(width: 122, height: 14, decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(6)))
+        else
+          Text('$sub  |  $orders ${orders == 1 ? 'order' : 'orders'}', style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: Tx.body, fontWeight: FontWeight.w500)),
         if (bars.isEmpty) ...[
           // Same height as the real chart: picking Today / 7 days / Custom never makes the card (and the page under it) jump while the numbers load.
           const SizedBox(height: 14),

@@ -382,6 +382,42 @@ class _StoreTabState extends State<StoreTab> {
                       ]),
                     ]),
                   )),
+                if (dash == null && err == null)
+                  // The action rows arrive with the dashboard, and without a placeholder the whole
+                  // page jumped up and down when they landed. Same label, card and row heights as the real list.
+                  SkeletonScope(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
+                          child: Container(width: 132, height: 20, decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(6))),
+                        ),
+                        Container(
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
+                          child: Column(children: [
+                            for (var i = 0; i < 2; i++) ...[
+                              if (i > 0) const Divider(height: 1, color: line, indent: 74),
+                              Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Row(children: [
+                                  Container(width: 46, height: 46, decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(15))),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                      Container(width: 190, height: 15, decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(6))),
+                                      const SizedBox(height: 9),
+                                      Container(width: 130, height: 12, decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(6))),
+                                    ]),
+                                  ),
+                                ]),
+                              ),
+                            ],
+                          ]),
+                        ),
+                      ]),
+                    ),
+                  ),
                 if (dash != null) ...[
                   SalesCard(
                     (from, to) async => await widget.shop.api.call(
