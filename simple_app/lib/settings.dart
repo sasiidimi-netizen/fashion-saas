@@ -279,7 +279,7 @@ class _SettingsTabState extends State<SettingsTab> {
           if (icon != null) ...[Container(width: 34, height: 34, decoration: const BoxDecoration(color: Color(0xFFF3F3F3), shape: BoxShape.circle), child: Icon(icon, size: 19, color: ink)), const SizedBox(width: 12)],
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: (hero ? TxStyles.h2 : TxStyles.h3).copyWith(color: ink)),
-            if (sub != null) Text(sub, style: hero ? TxStyles.body.copyWith(color: mut) : const TextStyle(fontSize: Tx.sm, color: mut)),
+            if (sub != null) Text(sub, style: hero ? TxStyles.sm.copyWith(color: mut) : const TextStyle(fontSize: Tx.sm, color: mut)),
           ])),
           Switch(value: on, onChanged: tapped(onChanged), activeThumbColor: Colors.white, activeTrackColor: ink, inactiveThumbColor: Colors.white, inactiveTrackColor: const Color(0xFFCCCCCC), trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent)),
         ]),
