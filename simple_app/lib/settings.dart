@@ -299,27 +299,16 @@ class _SettingsTabState extends State<SettingsTab> {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
-          child: LayoutBuilder(builder: (ctx, cons) {
-            final avail = cons.maxWidth - _textWidth(title, _rowTitle) - 12 - 4 - 22;
-            if (_textWidth(value, _rowValue) <= avail) {
-              return Row(children: [
-                Flexible(flex: 0, child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: _rowTitle)),
-                const SizedBox(width: 12),
-                Expanded(child: Text(value, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: _rowValue)),
-                const SizedBox(width: 4),
-                const Icon(Icons.chevron_right_outlined, color: mut, size: 22),
-              ]);
-            }
-            return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: _rowTitle),
-                const SizedBox(height: 4),
-                Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: _rowValue),
-              ])),
-              const SizedBox(width: 4),
-              const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.chevron_right_outlined, color: mut, size: 22)),
-            ]);
-          }),
+          // One line, always. A value too long for the row truncates rather than stacking the
+          // label above it, so every row in this list is the same height at every width and the
+          // chevron stays put. The whole value is in the editor the row opens.
+          child: Row(children: [
+            Flexible(flex: 0, child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: _rowTitle)),
+            const SizedBox(width: 12),
+            Expanded(child: Text(value, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: _rowValue)),
+            const SizedBox(width: 4),
+            const Icon(Icons.chevron_right_outlined, color: mut, size: 22),
+          ]),
         ),
       );
 
