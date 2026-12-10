@@ -18,12 +18,13 @@ class NavIcon extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         width: size,
         height: size,
-        child: CustomPaint(painter: _NavPainter(_shapes[name]!, active, color, cut), size: Size.square(size)),
+        child: CustomPaint(painter: _NavPainter(_shapes[name]!, active, color, cut, name == 'store' ? 2 : 1), size: Size.square(size)),
       );
 }
 
 class _NavPainter extends CustomPainter {
-  _NavPainter(this.shapes, this.active, this.color, this.cut);
+  _NavPainter(this.shapes, this.active, this.color, this.cut, this.fills);
+  final int fills;
   final List<List<List<num>>> shapes;
   final bool active;
   final Color color, cut;
@@ -57,11 +58,15 @@ class _NavPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round
       ..color = c;
     if (active) {
-      final sil = build(shapes.first);
-      canvas.drawPath(sil, Paint()..style = PaintingStyle.fill..color = color);
-      canvas.drawPath(sil, stroke(color));
-      for (final d in shapes.skip(1)) {
-        canvas.drawPath(build(d), stroke(cut));
+      // Every sub path that is part of the body goes solid (the shop's awning band included), then only the detail lines are cut back out.
+      for (final b in shapes.take(fills)) {
+        final sil = build(b);
+        canvas.drawPath(sil, Paint()..style = PaintingStyle.fill..color = color);
+        canvas.drawPath(sil, stroke(color));
+      }
+      // The package's tape stroke crowds the lid once it is solid, so the solid state keeps the centre seam and the lid fold only.
+      for (final d in shapes.skip(fills).take(shapes.length - fills - (fills == 1 && shapes.length == 4 ? 1 : 0))) {
+        canvas.drawPath(build(d), stroke(cut)..strokeWidth = 1.6);
       }
     } else {
       final s = stroke(color);
@@ -73,7 +78,7 @@ class _NavPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_NavPainter old) => old.active != active || old.color != color || old.cut != cut;
+  bool shouldRepaint(_NavPainter old) => old.active != active || old.color != color || old.cut != cut || old.fills != fills;
 }
 
 const Map<String, List<List<List<num>>>> _shapes = {
