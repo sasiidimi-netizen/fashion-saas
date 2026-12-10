@@ -1,0 +1,93 @@
+import { useId, useState } from 'react';
+
+export interface Point { label: string; value: number }
+
+/** Sales area chart: honest straight segments, y labels, hover readout. */
+export function AreaChart({ data, height = 200, format, className }: { data: Point[]; height?: number; format: (v: number) => string; className?: string }) {
+  const id = useId().replace(/:/g, '');
+  const [hover, setHover] = useState<number | null>(null);
+  const W = 760, H = height, padL = 52, padR = 8, padT = 12, padB = 26;
+  const peak = Math.max(0, ...data.map((d) => d.value));
+  const max = peak || 1;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const x = (i: number) => padL + (data.length > 1 ? (i / (data.length - 1)) * plotW : plotW / 2);
+  const y = (v: number) => padT + (1 - v / max) * plotH;
+
+  if (!data.length) return <div className="flex h-[180px] items-center justify-center text-xs text-mut">No data for this range</div>;
+
+  const line = data.map((d, i) => `${i ? 'L' : 'M'} ${x(i).toFixed(1)} ${y(d.value).toFixed(1)}`).join(' ');
+  const area = `${line} L ${x(data.length - 1).toFixed(1)} ${y(0)} L ${x(0).toFixed(1)} ${y(0)} Z`;
+  // with no sales at all, one flat ₹0 label beats a ₹0.01 tick from rounding
+  const ticks = peak ? [0, 0.5, 1].map((f) => Math.round(max * f)) : [0];
+  const labelEvery = Math.max(1, Math.ceil(data.length / 6));
+
+  return (
+    <div className={className}>
+      <div className="relative">
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label="Sales over time"
+          onMouseLeave={() => setHover(null)}
+          onMouseMove={(e) => {
+            const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
+            const rel = ((e.clientX - r.left) / r.width) * W;
+            const i = Math.round(((rel - padL) / plotW) * (data.length - 1));
+            setHover(Math.max(0, Math.min(data.length - 1, i)));
+          }}>
+          <defs>
+            <linearGradient id={`g${id}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#303030" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#303030" stopOpacity="0.01" />
+            </linearGradient>
+          </defs>
+          {ticks.map((t, i) => (
+            <g key={i}>
+              <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="#EDEDED" strokeWidth={1} />
+              <text x={padL - 8} y={y(t) + 3.5} textAnchor="end" fontSize={9} fill="#8A8A8A">
+                {format(t)}
+              </text>
+            </g>
+          ))}
+          <path d={area} fill={`url(#g${id})`} />
+          <path d={line} fill="none" stroke="#303030" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          {data.map((d, i) => (i % labelEvery === 0 || i === data.length - 1) && (
+            <text key={d.label + i} x={x(i)} y={H - 8} textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'} fontSize={9} fill="#8A8A8A">
+              {d.label}
+            </text>
+          ))}
+          {hover !== null && (
+            <g>
+              <line x1={x(hover)} x2={x(hover)} y1={padT} y2={y(0)} stroke="#C9C9C9" strokeWidth={1} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+              <circle cx={x(hover)} cy={y(data[hover].value)} r={3.5} fill="#fff" stroke="#303030" strokeWidth={2} />
+            </g>
+          )}
+        </svg>
+        {hover !== null && (
+          <div className="pointer-events-none absolute top-0 z-10 whitespace-nowrap rounded-btn bg-ink px-2 py-1 text-2xs font-semibold text-white shadow-pop"
+            style={{ left: `calc(${(x(hover) / W) * 100}% - 52px)` }}>
+            {format(data[hover].value)} · {data[hover].label}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Horizontal bar list for top products and status breakdowns. */
+export function BarList({ rows, format }: { rows: { label: string; value: number; sub?: string }[]; format?: (v: number) => string }) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  if (!rows.length) return <p className="py-6 text-center text-xs text-mut">Nothing here yet</p>;
+  return (
+    <div className="space-y-2.5">
+      {rows.map((r) => (
+        <div key={r.label}>
+          <div className="mb-1 flex items-baseline justify-between gap-3 text-xs">
+            <span className="truncate font-medium capitalize text-ink">{r.label}</span>
+            <span className="tnum shrink-0 text-ink2">{format ? format(r.value) : r.value}{r.sub ? <span className="ml-1 text-mut">{r.sub}</span> : null}</span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-black/[.06]">
+            <div className="h-full rounded-full bg-ink" style={{ width: `${Math.max(3, (r.value / max) * 100)}%` }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

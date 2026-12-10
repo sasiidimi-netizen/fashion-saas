@@ -5,6 +5,7 @@ export class ApiError extends Error {
 export function friendly(code: string, status = 0): string {
   const m: Record<string, string> = {
     bad_credentials: 'That password does not match. Try again or reset it.',
+    invalid_body: 'Please check the details and try again.',
     bad_transition: 'This order already moved on. Refresh to see its latest status.',
     not_found: 'We could not find that.',
     too_many_images: 'You can add up to 6 photos.',

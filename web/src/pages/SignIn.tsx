@@ -1,88 +1,75 @@
 import { useState } from 'react';
-import { Button, Field, Input, useDocTitle } from '../components/ui';
+import { ArrowRight, Check } from 'lucide-react';
 import { useAuth } from '../lib/auth';
-import { ApiError } from '../lib/api';
+import { Button, Field, Input } from '../components/ui';
 
-export function SignIn() {
-  useDocTitle(['Sign in']);
+export default function SignIn() {
   const { signIn, signInGoogle } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [err, setErr] = useState('');
-  const [busy, setBusy] = useState<'' | 'email' | 'google'>('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
-  async function submit(e: React.FormEvent) {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErr(''); setBusy('email');
+    setBusy(true); setErr(null);
     try { await signIn(email.trim(), password); }
-    catch (x) { const e2 = x as ApiError; setErr(e2.code === 'bad_credentials' ? 'That password does not match. Try again or reset it.' : e2.message); }
-    finally { setBusy(''); }
-  }
-  async function google() {
-    setErr(''); setBusy('google');
-    try { await signInGoogle(); }
-    catch (x) { const e = x as Error; setErr(e.message === 'popup_blocked' ? 'Your browser blocked the Google window. Allow pop-ups and try again.' : 'Google sign-in was closed before it finished.'); }
-    finally { setBusy(''); }
-  }
+    catch (x: any) { setErr(x?.message || 'That did not work. Check your email and password.'); }
+    finally { setBusy(false); }
+  };
 
   return (
-    <div className="flex min-h-screen">
-      <div className="relative hidden w-[46%] flex-col justify-between bg-ink px-14 py-12 text-paper lg:flex">
+    <div className="grid min-h-screen lg:grid-cols-[1fr_460px]">
+      <div className="relative hidden flex-col justify-between bg-rail p-10 lg:flex">
         <div className="flex items-center gap-2.5">
-          <img src="/mark.svg" width={32} height={32} alt="" className="rounded-[30%]" style={{ filter: 'invert(1) brightness(1.6)' }} />
-          <span className="text-[18px] font-semibold tracking-[-0.03em]">shopmate</span>
+          <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-white text-[13px] font-bold text-ink">S</span>
+          <span className="text-sm font-semibold text-white">shopmate</span>
         </div>
-        <div>
-          <h1 className="max-w-[15ch] font-display text-[46px] leading-[1.06] tracking-[-0.01em]">Your shop, run from your laptop.</h1>
-          <ul className="mt-8 space-y-3 text-[14px] text-paper/70">
-            <li>Confirm, pack and ship orders in one place.</li>
-            <li>Add a product with photos and sizes in two minutes.</li>
-            <li>Every order, customer and product in sync with your phone.</li>
+        <div className="max-w-md">
+          <h1 className="text-3xl font-semibold leading-tight tracking-[-.02em] text-white">Your shop, run from one screen.</h1>
+          <p className="mt-3 text-sm leading-relaxed text-railMut">
+            Orders, products, stock and the money that came in, all in the same place your phone app keeps them.
+          </p>
+          <ul className="mt-6 space-y-2.5">
+            {['Confirm and pack orders in two taps', 'Add a product with photos in under a minute', 'See what sold, and what is running out'].map((t) => (
+              <li key={t} className="flex items-center gap-2 text-sm text-white/85"><Check size={15} className="text-white/60" /> {t}</li>
+            ))}
           </ul>
         </div>
-        <p className="text-[12px] text-paper/40">Made for Indian fashion sellers</p>
+        <p className="text-2xs text-white/35">Made for shops that sell on WhatsApp and Instagram.</p>
       </div>
 
-      <div className="flex flex-1 items-center justify-center px-6 py-12">
-        <div className="w-full max-w-[360px]">
-          <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <img src="/mark.svg" width={28} height={28} alt="" className="rounded-[30%]" />
-            <span className="text-[17px] font-semibold tracking-[-0.03em]">shopmate</span>
+      <div className="flex items-center justify-center bg-surface px-6 py-12">
+        <div className="w-full max-w-[340px]">
+          <div className="mb-6 flex items-center gap-2 lg:hidden">
+            <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-ink text-[13px] font-bold text-white">S</span>
+            <span className="text-sm font-semibold">shopmate</span>
           </div>
-          <h2 className="text-[24px] font-semibold tracking-[-0.02em]">Sign in</h2>
-          <p className="mt-1 text-[13.5px] text-muted">Welcome back. Pick up where you left off.</p>
+          <h2 className="text-xl font-semibold tracking-[-.01em]">Sign in</h2>
+          <p className="mt-1 text-sm text-ink2">Use the same email and password as your phone app.</p>
 
-          <form onSubmit={submit} className="mt-7 space-y-4">
+          <form onSubmit={submit} className="mt-6 space-y-3">
             <Field label="Email">
-              <Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@shop.com" autoComplete="email" required />
             </Field>
             <Field label="Password">
-              <Input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
+              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoComplete="current-password" required />
             </Field>
-            {err && <p className="rounded-md bg-danger-soft px-3 py-2 text-[12.5px] text-danger">{err}</p>}
-            <Button type="submit" variant="primary" busy={busy === 'email'} className="w-full">Sign in</Button>
+            {err && <p className="rounded-btn bg-badSoft px-3 py-2 text-xs font-medium text-bad">{err}</p>}
+            <Button type="submit" variant="primary" loading={busy} className="w-full">Sign in <ArrowRight size={14} /></Button>
           </form>
 
-          <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-wide text-muted/70">
-            <span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" />
+          <div className="my-4 flex items-center gap-3 text-2xs text-mut">
+            <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
           </div>
-          <Button onClick={google} busy={busy === 'google'} className="w-full">
-            <GoogleGlyph /> Continue with Google
+          <Button variant="secondary" className="w-full" onClick={() => signInGoogle().catch((e) => setErr(e?.message || 'Google sign-in did not finish.'))}>
+            Continue with Google
           </Button>
-          <p className="mt-6 text-[12.5px] text-muted">Forgot your password? Ask us from the app's help chat and we will reset it.</p>
+          <p className="mt-6 text-2xs leading-relaxed text-mut">
+            No account yet? Create your shop in the Shopmate phone app, then sign in here with the same details.
+          </p>
         </div>
       </div>
     </div>
-  );
-}
-
-function GoogleGlyph() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 48 48" aria-hidden>
-      <path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-2.8-.4-4H24v7.6h12c-.2 2-1.5 5-4.4 7l6.7 5.2c4-3.7 6.8-9.1 6.8-15.8Z" />
-      <path fill="#34A853" d="M24 46c6.2 0 11.4-2 15.2-5.6l-6.7-5.2c-1.8 1.3-4.3 2.2-8.5 2.2-6.2 0-11.5-4.1-13.4-9.8l-7 5.4C7.5 40.9 15.1 46 24 46Z" />
-      <path fill="#FBBC05" d="M10.6 27.6A13.7 13.7 0 0 1 9.9 24c0-1.3.2-2.5.6-3.6l-7-5.4A22 22 0 0 0 2 24c0 3.5.9 6.9 2.4 9.9l6.2-6.3Z" />
-      <path fill="#EA4335" d="M24 10.2c4.3 0 7.2 1.9 8.9 3.4l6-5.9C35.3 4.2 30.2 2 24 2 15.1 2 7.5 7.1 3.5 14.4l7 5.4C12.5 14.1 17.8 10.2 24 10.2Z" />
-    </svg>
   );
 }

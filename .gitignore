@@ -6,3 +6,4 @@ seller_app/.dart_tool
 sdk
 simple_app/build
 simple_app/.dart_tool
+.wrangler/

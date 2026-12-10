@@ -1,0 +1,131 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowRight, Boxes, CircleDollarSign, ShoppingBag, Users } from 'lucide-react';
+import { api } from '../lib/api';
+import { useStore } from '../lib/store';
+import { inr, plural } from '../lib/format';
+import { label } from '../lib/status';
+import { AreaChart, BarList } from '../components/chart';
+import { Badge, Button, Card, CardHead, Empty, PageHead, Segmented, Skeleton, Stat } from '../components/ui';
+
+interface Sales { total_paise: number; orders: number; trend: { day: string; n: number; total_paise: number }[] }
+interface Dash { week: { total_paise: number; orders: number }; today: { total_paise: number; orders: number }; total_orders: number; top_products: { title: string; qty: number }[] }
+interface Cust { customers: { phone: string; name: string; orders: number; total_paise: number; last_order: string }[] }
+
+const dayLabel = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+const iso = (d: Date) => d.toLocaleDateString('en-CA');
+
+export default function Analytics() {
+  const { store } = useStore();
+  const [range, setRange] = useState<'7' | '30' | '90'>('30');
+  const id = store?.id;
+
+  const rangeQ = useQuery({
+    queryKey: ['sales', id, range], enabled: !!id,
+    queryFn: () => {
+      const to = new Date();
+      const from = new Date(Date.now() - (Number(range) - 1) * 864e5);
+      return api<Sales>('GET', `/v1/stores/${id}/lite/sales?from=${iso(from)}&to=${iso(to)}`);
+    },
+  });
+  const prevQ = useQuery({
+    queryKey: ['sales', id, 'prev', range], enabled: !!id,
+    queryFn: () => {
+      const to = new Date(Date.now() - Number(range) * 864e5);
+      const from = new Date(Date.now() - (Number(range) * 2 - 1) * 864e5);
+      return api<Sales>('GET', `/v1/stores/${id}/lite/sales?from=${iso(from)}&to=${iso(to)}`);
+    },
+  });
+  const dashQ = useQuery({ queryKey: ['dashboard', id], enabled: !!id, queryFn: () => api<Dash>('GET', `/v1/stores/${id}/lite/dashboard`) });
+  const countsQ = useQuery({ queryKey: ['orders', 'counts', id], enabled: !!id, queryFn: () => api<{ counts: Record<string, number> }>('GET', `/v1/stores/${id}/lite/orders`) });
+  const custQ = useQuery({ queryKey: ['customers', id], enabled: !!id, queryFn: () => api<Cust>('GET', `/v1/stores/${id}/lite/customers`) });
+
+  const s = rangeQ.data;
+  const prev = prevQ.data;
+  const aov = s && s.orders ? Math.round(s.total_paise / s.orders) : 0;
+  const prevAov = prev && prev.orders ? Math.round(prev.total_paise / prev.orders) : 0;
+  const pct = (a: number, b: number) => (b > 0 ? Math.round(((a - b) / b) * 100) : null);
+  const units = (dashQ.data?.top_products ?? []).reduce((a, p) => a + p.qty, 0);
+  const repeat = useMemo(() => {
+    const c = custQ.data?.customers ?? [];
+    if (!c.length) return null;
+    const back = c.filter((x) => x.orders > 1).length;
+    return { pct: Math.round((back / c.length) * 100), back, total: c.length };
+  }, [custQ.data]);
+  const counts = countsQ.data?.counts ?? {};
+  const statusRows = Object.entries(counts).filter(([, n]) => n > 0).map(([k, n]) => ({ label: label(k as any), value: n }));
+
+  return (
+    <div className="fade-up">
+      <PageHead
+        title="Analytics"
+        subtitle={s ? `${inr(s.total_paise)} from ${plural(s.orders, 'order')} in the last ${range} days` : 'Loading…'}
+        actions={<Segmented value={range} onChange={setRange} options={[{ value: '7', label: '7 days' }, { value: '30', label: '30 days' }, { value: '90', label: '90 days' }]} />}
+      />
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Stat label="Sales" value={s ? inr(s.total_paise) : <Skeleton className="h-6 w-24" />} delta={s && prev ? pct(s.total_paise, prev.total_paise) : null} hint={`vs previous ${range} days`} icon={<CircleDollarSign size={15} />} />
+        <Stat label="Orders" value={s ? s.orders : <Skeleton className="h-6 w-10" />} delta={s && prev ? pct(s.orders, prev.orders) : null} hint="cancelled not counted" icon={<ShoppingBag size={15} />} />
+        <Stat label="Average order" value={aov ? inr(aov) : '—'} delta={aov && prevAov ? pct(aov, prevAov) : null} hint="per order" icon={<Boxes size={15} />} />
+        <Stat label="Repeat buyers" value={repeat == null ? '—' : `${repeat.pct}%`} hint={repeat ? `${repeat.back} of ${plural(repeat.total, 'buyer')} · all time` : ''} icon={<Users size={15} />} />
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <Card className="xl:col-span-2">
+          <CardHead title="Sales over time" subtitle={`Last ${range} days, IST days`} />
+          <div className="mt-4">
+            {rangeQ.isLoading ? <Skeleton className="h-[220px] w-full rounded-lg" />
+              : <AreaChart height={220} data={(s?.trend ?? []).map((t) => ({ label: dayLabel(t.day), value: t.total_paise }))} format={inr} />}
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-3 border-t border-line pt-3 text-center">
+            {[
+              { l: 'Best day', v: s ? inr(Math.max(0, ...(s.trend ?? []).map((t) => t.total_paise))) : '—' },
+              { l: 'Orders with items', v: s ? `${(s.trend ?? []).filter((t) => t.n > 0).length} days` : '—' },
+              { l: 'Units sold', v: units || '—' },
+            ].map((x) => (
+              <div key={x.l}>
+                <p className="tnum text-sm font-semibold">{x.v}</p>
+                <p className="text-2xs text-mut">{x.l}</p>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card>
+          <CardHead title="Orders by status" subtitle="All time" />
+          <div className="mt-3">
+            {countsQ.isLoading ? <Skeleton className="h-28 w-full" /> : statusRows.length ? <BarList rows={statusRows} /> : <Empty title="No orders yet" body="Once orders come in they show here." />}
+          </div>
+          <Link to="/orders" className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-ink2 hover:text-ink">See orders <ArrowRight size={12} /></Link>
+        </Card>
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <Card>
+          <CardHead title="Top products" subtitle="By units sold, all time" />
+          <div className="mt-3">
+            {dashQ.isLoading ? <Skeleton className="h-32 w-full" />
+              : <BarList rows={(dashQ.data?.top_products ?? []).map((p) => ({ label: p.title, value: p.qty }))} format={(v) => `${v} sold`} />}
+          </div>
+        </Card>
+        <Card>
+          <CardHead title="Best customers" subtitle="By what they have spent" action={<Link to="/customers" className="text-xs font-semibold text-ink2 hover:text-ink">All</Link>} />
+          <div className="mt-3 space-y-2">
+            {(custQ.data?.customers ?? []).slice(0, 5).map((c) => (
+              <div key={c.phone} className="flex items-center gap-3 rounded-btn px-1 py-1.5">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/[.06] text-2xs font-semibold text-ink2">{(c.name || 'W').slice(0, 1).toUpperCase()}</span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{c.name || 'Walk-in'}</p>
+                  <p className="text-2xs text-mut">{plural(c.orders, 'order')}</p>
+                </div>
+                <span className="tnum ml-auto text-sm font-semibold">{inr(c.total_paise)}</span>
+              </div>
+            ))}
+            {custQ.isFetched && !(custQ.data?.customers ?? []).length && <p className="text-xs text-mut">No customers yet.</p>}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}

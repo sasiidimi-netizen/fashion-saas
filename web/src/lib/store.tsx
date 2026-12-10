@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
 import { useAuth } from './auth';
@@ -15,24 +15,46 @@ interface StoreValue {
   settings: Settings;
   frontUrl: string;
   stores: Store[];
+  selectStore: (id: string) => void;
   ready: boolean;
   error: unknown;
 }
-const Ctx = createContext<StoreValue>({ store: null, lite: {}, plan: null, settings: {}, frontUrl: '', stores: [], ready: false, error: null });
+const Ctx = createContext<StoreValue>({ store: null, lite: {}, plan: null, settings: {}, frontUrl: '', stores: [], selectStore: () => {}, ready: false, error: null });
 export const useStore = () => useContext(Ctx);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const { signedIn } = useAuth();
-  const storesQ = useQuery({ queryKey: ['stores'], enabled: signedIn, queryFn: () => api<{ stores: Store[] }>('GET', '/v1/stores') });
-  const store = storesQ.data?.stores?.[0] ?? null;
+  // The shop list is cached so a reload does not sit through two serial round trips before any page data starts:
+  // with the last known shop on screen, every page query fires alongside the refresh instead of after it.
+  const cachedStores = useMemo<Store[]>(() => { try { return JSON.parse(localStorage.getItem('sm_stores') || '[]'); } catch { return []; } }, []);
+  const storesQ = useQuery({
+    queryKey: ['stores'], enabled: signedIn, staleTime: 0,
+    initialData: cachedStores.length ? { stores: cachedStores } : undefined,
+    queryFn: () => api<{ stores: Store[] }>('GET', '/v1/stores'),
+  });
+  const stores = storesQ.data?.stores ?? [];
+  useEffect(() => { if (stores.length) { try { localStorage.setItem('sm_stores', JSON.stringify(stores)); } catch { /* private mode */ } } }, [stores]);
+  // One shop is the normal case; when an account runs more than one, the picker in the sidebar keeps the choice
+  // across reloads and every query below is keyed by the chosen store, so switching refetches the right shop.
+  const [picked, setPicked] = useState<string>(() => { try { return localStorage.getItem('sm_store') || ''; } catch { return ''; } });
+  const store = stores.find((s) => s.id === picked) ?? stores[0] ?? null;
+  useEffect(() => {
+    if (!store) return;
+    if (store.id !== picked) setPicked(store.id);
+    try { localStorage.setItem('sm_store', store.id); } catch { /* private mode */ }
+  }, [store, picked]);
+  const selectStore = useCallback((id: string) => {
+    setPicked(id);
+    try { localStorage.setItem('sm_store', id); } catch { /* private mode */ }
+  }, []);
   const liteQ = useQuery({ queryKey: ['lite', store?.id], enabled: !!store, queryFn: () => api<Lite>('GET', `/v1/stores/${store!.id}/lite`) });
   const setQ = useQuery({ queryKey: ['settings', store?.id], enabled: !!store, queryFn: () => api<Settings>('GET', `/v1/stores/${store!.id}/lite/settings`) });
   const lite = liteQ.data ?? {};
   return (
     <Ctx.Provider value={{
       store, lite, plan: liteQ.data?.plan ?? null, settings: setQ.data ?? {},
-      frontUrl: liteQ.data?.front_url ?? '', stores: storesQ.data?.stores ?? [],
-      ready: storesQ.isFetched && (!store || liteQ.isFetched), error: storesQ.error,
+      frontUrl: liteQ.data?.front_url ?? '', stores, selectStore,
+      ready: storesQ.isFetched, error: storesQ.error,
     }}>
       {children}
     </Ctx.Provider>
@@ -44,6 +66,8 @@ export function planLabel(plan: Plan | null): { name: string; note: string } {
   if (plan.state === 'trial') return { name: 'Free trial', note: plan.days_left > 0 ? `${plan.days_left} day${plan.days_left === 1 ? '' : 's'} left` : 'Trial ended' };
   if (plan.state === 'active') return { name: 'Shopmate plan', note: 'Active' };
   if (plan.state === 'expired') return { name: 'Plan ended', note: 'Read only' };
-  return { name: plan.state, note: '' };
+  if (plan.state === 'pending') return { name: 'Free trial', note: 'Starting up' };
+  // never show a raw internal state to a seller
+  return { name: 'Free trial', note: '' };
 }
 export const storefrontHost = (frontUrl: string) => frontUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');

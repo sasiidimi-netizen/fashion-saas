@@ -2,53 +2,50 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './lib/auth';
 import { useStore } from './lib/store';
 import { Shell } from './components/Shell';
-import { SignIn } from './pages/SignIn';
-import { HomePage } from './pages/Home';
-import { OrdersPage } from './pages/Orders';
-import { OrderDetailPage } from './pages/OrderDetail';
-import { ProductsPage } from './pages/Products';
-import { ProductEditorPage } from './pages/ProductEditor';
-import { Skeleton } from './components/ui';
+import { Spinner } from './components/ui';
+import SignIn from './pages/SignIn';
+import Home from './pages/Home';
+import Orders from './pages/Orders';
+import OrderDetail from './pages/OrderDetail';
+import Products from './pages/Products';
+import ProductEditor from './pages/ProductEditor';
+import Analytics from './pages/Analytics';
+import Customers from './pages/Customers';
+import Storefront from './pages/Storefront';
+import Account from './pages/Account';
+import NewShop from './pages/NewShop';
 
 function Splash() {
   return (
-    <div className="flex min-h-screen items-center justify-center">
-      <div className="w-full max-w-[280px] space-y-3">
-        <Skeleton className="h-8 w-8 rounded-lg" />
-        <Skeleton className="h-3 w-full" />
-        <Skeleton className="h-3 w-2/3" />
-      </div>
+    <div className="flex min-h-screen items-center justify-center bg-bg">
+      <div className="flex items-center gap-2 text-sm font-medium text-ink2"><Spinner /> Opening your shop…</div>
     </div>
   );
 }
 
-export function App() {
+export default function App() {
   const { ready, signedIn } = useAuth();
-  const { store, ready: storeReady } = useStore();
-
+  const { ready: storeReady, store } = useStore();
   if (!ready) return <Splash />;
-  if (!signedIn) {
-    return (
-      <Routes>
-        <Route path="/signin" element={<SignIn />} />
-        <Route path="*" element={<Navigate to="/signin" replace />} />
-      </Routes>
-    );
-  }
+  if (!signedIn) return <SignIn />;
   if (!storeReady) return <Splash />;
-
+  // Signed in with no shop yet (fresh Google sign-in): set one up instead of showing an empty shell
+  if (!store) return <NewShop />;
   return (
-    <Routes>
-      <Route path="/signin" element={<Navigate to="/" replace />} />
-      <Route element={<Shell />}>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/orders" element={<OrdersPage />} />
-        <Route path="/orders/:id" element={<OrderDetailPage />} />
-        <Route path="/products" element={<ProductsPage />} />
-        <Route path="/products/new" element={<ProductEditorPage />} />
-        <Route path="/products/:id" element={<ProductEditorPage />} />
+    <Shell>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/orders" element={<Orders />} />
+        <Route path="/orders/:id" element={<OrderDetail />} />
+        <Route path="/products" element={<Products />} />
+        <Route path="/products/new" element={<ProductEditor />} />
+        <Route path="/products/:id" element={<ProductEditor />} />
+        <Route path="/analytics" element={<Analytics />} />
+        <Route path="/customers" element={<Customers />} />
+        <Route path="/storefront" element={<Storefront />} />
+        <Route path="/account" element={<Account />} />
         <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
+      </Routes>
+    </Shell>
   );
 }

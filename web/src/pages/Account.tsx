@@ -1,0 +1,122 @@
+import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Check, CreditCard, KeyRound, LogOut, Receipt, Store } from 'lucide-react';
+import { api, ApiError } from '../lib/api';
+import { useAuth } from '../lib/auth';
+import { planLabel, storefrontHost, useStore } from '../lib/store';
+import { inr, plural, when } from '../lib/format';
+import { Badge, Button, Card, CardHead, Field, Input, PageHead, useToast } from '../components/ui';
+
+const EVENT_LABEL: Record<string, string> = {
+  trial_started: 'Trial started', trial_ended: 'Trial ended', renewed: 'Plan renewed', plan_renewed: 'Plan renewed',
+  payment_approved: 'Payment approved', payment_rejected: 'Payment rejected', expired: 'Plan ended', cancelled: 'Plan cancelled', past_due: 'Payment overdue',
+};
+
+export default function Account() {
+  const { store, plan, lite, frontUrl } = useStore();
+  const host = storefrontHost(frontUrl) || (store ? `${store.slug}.surge.sh` : '');
+  const { signOut, email } = useAuth();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const [cur, setCur] = useState('');
+  const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
+
+  const pl = planLabel(plan);
+  // plan.receipts is a list of plan events, not money. Real receipts are the payments the worker returns.
+  const planEvents: { type?: string; at?: string }[] = (lite as any)?.plan?.receipts ?? [];
+  const payments: any[] = (lite as any)?.payments ?? [];
+  const upi = (lite as any)?.pay?.upi_id as string | undefined;
+  const payee = (lite as any)?.pay?.payee as string | undefined;
+
+  const changePw = useMutation({
+    mutationFn: () => api('POST', '/v1/account/password', { current: cur, next }),
+    onSuccess: () => { toast.push('Password changed'); setCur(''); setNext(''); setConfirm(''); },
+    onError: (e: any) => toast.push((e as ApiError).message || 'Could not change the password', 'bad'),
+  });
+
+  const mismatch = !!next && !!confirm && next !== confirm;
+  const canSave = cur.length > 0 && next.length >= 10 && next === confirm;
+
+  return (
+    <div className="fade-up">
+      <PageHead title="Settings" subtitle={store ? `${store.name} · ${store.slug}` : ''} />
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHead title="Plan" subtitle="Shopmate for one shop" action={<Badge tone={plan?.state === 'active' ? 'ok' : plan?.state === 'expired' ? 'bad' : 'warn'} dot>{pl.name}</Badge>} />
+          <div className="mt-3 space-y-2 text-sm">
+            <div className="flex justify-between gap-4"><span className="text-ink2">Status</span><span className="font-medium">{pl.note || 'Trial'}</span></div>
+            <div className="flex justify-between gap-4"><span className="text-ink2">{plan?.state === 'trial' ? 'Trial ends' : 'Renews'}</span><span className="font-medium">{plan && (plan as any).renews_at ? when((plan as any).renews_at) : '—'}</span></div>
+            <div className="flex justify-between gap-4"><span className="text-ink2">Plan price</span><span className="tnum font-medium">{inr((lite as any)?.plan?.price_paise ?? 0)} / month</span></div>
+          </div>
+
+          <div className="mt-4 border-t border-line pt-3">
+            <div className="flex items-center justify-between">
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold text-ink"><Receipt size={13} className="text-mut" /> Receipts</h3>
+              <span className="text-2xs text-mut">{payments.length ? plural(payments.length, 'receipt') : 'none yet'}</span>
+            </div>
+            {payments.length ? (
+              <div className="mt-2 space-y-1.5">
+                {payments.slice(0, 5).map((r: any, i: number) => (
+                  <div key={r.id ?? i} className="flex items-center justify-between gap-2 rounded-btn bg-surface2 px-2.5 py-1.5 text-xs">
+                    <span className="flex min-w-0 items-center gap-1.5 text-ink2">
+                      <CreditCard size={12} className="shrink-0" />
+                      <span className="truncate">{when(r.decided_at || r.created_at)}</span>
+                      {r.upi_ref ? <span className="truncate text-mut">· {r.upi_ref}</span> : null}
+                    </span>
+                    <span className="tnum shrink-0 font-semibold">{inr(r.amount_paise ?? 0)}</span>
+                    <Badge tone={r.status === 'approved' ? 'ok' : r.status === 'rejected' ? 'bad' : 'warn'}>{r.status === 'approved' ? 'paid' : r.status === 'rejected' ? 'rejected' : 'waiting'}</Badge>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-2 rounded-btn bg-surface2 p-3 text-2xs leading-relaxed text-ink2">
+                No payments yet, so there is nothing to receipt. {plan?.state === 'trial' && (plan as any).renews_at ? `Your trial runs until ${when((plan as any).renews_at)}. ` : ''}
+                When a plan payment is confirmed, the date, amount and reference appear here.
+              </p>
+            )}
+            <p className="mt-2 text-2xs leading-relaxed text-mut">
+              Paying from the phone app keeps this plan in step.{upi ? <> UPI: <span className="font-semibold text-ink2">{upi}</span>{payee ? ` (${payee})` : ''}.</> : null}
+            </p>
+          </div>
+
+          {planEvents.length > 0 && (
+            <div className="mt-4 border-t border-line pt-3">
+              <h3 className="text-xs font-semibold text-ink">Plan history</h3>
+              <ul className="mt-2 space-y-1">
+                {planEvents.slice(0, 5).map((e: any, i: number) => (
+                  <li key={i} className="flex items-center justify-between gap-3 text-2xs text-ink2">
+                    <span>{EVENT_LABEL[e.type] ?? e.type}</span>
+                    <span className="text-mut">{when(e.at)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-1.5 text-2xs text-mut">What happened to your plan. These are not payments.</p>
+            </div>
+          )}
+        </Card>
+
+        <Card>
+          <CardHead title="Password" subtitle="Same login as the phone app" action={<KeyRound size={15} className="text-mut" />} />
+          <div className="mt-3 space-y-2.5">
+            <Field label="Current password"><Input type="password" value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="current-password" /></Field>
+            <Field label="New password" help="At least 10 characters" error={!!next && next.length < 10 ? 'Use at least 10 characters' : null}><Input type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" /></Field>
+            <Field label="Repeat new password" error={mismatch ? 'The two passwords do not match' : null}><Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" /></Field>
+            <Button variant="primary" disabled={!canSave} loading={changePw.isPending} onClick={() => changePw.mutate()}><Check size={13} /> Change password</Button>
+          </div>
+        </Card>
+
+        <Card>
+          <CardHead title="Account" action={<Store size={15} className="text-mut" />} />
+          <div className="mt-3 space-y-2 text-sm">
+            <div className="flex justify-between gap-4"><span className="text-ink2">Signed in as</span><span className="truncate font-medium">{email || 'This device'}</span></div>
+            <div className="flex justify-between gap-4"><span className="text-ink2">Shop</span><span className="truncate font-medium">{store?.name}</span></div>
+            <div className="flex justify-between gap-4"><span className="text-ink2">Store link</span>{frontUrl ? <a href={frontUrl} target="_blank" rel="noreferrer" className="truncate font-medium underline decoration-line underline-offset-2 hover:text-ink">{host}</a> : <span className="truncate font-medium">{host}</span>}</div>
+          </div>
+          <Button variant="secondary" className="mt-4" onClick={signOut}><LogOut size={13} /> Sign out</Button>
+        </Card>
+      </div>
+    </div>
+  );
+}

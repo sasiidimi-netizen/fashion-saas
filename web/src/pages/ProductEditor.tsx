@@ -1,29 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { useStore } from '../lib/store';
-import { inr } from '../lib/format';
-import { Button, Card, CardHead, Field, Input, Modal, Skeleton, cx, useDocTitle, useToast } from '../components/ui';
 import type { Product } from '../lib/types';
+import { inr } from '../lib/format';
+import { Badge, Button, Card, CardHead, Field, Input, Modal, PageHead, Select, Switch, TextArea, useToast } from '../components/ui';
 
-const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+type Img = { id?: string; url: string; local?: File };
 
-interface Image { id?: string; url: string; local?: File }
-
-export function ProductEditorPage() {
+export default function ProductEditor() {
   const { id } = useParams();
   const isNew = !id;
   const { store } = useStore();
-  const navigate = useNavigate();
-  const toast = useToast();
+  const nav = useNavigate();
   const qc = useQueryClient();
+  const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
+
   const [pid] = useState(() => id || crypto.randomUUID());
-  const [images, setImages] = useState<Image[]>([]);
+  const [images, setImages] = useState<Img[]>([]);
   const [title, setTitle] = useState('');
-  const [price, setPrice] = useState('');
+  const [listPrice, setListPrice] = useState('');
   const [offer, setOffer] = useState('');
   const [desc, setDesc] = useState('');
   const [category, setCategory] = useState('');
@@ -31,11 +30,15 @@ export function ProductEditorPage() {
   const [sizes, setSizes] = useState<string[]>([]);
   const [sizeStock, setSizeStock] = useState<Record<string, string>>({});
   const [stock, setStock] = useState('');
-  const [hidden, setHidden] = useState(false);
+  const [colors, setColors] = useState<string[]>([]);
+  const [colorDraft, setColorDraft] = useState('');
+  const [catDraft, setCatDraft] = useState('');
+  const [catBusy, setCatBusy] = useState(false);
+  const [sizeDraft, setSizeDraft] = useState('');
+  const [soldOut, setSoldOut] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
   const [loaded, setLoaded] = useState(isNew);
   const [dirty, setDirty] = useState(false);
-  useDocTitle([store?.name, isNew ? 'New product' : 'Edit product']);
 
   const productsQ = useQuery({ queryKey: ['products', store?.id], enabled: !!store, queryFn: () => api<{ products: Product[] }>('GET', `/v1/stores/${store!.id}/lite/products`) });
   const settingsQ = useQuery({ queryKey: ['settings', store?.id], enabled: !!store, queryFn: () => api<any>('GET', `/v1/stores/${store!.id}/lite/settings`) });
@@ -47,14 +50,17 @@ export function ProductEditorPage() {
     const p = productsQ.data.products.find((x) => x.id === id);
     if (!p) return;
     setTitle(p.title);
-    setPrice(String((p.compare_at_paise ?? p.price_paise) / 100));
+    setListPrice(String((p.compare_at_paise ?? p.price_paise) / 100));
     setOffer(p.compare_at_paise ? String(p.price_paise / 100) : '');
-    setDesc(p.description || ''); setCategory(p.category_id || '');
+    setDesc(p.description || '');
+    setCategory(p.category_id || '');
     const opts = Array.isArray(p.options) ? p.options : [];
-    setHasSizes(opts.length > 0); setSizes(opts);
+    setHasSizes(opts.length > 0);
+    setSizes(opts);
     setSizeStock(Object.fromEntries(Object.entries(p.size_stock ?? {}).map(([k, v]) => [k, String(v)])));
     setStock(p.stock != null && !opts.length ? String(p.stock) : '');
-    setHidden(p.sold_out);
+    setColors(Array.isArray(p.colors) ? p.colors : []);
+    setSoldOut(p.sold_out);
     setLoaded(true);
   }, [productsQ.data, isNew, loaded, id]);
 
@@ -70,10 +76,12 @@ export function ProductEditorPage() {
   }, [dirty]);
 
   const touch = () => setDirty(true);
-  const listPaise = Math.round(Number(price || 0) * 100);
+  const listPaise = Math.round(Number(listPrice || 0) * 100);
   const offerPaise = offer ? Math.round(Number(offer) * 100) : null;
-  const pricePaise = offerPaise ?? listPaise;            // what the buyer pays
+  const pricePaise = offerPaise ?? listPaise;
   const off = offerPaise && listPaise > offerPaise ? Math.round((1 - offerPaise / listPaise) * 100) : 0;
+  const sizeTotal = useMemo(() => sizes.reduce((a, s) => a + Number(sizeStock[s] || 0), 0), [sizes, sizeStock]);
+  const valid = title.trim().length > 0 && pricePaise > 0 && (!offerPaise || offerPaise < listPaise);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -83,10 +91,11 @@ export function ProductEditorPage() {
         compare_at_paise: offerPaise ? listPaise : null,
         description: desc,
         options: hasSizes ? sizes : [],
+        colors,
         size_stock: hasSizes ? Object.fromEntries(sizes.map((s) => [s, Number(sizeStock[s] || 0)])) : null,
-        stock: hasSizes ? undefined : (stock === '' ? null : Number(stock)),
+        stock: hasSizes ? undefined : stock === '' ? null : Number(stock),
         category_id: category || null,
-        sold_out: hidden,
+        sold_out: soldOut,
       };
       if (isNew) await api('POST', `/v1/stores/${store!.id}/lite/products`, { ...body, id: pid });
       else await api('PATCH', `/v1/stores/${store!.id}/lite/products/${pid}`, body);
@@ -100,259 +109,251 @@ export function ProductEditorPage() {
       return pid;
     },
     onSuccess: () => {
-      toast(isNew ? 'Product added' : 'Changes saved', 'success');
+      toast.push(isNew ? 'Product added' : 'Changes saved');
       setDirty(false);
       void qc.invalidateQueries({ queryKey: ['products'] });
       void qc.invalidateQueries({ queryKey: ['images'] });
-      navigate('/products');
+      void qc.invalidateQueries({ queryKey: ['dashboard'] });
+      nav('/products');
     },
-    onError: (e) => toast((e as ApiError).message, 'danger'),
+    onError: (e: any) => toast.push((e as ApiError).message || 'Could not save', 'bad'),
   });
 
   const remove = useMutation({
     mutationFn: () => api('DELETE', `/v1/stores/${store!.id}/lite/products/${pid}`),
-    onSuccess: () => { toast('Product deleted', 'success'); void qc.invalidateQueries({ queryKey: ['products'] }); navigate('/products'); },
-    onError: (e) => toast((e as ApiError).message, 'danger'),
+    onSuccess: () => { toast.push('Product deleted'); void qc.invalidateQueries({ queryKey: ['products'] }); nav('/products'); },
+    onError: (e: any) => toast.push((e as ApiError).message || 'Could not delete', 'bad'),
   });
 
-  function addFiles(files: FileList | null) {
+  const addFiles = (files: FileList | null) => {
     if (!files) return;
     const room = 6 - images.length;
-    const next = Array.from(files).slice(0, Math.max(0, room)).map((f) => ({ url: URL.createObjectURL(f), local: f }));
-    setImages((x) => [...x, ...next]);
+    setImages((x) => [...x, ...Array.from(files).slice(0, Math.max(0, room)).map((f) => ({ url: URL.createObjectURL(f), local: f }))]);
     touch();
-  }
-  async function removeImage(i: number) {
+  };
+  const removeImage = async (i: number) => {
     const im = images[i];
     if (im.id) { try { await api('DELETE', `/v1/stores/${store!.id}/products/${pid}/images/${im.id}`); } catch { /* ignore */ } }
     setImages((x) => x.filter((_, k) => k !== i));
     touch();
-  }
-  function moveImage(i: number, dir: -1 | 1) {
+  };
+  const moveImage = (i: number, dir: -1 | 1) => {
     const j = i + dir;
     if (j < 0 || j >= images.length) return;
     const next = [...images];
     [next[i], next[j]] = [next[j], next[i]];
-    setImages(next); touch();
-  }
+    setImages(next);
+    touch();
+  };
 
-  const valid = title.trim().length > 0 && pricePaise > 0 && (!offerPaise || offerPaise < listPaise);
-
-  if (!isNew && !loaded) return <div className="pt-10"><Skeleton className="h-8 w-40" /><Skeleton className="mt-4 h-64 w-full" /></div>;
+  const addSize = () => {
+    const v = sizeDraft.trim().toUpperCase();
+    if (!v || sizes.includes(v)) { setSizeDraft(''); return; }
+    setSizes((s) => [...s, v]);
+    setSizeStock((m) => ({ ...m, [v]: m[v] ?? '0' }));
+    setSizeDraft('');
+    touch();
+  };
+  // A seller adding their first product has no categories yet, and the dropdown alone leaves them stuck
+  // ("No category" is the only option). This creates one here and selects it.
+  const addCategory = async () => {
+    const v = catDraft.trim();
+    if (!v || !store) return;
+    setCatBusy(true);
+    try {
+      const c = await api<{ id: string; name: string }>('POST', `/v1/stores/${store.id}/lite/categories`, { name: v });
+      await qc.invalidateQueries({ queryKey: ['settings', store.id] });
+      setCategory(c.id);
+      setCatDraft('');
+      touch();
+    } catch (e: any) {
+      const m = String(e?.message || '');
+      if (m.includes('exists')) {
+        await qc.invalidateQueries({ queryKey: ['settings', store.id] });
+        const hit = cats.find((c) => c.name.toLowerCase() === v.toLowerCase());
+        if (hit) setCategory(hit.id);
+      }
+      setCatDraft('');
+    } finally { setCatBusy(false); }
+  };
+  const addColor = () => {
+    const v = colorDraft.trim();
+    if (!v || colors.includes(v)) { setColorDraft(''); return; }
+    setColors((c) => [...c, v]);
+    setColorDraft('');
+    touch();
+  };
 
   return (
-    <div className="pb-24">
-      <div className="flex items-center gap-3 pt-6">
-        <Button size="sm" variant="ghost" onClick={() => (dirty && !confirm('You have unsaved changes. Leave without saving?') ? undefined : navigate('/products'))}><ArrowLeft size={15} /> Products</Button>
-      </div>
-      <div className="mb-6 mt-4 flex items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em]">{isNew ? 'New product' : title || 'Edit product'}</h1>
-          <p className="mt-1 text-sm text-muted">{isNew ? 'Photos first, then the details buyers see.' : 'Changes show on your storefront right away.'}</p>
-        </div>
-      </div>
+    <div className="fade-up">
+      <Link to="/products" className="mb-3 inline-flex items-center gap-1 text-xs font-semibold text-ink2 hover:text-ink"><ArrowLeft size={13} /> Products</Link>
+      <PageHead
+        title={isNew ? 'Add product' : title || 'Edit product'}
+        subtitle={isNew ? 'One photo and a price is enough to start selling' : dirty ? 'Unsaved changes' : 'Saved'}
+        actions={<>
+          {!isNew && <Button variant="secondary" onClick={() => setDelOpen(true)}><Trash2 size={13} /> Delete</Button>}
+          <Link to="/products"><Button variant="tertiary">Cancel</Button></Link>
+          <Button variant="primary" disabled={!valid} loading={save.isPending} onClick={() => save.mutate()}>{isNew ? 'Add product' : 'Save changes'}</Button>
+        </>}
+      />
 
-      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-6 max-[1100px]:grid-cols-1">
-        <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <div className="space-y-4 xl:col-span-2">
           <Card>
-            <CardHead title="Photos" sub="Use your own photos. Natural light, plain background, 3:4 works best." />
-            <div className="p-5">
-              <div className="grid grid-cols-6 gap-3 max-[900px]:grid-cols-4">
-                {images.map((im, i) => (
-                  <div key={im.url + i} className="group relative aspect-[3/4] overflow-hidden rounded-md border border-line bg-paper">
-                    <img src={im.url} alt="" className="h-full w-full object-cover" />
-                    {i === 0 && <span className="absolute left-1 top-1 rounded bg-ink px-1 py-0.5 text-[10px] font-medium text-white">Cover</span>}
-                    <div className="absolute inset-0 flex items-center justify-center gap-1 bg-ink/40 opacity-0 transition-opacity group-hover:opacity-100">
-                      {i > 0 && <button onClick={() => moveImage(i, -1)} className="rounded bg-white/90 p-1 text-ink" aria-label="Move left">←</button>}
-                      {i < images.length - 1 && <button onClick={() => moveImage(i, 1)} className="rounded bg-white/90 p-1 text-ink" aria-label="Move right">→</button>}
-                      <button onClick={() => void removeImage(i)} className="rounded bg-white/90 p-1 text-danger" aria-label="Remove"><X size={12} /></button>
-                    </div>
+            <CardHead title="Photos" subtitle="First photo is the cover. Up to 6." />
+            <div className="mt-3 flex flex-wrap gap-2.5">
+              {images.map((im, i) => (
+                <div key={i} className="group relative h-[124px] w-[100px] overflow-hidden rounded-lg ring-1 ring-line">
+                  <img src={im.url} alt="" className="h-full w-full object-cover" />
+                  {i === 0 && <span className="absolute left-1 top-1 rounded-full bg-ink px-1.5 py-0.5 text-2xs font-semibold text-white">Cover</span>}
+                  <div className="absolute inset-x-0 bottom-0 flex justify-center gap-1 bg-gradient-to-t from-black/55 to-transparent p-1 opacity-0 transition-opacity group-hover:opacity-100">
+                    <button onClick={() => moveImage(i, -1)} disabled={i === 0} className="rounded bg-white/90 px-1.5 text-2xs font-semibold disabled:opacity-40">←</button>
+                    <button onClick={() => moveImage(i, 1)} disabled={i === images.length - 1} className="rounded bg-white/90 px-1.5 text-2xs font-semibold disabled:opacity-40">→</button>
+                    <button onClick={() => removeImage(i)} className="rounded bg-white/90 px-1.5 text-2xs font-semibold text-bad">✕</button>
                   </div>
-                ))}
-                {images.length < 6 && (
-                  <button onClick={() => fileRef.current?.click()}
-                    className="flex aspect-[3/4] flex-col items-center justify-center gap-1 rounded-md border border-dashed border-line text-muted hover:border-accent/50 hover:text-accent">
-                    <ImagePlus size={18} /><span className="text-[11px]">Add</span>
-                  </button>
-                )}
-              </div>
-              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple aria-label="Choose photos" className="sr-only" onChange={(e) => addFiles(e.target.files)} />
-              <p className="mt-3 text-[12px] text-muted">{images.length}/6 photos. The first one is the cover.</p>
+                </div>
+              ))}
+              {images.length < 6 && (
+                <button onClick={() => fileRef.current?.click()}
+                  className="flex h-[124px] w-[100px] flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-line text-mut transition-colors hover:border-ink hover:text-ink">
+                  <ImagePlus size={18} /><span className="text-2xs font-semibold">Add photo</span>
+                </button>
+              )}
+              <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => addFiles(e.target.files)} />
             </div>
           </Card>
 
           <Card>
-            <CardHead title="Basics" />
-            <div className="space-y-4 p-5">
-              <Field label="Name" hint="One product per colour. Put the colour in the name.">
-                <Input value={title} onChange={(e) => { setTitle(e.target.value); touch(); }} placeholder="Cotton kurta, olive" maxLength={100} />
+            <CardHead title="Details" />
+            <div className="mt-3 space-y-3">
+              <Field label="Product name" hint={`${title.length}/100`}>
+                <Input value={title} maxLength={100} onChange={(e) => { setTitle(e.target.value); touch(); }} placeholder="Cotton kurta set" />
+              </Field>
+              <Field label="Description" help="What it is, the fabric, the fit. Buyers read this before they ask." hint={`${desc.length}/1000`}>
+                <TextArea value={desc} maxLength={1000} rows={4} onChange={(e) => { setDesc(e.target.value); touch(); }} placeholder="Soft cotton, hand block print, comes with a dupatta." />
               </Field>
               <Field label="Category">
-                <select value={category} onChange={(e) => { setCategory(e.target.value); touch(); }} className="h-10 w-full rounded-md border border-line bg-card px-3 text-sm">
+                <Select value={category} onChange={(e) => { setCategory(e.target.value); touch(); }}>
                   <option value="">No category</option>
                   {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
+                </Select>
               </Field>
-              <Field label="Description" hint="Optional">
-                <textarea value={desc} onChange={(e) => { setDesc(e.target.value); touch(); }} rows={4} maxLength={1000}
-                  className="w-full rounded-md border border-line bg-card px-3 py-2 text-sm focus:border-accent/50 focus:outline-none focus:ring-2 focus:ring-accent/25" placeholder="Fabric, fit, care." />
+              <Field label={cats.length ? 'New category' : 'No categories yet'} hint={cats.length ? 'Add one without leaving this page.' : 'Add your first one here, then it is picked above.'}>
+                <div className="flex gap-2">
+                  <Input value={catDraft} onChange={(e) => setCatDraft(e.target.value)} placeholder="Kurtis, Sarees…" maxLength={40}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void addCategory(); } }} />
+                  <Button variant="secondary" onClick={() => void addCategory()} loading={catBusy}>Add</Button>
+                </div>
               </Field>
             </div>
           </Card>
 
           <Card>
-            <CardHead title="Pricing" />
-            <div className="grid grid-cols-2 gap-4 p-5">
-              <Field label="Price">
-                <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted">₹</span>
-                  <Input value={price} onChange={(e) => { setPrice(e.target.value.replace(/[^\d.]/g, '')); touch(); }} inputMode="decimal" className="pl-7" placeholder="459" />
-                </div>
+            <CardHead title="Price" subtitle="Set an offer price to show a strikethrough on your store" />
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <Field label="Price (₹)" help="What the buyer pays">
+                <Input inputMode="decimal" value={offer || listPrice} onChange={(e) => { if (offer) setOffer(e.target.value); else setListPrice(e.target.value); touch(); }} placeholder="899" />
               </Field>
-              <Field label="Offer price" hint="Optional">
-                <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted">₹</span>
-                  <Input value={offer} onChange={(e) => { setOffer(e.target.value.replace(/[^\d.]/g, '')); touch(); }} inputMode="decimal" className="pl-7" placeholder="399" />
-                </div>
+              <Field label="Compare at (₹)" help="The original price, optional" hint={off ? `${off}% off` : undefined}>
+                <Input inputMode="decimal" value={offer ? listPrice : ''} onChange={(e) => { const v = e.target.value; setListPrice(v); setOffer(v ? offer || String(pricePaise / 100) : ''); touch(); }} placeholder="1299" />
               </Field>
-              {off > 0 && <p className="col-span-2 rounded-md bg-accent-soft px-3 py-2 text-[12.5px] text-accent">Buyers see {inr(offerPaise!)} instead of {inr(listPaise)}. That is {off}% off.</p>}
-              {offerPaise && offerPaise >= listPaise && <p className="col-span-2 rounded-md bg-danger-soft px-3 py-2 text-[12.5px] text-danger">The offer price must be lower than the price.</p>}
             </div>
+            {offer && Number(offer) >= Number(listPrice) && <p className="mt-2 text-2xs font-medium text-bad">The offer price has to be lower than the compare-at price.</p>}
+            <p className="mt-2 text-2xs text-mut">Buyer sees {inr(pricePaise)}{off ? ` instead of ${inr(listPaise)}` : ''}.</p>
           </Card>
 
           <Card>
-            <CardHead title="Sizes and stock" right={
-              <button onClick={() => { setHasSizes(!hasSizes); touch(); }} className={cx('flex items-center gap-2 text-[12.5px]', hasSizes ? 'text-accent' : 'text-muted')}>
-                <span className={cx('relative h-5 w-9 rounded-full transition-colors', hasSizes ? 'bg-accent' : 'bg-line')}>
-                  <span className={cx('absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all', hasSizes ? 'left-[18px]' : 'left-0.5')} />
-                </span>
-                Sizes
-              </button>} />
-            <div className="p-5">
-              {!hasSizes ? (
-                <Field label="Stock" hint="Leave blank for unlimited">
-                  <Input value={stock} onChange={(e) => { setStock(e.target.value.replace(/[^\d]/g, '')); touch(); }} inputMode="numeric" placeholder="Unlimited" className="max-w-[180px]" />
-                </Field>
-              ) : (
-                <div>
-                  <div className="mb-3 flex flex-wrap gap-1.5">
-                    {SIZES.concat(sizes.filter((s) => !SIZES.includes(s))).map((s) => {
-                      const on = sizes.includes(s);
-                      return (
-                        <button key={s} onClick={() => {
-                          const next = on ? sizes.filter((x) => x !== s) : [...sizes, s];
-                          setSizes(next);
-                          setSizeStock((cur) => { const c = { ...cur }; if (on) delete c[s]; else c[s] = c[s] ?? '0'; return c; });
-                          touch();
-                        }} className={cx('h-8 min-w-[40px] rounded-md border px-2 text-[13px] font-medium', on ? 'border-ink bg-ink text-white' : 'border-line text-ink-2 hover:border-muted/40')}>{s}</button>
-                      );
-                    })}
-                    <CustomSize onAdd={(v) => { if (!sizes.includes(v)) { setSizes([...sizes, v]); setSizeStock((c) => ({ ...c, [v]: '0' })); touch(); } }} />
-                  </div>
-                  {sizes.length === 0 ? <p className="text-[12.5px] text-muted">Pick the sizes you stock.</p> : (
-                    <table className="w-full">
-                      <thead><tr className="text-left text-[11px] uppercase tracking-[0.07em] text-muted"><th className="pb-2 font-medium">Size</th><th className="pb-2 font-medium">Stock</th></tr></thead>
-                      <tbody>
-                        {sizes.map((s) => (
-                          <tr key={s} className="border-t border-line">
-                            <td className="py-2 text-[13px] font-medium">{s}</td>
-                            <td className="py-2">
-                              <Input value={sizeStock[s] ?? ''} onChange={(e) => { setSizeStock((c) => ({ ...c, [s]: e.target.value.replace(/[^\d]/g, '') })); touch(); }}
-                                inputMode="numeric" className="h-9 max-w-[120px]" placeholder="0" />
-                            </td>
-                          </tr>
-                        ))}
-                        <tr className="border-t border-line">
-                          <td className="py-2 text-[13px] text-muted">Total</td>
-                          <td className="py-2 text-[13px] font-medium">{sizes.reduce((a, s) => a + Number(sizeStock[s] || 0), 0)}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  )}
+            <CardHead title="Sizes and stock" action={<Switch checked={hasSizes} onCheckedChange={(v) => { setHasSizes(v); touch(); }} label="Track sizes" />} />
+            {hasSizes ? (
+              <div className="mt-3">
+                <div className="flex gap-2">
+                  <Input value={sizeDraft} onChange={(e) => setSizeDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addSize()} placeholder="S, M, L, XL, Free" className="max-w-[220px]" />
+                  <Button onClick={addSize}><Plus size={13} /> Add size</Button>
                 </div>
-              )}
-            </div>
-          </Card>
-
-          <Card>
-            <CardHead title="Visibility" />
-            <div className="flex items-center justify-between gap-4 p-5">
-              <div>
-                <p className="text-[13.5px] font-medium">{hidden ? 'Hidden from storefront' : 'Live on storefront'}</p>
-                <p className="mt-0.5 text-[12.5px] text-muted">Hidden products stay off your storefront and show as sold out.</p>
+                <div className="mt-3 space-y-1.5">
+                  {sizes.map((s) => (
+                    <div key={s} className="flex items-center gap-2 rounded-btn bg-surface2 px-2.5 py-1.5 ring-1 ring-inset ring-line">
+                      <span className="w-16 text-sm font-semibold">{s}</span>
+                      <Input inputMode="numeric" value={sizeStock[s] ?? ''} onChange={(e) => { setSizeStock((m) => ({ ...m, [s]: e.target.value.replace(/\D/g, '') })); touch(); }} className="h-8 w-24" placeholder="0" />
+                      <span className="text-2xs text-mut">in stock</span>
+                      <button onClick={() => { setSizes((x) => x.filter((y) => y !== s)); touch(); }} className="ml-auto text-mut hover:text-bad"><X size={14} /></button>
+                    </div>
+                  ))}
+                  {!sizes.length && <p className="text-2xs text-mut">Add the sizes you sell. Stock is counted per size.</p>}
+                </div>
+                <p className="mt-2 text-2xs text-mut">Total {sizeTotal} pieces. A size at 0 shows sold out on the store.</p>
               </div>
-              <button onClick={() => { setHidden(!hidden); touch(); }} className={cx('relative h-6 w-11 shrink-0 rounded-full transition-colors', hidden ? 'bg-line' : 'bg-success')}>
-                <span className={cx('absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all', hidden ? 'left-0.5' : 'left-[22px]')} />
-              </button>
+            ) : (
+              <div className="mt-3 max-w-[240px]">
+                <Field label="Stock" help="Leave empty if you do not track it">
+                  <Input inputMode="numeric" value={stock} onChange={(e) => { setStock(e.target.value.replace(/\D/g, '')); touch(); }} placeholder="10" />
+                </Field>
+              </div>
+            )}
+          </Card>
+
+          <Card>
+            <CardHead title="Colours" subtitle="Optional. Buyers pick one on the store." />
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {colors.map((c) => (
+                <span key={c} className="inline-flex items-center gap-1 rounded-full bg-surface2 px-2.5 py-1 text-xs font-medium ring-1 ring-inset ring-line">
+                  {c}<button onClick={() => { setColors((x) => x.filter((y) => y !== c)); touch(); }} className="text-mut hover:text-bad"><X size={11} /></button>
+                </span>
+              ))}
             </div>
+            <div className="mt-2 flex max-w-[280px] gap-2">
+              <Input value={colorDraft} onChange={(e) => setColorDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addColor()} placeholder="Black, Maroon…" />
+              <Button onClick={addColor}>Add</Button>
+            </div>
+          </Card>
+        </div>
+
+        <div className="space-y-4">
+          <Card>
+            <CardHead title="Preview" subtitle="How it looks on your store" />
+            <div className="mt-3 overflow-hidden rounded-lg ring-1 ring-line">
+              <div className="aspect-[4/5] bg-surface2">
+                {images[0] ? <img src={images[0].url} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-2xs text-mut">Your cover photo</div>}
+              </div>
+              <div className="p-3">
+                <p className="truncate text-sm font-medium">{title || 'Product name'}</p>
+                <p className="mt-0.5 text-sm">
+                  <span className="font-semibold">{inr(pricePaise)}</span>
+                  {off ? <span className="ml-1.5 text-2xs text-mut line-through">{inr(listPaise)}</span> : null}
+                  {off ? <span className="ml-1.5 text-2xs font-semibold text-ok">{off}% off</span> : null}
+                </p>
+              </div>
+            </div>
+          </Card>
+
+          <Card>
+            <CardHead title="Status" />
+            <div className="mt-3 flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium">Sold out</p>
+                <p className="text-2xs text-mut">Hides the buy button on your store</p>
+              </div>
+              <Switch checked={soldOut} onCheckedChange={(v) => { setSoldOut(v); touch(); }} label="Sold out" />
+            </div>
+            <div className="mt-3 border-t border-line pt-3 text-xs text-ink2">
+              {hasSizes ? <span>{sizeTotal} pieces across {sizes.length} sizes</span> : <span>{stock === '' ? 'Stock not tracked' : `${stock} in stock`}</span>}
+            </div>
+            <Badge tone={soldOut ? 'bad' : 'ok'} className="mt-2" dot>{soldOut ? 'Sold out' : 'On sale'}</Badge>
           </Card>
 
           {!isNew && (
-            <Card className="border-danger/30">
-              <div className="flex items-center justify-between gap-4 p-5">
-                <div>
-                  <p className="text-[13.5px] font-medium text-danger">Delete this product</p>
-                  <p className="mt-0.5 text-[12.5px] text-muted">Past orders keep their record. The product page goes away.</p>
-                </div>
-                <Button variant="danger" size="sm" onClick={() => setDelOpen(true)}><Trash2 size={14} /> Delete</Button>
-              </div>
+            <Card>
+              <CardHead title="Danger zone" />
+              <p className="mt-1 text-2xs text-ink2">Deleting removes it from your store. Past orders keep their copy.</p>
+              <Button variant="danger" className="mt-3 w-full" onClick={() => setDelOpen(true)}>Delete product</Button>
             </Card>
           )}
         </div>
-
-        <div className="max-[1100px]:hidden">
-          <div className="sticky top-20 space-y-3">
-            <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">Storefront preview</p>
-            <div className="rounded-lg border border-line bg-card p-3">
-              <div className="relative aspect-[3/4] overflow-hidden rounded-md bg-paper">
-                {images[0] ? <img src={images[0].url} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-[12px] text-muted">Your cover photo</div>}
-                {off > 0 && <span className="absolute right-2 top-2 rounded bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-white">{off}% off</span>}
-              </div>
-              <p className="mt-2 text-[13.5px] font-medium">{title || 'Product name'}</p>
-              <p className="text-[13px]">
-                <span className="font-medium">{pricePaise ? inr(pricePaise) : '₹—'}</span>
-                {off > 0 && <span className="ml-1.5 text-muted line-through">{inr(listPaise)}</span>}
-              </p>
-              {hasSizes && sizes.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {sizes.map((s) => {
-                    const sold = Number(sizeStock[s] || 0) === 0;
-                    return <span key={s} className={cx('rounded border px-1.5 py-0.5 text-[11px]', sold ? 'border-line text-muted line-through' : 'border-ink/20 text-ink')}>{s}</span>;
-                  })}
-                </div>
-              )}
-            </div>
-            <p className="text-[12px] text-muted">This is how buyers see it on your storefront.</p>
-          </div>
-        </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-card/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-3 px-8 py-3 max-[1199px]:px-6">
-          <p className="text-[12.5px] text-muted">{dirty ? 'Unsaved changes' : isNew ? 'Nothing saved yet' : 'All changes saved'}</p>
-          <div className="flex gap-2">
-            <Button onClick={() => (dirty ? confirm('You have unsaved changes. Leave without saving?') && navigate('/products') : navigate('/products'))}>Cancel</Button>
-            <Button variant="primary" disabled={!valid} busy={save.isPending} onClick={() => save.mutate()}>{isNew ? 'Save product' : 'Save changes'}</Button>
-          </div>
-        </div>
-      </div>
-
-      <Modal open={delOpen} onOpenChange={setDelOpen} title={`Delete "${title}"?`}
-        footer={<><Button onClick={() => setDelOpen(false)}>Keep it</Button><Button variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>Delete product</Button></>}>
-        This removes the product and its photos from your storefront. This cannot be undone.
-      </Modal>
+      <Modal open={delOpen} onOpenChange={setDelOpen} title="Delete this product?"
+        description="It disappears from your store straight away. Orders already placed keep their record."
+        footer={<><Button onClick={() => setDelOpen(false)}>Keep it</Button><Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>Delete</Button></>} />
     </div>
-  );
-}
-
-function CustomSize({ onAdd }: { onAdd: (v: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const [v, setV] = useState('');
-  if (!open) return <button onClick={() => setOpen(true)} className="flex h-8 items-center gap-1 rounded-md border border-dashed border-line px-2 text-[12.5px] text-muted hover:border-accent/50 hover:text-accent"><Plus size={12} /> Size</button>;
-  return (
-    <input autoFocus value={v} onChange={(e) => setV(e.target.value.toUpperCase())}
-      onBlur={() => { if (v.trim()) onAdd(v.trim()); setOpen(false); setV(''); }}
-      onKeyDown={(e) => { if (e.key === 'Enter') { if (v.trim()) onAdd(v.trim()); setOpen(false); setV(''); } if (e.key === 'Escape') { setOpen(false); setV(''); } }}
-      className="h-8 w-20 rounded-md border border-accent/50 px-2 text-[13px] focus:outline-none" placeholder="Free" maxLength={20} />
   );
 }

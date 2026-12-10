@@ -1,183 +1,215 @@
-import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { ChevronDown, ExternalLink, Home, Package, ReceiptText, LogOut, HelpCircle, Copy } from 'lucide-react';
-import * as Menu from '@radix-ui/react-dropdown-menu';
-import * as Tooltip from '@radix-ui/react-tooltip';
-import { useAuth } from '../lib/auth';
-import { useStore, planLabel, storefrontHost } from '../lib/store';
-import { cx, IconButton, useToast } from './ui';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import {
+  BarChart3, Box, Check, ChevronDown, ExternalLink, Home, LogOut, Package, Search, Settings,
+  ShoppingBag, Store, Users, ArrowUpRight, Sparkles,
+} from 'lucide-react';
 import { api } from '../lib/api';
+import { planLabel, storefrontHost, useStore } from '../lib/store';
+import { useAuth } from '../lib/auth';
+import { Badge, cx, IconButton } from './ui';
 import type { Order, Product } from '../lib/types';
 
-const NAV = [
-  { group: 'Overview', items: [{ to: '/', label: 'Home', icon: Home, end: true }] },
-  { group: 'Sell', items: [{ to: '/orders', label: 'Orders', icon: ReceiptText }, { to: '/products', label: 'Products', icon: Package }] },
+const nav = [
+  { group: 'Overview', items: [{ to: '/', label: 'Home', icon: Home }, { to: '/analytics', label: 'Analytics', icon: BarChart3 }] },
+  { group: 'Sell', items: [{ to: '/orders', label: 'Orders', icon: ShoppingBag }, { to: '/products', label: 'Products', icon: Package }, { to: '/customers', label: 'Customers', icon: Users }] },
+  { group: 'Store', items: [{ to: '/storefront', label: 'Storefront', icon: Store }, { to: '/account', label: 'Settings', icon: Settings }] },
 ];
 
-function useWide(px: number) {
-  const [wide, setWide] = useState(() => window.innerWidth >= px);
-  useEffect(() => {
-    const on = () => setWide(window.innerWidth >= px);
-    window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, [px]);
-  return wide;
-}
-
-function Mark({ size = 28 }: { size?: number }) {
-  return <img src="/mark.svg" width={size} height={size} alt="" className="shrink-0 rounded-[30%]" />;
-}
-
-export function Shell() {
-  const { store, plan, frontUrl } = useStore();
-  const { signOut, email } = useAuth();
-  const wide = useWide(1200);
-  const toast = useToast();
-  const loc = useLocation();
-  const url = storefrontHost(frontUrl);
-  const pl = planLabel(plan);
-
-  const isActive = (to: string, end?: boolean) => (end ? loc.pathname === to : loc.pathname === to || loc.pathname.startsWith(to + '/'));
-
-  const nav = (
-    <nav className="flex-1 overflow-y-auto px-3 py-3">
-      {NAV.map((g) => (
-        <div key={g.group} className="mb-4">
-          {wide && <p className="mb-1.5 px-2 text-[11px] font-medium uppercase tracking-[0.08em] text-muted/80">{g.group}</p>}
-          {g.items.map((it) => {
-            const active = isActive(it.to, (it as any).end);
-            return (
-              <Tooltip.Provider key={it.to} delayDuration={300}>
-                <Tooltip.Root>
-                  <Tooltip.Trigger asChild>
-                    <NavLink to={it.to} aria-current={active ? 'page' : undefined}
-                      className={cx('relative mb-0.5 flex h-9 items-center rounded-md text-[13.5px] font-medium transition-colors',
-                        wide ? 'gap-2.5 px-2.5' : 'justify-center',
-                        active ? 'bg-accent-soft text-accent' : 'text-ink-2 hover:bg-ink/[.04] hover:text-ink')}>
-                      {active && <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r bg-accent" />}
-                      <it.icon size={18} strokeWidth={1.9} className="shrink-0" />
-                      {wide && it.label}
-                    </NavLink>
-                  </Tooltip.Trigger>
-                  {!wide && <Tooltip.Portal><Tooltip.Content side="right" sideOffset={8} className="z-50 rounded-md bg-ink px-2 py-1 text-[12px] text-white shadow-pop">{it.label}</Tooltip.Content></Tooltip.Portal>}
-                </Tooltip.Root>
-              </Tooltip.Provider>
-            );
-          })}
-        </div>
-      ))}
-    </nav>
+function NavItem({ to, label, icon: Icon, count }: { to: string; label: string; icon: any; count?: number }) {
+  return (
+    <NavLink to={to} end={to === '/'} title={label}
+      className={({ isActive }) => cx(
+        'group flex h-9 items-center gap-2.5 rounded-btn px-2.5 text-sm transition-colors max-[1023px]:justify-center max-[1023px]:px-0',
+        isActive ? 'bg-railHi font-semibold text-white' : 'font-medium text-railMut hover:bg-white/[.06] hover:text-white',
+      )}>
+      <span className="relative flex shrink-0 items-center justify-center">
+        <Icon size={16} className="opacity-90" />
+        {!!count && count > 0 && <span className="absolute -right-1 -top-0.5 hidden h-1.5 w-1.5 rounded-full bg-amber-400 max-[1023px]:block" />}
+      </span>
+      <span className="truncate max-[1023px]:hidden">{label}</span>
+      {!!count && count > 0 && (
+        <span className="ml-auto rounded-full bg-white/15 px-1.5 py-px text-2xs font-semibold text-white max-[1023px]:hidden">{count}</span>
+      )}
+    </NavLink>
   );
+}
+
+function QuickSearch() {
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const nav = useNavigate();
+  const { store } = useStore();
+
+  const ordersQ = useQuery({ queryKey: ['search-orders', store?.id], enabled: !!store && open, queryFn: () => api<{ orders: Order[] }>('GET', `/v1/stores/${store!.id}/lite/orders`) });
+  const productsQ = useQuery({ queryKey: ['search-products', store?.id], enabled: !!store && open, queryFn: () => api<{ products: Product[] }>('GET', `/v1/stores/${store!.id}/lite/products`) });
+
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setOpen(true); }
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, []);
+
+  const needle = q.trim().toLowerCase();
+  const orders = (ordersQ.data?.orders ?? []).filter((o) => !needle || String(o.number).includes(needle) || o.customer_name.toLowerCase().includes(needle) || o.customer_phone.includes(needle)).slice(0, 5);
+  const products = (productsQ.data?.products ?? []).filter((p) => !needle || p.title.toLowerCase().includes(needle)).slice(0, 5);
+  const nothing = !!needle && !orders.length && !products.length && ordersQ.isFetched && productsQ.isFetched;
+
+  const go = (to: string) => { setOpen(false); setQ(''); nav(to); };
 
   return (
-    <div className="flex min-h-full">
-      <aside className={cx('fixed inset-y-0 left-0 z-30 flex flex-col border-r border-line bg-card', wide ? 'w-[248px]' : 'w-[72px]')}>
-        <div className={cx('flex h-14 items-center border-b border-line', wide ? 'gap-2.5 px-4' : 'justify-center')}>
-          <Link to="/" className="flex items-center gap-2.5" aria-label="Shopmate home">
-            <Mark />
-            {wide && <span className="text-[17px] font-semibold tracking-[-0.03em]">shopmate</span>}
-          </Link>
-        </div>
-
-        {wide && (
-          <div className="border-b border-line px-3 py-3">
-            <Menu.Root>
-              <Menu.Trigger asChild>
-                <button className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left hover:bg-paper">
-                  <span className="min-w-0">
-                    <span className="block truncate text-[14px] font-semibold text-ink">{store?.name ?? 'Your store'}</span>
-                    <span className="block truncate text-[12px] text-muted">{url || 'Storefront'}</span>
-                  </span>
-                  <ChevronDown size={15} className="shrink-0 text-muted" />
-                </button>
-              </Menu.Trigger>
-              <Menu.Portal>
-                <Menu.Content align="start" className="z-50 min-w-[220px] rounded-lg border border-line bg-card p-1 shadow-pop">
-                  <Menu.Item onSelect={() => { if (url) { void navigator.clipboard.writeText('https://' + url.replace(/^https?:\/\//, '')); toast('Store link copied', 'success'); } }}
-                    className="flex cursor-pointer items-center gap-2 rounded px-2.5 py-1.5 text-[13px] text-ink-2 outline-none data-[highlighted]:bg-paper">
-                    <Copy size={14} /> Copy store link
-                  </Menu.Item>
-                  {url && <Menu.Item asChild>
-                    <a href={'https://' + url.replace(/^https?:\/\//, '')} target="_blank" rel="noreferrer" className="flex cursor-pointer items-center gap-2 rounded px-2.5 py-1.5 text-[13px] text-ink-2 outline-none data-[highlighted]:bg-paper">
-                      <ExternalLink size={14} /> View storefront
-                    </a>
-                  </Menu.Item>}
-                </Menu.Content>
-              </Menu.Portal>
-            </Menu.Root>
-          </div>
-        )}
-
-        {nav}
-
-        <div className="border-t border-line p-3">
-          {wide && (
-            <div className="mb-2 rounded-md border border-line bg-paper px-2.5 py-2">
-              <p className="text-[12.5px] font-medium text-ink">{pl.name}</p>
-              <p className="mt-0.5 text-[11.5px] text-muted">{pl.note || 'Every feature included'}</p>
-            </div>
-          )}
-          <Menu.Root>
-            <Menu.Trigger asChild>
-              <button className={cx('flex w-full items-center gap-2 rounded-md p-1.5 text-left hover:bg-paper', !wide && 'justify-center')}>
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-[12px] font-semibold text-white">
-                  {(email || store?.name || 'S').slice(0, 1).toUpperCase()}
-                </span>
-                {wide && <span className="min-w-0 flex-1 truncate text-[12.5px] text-ink-2">{email || 'Signed in'}</span>}
-                {wide && <ChevronDown size={14} className="text-muted" />}
-              </button>
-            </Menu.Trigger>
-            <Menu.Portal>
-              <Menu.Content side="top" align="start" className="z-50 min-w-[200px] rounded-lg border border-line bg-card p-1 shadow-pop">
-                <Menu.Item onSelect={signOut} className="flex cursor-pointer items-center gap-2 rounded px-2.5 py-1.5 text-[13px] text-ink-2 outline-none data-[highlighted]:bg-paper">
-                  <LogOut size={14} /> Sign out
-                </Menu.Item>
-              </Menu.Content>
-            </Menu.Portal>
-          </Menu.Root>
-        </div>
-      </aside>
-
-      <div className={cx('flex min-h-full flex-1 flex-col', wide ? 'pl-[248px]' : 'pl-[72px]')}>
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b border-line bg-paper/95 px-6 backdrop-blur">
-          <Breadcrumb path={loc.pathname} />
-          <div className="flex items-center gap-1">
-            <IconButton aria-label="Help"><HelpCircle size={17} /></IconButton>
-          </div>
-        </header>
-        <main className="mx-auto w-full max-w-[1360px] flex-1 px-8 pb-16 max-[1199px]:px-6">
-          <Outlet />
-        </main>
+    <div ref={box} className="relative w-[320px] max-[639px]:w-[132px]">
+      <div className="flex h-9 items-center gap-2 rounded-btn bg-white px-3 shadow-card ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-ink">
+        <Search size={15} className="text-mut" />
+        <input value={q} onFocus={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setOpen(true); }}
+          placeholder="Search orders and products" className="w-full bg-transparent text-sm text-ink placeholder:text-mut focus:outline-none" />
+        <kbd className="rounded border border-line px-1 text-2xs text-mut">⌘K</kbd>
       </div>
+      {open && (
+        <div className="pop-in absolute left-0 right-0 top-11 z-30 overflow-hidden rounded-card bg-white p-1.5 shadow-pop ring-1 ring-line">
+          {!needle && <p className="px-2.5 py-2 text-2xs text-mut">Type an order number, a customer name or a product.</p>}
+          {orders.length > 0 && <p className="px-2.5 pb-1 pt-2 text-2xs font-semibold uppercase tracking-wide text-mut">Orders</p>}
+          {orders.map((o) => (
+            <button key={o.id} onClick={() => go(`/orders/${o.id}`)} className="flex w-full items-center gap-2 rounded-btn px-2.5 py-2 text-left text-sm hover:bg-surface2">
+              <span className="tnum font-semibold text-ink">#{o.number}</span>
+              <span className="truncate text-ink2">{o.customer_name || 'Walk-in'}</span>
+              <span className="tnum ml-auto text-xs text-mut">₹{(o.total_paise / 100).toLocaleString('en-IN')}</span>
+            </button>
+          ))}
+          {products.length > 0 && <p className="px-2.5 pb-1 pt-2 text-2xs font-semibold uppercase tracking-wide text-mut">Products</p>}
+          {products.map((p) => (
+            <button key={p.id} onClick={() => go(`/products/${p.id}`)} className="flex w-full items-center gap-2 rounded-btn px-2.5 py-2 text-left text-sm hover:bg-surface2">
+              <Box size={14} className="text-mut" />
+              <span className="truncate text-ink">{p.title}</span>
+            </button>
+          ))}
+          {nothing && <p className="px-2.5 py-3 text-xs text-mut">Nothing matches that.</p>}
+        </div>
+      )}
     </div>
   );
 }
 
-function Breadcrumb({ path }: { path: string }) {
-  const { store } = useStore();
-  const parts = path.split('/').filter(Boolean);
-  const oid = parts[0] === 'orders' ? parts[1] : undefined;
-  const pid = parts[0] === 'products' && parts[1] !== 'new' ? parts[1] : undefined;
-  const orderQ = useQuery({ queryKey: ['order', store?.id, oid], enabled: !!store && !!oid, queryFn: () => api<Order>('GET', `/v1/stores/${store!.id}/lite/orders/${oid}`) });
-  const prodQ = useQuery({ queryKey: ['products', store?.id], enabled: !!store && !!pid, queryFn: () => api<{ products: Product[] }>('GET', `/v1/stores/${store!.id}/lite/products`) });
+export function Shell({ children }: { children: ReactNode }) {
+  const { store, plan, frontUrl, lite, stores, selectStore } = useStore();
+  const { signOut } = useAuth();
+  const loc = useLocation();
+  const [menu, setMenu] = useState(false);
 
-  if (!parts.length) return <span className="text-[13px] text-muted">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</span>;
-  const names: Record<string, string> = { orders: 'Orders', products: 'Products', new: 'New product' };
-  const label = (p: string, i: number) => {
-    if (i === 0) return names[p] ?? p;
-    if (oid) return orderQ.data ? `Order #${orderQ.data.number}` : 'Order';
-    if (pid) return prodQ.data?.products.find((x) => x.id === pid)?.title ?? 'Product';
-    return 'Details';
-  };
+  const ordersQ = useQuery({
+    queryKey: ['orders', 'counts', store?.id], enabled: !!store,
+    queryFn: () => api<{ counts: Record<string, number> }>('GET', `/v1/stores/${store!.id}/lite/orders`),
+  });
+  const counts = ordersQ.data?.counts ?? {};
+  const needsYou = (counts.new ?? 0) + (counts.preparing ?? 0) + (counts.ready ?? 0);
+  const pl = planLabel(plan);
+  const host = storefrontHost(frontUrl) || (store ? `${store.slug}.surge.sh` : '');
+
+  useEffect(() => { setMenu(false); }, [loc.pathname]);
+  const title = useMemo(() => {
+    if (loc.pathname === '/') return 'Home';
+    const seg = loc.pathname.split('/')[1] ?? '';
+    return seg.charAt(0).toUpperCase() + seg.slice(1);
+  }, [loc.pathname]);
+
   return (
-    <div className="flex items-center gap-1.5 text-[13px]">
-      {parts.map((p, i) => (
-        <span key={i} className="flex items-center gap-1.5">
-          {i > 0 && <span className="text-line">/</span>}
-          <span className={cx('max-w-[280px] truncate', i === parts.length - 1 ? 'font-medium text-ink' : 'text-muted')}>{label(p, i)}</span>
-        </span>
-      ))}
+    <div className="flex min-h-screen bg-bg">
+      <aside className="fixed inset-y-0 left-0 z-20 flex w-[236px] flex-col bg-rail px-3 py-4 max-[1023px]:w-[68px] max-[1023px]:px-2">
+        <Link to="/" title="Shopmate" className="flex items-center gap-2.5 rounded-btn px-1.5 py-1 max-[1023px]:justify-center max-[1023px]:px-0">
+          <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-white text-[13px] font-bold text-ink">S</span>
+          <span className="text-sm font-semibold tracking-[-.01em] text-white max-[1023px]:hidden">shopmate</span>
+        </Link>
+
+        <button onClick={() => setMenu((v) => !v)} title={store?.name ?? 'Your store'}
+          className="mt-3 flex items-center gap-2 rounded-btn px-2 py-2 text-left hover:bg-white/[.06] max-[1023px]:justify-center max-[1023px]:px-0">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-[7px] bg-white/10 text-2xs font-bold text-white">
+            {lite?.store?.logo_url ? <img src={lite.store.logo_url} alt="" className="h-full w-full object-cover" /> : (store?.name ?? 'S').slice(0, 1)}
+          </span>
+          <span className="min-w-0 flex-1 max-[1023px]:hidden">
+            <span className="block truncate text-xs font-semibold text-white">{store?.name ?? 'Your store'}</span>
+            <span className="block truncate text-2xs text-railMut">{host}</span>
+          </span>
+          <ChevronDown size={14} className={cx('text-railMut transition-transform max-[1023px]:hidden', menu && 'rotate-180')} />
+        </button>
+        {menu && (
+          <div className="pop-in mt-1 rounded-card bg-white p-1.5 shadow-pop max-[1023px]:absolute max-[1023px]:left-[60px] max-[1023px]:top-[92px] max-[1023px]:z-30 max-[1023px]:w-56">
+            {stores.length > 1 && (
+              <>
+                <p className="px-2.5 pb-1 pt-1 text-2xs font-semibold uppercase tracking-wide text-mut">Your shops</p>
+                {stores.map((s) => (
+                  <button key={s.id} onClick={() => { selectStore(s.id); setMenu(false); }}
+                    className="flex w-full items-center gap-2 rounded-btn px-2.5 py-2 text-left text-xs font-medium text-ink hover:bg-surface2">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] bg-rail text-2xs font-bold text-white">{(s.name || 'S').slice(0, 1)}</span>
+                    <span className="min-w-0 flex-1 truncate">{s.name}</span>
+                    {s.id === store?.id && <Check size={13} className="shrink-0 text-ink" />}
+                  </button>
+                ))}
+                <div className="my-1 h-px bg-line" />
+              </>
+            )}
+            <a href={frontUrl || '#'} target="_blank" rel="noreferrer"
+              className="flex items-center gap-2 rounded-btn px-2.5 py-2 text-xs font-medium text-ink hover:bg-surface2">
+              <ExternalLink size={13} /> Open your store
+            </a>
+            <Link to="/storefront" className="flex items-center gap-2 rounded-btn px-2.5 py-2 text-xs font-medium text-ink hover:bg-surface2">
+              <Store size={13} /> Storefront settings
+            </Link>
+          </div>
+        )}
+
+        <nav className="mt-4 flex-1 space-y-4 overflow-y-auto">
+          {nav.map((g) => (
+            <div key={g.group}>
+              <p className="mb-1 px-2.5 text-2xs font-semibold uppercase tracking-[.08em] text-white/35 max-[1023px]:hidden">{g.group}</p>
+              <div className="space-y-0.5">
+                {g.items.map((it) => (
+                  <NavItem key={it.to} to={it.to} label={it.label} icon={it.icon} count={it.to === '/orders' ? needsYou : undefined} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        <div className="mt-3 rounded-card bg-white/[.06] p-3 max-[1023px]:hidden">
+          <div className="flex items-center gap-1.5 text-2xs font-semibold text-white">
+            <Sparkles size={12} /> {pl.name}
+          </div>
+          <p className="mt-0.5 text-2xs text-railMut">{pl.note || 'All features on'}</p>
+          <Link to="/account" className="mt-2 flex items-center gap-1 text-2xs font-semibold text-white hover:underline">
+            Manage plan <ArrowUpRight size={11} />
+          </Link>
+        </div>
+        <button onClick={signOut} title="Sign out" className="mt-2 flex items-center gap-2 rounded-btn px-2.5 py-2 text-2xs font-medium text-railMut hover:bg-white/[.06] hover:text-white max-[1023px]:justify-center max-[1023px]:px-0">
+          <LogOut size={13} /> <span className="max-[1023px]:hidden">Sign out</span>
+        </button>
+      </aside>
+
+      <div className="ml-[236px] flex min-h-screen min-w-0 flex-1 flex-col max-[1023px]:ml-[68px] ">
+        <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-line bg-bg/85 px-6 backdrop-blur">
+          <div className="ml-auto flex items-center gap-2">
+            <QuickSearch />
+            {frontUrl && (
+              <a href={frontUrl} target="_blank" rel="noreferrer"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-btn bg-white px-3 text-sm font-semibold text-ink shadow-card ring-1 ring-inset ring-line hover:bg-surface2">
+                <span className="hidden lg:inline">View store</span> <ExternalLink size={13} className="text-mut" />
+              </a>
+            )}
+            {needsYou > 0 && (
+              <Link to="/orders?status=new" className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-btn bg-white px-3 text-sm font-semibold text-ink shadow-card ring-1 ring-inset ring-line hover:bg-surface2">
+                <Badge tone="warn" dot>{needsYou} to do</Badge>
+              </Link>
+            )}
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-[1280px] flex-1 px-6 py-6">{children}</main>
+      </div>
     </div>
   );
 }

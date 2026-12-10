@@ -1,9 +1,28 @@
-@import '@fontsource-variable/inter';
-@import '@fontsource/instrument-serif';
-@tailwind base; @tailwind components; @tailwind utilities;
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
 html, body, #root { height: 100%; }
-body { @apply bg-paper text-ink font-sans antialiased; font-size: 14px; font-variant-numeric: tabular-nums; }
-*:focus-visible { outline: 2px solid rgba(196,72,44,.6); outline-offset: 2px; border-radius: 6px; }
-@keyframes shimmer { 0% { background-position: -200px 0 } 100% { background-position: 200px 0 } }
-.skel { background: linear-gradient(90deg,#F1EEE9 0,#F8F6F2 40px,#F1EEE9 80px); background-size: 400px 100%; animation: shimmer 1.2s infinite linear; border-radius: 8px; }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+body {
+  @apply bg-bg text-ink font-sans antialiased;
+  font-feature-settings: 'cv05' 1, 'ss03' 1;
+  font-size: 14px;
+}
+.tnum, td { font-variant-numeric: tabular-nums; }
+*:focus-visible { outline: 2px solid #303030; outline-offset: 2px; border-radius: 6px; }
+::selection { background: #303030; color: #fff; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #D4D4D4; border-radius: 8px; border: 2px solid #F1F1F1; }
+::-webkit-scrollbar-track { background: transparent; }
+
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+.skel { position: relative; overflow: hidden; background: #EDEDED; border-radius: 6px; }
+.skel::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent); animation: shimmer 1.4s infinite; }
+
+@keyframes fade-up { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.fade-up { animation: fade-up .18s ease-out both; }
+@keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+.pop-in { animation: pop-in .16s ease-out both; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

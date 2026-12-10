@@ -10,6 +10,7 @@ import 'push.dart';
 import 'products.dart';
 import 'settings.dart';
 import 'store.dart';
+import 'lucide_nav.dart';
 import 'theme.dart';
 import 'desktop/desk.dart';
 import 'updater_web.dart' if (dart.library.io) 'updater.dart';
@@ -284,10 +285,12 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerPr
           index: ix,
           onTap: (i) { if (i != ix) { HapticFeedback.mediumImpact(); _fade.forward(from: 0); } setState(() => ix = i); s.tab = i; s.tick.value++; },
           items: [
-            FloatNavItem(Icons.storefront_outlined, Icons.storefront, t('mystore')),
-            FloatNavItem(Icons.checkroom_outlined, Icons.checkroom, t('products')),
-            FloatNavItem(Icons.receipt_long_outlined, Icons.receipt_long, t('orders'), badge: s.orderBadge),
-            FloatNavItem(Icons.settings_outlined, Icons.settings, t('settings')),
+            // The site's own four icons (house, box, shopping bag for Orders, gear), line when idle and filled when
+            // chosen. No shape sits behind the chosen tab: the glyph itself carries the state.
+            FloatNavItem('home', t('mystore')),
+            FloatNavItem('package', t('products')),
+            FloatNavItem('bag', t('orders'), badge: s.orderBadge),
+            FloatNavItem('settings', t('settings')),
           ],
         ),
         ),
@@ -297,8 +300,8 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerPr
 }
 
 class FloatNavItem {
-  const FloatNavItem(this.icon, this.selectedIcon, this.label, {this.badge});
-  final IconData icon, selectedIcon;
+  const FloatNavItem(this.icon, this.label, {this.badge});
+  final String icon;
   final String label;
   final ValueListenable<int>? badge;
 }
@@ -348,7 +351,7 @@ class _FloatNavTab extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
-    final Widget base = Icon(on ? item.selectedIcon : item.icon, size: 22, color: on ? Colors.white : mut);
+    final Widget base = NavIcon(name: item.icon, active: on, color: on ? ink : mut, cut: Colors.white, size: 22);
     Widget icon = base;
     if (item.badge != null) {
       icon = ValueListenableBuilder<int>(valueListenable: item.badge!, builder: (_, n, _) => Badge(isLabelVisible: n > 0, label: Text('$n'), child: base));
@@ -362,14 +365,7 @@ class _FloatNavTab extends StatelessWidget {
         radius: 36,
         highlightShape: BoxShape.circle,
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          AnimatedContainer(
-            duration: kQuick,
-            curve: kEaseOut,
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: on ? ink : Colors.transparent, shape: BoxShape.circle),
-            child: Center(child: icon),
-          ),
+          SizedBox(width: 40, height: 40, child: Center(child: icon)),
           const SizedBox(height: 1),
           Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, height: 1.1, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? ink : mut)),
         ]),

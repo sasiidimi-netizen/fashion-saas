@@ -362,11 +362,25 @@ class _StoreTabState extends State<StoreTab> {
                   ),
                 if (dash == null && err == null)
                   // Holds the Sales card's place on first load, so the buttons below do not jump down when the numbers arrive.
+                  // The placeholder wears the card's own shape, so the wait reads as "loading the numbers"
+                  // rather than as a broken banner sitting where something should have been.
                   SkeletonScope(child: Container(
                     key: const Key('sales_skeleton'),
                     height: 263,
                     margin: const EdgeInsets.only(bottom: 12),
-                    decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(16)),
+                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+                    decoration: BoxDecoration(color: const Color(0xFF303030), borderRadius: BorderRadius.circular(16)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      skelBar(64, 10),
+                      const SizedBox(height: 16),
+                      skelBar(148, 34, radius: 8),
+                      const SizedBox(height: 12),
+                      skelBar(104, 12),
+                      const Spacer(),
+                      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                        for (var i = 0; i < 7; i++) skelBar(24, 26, radius: 6),
+                      ]),
+                    ]),
                   )),
                 if (dash != null) ...[
                   SalesCard(
@@ -433,6 +447,13 @@ class _StoreTabState extends State<StoreTab> {
     );
   }
 }
+
+/// A rounded bar standing in for text or a chart mark inside a dark card skeleton.
+Widget skelBar(double w, double h, {double radius = 4}) => Container(
+      width: w,
+      height: h,
+      decoration: BoxDecoration(color: const Color(0x2EFFFFFF), borderRadius: BorderRadius.circular(radius)),
+    );
 
 /// Logo, cover, colour, tagline and about text. One screen, one Save button.
 class EditLook extends StatefulWidget {
