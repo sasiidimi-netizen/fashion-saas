@@ -110,3 +110,14 @@ Ran every page at 1440, 1280 and 390 and read the results instead of trusting th
 | `prettyBody` in lib/notifications.ts rewrote the worker's "Rs 2,998" into "₹2,998" | it no longer rewrites money; the browser was the only surface doing it |
 | input labels carried a rupee sign ("Price (₹)", "Fee ₹") | "Price", "Compare at", "Fee", with "in rupees" in the help line |
 | a notification body and a product tile name ended in an ellipsis at 390 | both wrap to two lines (line-clamp-2) instead of cutting a word |
+
+## Seventh pass: the first paint
+Source: Stripe and Linear both draw the page's own shape while it loads; Shopify's admin never shows a
+spinner alone on a blank field. Measured: with the API held 3s, the old boot screen was a centred spinner
+on an empty white page.
+
+- The boot screen is now the shop's skeleton: the dark rail with its nav rows, the header hairline, the
+  title, four stat blocks and the two-column body, all at the heights the real page uses. Nothing moves
+  when the data lands, because the shapes are already the right size.
+- Analytics' loading bars are now bar-shaped (label line, value, track) instead of one grey block, so the
+  loading state and the loaded state occupy the same height.

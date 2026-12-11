@@ -4,7 +4,7 @@ import { useStore } from './lib/store';
 import { Shell } from './components/Shell';
 import { useState } from 'react';
 import { WifiOff } from 'lucide-react';
-import { Button, Spinner } from './components/ui';
+import { Button, Skeleton, Spinner } from './components/ui';
 import SignIn from './pages/SignIn';
 import Home from './pages/Home';
 import Orders from './pages/Orders';
@@ -51,10 +51,41 @@ function Gated({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+// The first paint is a shop, not a spinner in a void: the rail, the header and the shape of the
+// page are already there, so nothing jumps when the data lands.
 function Splash() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-bg">
-      <div className="flex items-center gap-2 text-sm font-medium text-ink2"><Spinner /> Opening your shop…</div>
+    <div className="flex min-h-screen bg-bg" aria-busy="true" aria-label="Opening your shop">
+      <aside className="fixed inset-y-0 left-0 hidden w-[236px] flex-col bg-rail px-3 py-4 lg:flex">
+        <div className="flex items-center gap-3 px-1.5 py-1">
+          <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-white text-[13px] font-bold text-ink">S</span>
+          <span className="text-sm font-semibold text-white">shopmate</span>
+        </div>
+        <div className="mt-4 space-y-1">
+          {[86, 62, 74, 58, 68, 60, 52].map((w, i) => (
+            <div key={i} className="flex h-9 items-center gap-3 px-2.5">
+              <span className="h-4 w-4 shrink-0 rounded-[5px] bg-white/[.08]" />
+              <span className="h-3 rounded-full bg-white/[.06]" style={{ width: `${w}px` }} />
+            </div>
+          ))}
+        </div>
+        <div className="mt-auto h-16 rounded-card bg-white/[.06]" />
+      </aside>
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col lg:ml-[236px]">
+        <div className="h-14 border-b border-line" />
+        <main className="mx-auto w-full max-w-[1280px] px-6 py-6">
+          <Skeleton className="h-8 w-72" />
+          <Skeleton className="mt-2 h-4 w-40" />
+          <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[94px] rounded-card" />)}
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <Skeleton className="h-[300px] rounded-card lg:col-span-2" />
+            <Skeleton className="h-[300px] rounded-card" />
+          </div>
+        </main>
+      </div>
+      <span className="sr-only">Opening your shop…</span>
     </div>
   );
 }

@@ -96,7 +96,7 @@ export default function Analytics() {
         <Card>
           <CardHead title="Orders by status" subtitle="All time" />
           <div className="mt-3">
-            {countsQ.isLoading ? <Skeleton className="h-28 w-full" />
+            {countsQ.isLoading ? <BarSkeleton rows={3} />
               : countsQ.isError ? <p className="text-xs text-ink2">Could not load. <button type="button" onClick={() => void countsQ.refetch()} className="font-semibold text-ink underline underline-offset-2">Try again</button></p>
               : statusRows.length ? <BarList rows={statusRows} /> : <Empty title="No orders yet" body="Once orders come in they show here." />}
           </div>
@@ -108,7 +108,7 @@ export default function Analytics() {
         <Card>
           <CardHead title="Top products" subtitle="By units sold, all time" />
           <div className="mt-3">
-            {dashQ.isLoading ? <Skeleton className="h-32 w-full" />
+            {dashQ.isLoading ? <BarSkeleton rows={5} />
               : dashQ.isError ? <p className="text-xs text-ink2">Could not load. <button type="button" onClick={() => void dashQ.refetch()} className="font-semibold text-ink underline underline-offset-2">Try again</button></p>
               : <BarList rows={(dashQ.data?.top_products ?? []).map((p) => ({ label: p.title, value: p.qty }))} format={(v) => `${v} sold`} />}
           </div>
@@ -131,6 +131,23 @@ export default function Analytics() {
           </div>
         </Card>
       </div>
+    </div>
+  );
+}
+
+/** Loading bars that occupy the same height as the bar list they replace. */
+function BarSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <div className="space-y-2.5" aria-hidden>
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i}>
+          <div className="flex items-center justify-between gap-3">
+            <Skeleton className="h-3" style={{ width: `${58 - i * 7}%` }} />
+            <Skeleton className="h-3 w-6" />
+          </div>
+          <Skeleton className="mt-1.5 h-1.5 rounded-full" style={{ width: `${86 - i * 13}%` }} />
+        </div>
+      ))}
     </div>
   );
 }

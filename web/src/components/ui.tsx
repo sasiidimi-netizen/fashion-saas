@@ -1,6 +1,6 @@
 import {
   createContext, useCallback, useContext, useEffect, useRef, useState,
-  type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode,
+  type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode,
   type TextareaHTMLAttributes, type SelectHTMLAttributes,
 } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -249,7 +249,7 @@ export function ErrorState({ title = 'That did not load', body = 'The shop did n
   );
 }
 
-export function Skeleton({ className }: { className?: string }) { return <div className={cx('skel', className)} />; }
+export function Skeleton({ className, style }: { className?: string; style?: CSSProperties }) { return <div className={cx('skel', className)} style={style} />; }
 
 export function LoadingRows({ rows = 5 }: { rows?: number }) {
   return (
