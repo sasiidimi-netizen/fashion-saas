@@ -105,6 +105,7 @@ export default function Storefront() {
   const removeBrand = useMutation({
     mutationFn: (kind: 'logo' | 'hero') => api('DELETE', `/v1/stores/${store!.id}/brand-image?kind=${kind}`),
     onSuccess: () => { toast.push('Removed'); void qc.invalidateQueries({ queryKey: ['settings'] }); },
+    onError: (e: any) => toast.push((e as ApiError).message || 'Could not remove it', 'bad'),
   });
   const addSlide = useMutation({
     mutationFn: (file: File) => api('POST', `/v1/stores/${store!.id}/slides`, undefined, { raw: file, headers: { 'content-type': file.type || 'image/jpeg' } }),
@@ -114,6 +115,7 @@ export default function Storefront() {
   const delSlide = useMutation({
     mutationFn: (i: number) => api('DELETE', `/v1/stores/${store!.id}/slides?i=${i}`),
     onSuccess: () => { toast.push('Slide removed'); void qc.invalidateQueries({ queryKey: ['settings'] }); },
+    onError: (e: any) => toast.push((e as ApiError).message || 'Could not remove the slide', 'bad'),
   });
   const addZone = useMutation({
     mutationFn: () => api('POST', `/v1/stores/${store!.id}/lite/zones`, { name: zoneName.trim(), fee_paise: Math.round(Number(zoneFee || 0) * 100) }),
@@ -145,6 +147,7 @@ export default function Storefront() {
   const delZone = useMutation({
     mutationFn: (id: string) => api('DELETE', `/v1/stores/${store!.id}/lite/zones/${id}`),
     onSuccess: () => { toast.push('Area removed'); void qc.invalidateQueries({ queryKey: ['settings'] }); },
+    onError: (e: any) => toast.push(e?.message || 'Could not remove the area', 'bad'),
   });
 
   const host = storefrontHost(frontUrl);

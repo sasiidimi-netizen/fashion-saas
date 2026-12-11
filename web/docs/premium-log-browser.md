@@ -311,3 +311,21 @@ The missing-data class has a mirror image on the write side, and it was live on 
     checked with a failure toast; after, it stays unchecked and the toast explains.
 19. "Mark this notification read" had no failure path at all: if the call failed the row simply stayed unread
     with no word about it. It now says so.
+
+## Twenty-third pass: every write, forced to fail
+Each write in the app was made to fail on purpose - a 500 returned to that one call, with reads left working -
+and then the screen was read back to see what it claimed.
+
+| write | what stayed on screen | verdict |
+| --- | --- | --- |
+| Orders row, Mark packed | row unchanged, "Something went wrong. Try again." | honest |
+| Order detail, Mark packed | chip unchanged, same message | honest |
+| Storefront, all five switches | reverted to the server's value, then the message | fixed tonight |
+| Storefront, delete a category | list unchanged, message | honest |
+| Storefront, rename a category | message; the text box keeps what was typed | kept on purpose: a field you just typed in is understood as unsaved, and throwing away typing on a flaky connection is worse |
+| Product editor, Save changes | stays on the editor, nothing saved, message | honest |
+| Notifications, mark one read | said nothing | fixed tonight: it now says so |
+| Notifications, mark all read | button is disabled when nothing is unread, so this path cannot be reached with data; untested |
+| Storefront, remove a logo, a slide, or a delivery area | said nothing on failure | fixed tonight: each has a message now. The demo shop has no slides or areas, so these three are code-verified, not click-verified |
+
+20. Three deletes and one read-mark had no failure path at all. They do now.
