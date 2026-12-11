@@ -223,7 +223,10 @@ class _SalesCardState extends State<SalesCard> {
               child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                 // The number above the bar: a chart you can read without tapping.
                 if (bars[i].$2 > 0) ...[
-                  Text('${bars[i].$2}', maxLines: 1, style: TextStyle(color: (mode == 'today' || mode == '7d') && i == bars.length - 1 ? Colors.white : Colors.white70, fontSize: Tx.micro, fontWeight: FontWeight.w600, height: 1.1)),
+                  // Rupees, like the headline above it. Printing the raw paise made a Rs 42.40 day
+                  // read "4240" next to a headline of "Rs 0", and the narrow column then clipped
+                  // even that. FittedBox shrinks a long figure instead of cutting it in half.
+                  FittedBox(fit: BoxFit.scaleDown, child: Text(rupees(bars[i].$2).replaceFirst('Rs ', ''), maxLines: 1, softWrap: false, style: TextStyle(color: (mode == 'today' || mode == '7d') && i == bars.length - 1 ? Colors.white : Colors.white70, fontSize: Tx.micro, fontWeight: FontWeight.w600, height: 1.1))),
                   const SizedBox(height: 4),
                 ] else
                   const SizedBox(height: 16),
