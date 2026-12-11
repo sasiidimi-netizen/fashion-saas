@@ -96,7 +96,9 @@ export default function Analytics() {
         <Card>
           <CardHead title="Orders by status" subtitle="All time" />
           <div className="mt-3">
-            {countsQ.isLoading ? <Skeleton className="h-28 w-full" /> : statusRows.length ? <BarList rows={statusRows} /> : <Empty title="No orders yet" body="Once orders come in they show here." />}
+            {countsQ.isLoading ? <Skeleton className="h-28 w-full" />
+              : countsQ.isError ? <p className="text-xs text-ink2">Could not load. <button type="button" onClick={() => void countsQ.refetch()} className="font-semibold text-ink underline underline-offset-2">Try again</button></p>
+              : statusRows.length ? <BarList rows={statusRows} /> : <Empty title="No orders yet" body="Once orders come in they show here." />}
           </div>
           <Link to="/orders" className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-ink2 hover:text-ink">See orders <ArrowRight size={12} /></Link>
         </Card>
@@ -107,6 +109,7 @@ export default function Analytics() {
           <CardHead title="Top products" subtitle="By units sold, all time" />
           <div className="mt-3">
             {dashQ.isLoading ? <Skeleton className="h-32 w-full" />
+              : dashQ.isError ? <p className="text-xs text-ink2">Could not load. <button type="button" onClick={() => void dashQ.refetch()} className="font-semibold text-ink underline underline-offset-2">Try again</button></p>
               : <BarList rows={(dashQ.data?.top_products ?? []).map((p) => ({ label: p.title, value: p.qty }))} format={(v) => `${v} sold`} />}
           </div>
         </Card>
@@ -123,7 +126,8 @@ export default function Analytics() {
                 <span className="tnum ml-auto text-sm font-semibold">{inr(c.total_paise)}</span>
               </div>
             ))}
-            {custQ.isFetched && !(custQ.data?.customers ?? []).length && <p className="text-xs text-mut">No customers yet.</p>}
+            {custQ.isError && <p className="text-xs text-ink2">Could not load. <button type="button" onClick={() => void custQ.refetch()} className="font-semibold text-ink underline underline-offset-2">Try again</button></p>}
+            {custQ.isFetched && !custQ.isError && !(custQ.data?.customers ?? []).length && <p className="text-xs text-mut">No customers yet.</p>}
           </div>
         </Card>
       </div>

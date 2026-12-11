@@ -124,7 +124,7 @@ export default function Home() {
 
         <div className="space-y-4">
           <Card>
-            <CardHead title="Needs you" subtitle={`${(counts.new ?? 0) + (counts.preparing ?? 0) + (counts.ready ?? 0)} things open`} />
+            <CardHead title="Needs you" subtitle={countsQ.isError ? 'Could not load' : `${(counts.new ?? 0) + (counts.preparing ?? 0) + (counts.ready ?? 0)} things open`} />
             <div className="mt-3 space-y-1.5">
               {[
                 { k: 'new', t: 'to confirm', icon: <Clock3 size={14} /> },
@@ -134,7 +134,7 @@ export default function Home() {
                 <Link key={r.k} to={`/orders?status=${r.k}`} className="flex items-center gap-3 rounded-btn px-2 py-2 hover:bg-surface2">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-black/[.05] text-ink2">{r.icon}</span>
                   <span className="text-sm text-ink">
-                    <span className="tnum font-semibold">{counts[r.k] ?? 0}</span> {r.t}
+                    <span className="tnum font-semibold">{countsQ.isError ? '—' : (counts[r.k] ?? 0)}</span> {r.t}
                   </span>
                   <ArrowRight size={13} className="ml-auto text-mut" />
                 </Link>

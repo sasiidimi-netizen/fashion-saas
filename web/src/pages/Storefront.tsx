@@ -6,7 +6,7 @@ import { storefrontHost, useStore } from '../lib/store';
 import { inr } from '../lib/format';
 import QRCode from 'qrcode';
 import { posterWithFallback } from '../lib/poster';
-import { Badge, Button, Card, CardHead, CopyField, Field, Input, PageHead, Select, Switch, TextArea, useToast, Thumb } from '../components/ui';
+import { Badge, Button, Card, CardHead, CopyField, ErrorState, Field, Input, PageHead, Select, Skeleton, Switch, TextArea, useToast, Thumb } from '../components/ui';
 
 // Same eight accent colours the phone app offers (store.dart `swatches`), drawn the same way:
 // a 48px circle, a 3px ring and a check on the chosen one.
@@ -164,6 +164,21 @@ export default function Storefront() {
   }, [url]);
   const zones: { id: string; name: string; fee_paise: number }[] = s?.zones ?? [];
   const slides: string[] = s?.slides ?? [];
+
+  // Editing a storefront that never loaded would save blanks over the seller's real settings,
+  // so the form stays closed until the settings are actually here.
+  if (sQ.isLoading) return (
+    <div className="space-y-4">
+      <Skeleton className="h-9 w-56" />
+      <Skeleton className="h-28 w-full rounded-card" />
+      <Skeleton className="h-64 w-full rounded-card" />
+    </div>
+  );
+  if (sQ.isError) return (
+    <div className="rounded-card bg-surface ring-1 ring-line">
+      <ErrorState title="Your storefront settings did not load" body="Nothing has changed. Editing stays closed until the shop answers, so a save cannot overwrite your real settings." onRetry={() => void sQ.refetch()} busy={sQ.isFetching} />
+    </div>
+  );
 
   return (
     <div className="fade-up">

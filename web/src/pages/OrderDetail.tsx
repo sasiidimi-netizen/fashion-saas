@@ -7,7 +7,7 @@ import { useStore } from '../lib/store';
 import type { Order } from '../lib/types';
 import { inr, phoneShow, when } from '../lib/format';
 import { CANCEL_REASONS, canCancel, canReturn, label, nextStep, tone } from '../lib/status';
-import { Badge, Button, Card, CardHead, Empty, Field, Input, Modal, PageHead, Select, Skeleton, useToast } from '../components/ui';
+import { Badge, Button, Card, CardHead, Empty, ErrorState, Field, Input, Modal, PageHead, Select, Skeleton, useToast } from '../components/ui';
 
 const toneMap = { ok: 'ok', warn: 'warn', bad: 'bad', info: 'info', muted: 'muted' } as const;
 
@@ -43,6 +43,9 @@ export default function OrderDetail() {
 
   const o = orderQ.data;
   if (orderQ.isLoading) return <div className="space-y-3"><Skeleton className="h-8 w-52" /><Skeleton className="h-64 w-full rounded-card" /></div>;
+  // A request that failed is not a deleted order. Saying "not found" here would send the seller
+  // looking for a lost sale that is still there.
+  if (orderQ.isError) return <div className="rounded-card bg-surface ring-1 ring-line"><ErrorState title="This order did not load" body="The shop did not answer. The order is still there." onRetry={() => void orderQ.refetch()} busy={orderQ.isFetching} /></div>;
   if (!o) return <Empty title="Order not found" body="It may have been deleted." action={<Link to="/orders"><Button>Back to orders</Button></Link>} />;
 
   const step = nextStep(o.status, o.method);

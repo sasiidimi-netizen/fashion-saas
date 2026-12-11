@@ -4,7 +4,7 @@ import { MessageCircle, Search, Users } from 'lucide-react';
 import { api } from '../lib/api';
 import { useStore } from '../lib/store';
 import { inr, phoneShow, plural, when } from '../lib/format';
-import { Button, Empty, LoadingRows, PageHead, Table, Td, Th } from '../components/ui';
+import { Button, Empty, LoadingRows, PageHead, Table, Td, Th, ErrorState } from '../components/ui';
 
 interface Cust { phone: string; name: string; orders: number; total_paise: number; last_order: string }
 
@@ -29,21 +29,25 @@ export default function Customers() {
     <div className="fade-up">
       <PageHead
         title="Customers"
-        subtitle={custQ.data ? `${plural(all.length, 'buyer')} · ${repeat} came back · ${inr(spent)} counted` : 'Loading…'}
+        subtitle={custQ.data ? `${plural(all.length, 'buyer')} · ${repeat} came back · ${inr(spent)} counted` : custQ.isError ? 'Could not load' : 'Loading…'}
       />
 
       <div className="mb-3 flex items-center gap-2">
-        <div className="flex h-9 w-[300px] items-center gap-2 rounded-btn bg-white px-3 shadow-card ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-ink">
+        <div className="flex h-9 w-[300px] items-center gap-2 rounded-btn bg-white px-3 ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-ink">
           <Search size={15} className="text-mut" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or phone" className="w-full bg-transparent text-sm focus:outline-none" />
         </div>
-        <span className="ml-auto text-xs text-ink2">{rows.length} shown</span>
+        <span className="ml-auto text-xs text-ink2">{rows.length === all.length ? plural(all.length, 'buyer') : `${rows.length} of ${all.length}`}</span>
       </div>
 
       {custQ.isLoading ? (
-        <div className="rounded-card bg-surface shadow-card ring-1 ring-line"><LoadingRows rows={6} /></div>
+        <div className="rounded-card bg-surface ring-1 ring-line"><LoadingRows rows={6} /></div>
+      ) : custQ.isError ? (
+        <div className="rounded-card bg-surface ring-1 ring-line">
+          <ErrorState title="Customers did not load" body="The shop did not answer. Nothing is lost." onRetry={() => void custQ.refetch()} busy={custQ.isFetching} />
+        </div>
       ) : !rows.length ? (
-        <div className="rounded-card bg-surface shadow-card ring-1 ring-line">
+        <div className="rounded-card bg-surface ring-1 ring-line">
           <Empty icon={<Users size={20} />} title={all.length ? 'Nothing matches' : 'No customers yet'} body={all.length ? 'Try another name or number.' : 'Every buyer who places an order shows up here with what they spent.'} />
         </div>
       ) : (

@@ -45,3 +45,18 @@ Preview: https://preview.shopmate-app.pages.dev (preview branch only; production
 - Motion audit: confirm no animation runs without a user action on rebuild.
 - 360 / 411 widths and 1.15 / 1.2 text scale: not yet measured.
 - Deploy to the preview branch: blocked on a Cloudflare API token with Pages:Edit.
+
+## Second pass: failures that pretended to be good news
+Source: main's instruction to hunt the class where a failed request renders as a benign empty state.
+
+| where | what it said before | what it says now |
+| --- | --- | --- |
+| Order detail, failed read | "Order not found. It may have been deleted." | "This order did not load. The order is still there." + retry |
+| Customers, failed read | "No customers yet" | error state + retry |
+| Analytics, orders by status | "No orders yet" | error line + retry |
+| Analytics, top products | empty bars, no explanation | error line + retry |
+| Analytics, best customers | "No customers yet" | error line + retry |
+| Home, needs you | "0 things open" | "Could not load", counts show — |
+| Storefront, settings never loaded | the form opened with blank fields and Save all would write them over the real settings | form stays closed, skeleton then error + retry |
+
+That last one is the one that could have cost him data, not just trust.
