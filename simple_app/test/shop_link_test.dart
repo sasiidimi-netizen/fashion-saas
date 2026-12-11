@@ -3194,6 +3194,37 @@ void main() {
     expect(tabular, rights.length, reason: 'every money figure uses tabular figures');
     expect(spread, lessThan(1.0), reason: 'right edges must line up column to column');
   });
+
+  testWidgets('item 1: a press shows a state layer while the finger is down, and only then', (t) async {
+    String sel = 'all';
+    await t.pumpWidget(MaterialApp(
+      theme: buildTheme(),
+      home: Scaffold(body: StatefulBuilder(builder: (c, setState) => TabStrip(
+        tabs: const [TabItem('all', 'All'), TabItem('active', 'Active')],
+        selected: sel,
+        onSelect: (v) => setState(() => sel = v),
+        keyPrefix: 'p',
+      ))),
+    ));
+    await t.pumpAndSettle();
+    double overlayOpacity() {
+      final fades = find.descendant(of: find.byKey(const Key('p_active')), matching: find.byType(AnimatedOpacity));
+      if (fades.evaluate().isEmpty) return -1;
+      return (fades.evaluate().first.widget as AnimatedOpacity).opacity;
+    }
+    final atRest = overlayOpacity();
+    final g = await t.startGesture(t.getCenter(find.byKey(const Key('p_active'))));
+    await t.pump(const Duration(milliseconds: 120));
+    final pressed = overlayOpacity();
+    await g.up();
+    await t.pump(const Duration(milliseconds: 200));
+    final released = overlayOpacity();
+    // ignore: avoid_print
+    print('CHECK item1 press layer: at rest=$atRest, while pressed=$pressed, after release=$released');
+    expect(atRest, 0, reason: 'nothing changes at rest');
+    expect(pressed, 1, reason: 'a press must be acknowledged visually');
+    expect(released, 0, reason: 'and it must clear on release');
+  });
 }
 
 class _ImgClient implements HttpClient {

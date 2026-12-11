@@ -68,6 +68,53 @@ class SearchField extends StatelessWidget {
       );
 }
 
+/// A press layer for controls that are not Material buttons. Nothing changes at rest; while a
+/// finger is down a flat tint sits over the control and fades out on release, so a tap is
+/// acknowledged before anything happens. The tint is Material's pressed state layer: 12% of the
+/// ink colour on light surfaces, 12% of white on dark ones. The reference recording could not
+/// settle the weight (a press lasts a few frames and the capture is variable rate), so this is
+/// Material's standard, not a number measured from Shopify.
+class Pressable extends StatefulWidget {
+  const Pressable({super.key, required this.onTap, required this.child, this.radius = 999, this.onDark = false, this.behavior = HitTestBehavior.opaque});
+  final VoidCallback onTap;
+  final Widget child;
+  final double radius;
+  final bool onDark;
+  final HitTestBehavior behavior;
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> {
+  bool _down = false;
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: widget.behavior,
+        onTapDown: (_) => setState(() => _down = true),
+        onTapUp: (_) => setState(() => _down = false),
+        onTapCancel: () => setState(() => _down = false),
+        onTap: widget.onTap,
+        child: Stack(children: [
+          widget.child,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: _down ? 1 : 0,
+                duration: const Duration(milliseconds: 90),
+                curve: Curves.easeOut,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: widget.onDark ? const Color(0x1FFFFFFF) : const Color(0x1F000000),
+                    borderRadius: BorderRadius.circular(widget.radius),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ]),
+      );
+}
+
 /// One tab: an id the screen filters on, and the word shown.
 class TabItem {
   const TabItem(this.id, this.label);
@@ -219,9 +266,9 @@ class _TabStripState extends State<TabStrip> with SingleTickerProviderStateMixin
               ),
             Positioned.fill(child: Row(children: [
               for (var i = 0; i < widget.tabs.length; i++)
-                GestureDetector(
+                Pressable(
                   key: widget.keyPrefix == null ? null : Key('${widget.keyPrefix}_${widget.tabs[i].id}'),
-                  behavior: HitTestBehavior.opaque,
+                  radius: 999,
                   onTap: () {
                     HapticFeedback.selectionClick();
                     widget.onSelect(widget.tabs[i].id);
@@ -245,9 +292,9 @@ class _TabStripState extends State<TabStrip> with SingleTickerProviderStateMixin
                   ),
                 ),
               if (widget.trailingLabel != null)
-                GestureDetector(
+                Pressable(
                   key: widget.trailingKey,
-                  behavior: HitTestBehavior.opaque,
+                  radius: 999,
                   onTap: widget.onTrailing ?? () {},
                   child: SizedBox(
                     width: trailingW,

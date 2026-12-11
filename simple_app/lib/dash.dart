@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
+import 'controls.dart';
 import 'theme.dart';
 
 /// Sales card: dark, one big number, a bar chart. Today, 7 days or a custom date range.
@@ -139,8 +140,9 @@ class _SalesCardState extends State<SalesCard> {
       // The pill stays 34 high and stays exactly where it was drawn; the touch area grows to 44
       // by taking the 10 px of empty space below it (the gap under the row gives it back, so the
       // card's height and every figure under it are unchanged).
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      return Pressable(
+        radius: 20,
+        onDark: true,
         onTap: () { if (key == 'custom') { pickCustom(); } else { setState(() { mode = key; data = null; prevTotal = null; }); load(); } },
         child: SizedBox(
           height: 44,
