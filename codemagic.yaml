@@ -11,5 +11,56 @@ workflows:
         script: flutter pub get
       - name: Build release APK
         script: flutter build apk --release
+      - name: Sign with the Shopmate key
+        script: |
+          set -e
+          # The APK must carry the same signer as the versions already installed on sellers'
+          # phones, or Android refuses it as an update. The key never lives in this repo: it
+          # comes in as a base64 environment variable and is deleted after signing.
+          if [ -z "$SHOPMATE_KEYSTORE_B64" ]; then
+            echo "SHOPMATE_KEYSTORE_B64 is missing, so the APK would not install over the live app. Stopping."
+            exit 1
+          fi
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          BT="$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)"
+          KS="$CM_BUILD_DIR/simple_app/shopmate-debug.keystore"
+          printf '%s' "$SHOPMATE_KEYSTORE_B64" | base64 --decode > "$KS"
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          "$BT/zipalign" -p -f 4 "$APK" build/app/outputs/flutter-apk/aligned.apk
+          "$BT/apksigner" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \
+            --ks-key-alias androiddebugkey \
+            --out build/app/outputs/flutter-apk/shopmate.apk build/app/outputs/flutter-apk/aligned.apk
+          "$BT/apksigner" verify --print-certs build/app/outputs/flutter-apk/shopmate.apk
+          rm -f "$KS"
+      - name: Publish APK to the downloads repo
+        script: |
+          set -e
+          if [ -z "$DOWNLOADS_REPO_TOKEN" ]; then
+            echo "DOWNLOADS_REPO_TOKEN is missing, so the APK cannot be published."
+            exit 1
+          fi
+          VERSION="$(grep -m1 '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')"
+          CODE="$(grep -m1 '^version:' pubspec.yaml | sed 's/.*+//')"
+          APK=build/app/outputs/flutter-apk/shopmate.apk
+          REPO=sasiidimi-netizen/fashion-seller-app-downloads
+          TAG="v$VERSION"
+          AUTH="Authorization: token $DOWNLOADS_REPO_TOKEN"
+          RID="$(curl -s -H "$AUTH" "https://api.github.com/repos/$REPO/releases/tags/$TAG" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))')"
+          if [ -z "$RID" ]; then
+            RID="$(curl -s -X POST -H "$AUTH" -H 'Accept: application/vnd.github+json' \
+              "https://api.github.com/repos/$REPO/releases" \
+              -d "{\"tag_name\":\"$TAG\",\"name\":\"Shopmate $VERSION\",\"body\":\"Seller app $VERSION (build $CODE).\"}" \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')"
+          fi
+          # Replace any earlier asset of the same name so the public link always serves this build.
+          for AID in $(curl -s -H "$AUTH" "https://api.github.com/repos/$REPO/releases/$RID/assets" \
+              | python3 -c 'import json,sys; print(" ".join(str(a["id"]) for a in json.load(sys.stdin) if a["name"]=="shopmate.apk"))'); do
+            curl -s -X DELETE -H "$AUTH" "https://api.github.com/repos/$REPO/releases/assets/$AID" > /dev/null
+          done
+          curl -s -X POST -H "$AUTH" -H 'Content-Type: application/vnd.android.package-archive' \
+            --data-binary @"$APK" \
+            "https://uploads.github.com/repos/$REPO/releases/$RID/assets?name=shopmate.apk" \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin); print("published", d.get("name"), d.get("size"), d.get("browser_download_url"))'
     artifacts:
       - build/app/outputs/flutter-apk/app-release.apk
+      - build/app/outputs/flutter-apk/shopmate.apk
