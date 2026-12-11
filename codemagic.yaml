@@ -6,6 +6,8 @@ workflows:
     working_directory: simple_app
     environment:
       flutter: stable
+      groups:
+        - shopmate-release
     scripts:
       - name: Dependencies
         script: flutter pub get
