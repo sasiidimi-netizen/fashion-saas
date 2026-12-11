@@ -53,14 +53,14 @@ export default function Account() {
 
           <div className="mt-4 border-t border-line pt-3">
             <div className="flex items-center justify-between">
-              <h3 className="flex items-center gap-1.5 text-xs font-semibold text-ink"><Receipt size={13} className="text-mut" /> Receipts</h3>
+              <h3 className="flex items-center gap-2 text-xs font-semibold text-ink"><Receipt size={13} className="text-mut" /> Receipts</h3>
               <span className="text-2xs text-mut">{payments.length ? plural(payments.length, 'receipt') : 'none yet'}</span>
             </div>
             {payments.length ? (
               <div className="mt-2 space-y-1.5">
                 {payments.slice(0, 5).map((r: any, i: number) => (
                   <div key={r.id ?? i} className="flex items-center justify-between gap-2 rounded-btn bg-surface2 px-2.5 py-1.5 text-xs">
-                    <span className="flex min-w-0 items-center gap-1.5 text-ink2">
+                    <span className="flex min-w-0 items-center gap-2 text-ink2">
                       <CreditCard size={12} className="shrink-0" />
                       <span className="truncate">{when(r.decided_at || r.created_at)}</span>
                       {r.upi_ref ? <span className="truncate text-mut">· {r.upi_ref}</span> : null}

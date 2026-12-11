@@ -115,7 +115,7 @@ export default function Orders() {
                 <Link to={`/orders/${o.id}`} className="block">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="flex items-baseline gap-1.5"><span className="font-semibold text-ink">#{o.number}</span><span className="text-2xs text-mut">{when(o.created_at)}</span></p>
+                      <p className="flex items-baseline gap-2"><span className="font-semibold text-ink">#{o.number}</span><span className="text-2xs text-mut">{when(o.created_at)}</span></p>
                       <p className="mt-1 truncate text-sm font-medium text-ink">{o.customer_name || 'Walk-in'}</p>
                       <p className="text-2xs text-mut">{[kind, items ? plural(items, 'item') : null].filter(Boolean).join(' · ')}</p>
                     </div>
@@ -163,7 +163,7 @@ export default function Orders() {
           })}
         </Table>
       )}
-      <p className="mt-3 flex items-center gap-1.5 text-2xs text-mut"><Truck size={12} /> Confirming an order tells the buyer on WhatsApp. Nothing is sent by itself.</p>
+      <p className="mt-3 flex items-center gap-2 text-2xs text-mut"><Truck size={12} /> Confirming an order tells the buyer on WhatsApp. Nothing is sent by itself.</p>
     </div>
   );
 }

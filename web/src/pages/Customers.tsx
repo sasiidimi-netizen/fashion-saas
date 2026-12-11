@@ -51,7 +51,7 @@ export default function Customers() {
           {rows.map((c) => (
             <tr key={c.phone} className="transition-colors hover:bg-surface2">
               <Td>
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-3">
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/[.06] text-2xs font-semibold text-ink2">{(c.name || 'W').slice(0, 1).toUpperCase()}</span>
                   <span className="whitespace-nowrap font-medium">{c.name || 'Walk-in'}</span>
                   {c.orders > 1 && <span className="whitespace-nowrap rounded-full bg-okSoft px-1.5 py-0.5 text-2xs font-semibold text-ok">Repeat</span>}

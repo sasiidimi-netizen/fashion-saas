@@ -22,7 +22,7 @@ function NavItem({ to, label, icon: Icon, count }: { to: string; label: string; 
   return (
     <NavLink to={to} end={to === '/'} title={label}
       className={({ isActive }) => cx(
-        'group flex h-9 items-center gap-2.5 rounded-btn px-2.5 text-sm transition-colors max-[1023px]:justify-center max-[1023px]:px-0',
+        'group flex h-9 items-center gap-3 rounded-btn px-2.5 text-sm transition-colors max-[1023px]:justify-center max-[1023px]:px-0',
         isActive ? 'bg-railHi font-semibold text-white' : 'font-medium text-railMut hover:bg-white/[.06] hover:text-white',
       )}>
       <span className="relative flex shrink-0 items-center justify-center">
@@ -123,14 +123,14 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen bg-bg">
       <aside className="fixed inset-y-0 left-0 z-20 flex w-[236px] flex-col bg-rail px-3 py-4 max-[1023px]:w-[68px] max-[1023px]:px-2 max-[839px]:hidden">
-        <Link to="/" title="Shopmate" className="flex items-center gap-2.5 rounded-btn px-1.5 py-1 max-[1023px]:justify-center max-[1023px]:px-0">
+        <Link to="/" title="Shopmate" className="flex items-center gap-3 rounded-btn px-1.5 py-1 max-[1023px]:justify-center max-[1023px]:px-0">
           <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-white text-[13px] font-bold text-ink">S</span>
           <span className="text-sm font-semibold tracking-[-.01em] text-white max-[1023px]:hidden">shopmate</span>
         </Link>
 
         <button onClick={() => setMenu((v) => !v)} title={store?.name ?? 'Your store'}
           className="mt-3 flex items-center gap-2 rounded-btn px-2 py-2 text-left hover:bg-white/[.06] max-[1023px]:justify-center max-[1023px]:px-0">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-[7px] bg-white/10 text-2xs font-bold text-white">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white/10 text-2xs font-bold text-white">
             {lite?.store?.logo_url ? <img src={lite.store.logo_url} alt="" className="h-full w-full object-cover" /> : (store?.name ?? 'S').slice(0, 1)}
           </span>
           <span className="min-w-0 flex-1 max-[1023px]:hidden">
@@ -147,7 +147,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 {stores.map((s) => (
                   <button key={s.id} onClick={() => { selectStore(s.id); setMenu(false); }}
                     className="flex w-full items-center gap-2 rounded-btn px-2.5 py-2 text-left text-xs font-medium text-ink hover:bg-surface2">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] bg-rail text-2xs font-bold text-white">{(s.name || 'S').slice(0, 1)}</span>
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-lg bg-rail text-2xs font-bold text-white">{(s.name || 'S').slice(0, 1)}</span>
                     <span className="min-w-0 flex-1 truncate">{s.name}</span>
                     {s.id === store?.id && <Check size={13} className="shrink-0 text-ink" />}
                   </button>
@@ -179,7 +179,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="mt-3 rounded-card bg-white/[.06] p-3 max-[1023px]:hidden">
-          <div className="flex items-center gap-1.5 text-2xs font-semibold text-white">
+          <div className="flex items-center gap-2 text-2xs font-semibold text-white">
             <Sparkles size={12} /> {pl.name}
           </div>
           <p className="mt-0.5 text-2xs text-railMut">{pl.note || 'All features on'}</p>
@@ -197,7 +197,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="ml-auto flex items-center gap-2">
             {frontUrl && (
               <a href={frontUrl} target="_blank" rel="noreferrer"
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-btn bg-white px-3 text-sm font-semibold text-ink shadow-card ring-1 ring-inset ring-line hover:bg-surface2 max-[839px]:hidden">
+                className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-btn bg-white px-3 text-sm font-semibold text-ink shadow-card ring-1 ring-inset ring-line hover:bg-surface2 max-[839px]:hidden">
                 <span className="hidden lg:inline">View store</span> <ExternalLink size={13} className="text-mut" />
               </a>
             )}

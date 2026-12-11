@@ -21,7 +21,7 @@ export default function SignIn() {
   return (
     <div className="grid min-h-screen lg:grid-cols-[1fr_460px]">
       <div className="relative hidden flex-col justify-between bg-rail p-10 lg:flex">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-white text-[13px] font-bold text-ink">S</span>
           <span className="text-sm font-semibold text-white">shopmate</span>
         </div>

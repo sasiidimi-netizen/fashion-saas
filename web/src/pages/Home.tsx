@@ -125,8 +125,8 @@ export default function Home() {
                 { k: 'preparing', t: 'to pack', icon: <PackageCheck size={14} /> },
                 { k: 'ready', t: 'ready to hand over', icon: <Boxes size={14} /> },
               ].map((r) => (
-                <Link key={r.k} to={`/orders?status=${r.k}`} className="flex items-center gap-2.5 rounded-btn px-2 py-2 hover:bg-surface2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-[7px] bg-black/[.05] text-ink2">{r.icon}</span>
+                <Link key={r.k} to={`/orders?status=${r.k}`} className="flex items-center gap-3 rounded-btn px-2 py-2 hover:bg-surface2">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-black/[.05] text-ink2">{r.icon}</span>
                   <span className="text-sm text-ink">
                     <span className="tnum font-semibold">{counts[r.k] ?? 0}</span> {r.t}
                   </span>
@@ -139,7 +139,7 @@ export default function Home() {
           <Card>
             <CardHead title="Your store" subtitle="Live and taking orders" action={<Badge tone="ok" dot>Live</Badge>} />
             <div className="mt-3 flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-[10px] bg-surface2 text-sm font-bold text-ink2 ring-1 ring-inset ring-line">
+              <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-surface2 text-sm font-bold text-ink2 ring-1 ring-inset ring-line">
                 {settings.logo_url ? <img src={settings.logo_url} alt="" className="h-full w-full object-cover" /> : (store?.name ?? 'S').slice(0, 1)}
               </span>
               <div className="min-w-0">
@@ -174,7 +174,7 @@ export default function Home() {
               ].map((it) => {
                 const done = !!d?.checklist?.find((c) => c.key === it.k)?.done;
                 return (
-                  <Link key={it.k} to={it.to} className="flex items-center gap-2.5 rounded-btn px-1 py-1.5 hover:bg-surface2">
+                  <Link key={it.k} to={it.to} className="flex items-center gap-3 rounded-btn px-1 py-1.5 hover:bg-surface2">
                     <span className={done ? 'flex h-4 w-4 items-center justify-center rounded-full bg-ok text-white' : 'h-4 w-4 rounded-full ring-1 ring-inset ring-line'}>
                       {done && <Sparkles size={9} />}
                     </span>

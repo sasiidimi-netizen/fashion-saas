@@ -137,7 +137,7 @@ export default function OrderDetail() {
                 { t: 'Delivered', at: o.delivered_at },
                 { t: 'Returned', at: o.returned_at },
               ].filter((x) => x.at).map((x, i, arr) => (
-                <li key={x.t} className="flex gap-2.5">
+                <li key={x.t} className="flex gap-3">
                   <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-white">
                     {i === arr.length - 1 ? <Check size={9} /> : <span className="h-1.5 w-1.5 rounded-full bg-white" />}
                   </span>
@@ -148,7 +148,7 @@ export default function OrderDetail() {
                 </li>
               ))}
               {o.status === 'cancelled' && (
-                <li className="flex gap-2.5">
+                <li className="flex gap-3">
                   <span className="mt-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-bad text-white"><X size={9} /></span>
                   <div>
                     <p className="text-xs font-medium text-ink">Cancelled</p>

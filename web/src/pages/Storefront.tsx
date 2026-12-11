@@ -161,7 +161,7 @@ export default function Storefront() {
                 <p className="mb-1.5 text-xs font-semibold">Logo</p>
                 <div className="flex items-start gap-3">
                   <Thumb src={s?.logo_url} size={64} rounded="rounded-[12px]" />
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     <Button size="sm" loading={uploadBrand.isPending} onClick={() => logoRef.current?.click()}><ImagePlus size={13} /> {s?.logo_url ? 'Replace' : 'Upload'}</Button>
                     {s?.logo_url && <Button size="sm" variant="tertiary" onClick={() => removeBrand.mutate('logo')}>Remove</Button>}
                   </div>
@@ -171,10 +171,10 @@ export default function Storefront() {
               <div>
                 <p className="mb-1.5 text-xs font-semibold">Cover photo</p>
                 <div className="flex items-start gap-3">
-                  <div className="h-16 w-24 shrink-0 overflow-hidden rounded-[10px] bg-surface2 ring-1 ring-line">
+                  <div className="h-16 w-24 shrink-0 overflow-hidden rounded-xl bg-surface2 ring-1 ring-line">
                     {s?.hero_url ? <img src={s.hero_url} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-mut"><Camera size={18} /></div>}
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     <Button size="sm" loading={uploadBrand.isPending} onClick={() => heroRef.current?.click()}><ImagePlus size={13} /> {s?.hero_url ? 'Replace' : 'Upload'}</Button>
                     {s?.hero_url && <Button size="sm" variant="tertiary" onClick={() => removeBrand.mutate('hero')}>Remove</Button>}
                   </div>
@@ -286,7 +286,7 @@ export default function Storefront() {
                     defaultValue={c.name}
                     onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== c.name) renameCat.mutate({ id: c.id, name: v }); else if (!v) e.target.value = c.name; }}
                     maxLength={40}
-                    className="min-w-0 flex-1 rounded-[6px] bg-transparent px-1 py-1 text-sm focus:bg-surface2 focus:outline-none"
+                    className="min-w-0 flex-1 rounded-lg bg-transparent px-1 py-1 text-sm focus:bg-surface2 focus:outline-none"
                   />
                   <button onClick={() => moveCat.mutate({ id: c.id, dir: 'up' })} disabled={i === 0} title="Move up" className="text-mut hover:text-ink disabled:opacity-30"><ArrowUp size={13} /></button>
                   <button onClick={() => moveCat.mutate({ id: c.id, dir: 'down' })} disabled={i === cats.length - 1} title="Move down" className="text-mut hover:text-ink disabled:opacity-30"><ArrowDown size={13} /></button>

@@ -201,7 +201,7 @@ export default function ProductEditor() {
         <div className="space-y-4 xl:col-span-2">
           <Card>
             <CardHead title="Photos" subtitle="First photo is the cover. Up to 6." />
-            <div className="mt-3 flex flex-wrap gap-2.5">
+            <div className="mt-3 flex flex-wrap gap-3">
               {images.map((im, i) => (
                 <div key={i} className="group relative h-[124px] w-[100px] overflow-hidden rounded-lg ring-1 ring-line">
                   <img src={im.url} alt="" className="h-full w-full object-cover" />
@@ -294,7 +294,7 @@ export default function ProductEditor() {
 
           <Card>
             <CardHead title="Colours" subtitle="Optional. Buyers pick one on the store." />
-            <div className="mt-3 flex flex-wrap gap-1.5">
+            <div className="mt-3 flex flex-wrap gap-2">
               {colors.map((c) => (
                 <span key={c} className="inline-flex items-center gap-1 rounded-full bg-surface2 px-2.5 py-1 text-xs font-medium ring-1 ring-inset ring-line">
                   {c}<button onClick={() => { setColors((x) => x.filter((y) => y !== c)); touch(); }} className="text-mut hover:text-bad"><X size={11} /></button>
