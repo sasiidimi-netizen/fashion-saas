@@ -235,7 +235,11 @@ class _SalesCardState extends State<SalesCard> {
         ],
         if (bars.isNotEmpty) ...[
           const SizedBox(height: 16),
-          SizedBox(height: compact ? 56 : 84, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          SizedBox(height: compact ? 56 : 84, child: LayoutBuilder(builder: (ctx, cons) {
+            // A label cut to "6 D" or "12" is worse than a shorter label: the line above the chart
+            // already names the months. So each label is measured against the column it will get.
+            final labels = axisLabels(ctx, cons.maxWidth, [for (final b in bars) b.$1]);
+            return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             for (var i = 0; i < bars.length; i++) Expanded(child: Padding(
               padding: EdgeInsets.symmetric(horizontal: bars.length > 10 ? 2 : 4),
               child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
@@ -250,10 +254,11 @@ class _SalesCardState extends State<SalesCard> {
                   const SizedBox(height: 16),
                 Container(height: 6 + (compact ? 15.0 : 30.0) * (bars[i].$2 / mx), decoration: BoxDecoration(color: (mode == 'today' || mode == '7d') ? (i == bars.length - 1 ? Colors.white : Colors.white24) : Colors.white.withValues(alpha: bars[i].$2 > 0 ? 1 : 0.35), borderRadius: BorderRadius.circular(6))),
                 const SizedBox(height: 4),
-                Text(bars.length > 9 && i % 2 == 1 ? '' : bars[i].$1, maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: const TextStyle(color: Colors.white70, fontSize: Tx.micro, height: 1.2)),
+                Text(labels[i], maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: const TextStyle(color: Colors.white70, fontSize: Tx.micro, height: 1.2)),
               ]),
             )),
-          ])),
+            ]);
+          })),
         ],
       ]),
     );
@@ -533,4 +538,33 @@ class ActionList extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Date labels the chart can actually show: the whole label where it fits, the day alone where the
+/// column is narrow, and every other day where even that does not fit. A clipped label ("6 D") reads
+/// as a bug, and it never trips an overflow check, so the width is measured here instead.
+List<String> axisLabels(BuildContext ctx, double width, List<String> raw) {
+  final scaler = MediaQuery.textScalerOf(ctx);
+  double need(String s) {
+    final tp = TextPainter(
+      text: TextSpan(text: s, style: const TextStyle(fontSize: Tx.micro, height: 1.2)),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    final w = tp.width;
+    tp.dispose();
+    return w;
+  }
+
+  final col = width / raw.length;
+  final room = col - 2; // the column padding, both sides
+  if (raw.every((s) => need(s) <= room)) return raw;
+  final day = [for (final s in raw) s.contains(' ') ? s.substring(0, s.indexOf(' ')) : s];
+  if (day.every((s) => need(s) <= room)) return day;
+  for (final every in [2, 3]) {
+    final out = List<String>.generate(raw.length, (i) => i % every == 0 ? day[i] : '');
+    if (out.every((s) => s.isEmpty || need(s) <= room)) return out;
+  }
+  return List<String>.generate(raw.length, (i) => i % 4 == 0 ? day[i] : '');
 }
