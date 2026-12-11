@@ -289,3 +289,13 @@ How that was checked, by clicking rather than measuring: for a switch and for th
 icons, the element at a point 20px from the centre in each of four directions and at the corner was read
 back from the page. Before: 14 of 20 landed on the right control. After: 20 of 20. Nothing under the phone
 tab bar at 390 and 411, and 0 text overlaps at 390, 411 and 1440 at 100% and 120% text.
+
+## Twenty-first pass: 360 pixels
+Every earlier width measurement started at 390. At 360, which is a small Android phone and the width he is
+most likely to see this on if he opens a WhatsApp link from an older phone, one card was wrong.
+
+17. The stat card's hint line lived in a fixed 16px box. On Repeat buyers the hint is long enough to wrap at
+    360, and a fixed box centred its two lines, so the first line pushed up into the "0%" above it. The box
+    grows now. At every wider width nothing moves, because the hint is one line there and one line is 16px.
+
+Checked after: 0 text overlaps on all eight pages at 360, and 0 on Analytics and Customers at 360 and 390.

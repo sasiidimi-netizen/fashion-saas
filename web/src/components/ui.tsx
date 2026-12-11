@@ -123,7 +123,7 @@ export function Stat({ label, value, hint, delta, icon }: { label: string; value
         {icon && <span className="mt-0.5 shrink-0 text-mut">{icon}</span>}
       </div>
       <p className="tnum mt-1 whitespace-nowrap text-xl font-semibold tracking-[-.01em] text-ink">{value}</p>
-      <div className="flex h-4 items-center gap-2">
+      <div className="flex min-h-4 items-center gap-2">
         {typeof delta === 'number' && (
           <span className={cx('text-2xs font-semibold', delta >= 0 ? 'text-ok' : 'text-bad')}>
             {delta >= 0 ? '▲' : '▼'} {Math.abs(delta)}%
