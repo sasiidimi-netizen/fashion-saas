@@ -216,6 +216,19 @@ export function Shell({ children }: { children: ReactNode }) {
             )}
           </div>
         </header>
+        {/* Below 840 the rail and the header are gone, so the shop and the bell live in one bar:
+            without it the Notifications screen has no way in on a phone. */}
+        <header className="sticky top-0 z-10 hidden h-12 items-center gap-2 border-b border-line bg-bg/90 px-3 backdrop-blur max-[839px]:flex">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-rail text-[10px] font-bold text-white">
+            {lite?.store?.logo_url ? <img src={lite.store.logo_url} alt="" className="h-full w-full object-cover" /> : (store?.name ?? 'S').slice(0, 1)}
+          </span>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{store?.name ?? 'Your shop'}</span>
+          <Link to="/notifications" title={unread ? `${unread} unread notifications` : 'Notifications'}
+            className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn bg-white text-ink shadow-card ring-1 ring-inset ring-line">
+            <Bell size={16} />
+            {!!unread && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-ink px-1 text-[10px] font-bold leading-none text-white">{unread > 9 ? '9+' : unread}</span>}
+          </Link>
+        </header>
         {isDemoSession() && (
           <div className="flex items-center justify-center gap-1.5 border-b border-warnSoft bg-warnSoft py-1.5 text-2xs font-semibold text-warn min-[840px]:hidden">
             <Store size={12} /> Demo shop · read-only
