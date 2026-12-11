@@ -6,7 +6,7 @@ import { api, ApiError } from '../lib/api';
 import { useStore } from '../lib/store';
 import type { Product } from '../lib/types';
 import { inr } from '../lib/format';
-import { Badge, Button, Card, CardHead, Field, Input, Modal, PageHead, Select, Switch, TextArea, useToast } from '../components/ui';
+import { Badge, Button, ErrorState, Card, CardHead, Field, Input, Modal, PageHead, Select, Switch, TextArea, useToast } from '../components/ui';
 
 type Img = { id?: string; url: string; local?: File };
 
@@ -183,6 +183,25 @@ export default function ProductEditor() {
     setColorDraft('');
     touch();
   };
+
+  // An editor that opens blank because the product never arrived is a trap: type a title and save
+  // and you have created a second product instead of editing the first.
+  if (!isNew && !loaded && productsQ.isFetched) {
+    const failed = productsQ.isError || !productsQ.data?.products.some((x) => x.id === id);
+    return (
+      <div className="fade-up">
+        <Link to="/products" className="mb-3 inline-flex items-center gap-1 text-xs font-semibold text-ink2 hover:text-ink"><ArrowLeft size={13} /> Products</Link>
+        <div className="rounded-card bg-surface ring-1 ring-line">
+          <ErrorState
+            title={failed ? 'This product did not load' : 'Loading the product'}
+            body={failed ? 'Editing stays closed so a save cannot create a duplicate. The product itself is untouched.' : 'One moment.'}
+            onRetry={failed ? () => void productsQ.refetch() : undefined}
+            busy={productsQ.isFetching}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fade-up">

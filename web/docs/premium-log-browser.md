@@ -129,3 +129,12 @@ whole settings form. The nav is now its own component and a change repaints seve
 
 After: 41 frames, 0 over 20ms, median 17ms, worst 17ms. One long task is still reported, and it is buffered
 from the initial page load rather than the scroll (the observer is created with buffered: true).
+
+## Ninth pass: the editor that could create a duplicate
+Same class as Storefront's blank form. If a product's data never arrived, /products/<id> opened a blank
+"new product" form under an existing id: type a title, save, and you have made a second product instead of
+editing the first. The editor now refuses to open when the product did not load, and says why.
+
+Live check, deployed b6d07f3: the preview serves bundle index-C29pqP25.js, which is the same hash as the
+build every measurement in this log was taken on, so the page on the preview is the page that was measured.
+Signed out, the preview renders the sign-in screen with the demo entry correctly absent.
