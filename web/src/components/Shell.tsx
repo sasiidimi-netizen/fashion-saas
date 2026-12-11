@@ -1,3 +1,4 @@
+import { t, useLang } from '../lib/lang';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -13,12 +14,13 @@ import type { Order, Product } from '../lib/types';
 
 // The rail lists only what the phone app has: Home, Orders, Products, Storefront, Settings.
 const nav = [
-  { group: 'Overview', items: [{ to: '/', label: 'Home', icon: Home }] },
-  { group: 'Sell', items: [{ to: '/orders', label: 'Orders', icon: ShoppingBag }, { to: '/products', label: 'Products', icon: Package }] },
-  { group: 'Store', items: [{ to: '/storefront', label: 'Storefront', icon: Store }, { to: '/account', label: 'Settings', icon: Settings }] },
+  { group: 'nav.overview', items: [{ to: '/', label: 'nav.home', icon: Home }] },
+  { group: 'nav.sell', items: [{ to: '/orders', label: 'nav.orders', icon: ShoppingBag }, { to: '/products', label: 'nav.products', icon: Package }] },
+  { group: 'nav.store', items: [{ to: '/storefront', label: 'nav.storefront', icon: Store }, { to: '/account', label: 'nav.settings', icon: Settings }] },
 ];
 
-function NavItem({ to, label, icon: Icon, count }: { to: string; label: string; icon: any; count?: number }) {
+function NavItem({ to, label: raw, icon: Icon, count }: { to: string; label: string; icon: any; count?: number }) {
+  const label = t(raw);
   return (
     <NavLink to={to} end={to === '/'} title={label}
       className={({ isActive }) => cx(
@@ -99,6 +101,7 @@ function QuickSearch() {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
+  useLang();
   const { store, plan, frontUrl, lite, stores, selectStore } = useStore();
   const { signOut } = useAuth();
   const loc = useLocation();
@@ -168,7 +171,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <nav className="mt-4 flex-1 space-y-4 overflow-y-auto">
           {nav.map((g) => (
             <div key={g.group}>
-              <p className="mb-1 px-2.5 text-2xs font-semibold uppercase tracking-[.08em] text-white/35 max-[1023px]:hidden">{g.group}</p>
+              <p className="mb-1 px-2.5 text-2xs font-semibold uppercase tracking-[.08em] text-white/35 max-[1023px]:hidden">{t(g.group)}</p>
               <div className="space-y-0.5">
                 {g.items.map((it) => (
                   <NavItem key={it.to} to={it.to} label={it.label} icon={it.icon} count={it.to === '/orders' ? needsYou : undefined} />
@@ -198,7 +201,7 @@ export function Shell({ children }: { children: ReactNode }) {
             {frontUrl && (
               <a href={frontUrl} target="_blank" rel="noreferrer"
                 className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-btn bg-white px-3 text-sm font-semibold text-ink shadow-card ring-1 ring-inset ring-line hover:bg-surface2 max-[839px]:hidden">
-                <span className="hidden lg:inline">View store</span> <ExternalLink size={13} className="text-mut" />
+                <span className="hidden lg:inline">{t('common.viewStore')}</span> <ExternalLink size={13} className="text-mut" />
               </a>
             )}
           </div>
@@ -209,15 +212,15 @@ export function Shell({ children }: { children: ReactNode }) {
       {/* Below 840 the rail is gone: the phone app's four destinations live in a bottom bar. */}
       <nav className="fixed inset-x-0 bottom-0 z-20 hidden border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] max-[839px]:flex">
         {[
-          { to: '/', label: 'Home', icon: Home },
-          { to: '/orders', label: 'Orders', icon: ShoppingBag },
-          { to: '/products', label: 'Products', icon: Package },
-          { to: '/account', label: 'Settings', icon: Settings },
+          { to: '/', label: 'nav.home', icon: Home },
+          { to: '/orders', label: 'nav.orders', icon: ShoppingBag },
+          { to: '/products', label: 'nav.products', icon: Package },
+          { to: '/account', label: 'nav.settings', icon: Settings },
         ].map((it) => (
           <NavLink key={it.to} to={it.to} end={it.to === '/'}
             className={({ isActive }) => cx('flex flex-1 flex-col items-center gap-1 py-2 text-2xs font-medium transition-colors', isActive ? 'text-ink' : 'text-mut')}>
             <it.icon size={19} />
-            {it.label}
+            {t(it.label)}
           </NavLink>
         ))}
       </nav>
