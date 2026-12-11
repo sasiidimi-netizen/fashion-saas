@@ -329,3 +329,25 @@ and then the screen was read back to see what it claimed.
 | Storefront, remove a logo, a slide, or a delivery area | said nothing on failure | fixed tonight: each has a message now. The demo shop has no slides or areas, so these three are code-verified, not click-verified |
 
 20. Three deletes and one read-mark had no failure path at all. They do now.
+
+## Final verification on the deployed bundle
+Deployed page: preview.shopmate-app.pages.dev serving assets/index-B5oL1Kuy.js, which is byte-identical to
+the local build of 5aa8655 (the branch tip). Every number below came from that build.
+
+| check | result |
+| --- | --- |
+| eight pages at 1440 / 1280 / 390 | 0 horizontal scroll, 0 console errors, 1 accepted clip (Home's store link, inside a copy field) |
+| text overlaps, eight pages at 1440 / 411 / 390, 100% and 120% text | 0 of 48 |
+| text under the phone tab bar, eleven routes at 390, 100% and 120% | 0 of 22 |
+| touch: 20px from the centre of a switch and three category icons, four directions and a corner | 20 of 20 |
+| all 17 switches on three pages, four directions | 0 that reach another control |
+| keyboard | 14 stops, rail to sign out to header to content, visible ring on each |
+| money column, 10 rows | 1 right edge, tabular everywhere |
+| layout shift, API held 2.2s | 0 boxes moved, page height unchanged |
+| scroll, 41 frames | 0 over 16ms, worst 17ms, 0 long tasks |
+| failed read, then retry | retry appears, refetches, 10 rows return |
+| every write forced to fail | nothing on screen claims a state the server does not have (see the table above) |
+| signed-out live page | 200, correct bundle, no h-scroll, the only 4xx is the session probe returning 401, which is what a signed-out visit should get |
+
+Deliberate exception, recorded so it is not "fixed" later: a failed category rename keeps the text the
+person typed. Every other control reverts. The reason is above.
