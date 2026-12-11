@@ -92,3 +92,10 @@ whole way down, and Polaris's rule that a nav must show the current section.
   cutting the title in half; the screenshot caught it and it now sits at top 14 with the header's height.
 - Anchored sections get scroll-margin-top 132px, so a jump from the side nav does not land the heading
   underneath the sticky bars.
+
+## Fifth pass: order detail
+- The order head (number, status, Cancel, the next step) is now sticky below the app header, so the one
+  action a seller opens this screen for is reachable while scrolling a long item list. Same pattern as
+  Storefront, and the same first-attempt bug was avoided by pinning at top 14 rather than top 0.
+- The right column (customer, timeline, what happens next) is sticky on wide screens.
+- "1 line" under Items read like a database field; it now says "1 item" / "2 items", the app's wording.

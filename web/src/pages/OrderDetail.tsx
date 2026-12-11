@@ -5,7 +5,7 @@ import { ArrowLeft, Check, MapPin, MessageCircle, Phone, RotateCcw, StickyNote, 
 import { api } from '../lib/api';
 import { useStore } from '../lib/store';
 import type { Order } from '../lib/types';
-import { inr, phoneShow, when } from '../lib/format';
+import { inr, phoneShow, plural, when } from '../lib/format';
 import { CANCEL_REASONS, canCancel, canReturn, label, nextStep, tone } from '../lib/status';
 import { Badge, Button, Card, CardHead, Empty, ErrorState, Field, Input, Modal, PageHead, Select, Skeleton, useToast } from '../components/ui';
 
@@ -54,7 +54,8 @@ export default function OrderDetail() {
 
   return (
     <div className="fade-up">
-      <Link to="/orders" className="mb-3 inline-flex items-center gap-1 text-xs font-semibold text-ink2 hover:text-ink"><ArrowLeft size={13} /> Orders</Link>
+      <div className="sticky top-14 z-[5] -mx-6 -mt-6 mb-4 border-b border-line bg-bg/95 px-6 pb-2.5 pt-3 backdrop-blur">
+      <Link to="/orders" className="mb-2 inline-flex items-center gap-1 text-xs font-semibold text-ink2 hover:text-ink"><ArrowLeft size={13} /> Orders</Link>
       <PageHead
         title={<span className="flex items-center gap-2">#{o.number} <Badge tone={toneMap[tone[o.status] as keyof typeof toneMap] ?? 'muted'} dot>{label(o.status, o.method)}</Badge></span>}
         subtitle={`${when(o.created_at)} · ${o.method === 'delivery' ? 'Delivery' : o.method === 'pickup' ? 'Pickup' : 'In shop'} · ${inr(o.total_paise)}`}
@@ -69,11 +70,12 @@ export default function OrderDetail() {
           )}
         </>}
       />
+      </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <Card pad={false}>
-            <div className="p-5 pb-2"><CardHead title="Items" subtitle={`${o.items?.length ?? 0} line${(o.items?.length ?? 0) === 1 ? '' : 's'}`} /></div>
+            <div className="p-5 pb-2"><CardHead title="Items" subtitle={plural((o.items ?? []).reduce((a, i) => a + i.qty, 0), 'item')} /></div>
             <table className="w-full text-sm">
               <thead className="bg-surface2 text-left text-2xs font-semibold uppercase tracking-[.04em] text-mut">
                 <tr>
@@ -119,7 +121,7 @@ export default function OrderDetail() {
           )}
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-4 lg:sticky lg:top-40 lg:self-start">
           <Card>
             <CardHead title="Customer" />
             <p className="mt-2 text-sm font-semibold">{o.customer_name || 'Walk-in'}</p>
