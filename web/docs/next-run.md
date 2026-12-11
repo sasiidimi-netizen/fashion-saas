@@ -4,7 +4,7 @@ Written 11 Dec 2026, after the demo restore and the dashboard rewrite.
 
 ## Where things stand
 
-- Demo account: `uw1o5j@mail.instinct.com`, vault entry "Shopmate Demo (shopmate-app.pages.dev)". Store "Nila Studio", slug `nila-studio-f098`, public link **https://nila-studiostore.surge.sh** (the surge front name differs from the slug on purpose; never build a link from the slug).
+- Demo account: vault entry "Shopmate Demo (shopmate-app.pages.dev)". Store "Nila Studio", slug `nila-studio-f098`, public link **https://nila-studiostore.surge.sh** (the surge front name differs from the slug on purpose; never build a link from the slug).
 - 10 products with photos, 7 orders across every status, all created through the real buyer checkout and the real seller status calls.
 - Dashboard endpoint is now one query (`src/lite.ts` in shopmate-workers, commit `c2defa2`), verified field-for-field against the old version for every store, promoted as worker version `dbb91e5a`.
 - Staging worker `shopmate-workers-stagedash` exists with no cron, same secrets, for future API diffs.
