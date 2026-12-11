@@ -10,14 +10,14 @@ body {
   font-size: 14px;
 }
 .tnum, td { font-variant-numeric: tabular-nums; }
-*:focus-visible { outline: 2px solid #303030; outline-offset: 2px; border-radius: 6px; }
+*:focus-visible { outline: 2px solid #303030; outline-offset: 2px; border-radius: 8px; }
 ::selection { background: #303030; color: #fff; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: #D4D4D4; border-radius: 8px; border: 2px solid #F1F1F1; }
 ::-webkit-scrollbar-track { background: transparent; }
 
 @keyframes shimmer { 100% { transform: translateX(100%); } }
-.skel { position: relative; overflow: hidden; background: #EDEDED; border-radius: 6px; }
+.skel { position: relative; overflow: hidden; background: #EDEDED; border-radius: 8px; }
 .skel::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%);
   background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent); animation: shimmer 1.4s infinite; }
 

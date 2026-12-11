@@ -1,28 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Camera, ExternalLink, ImagePlus, Link2, MessageCircle, Pause, Plus, Store, Tag, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Camera, Check, Download, ExternalLink, ImagePlus, Link2, MessageCircle, Pause, Plus, Share, Store, Tag, Trash2, X } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { storefrontHost, useStore } from '../lib/store';
 import { inr } from '../lib/format';
+import QRCode from 'qrcode';
+import { posterWithFallback } from '../lib/poster';
 import { Badge, Button, Card, CardHead, CopyField, Field, Input, PageHead, Select, Switch, TextArea, useToast, Thumb } from '../components/ui';
 
-const FONTS = [
-  { value: 'modern', label: 'Modern' },
-  { value: 'classic', label: 'Classic' },
-  { value: 'friendly', label: 'Friendly' },
-  { value: 'elegant', label: 'Elegant' },
-  { value: 'bold', label: 'Bold' },
-];
-const DAYS: { k: string; label: string }[] = [
-  { k: 'mon', label: 'Monday' }, { k: 'tue', label: 'Tuesday' }, { k: 'wed', label: 'Wednesday' },
-  { k: 'thu', label: 'Thursday' }, { k: 'fri', label: 'Friday' }, { k: 'sat', label: 'Saturday' }, { k: 'sun', label: 'Sunday' },
-];
+// Same eight accent colours the phone app offers (store.dart `swatches`), drawn the same way:
+// a 48px circle, a 3px ring and a check on the chosen one.
+const SWATCHES = ['#B3214F', '#1B6B4F', '#1F4E9C', '#7A3FA0', '#C2570C', '#17181A', '#0E7C86', '#9C6B1F'];
 const SECTIONS = [
   { id: 'brand', label: 'Brand' }, { id: 'look', label: 'Look' }, { id: 'details', label: 'Store details' },
-  { id: 'orders', label: 'Order types' }, { id: 'categories', label: 'Categories' }, { id: 'hours', label: 'Hours' }, { id: 'payments', label: 'Payments' }, { id: 'share', label: 'Share' },
+  { id: 'orders', label: 'Order types' }, { id: 'categories', label: 'Categories' }, { id: 'payments', label: 'Payments' }, { id: 'share', label: 'Share' },
 ];
-
-type Hours = Record<string, { closed: boolean; open: string; close: string }>;
 
 export default function Storefront() {
   const { store, lite, frontUrl } = useStore();
@@ -43,15 +35,15 @@ export default function Storefront() {
   const [returns, setReturns] = useState('');
   const [footerNote, setFooterNote] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
-  const [font, setFont] = useState('modern');
   const [color, setColor] = useState('#303030');
   const [payNote, setPayNote] = useState('');
   const [pickup, setPickup] = useState(true);
   const [delivery, setDelivery] = useState(true);
   const [paused, setPaused] = useState(false);
+  const [qr, setQr] = useState('');
+  const [posterBusy, setPosterBusy] = useState(false);
   const [notify, setNotify] = useState(true);
   const [slideshow, setSlideshow] = useState(false);
-  const [hours, setHours] = useState<Hours | null>(null);
   const [ready, setReady] = useState(false);
   const [zoneName, setZoneName] = useState('');
   const [zoneFee, setZoneFee] = useState('');
@@ -60,12 +52,37 @@ export default function Storefront() {
     if (!s || ready) return;
     setName(s.name ?? ''); setTagline(s.tagline ?? ''); setAbout(s.about ?? ''); setInstagram(s.instagram ?? '');
     setAddress(s.address ?? ''); setReturns(s.returns ?? ''); setFooterNote(s.footer_note ?? '');
-    setWhatsapp(s.whatsapp ?? ''); setFont(s.font ?? 'modern'); setColor(s.brand_color ?? '#303030');
+    setWhatsapp(s.whatsapp ?? ''); setColor(s.brand_color ?? '#303030');
     setPayNote(s.pay_note ?? ''); setPickup(s.pickup ?? true); setDelivery(s.delivery ?? true);
     setPaused(!!s.paused); setNotify(s.notify ?? true); setSlideshow(!!s.slideshow);
-    setHours(s.hours ?? null);
     setReady(true);
   }, [s, ready]);
+
+  // The poster the phone app draws (qr.dart): the shop's mark and name, the QR on a white tile, the
+  // "Scan to shop" pill and the whole address, composed into one PNG at 4x for printing.
+  const poster = async (how: 'download' | 'share') => {
+    if (!url) return;
+    setPosterBusy(true);
+    try {
+      const png = posterSrc || await posterWithFallback({ name: name || store?.name || 'Your shop', url, logoUrl: lite?.store?.logo_url ?? null, color });
+      const slug = (name || 'shop').replace(/\s+/g, '-').toLowerCase();
+      if (how === 'download') {
+        const a = document.createElement('a');
+        a.href = png;
+        a.download = `${slug}-poster.png`;
+        a.click();
+        return;
+      }
+      const blob = await (await fetch(png)).blob();
+      const file = new File([blob], `${slug}-poster.png`, { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: name || 'Scan to shop' });
+      else toast.push('This browser cannot share a file. Use Download poster.', 'bad');
+    } catch {
+      toast.push('Could not make the poster. Try again.', 'bad');
+    } finally {
+      setPosterBusy(false);
+    }
+  };
 
   const patch = useMutation({
     mutationFn: (body: any) => api('PATCH', `/v1/stores/${store!.id}/lite/settings`, body),
@@ -124,14 +141,29 @@ export default function Storefront() {
     onSuccess: () => { toast.push('Area removed'); void qc.invalidateQueries({ queryKey: ['settings'] }); },
   });
 
-  const host = storefrontHost(frontUrl) || (store ? `${store.slug}.surge.sh` : '');
+  const host = storefrontHost(frontUrl);
   const url = host ? `https://${host}` : '';
+
+  const [posterSrc, setPosterSrc] = useState('');
+  useEffect(() => {
+    if (!url || !ready) return;
+    let live = true;
+    posterWithFallback({ name: name || store?.name || 'Your shop', url, logoUrl: lite?.store?.logo_url ?? null, color })
+      .then((png) => { if (live) setPosterSrc(png); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [url, ready, name, color, lite?.store?.logo_url, store?.name]);
+
+  useEffect(() => {
+    if (!url) { setQr(''); return; }
+    let alive = true;
+    QRCode.toDataURL(url, { margin: 1, width: 192 })
+      .then((d) => { if (alive) setQr(d); })
+      .catch(() => { if (alive) setQr(''); });
+    return () => { alive = false; };
+  }, [url]);
   const zones: { id: string; name: string; fee_paise: number }[] = s?.zones ?? [];
   const slides: string[] = s?.slides ?? [];
-  const setDay = (k: string, patchDay: Partial<{ closed: boolean; open: string; close: string }>) => {
-    const base: Hours = hours ?? Object.fromEntries(DAYS.map((d) => [d.k, { closed: false, open: '10:00', close: '20:00' }]));
-    setHours({ ...base, [k]: { ...base[k], ...patchDay } });
-  };
 
   return (
     <div className="fade-up">
@@ -140,7 +172,7 @@ export default function Storefront() {
         subtitle="What buyers see when they open your link"
         actions={<>
           <a href={url || '#'} target="_blank" rel="noreferrer"><Button variant="secondary"><ExternalLink size={13} /> Preview</Button></a>
-          <Button variant="primary" loading={patch.isPending} onClick={() => patch.mutate({ name, tagline, about, instagram, address, returns, footer_note: footerNote, whatsapp, font, brand_color: color, pay_note: payNote, pickup, delivery, paused, notify, slideshow, hours })}>Save all</Button>
+          <Button variant="primary" loading={patch.isPending} onClick={() => patch.mutate({ name, tagline, about, instagram, address, returns, footer_note: footerNote, whatsapp, brand_color: color, pay_note: payNote, pickup, delivery, paused, notify, slideshow })}>Save all</Button>
         </>}
       />
 
@@ -155,15 +187,15 @@ export default function Storefront() {
 
         <div className="space-y-4">
           <Card className="bg-surface2">
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-[12px] bg-white ring-1 ring-line">
                 {s?.logo_url ? <img src={s.logo_url} alt="" className="h-full w-full object-cover" /> : <Store size={20} className="text-mut" />}
               </div>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-[calc(100%-4.5rem)]">
                 <p className="truncate text-sm font-semibold">{name || store?.name}</p>
                 <p className="truncate text-xs text-ink2">{host}</p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
                 <Badge tone={paused ? 'bad' : 'ok'} dot>{paused ? 'Paused' : 'Live'}</Badge>
                 <div className="flex items-center gap-2 rounded-btn bg-white px-2.5 py-1.5 ring-1 ring-inset ring-line">
                   <Pause size={12} className="text-ink2" />
@@ -181,7 +213,7 @@ export default function Storefront() {
                 <p className="mb-1.5 text-xs font-semibold">Logo</p>
                 <div className="flex items-start gap-3">
                   <Thumb src={s?.logo_url} size={64} rounded="rounded-[12px]" />
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     <Button size="sm" loading={uploadBrand.isPending} onClick={() => logoRef.current?.click()}><ImagePlus size={13} /> {s?.logo_url ? 'Replace' : 'Upload'}</Button>
                     {s?.logo_url && <Button size="sm" variant="tertiary" onClick={() => removeBrand.mutate('logo')}>Remove</Button>}
                   </div>
@@ -191,10 +223,10 @@ export default function Storefront() {
               <div>
                 <p className="mb-1.5 text-xs font-semibold">Cover photo</p>
                 <div className="flex items-start gap-3">
-                  <div className="h-16 w-24 shrink-0 overflow-hidden rounded-[10px] bg-surface2 ring-1 ring-line">
+                  <div className="h-16 w-24 shrink-0 overflow-hidden rounded-xl bg-surface2 ring-1 ring-line">
                     {s?.hero_url ? <img src={s.hero_url} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-mut"><Camera size={18} /></div>}
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     <Button size="sm" loading={uploadBrand.isPending} onClick={() => heroRef.current?.click()}><ImagePlus size={13} /> {s?.hero_url ? 'Replace' : 'Upload'}</Button>
                     {s?.hero_url && <Button size="sm" variant="tertiary" onClick={() => removeBrand.mutate('hero')}>Remove</Button>}
                   </div>
@@ -211,36 +243,54 @@ export default function Storefront() {
                 </div>
                 <Switch checked={slideshow} onCheckedChange={(v) => { setSlideshow(v); patch.mutate({ slideshow: v }); }} label="Slideshow" />
               </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {slides.map((sl, i) => (
-                  <div key={sl} className="group relative h-[64px] w-[84px] overflow-hidden rounded-lg ring-1 ring-line">
-                    <img src={sl} alt="" className="h-full w-full object-cover" />
-                    <button onClick={() => delSlide.mutate(i)} className="absolute right-0.5 top-0.5 rounded bg-white/90 p-0.5 text-bad opacity-0 group-hover:opacity-100"><X size={11} /></button>
-                  </div>
-                ))}
-                {slides.length < 4 && (
-                  <button onClick={() => slideRef.current?.click()} className="flex h-[64px] w-[84px] flex-col items-center justify-center rounded-lg border border-dashed border-line text-mut hover:border-ink hover:text-ink">
-                    <Plus size={14} /><span className="text-2xs">Slide</span>
-                  </button>
-                )}
+              {/* Same slot model as the phone app (store.dart): four squares, a photo or an empty slot,
+                  the first two marked required once the slideshow is on. The phone has no reorder. */}
+              <div className="mt-3 grid max-w-[380px] grid-cols-4 gap-2">
+                {[0, 1, 2, 3].map((i) => {
+                  const sl = slides[i];
+                  const need = slideshow && i < 2 && !sl;
+                  if (sl) {
+                    return (
+                      <div key={sl} className="group relative aspect-square overflow-hidden rounded-lg ring-1 ring-line">
+                        <img src={sl} alt="" className="h-full w-full object-cover" />
+                        <button onClick={() => delSlide.mutate(i)} className="absolute right-0.5 top-0.5 rounded-full bg-white/90 p-0.5 text-bad opacity-0 group-hover:opacity-100"><X size={11} /></button>
+                      </div>
+                    );
+                  }
+                  if (i === slides.length && slides.length < 4) {
+                    return (
+                      <button key="add" onClick={() => slideRef.current?.click()} className="flex aspect-square flex-col items-center justify-center rounded-lg border border-dashed border-line text-mut hover:border-ink hover:text-ink">
+                        <Plus size={14} /><span className="text-2xs">Slide</span>
+                      </button>
+                    );
+                  }
+                  return (
+                    <div key={`empty-${i}`} className={`aspect-square rounded-lg ${need ? 'border-[1.5px] border-bad bg-badSoft' : 'bg-surface2'}`}>
+                      {need && <span className="flex h-full items-center justify-center px-1 text-center text-[10px] font-semibold text-bad">Required</span>}
+                    </div>
+                  );
+                })}
                 <input ref={slideRef} type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && addSlide.mutate(e.target.files[0])} />
               </div>
-              {slideshow && slides.length < 2 && <p className="mt-2 text-2xs text-warn">Add at least 2 slides for the slideshow to run.</p>}
             </div>
           </Card>
 
           <Card id="look">
-            <CardHead title="Look" subtitle="The type and accent colour of your store page" />
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Typeface">
-                <Select value={font} onChange={(e) => setFont(e.target.value)}>
-                  {FONTS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
-                </Select>
-              </Field>
+            <CardHead title="Look" subtitle="The colour of your store page" />
+            <div className="mt-4 grid grid-cols-1 gap-4">
               <Field label="Accent colour" help="Buttons and highlights on your store">
-                <div className="flex items-center gap-2">
-                  <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-9 w-12 cursor-pointer rounded-btn border border-line bg-white p-1" />
-                  <Input value={color} onChange={(e) => setColor(e.target.value)} className="w-28 uppercase" />
+                <div className="flex flex-wrap gap-3">
+                  {SWATCHES.map((h) => {
+                    const on = color.toUpperCase() === h;
+                    return (
+                      <button key={h} type="button" onClick={() => setColor(h)} aria-label={`Accent colour ${h}`}
+                        aria-pressed={on}
+                        className="flex h-12 w-12 items-center justify-center rounded-full transition-transform hover:scale-105"
+                        style={{ backgroundColor: h, boxShadow: on ? 'inset 0 0 0 3px #1a1a1a' : undefined }}>
+                        {on && <Check size={18} className="text-white" />}
+                      </button>
+                    );
+                  })}
                 </div>
               </Field>
             </div>
@@ -273,11 +323,11 @@ export default function Storefront() {
             <div className="mt-4 space-y-3">
               <div className="flex items-center justify-between rounded-btn bg-surface2 px-3 py-2.5">
                 <div><p className="text-sm font-medium">Pickup from shop</p><p className="text-2xs text-mut">Buyer collects it</p></div>
-                <Switch checked={pickup} onCheckedChange={(v) => { setPickup(v); if (!v && !delivery) toast.push('Keep at least one order type on', 'bad'); }} label="Pickup" />
+                <Switch checked={pickup} onCheckedChange={(v) => { if (!v && !delivery) return toast.push('Keep at least one order type on', 'bad'); setPickup(v); patch.mutate({ pickup: v }); }} label="Pickup" />
               </div>
               <div className="flex items-center justify-between rounded-btn bg-surface2 px-3 py-2.5">
                 <div><p className="text-sm font-medium">Delivery</p><p className="text-2xs text-mut">You deliver, fee set per area</p></div>
-                <Switch checked={delivery} onCheckedChange={(v) => { setDelivery(v); if (!v && !pickup) toast.push('Keep at least one order type on', 'bad'); }} label="Delivery" />
+                <Switch checked={delivery} onCheckedChange={(v) => { if (!v && !pickup) return toast.push('Keep at least one order type on', 'bad'); setDelivery(v); patch.mutate({ delivery: v }); }} label="Delivery" />
               </div>
             </div>
             {delivery && (
@@ -311,7 +361,7 @@ export default function Storefront() {
                     defaultValue={c.name}
                     onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== c.name) renameCat.mutate({ id: c.id, name: v }); else if (!v) e.target.value = c.name; }}
                     maxLength={40}
-                    className="min-w-0 flex-1 rounded-[6px] bg-transparent px-1 py-1 text-sm focus:bg-surface2 focus:outline-none"
+                    className="min-w-0 flex-1 rounded-lg bg-transparent px-1 py-1 text-sm focus:bg-surface2 focus:outline-none"
                   />
                   <button onClick={() => moveCat.mutate({ id: c.id, dir: 'up' })} disabled={i === 0} title="Move up" className="text-mut hover:text-ink disabled:opacity-30"><ArrowUp size={13} /></button>
                   <button onClick={() => moveCat.mutate({ id: c.id, dir: 'down' })} disabled={i === cats.length - 1} title="Move down" className="text-mut hover:text-ink disabled:opacity-30"><ArrowDown size={13} /></button>
@@ -328,24 +378,6 @@ export default function Storefront() {
             <p className="mt-2 text-2xs text-mut">Tap a name to rename it. Removing a category leaves its products in place, just unfiled. Up to 12.</p>
           </Card>
 
-          <Card id="hours">
-            <CardHead title="Opening hours" subtitle="Shown on your store, and used to say open or closed" />
-            <div className="mt-4 space-y-1.5">
-              {DAYS.map((d) => {
-                const h = hours?.[d.k];
-                return (
-                  <div key={d.k} className="flex items-center gap-2">
-                    <span className="w-24 text-xs font-medium text-ink2">{d.label}</span>
-                    <Switch checked={!h?.closed} onCheckedChange={(v) => setDay(d.k, { closed: !v })} label={`${d.label} open`} />
-                    <Input type="time" value={h?.open ?? '10:00'} disabled={h?.closed} onChange={(e) => setDay(d.k, { open: e.target.value })} className="h-8 w-[132px] tabular-nums" />
-                    <span className="text-2xs text-mut">to</span>
-                    <Input type="time" value={h?.close ?? '20:00'} disabled={h?.closed} onChange={(e) => setDay(d.k, { close: e.target.value })} className="h-8 w-[132px] tabular-nums" />
-                  </div>
-                );
-              })}
-            </div>
-            <p className="mt-2 text-2xs text-mut">Times are IST. A late closing time (like 01:00) runs past midnight.</p>
-          </Card>
 
           <Card id="payments">
             <CardHead title="Payments" subtitle="How buyers pay you" />
@@ -366,10 +398,31 @@ export default function Storefront() {
                 </a>
                 <Button variant="secondary" size="sm" onClick={() => navigator.clipboard?.writeText(url)}><Link2 size={13} /> Copy link</Button>
               </div>
+              {/* The phone app shows a QR the buyer scans to shop (qr.dart: scan, download, share). */}
+              {posterSrc ? (
+                <div className="mt-3 rounded-btn border border-line p-3">
+                  <div className="flex items-start gap-3">
+                    <img src={posterSrc} alt="Shop poster with the code to scan" className="w-[150px] shrink-0 rounded-lg ring-1 ring-line" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">Counter poster</p>
+                      <p className="mt-0.5 text-xs text-ink2">Your shop, the code and the address in one image. Print it, or share it.</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <Button variant="secondary" size="sm" loading={posterBusy} onClick={() => void poster('download')}><Download size={13} /> Download poster</Button>
+                        <Button variant="secondary" size="sm" loading={posterBusy} onClick={() => void poster('share')}><Share size={13} /> Share</Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : qr ? (
+                <div className="mt-3 flex items-center gap-3 rounded-btn border border-line p-3">
+                  <div className="h-[266px] w-[150px] shrink-0 rounded-lg bg-surface2 skel" />
+                  <div className="min-w-0"><p className="text-sm font-medium">Counter poster</p><p className="mt-0.5 text-xs text-ink2">Making your poster…</p></div>
+                </div>
+              ) : null}
             </div>
             <div className="mt-4 border-t border-line pt-3">
               <div className="flex items-center justify-between">
-                <div><p className="text-sm font-medium">Order notifications</p><p className="text-2xs text-mut">Tell me on WhatsApp when an order comes in</p></div>
+                <div><p className="text-sm font-medium">Order alerts</p><p className="text-2xs text-mut">{notify ? 'A ping for every new order' : 'Alerts are off'}</p></div>
                 <Switch checked={notify} onCheckedChange={(v) => { setNotify(v); patch.mutate({ notify: v }); }} label="Notify" />
               </div>
             </div>

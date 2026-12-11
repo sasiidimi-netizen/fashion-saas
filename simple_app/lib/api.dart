@@ -1,3 +1,4 @@
+import 'fixture.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -44,7 +45,10 @@ int? parseRupees(String input) {
 }
 
 /// Build number of this app. Keep in step with flutter.versionCode.
-const int kBuildCode = 78;
+const int kBuildCode = 78; // the release constant; the next APK should report the version it was built as
+/// The build code this app compares against the server. Preview builds take it from the page URL so the
+/// update cases can be shown without a new APK; the release build uses the constant above.
+int get buildCode => kFixture ? fixtureBuildCode() : kBuildCode;
 const String kBuildName = '2.16.7';
 
 /// Small client for the Shopmate server. Tokens are kept in secure storage.
@@ -58,7 +62,7 @@ class Api {
   final Map<String, String> _mem = {};
   String? _access, _refresh;
 
-  bool get signedIn => _refresh != null;
+  bool get signedIn => kFixture || _refresh != null;
 
   Future<String?> read(String k) async {
     try { return await _s.read(key: k) ?? _mem[k]; } catch (_) { return _mem[k]; }
@@ -180,6 +184,7 @@ class Api {
   Future<void>? pendingDelete;
 
   Future<dynamic> call(String method, String path, [Object? body]) async {
+    if (kFixture) return fixtureReply(method, path, body);
     final pd = pendingDelete;
     if (pd != null && !path.contains('/lite/delete')) await pd;
     dynamic j;

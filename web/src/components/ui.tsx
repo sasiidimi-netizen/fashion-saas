@@ -10,13 +10,25 @@ import { Check, Copy, Loader2, X, Inbox } from 'lucide-react';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
+/** True below the 840px breakpoint, where the rail becomes a bottom bar and tables become cards. */
+export function useNarrow() {
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 839px)').matches);
+  useEffect(() => {
+    const m = window.matchMedia('(max-width: 839px)');
+    const on = () => setNarrow(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return narrow;
+}
+
 /* ---------------------------------------------------------------- buttons */
 
 type Variant = 'primary' | 'secondary' | 'tertiary' | 'danger' | 'ghost';
 type Size = 'sm' | 'md';
 
 const base =
-  'inline-flex items-center justify-center gap-1.5 font-semibold select-none whitespace-nowrap transition-[background,box-shadow,transform] duration-100 disabled:opacity-45 disabled:pointer-events-none';
+  'inline-flex items-center justify-center gap-2 font-semibold select-none whitespace-nowrap transition-[background,box-shadow,transform] duration-100 disabled:opacity-45 disabled:pointer-events-none';
 const sizes: Record<Size, string> = { sm: 'h-8 px-3 text-xs rounded-btn', md: 'h-9 px-3.5 text-sm rounded-btn' };
 const variants: Record<Variant, string> = {
   primary: 'bg-pri text-white shadow-card hover:bg-priHover active:translate-y-px',
@@ -57,7 +69,7 @@ export function CardHead({ title, subtitle, action, className }: { title: ReactN
   return (
     <div className={cx('flex items-start justify-between gap-4', className)}>
       <div className="min-w-0">
-        <h2 className="text-sm font-semibold text-ink">{title}</h2>
+        <h2 className="text-lg font-semibold text-ink">{title}</h2>
         {subtitle && <p className="mt-0.5 text-xs text-ink2">{subtitle}</p>}
       </div>
       {action}
@@ -79,7 +91,7 @@ export function PageHead({ title, subtitle, actions, back }: { title: ReactNode;
         <h1 className="text-xl font-semibold tracking-[-.01em] text-ink">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-ink2">{subtitle}</p>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2 max-[639px]:w-full max-[639px]:[&>*]:flex-1">{actions}</div>}
+      {actions && <div className="flex shrink-0 items-center gap-2 max-[639px]:w-full max-[639px]:justify-end max-[639px]:[&>*]:flex-none">{actions}</div>}
     </div>
   );
 }
@@ -93,7 +105,7 @@ const tones: Record<Tone, string> = {
 };
 export function Badge({ tone = 'muted', children, dot, className }: { tone?: Tone; children: ReactNode; dot?: boolean; className?: string }) {
   return (
-    <span className={cx('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-2xs font-semibold', tones[tone], className)}>
+    <span className={cx('inline-flex items-center gap-2 whitespace-nowrap rounded-full px-2 py-0.5 text-2xs font-semibold', tones[tone], className)}>
       {dot && <span className="h-1.5 w-1.5 rounded-full bg-current" />}
       {children}
     </span>
@@ -105,9 +117,9 @@ export function Badge({ tone = 'muted', children, dot, className }: { tone?: Ton
 export function Stat({ label, value, hint, delta, icon }: { label: string; value: ReactNode; hint?: ReactNode; delta?: number | null; icon?: ReactNode }) {
   return (
     <div className="rounded-card bg-surface p-4 shadow-card ring-1 ring-line">
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-medium text-ink2">{label}</p>
-        {icon && <span className="text-mut">{icon}</span>}
+      <div className="flex items-center justify-between gap-2">
+        <p className="min-w-0 truncate text-xs font-medium text-ink2">{label}</p>
+        {icon && <span className="shrink-0 text-mut">{icon}</span>}
       </div>
       <p className="tnum mt-1.5 text-2xl font-semibold tracking-[-.02em] text-ink">{value}</p>
       <div className="mt-1 flex items-center gap-2">
@@ -141,7 +153,7 @@ export function Field({ label, help, error, children, htmlFor, hint }: { label?:
 }
 
 const fieldCls = (bad?: boolean, width = 'w-full') => cx(
-  width, 'rounded-btn bg-white px-3 text-sm text-ink placeholder:text-mut transition-shadow',
+  width, 'min-w-0 rounded-btn bg-white px-3 text-sm text-ink placeholder:text-mut transition-shadow',
   'ring-1 ring-inset focus:ring-2 focus:ring-inset focus:outline-none',
   bad ? 'ring-bad focus:ring-bad' : 'ring-line hover:ring-[#C9C9C9] focus:ring-ink',
 );
@@ -176,7 +188,7 @@ export function Segmented<T extends string>({ value, onChange, options, size = '
     <div className="inline-flex rounded-btn bg-black/[.06] p-0.5">
       {options.map((o) => (
         <button key={o.value} onClick={() => onChange(o.value)}
-          className={cx('rounded-[6px] font-semibold transition-all', size === 'sm' ? 'h-6 px-2 text-2xs' : 'h-7 px-2.5 text-xs',
+          className={cx('rounded-lg font-semibold transition-all', size === 'sm' ? 'h-6 px-2 text-2xs' : 'h-7 px-2.5 text-xs',
             value === o.value ? 'bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,.12)]' : 'text-ink2 hover:text-ink')}>
           {o.label}
         </button>
@@ -249,7 +261,11 @@ export function Modal({ open, onOpenChange, title, description, children, footer
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-[#1A1A1A]/35 backdrop-blur-[1px]" />
-        <Dialog.Content className={cx('pop-in fixed left-1/2 top-1/2 z-50 w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 rounded-sheet bg-white p-5 shadow-pop', width)}>
+        <Dialog.Content className={cx('pop-in fixed z-50 w-[calc(100vw-32px)] rounded-sheet bg-white p-5 shadow-pop',
+          // phones get a bottom sheet: full width, rises from the bottom, scrolls inside
+          'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2',
+          'max-[839px]:inset-x-0 max-[839px]:bottom-0 max-[839px]:top-auto max-[839px]:left-0 max-[839px]:w-full max-[839px]:max-h-[88vh] max-[839px]:translate-x-0 max-[839px]:translate-y-0 max-[839px]:overflow-y-auto max-[839px]:rounded-b-none max-[839px]:px-4 max-[839px]:pb-[calc(16px+env(safe-area-inset-bottom))]',
+          width)}>
           <div className="flex items-start justify-between gap-4">
             <div>
               <Dialog.Title className="text-base font-semibold text-ink">{title}</Dialog.Title>
@@ -311,11 +327,51 @@ export function CopyField({ value, label }: { value: string; label?: string }) {
 }
 
 export function Tabs({ items }: { items: { to: string; label: string; count?: number; active: boolean }[] }) {
+  // when the strip overflows, fade the cut edge so a clipped label reads as "more", not broken
+  const ref = useRef<HTMLDivElement>(null);
+  const [fade, setFade] = useState<'none' | 'right' | 'left' | 'both'>('none');
+  const update = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const over = el.scrollWidth - el.clientWidth;
+    if (over <= 2) { setFade('none'); return; }
+    const left = el.scrollLeft > 2;
+    const right = el.scrollLeft < over - 2;
+    setFade(left && right ? 'both' : right ? 'right' : left ? 'left' : 'none');
+  }, []);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => { el.removeEventListener('scroll', update); ro.disconnect(); };
+  }, [update]);
+  const narrow = useNarrow();
+  const nav = useNavigate();
+  // Below 840 the seven status tabs do not fit one row. Wrapping to three rows orphaned "Returned"
+  // on its own line and scrolling cut a label in half, so narrow screens get one status picker
+  // instead: same destinations, one row, nothing clipped.
+  if (narrow) {
+    const active = items.find((t) => t.active) ?? items[0];
+    return (
+      <Select value={active.to} onChange={(e) => nav(e.target.value)} aria-label="Filter by status">
+        {items.map((t) => (
+          <option key={t.to} value={t.to}>{t.label}{typeof t.count === 'number' ? ` (${t.count})` : ''}</option>
+        ))}
+      </Select>
+    );
+  }
+  const fadeCls = fade === 'right' ? '[mask-image:linear-gradient(to_right,black_calc(100%_-_28px),transparent)]'
+    : fade === 'left' ? '[mask-image:linear-gradient(to_left,black_calc(100%_-_28px),transparent)]'
+    : fade === 'both' ? '[mask-image:linear-gradient(to_right,transparent,black_28px,black_calc(100%_-_28px),transparent)]'
+    : '';
   return (
-    <div className="-mb-px flex flex-wrap gap-1">
+    <div ref={ref} className={cx('-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', fadeCls)}>
       {items.map((t) => (
         <Link key={t.to} to={t.to}
-          className={cx('relative flex h-9 items-center gap-1.5 rounded-t-btn px-3 text-sm font-semibold transition-colors',
+          className={cx('relative flex h-9 shrink-0 items-center gap-2 rounded-t-btn px-3 text-sm font-semibold transition-colors max-[839px]:px-2.5',
             t.active ? 'text-ink' : 'text-ink2 hover:text-ink')}>
           {t.label}
           {typeof t.count === 'number' && (

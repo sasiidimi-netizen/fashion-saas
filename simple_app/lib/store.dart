@@ -151,6 +151,48 @@ class _StoreTabState extends State<StoreTab> {
     );
   }
 
+  /// One tap from the page, then the three ways to share, in the order a seller
+  /// needs them: the QR code for a counter, the link to paste, WhatsApp to send.
+  void shareSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: bg,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(kRadiusSheet))),
+      builder: (c) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16), decoration: BoxDecoration(color: const Color(0xFFD9D9D3), borderRadius: BorderRadius.circular(2)))),
+            const Text('Share your store', style: TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 16),
+            Big('Show QR code', () {
+              Navigator.pop(c);
+              showQrSheet(
+                context,
+                name: widget.shop.name.isNotEmpty ? widget.shop.name : 'Our shop',
+                url: widget.shop.url,
+                logo: null,
+              );
+            }, color: ink, icon: Icons.qr_code_2),
+            const SizedBox(height: 8),
+            Big(t('copy'), () async {
+              await Clipboard.setData(ClipboardData(text: widget.shop.url));
+              if (c.mounted) Navigator.pop(c);
+              if (!mounted) return;
+              toast(context, t('copied'));
+            }, color: Colors.white, border: true, icon: Icons.copy_outlined),
+            const SizedBox(height: 8),
+            Big('Send on WhatsApp', () {
+              Navigator.pop(c);
+              shareWa();
+            }, color: Colors.white, border: true, icon: Icons.send_outlined),
+          ]),
+        ),
+      ),
+    );
+  }
+
   Future<void> edit() async {
     final r = await Navigator.of(context)
         .push<Object>(MaterialPageRoute(builder: (_) => EditLook(widget.shop)));
@@ -213,10 +255,10 @@ class _StoreTabState extends State<StoreTab> {
             Container(width: 44, height: 44, decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(8)), child: const Icon(Icons.remove_shopping_cart_outlined, color: Colors.white)),
             const SizedBox(width: 14),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t('outofstockaction'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-              Text(t('outofstocksub'), style: const TextStyle(fontSize: 14, color: mut)),
+              Text(t('outofstockaction'), style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700)),
+              Text(t('outofstocksub'), style: const TextStyle(fontSize: Tx.body, color: mut)),
             ])),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2), decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(8)), child: Text('${outs.length}', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2), decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(8)), child: Text('${outs.length}', style: const TextStyle(color: Colors.white, fontSize: Tx.sm, fontWeight: FontWeight.w700))),
             const SizedBox(width: 8),
             const Icon(Icons.chevron_right, color: mut),
           ]),
@@ -262,7 +304,8 @@ class _StoreTabState extends State<StoreTab> {
       },
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 24),
+        // Clear the floating nav pill: the last card must scroll out from under it.
+        padding: const EdgeInsets.only(bottom: 104),
         children: [
           Container(
             margin: const EdgeInsets.only(bottom: 18),
@@ -277,8 +320,8 @@ class _StoreTabState extends State<StoreTab> {
                   width: 58,
                   height: 58,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4A4A4A), Color(0xFF303030)]),
-                    borderRadius: BorderRadius.circular(20),
+                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A3A37), Color(0xFF141413)]),
+                    borderRadius: BorderRadius.circular(22),
                   ),
                   clipBehavior: Clip.antiAlias,
                   alignment: Alignment.center,
@@ -286,7 +329,7 @@ class _StoreTabState extends State<StoreTab> {
                       ? Image.network(filterQuality: FilterQuality.high, frameBuilder: fadeFrame, gaplessPlayback: true, '${store!['logo_url']}', cacheWidth: 240, fit: BoxFit.cover, width: 58, height: 58, errorBuilder: (_, _, _) => const Icon(Icons.storefront, color: Colors.white))
                       : Text(
                           ('${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}'.trim().isEmpty ? 'S' : '${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}'.trim().characters.first).toUpperCase(),
-                          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white),
+                          style: const TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w700, color: Colors.white),
                         ),
                 ),
                 const SizedBox(width: 14),
@@ -297,14 +340,14 @@ class _StoreTabState extends State<StoreTab> {
                     children: [
                       Text(
                         '${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}',
-                        style: const TextStyle(color: Color(0xFF303030), fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -0.6, height: 1.1),
+                        style: TxStyles.h1.copyWith(color: ink),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 4),
                       Text(
                         DateTime.now().hour < 12 ? 'Good morning' : DateTime.now().hour < 17 ? 'Good afternoon' : 'Good evening',
-                        style: const TextStyle(color: Color(0xFF616161), fontSize: 13, fontWeight: FontWeight.w500),
+                        style: const TextStyle(color: Color(0xFF616161), fontSize: Tx.sm, fontWeight: FontWeight.w500),
                       ),
                     ],
                   ),
@@ -352,7 +395,7 @@ class _StoreTabState extends State<StoreTab> {
                                 ? t('expired')
                                 : '${plan['days_left']} ${t('daysleft')}',
                             style: const TextStyle(
-                              fontSize: 16,
+                              fontSize: Tx.h3,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -382,6 +425,42 @@ class _StoreTabState extends State<StoreTab> {
                       ]),
                     ]),
                   )),
+                if (dash == null && err == null)
+                  // The action rows arrive with the dashboard, and without a placeholder the whole
+                  // page jumped up and down when they landed. Same label, card and row heights as the real list.
+                  SkeletonScope(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
+                          child: Container(width: 132, height: 20, decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(6))),
+                        ),
+                        Container(
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
+                          child: Column(children: [
+                            for (var i = 0; i < 2; i++) ...[
+                              if (i > 0) const Divider(height: 1, color: line, indent: 74),
+                              Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Row(children: [
+                                  Container(width: 46, height: 46, decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(15))),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                      Container(width: 190, height: 15, decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(6))),
+                                      const SizedBox(height: 8),
+                                      Container(width: 130, height: 12, decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(6))),
+                                    ]),
+                                  ),
+                                ]),
+                              ),
+                            ],
+                          ]),
+                        ),
+                      ]),
+                    ),
+                  ),
                 if (dash != null) ...[
                   SalesCard(
                     (from, to) async => await widget.shop.api.call(
@@ -393,6 +472,18 @@ class _StoreTabState extends State<StoreTab> {
                   ),
                 ],
                 if (dash != null && counts != null) ActionList(actions, extra: stockExtra(), extraCount: outIssues(prods).isEmpty ? 0 : 1),
+                // One way to share, in one row: the page reads numbers, then what needs
+                // doing, then this. Copy link and the QR code sit one tap inside it.
+                if (hasProd)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: ActionRow(
+                      Icons.ios_share,
+                      'Share your store',
+                      'QR code, link or WhatsApp',
+                      shareSheet,
+                    ),
+                  ),
                 QuickActions([
                   if (hasProd)
                     (
@@ -400,45 +491,10 @@ class _StoreTabState extends State<StoreTab> {
                       'See my store',
                       () => openExternal(context, Uri.parse(widget.shop.url)),
                     ),
-                  if (hasProd) (Icons.share_outlined, 'Share', shareWa),
                   (Icons.palette_outlined, 'Edit look', edit),
                 ]),
                 if (dash != null)
                   TopSellers((dash!['top_products'] as List?) ?? [], prods, orders: (dash!['counted_orders'] as num?)?.toInt() ?? 0),
-                if (hasProd) Row(
-                  children: [
-                    Expanded(
-                      child: Big(
-                        t('copy'),
-                        () async {
-                          await Clipboard.setData(
-                            ClipboardData(text: widget.shop.url),
-                          );
-                          if (context.mounted) toast(context, t('copied'));
-                        },
-                        color: Colors.white,
-                        border: true,
-                        icon: Icons.copy_outlined,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                if (hasProd) Center(
-                  child: TextButton.icon(
-                    onPressed: () => showQrSheet(
-                      context,
-                      name: '${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}',
-                      url: widget.shop.url,
-                      logo: store?['logo_url'] as String?,
-                    ),
-                    icon: const Icon(Icons.qr_code_2, color: mut),
-                    label: Text(
-                      t('showqr'),
-                      style: const TextStyle(color: mut, fontSize: 14),
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
@@ -472,6 +528,10 @@ class _EditLookState extends State<EditLook> {
   Map? s;
   String color = '#B3214F';
   bool busy = false;
+  // First frame: the settings call has not answered yet. Without this the form paints
+  // blank fields with a default colour, which looks like the shop's data was wiped.
+  bool loading = true;
+  String? loadErr;
   bool _dirty = false, _hooked = false; // _dirty: text/colour changed since the last save (logo, cover and slides save instantly)
   void mark() {
     if (!_dirty) setState(() => _dirty = true);
@@ -492,6 +552,8 @@ class _EditLookState extends State<EditLook> {
       if (!mounted) return;
       setState(() {
         s = j;
+        loading = false;
+        loadErr = null;
         color = '${j['brand_color'] ?? '#1B6B4F'}'.toUpperCase();
         if (tag.text.isEmpty) tag.text = '${j['tagline'] ?? ''}';
         if (about.text.isEmpty) about.text = '${j['about'] ?? ''}';
@@ -505,7 +567,12 @@ class _EditLookState extends State<EditLook> {
         }
       });
     } catch (e) {
-      if (mounted) toast(context, errText(e));
+      if (mounted) {
+        setState(() {
+          loading = false;
+          loadErr = errText(e);
+        });
+      }
     }
     unawaited(_warmSlides());
   }
@@ -760,7 +827,7 @@ class _EditLookState extends State<EditLook> {
                 ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Icon(Icons.add_circle_outlined, color: need ? soft : acc, size: 28),
                     const SizedBox(height: 2),
-                    Text('Add', style: TextStyle(color: need ? soft : ink, fontSize: 12, fontWeight: FontWeight.w700)),
+                    Text('Add', style: TextStyle(color: need ? soft : ink, fontSize: Tx.cap, fontWeight: FontWeight.w700)),
                   ])
                 : null,
           ),
@@ -797,7 +864,7 @@ class _EditLookState extends State<EditLook> {
                     Text(
                       t('slideshow'),
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: Tx.h3,
                         fontWeight: FontWeight.w700,
                         color: ink,
                       ),
@@ -805,7 +872,7 @@ class _EditLookState extends State<EditLook> {
                     const SizedBox(height: 2),
                     Text(
                       !on ? t('ss_off') : (n < 2 ? t('ss_need') : t('ss_on')),
-                      style: const TextStyle(fontSize: 13, color: mut),
+                      style: const TextStyle(fontSize: Tx.sm, color: mut),
                     ),
                   ],
                 ),
@@ -840,7 +907,7 @@ class _EditLookState extends State<EditLook> {
               '$n of 4 photos',
               key: const Key('slide_count'),
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: Tx.sm,
                 color: mut,
                 fontWeight: FontWeight.w600,
               ),
@@ -885,7 +952,7 @@ class _EditLookState extends State<EditLook> {
 
   Widget label(String x) => Padding(
     padding: const EdgeInsets.only(left: 4, bottom: 8, top: 18),
-    child: Text(x, style: const TextStyle(color: mut, fontSize: 14)),
+    child: Text(x, style: const TextStyle(color: mut, fontSize: Tx.body)),
   );
 
   @override
@@ -918,7 +985,20 @@ class _EditLookState extends State<EditLook> {
         title: Text(t('editshop')),
         actions: [if (_dirty) unsavedChip],
       ),
-      body: ListView(
+      body: loading
+          ? const SkeletonGroups(groups: [1, 3, 3])
+          : loadErr != null
+          ? ErrorState(
+              label: t('retry'),
+              onRetry: () {
+                setState(() {
+                  loading = true;
+                  loadErr = null;
+                });
+                load();
+              },
+            )
+          : ListView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
         children: [
           label(t('logo')),
@@ -938,7 +1018,7 @@ class _EditLookState extends State<EditLook> {
               child: Text(
                 t('ss_cover_off'),
                 key: const Key('cover_off_note'),
-                style: const TextStyle(fontSize: 13, color: mut),
+                style: const TextStyle(fontSize: Tx.sm, color: mut),
               ),
             ),
           label(t('colour')),
@@ -974,7 +1054,7 @@ class _EditLookState extends State<EditLook> {
           TextField(
             controller: tag,
             maxLength: 120,
-            style: const TextStyle(fontSize: 16),
+            style: const TextStyle(fontSize: Tx.h3),
             buildCounter: (
               _, {
               required currentLength,
@@ -987,7 +1067,7 @@ class _EditLookState extends State<EditLook> {
             controller: about,
             maxLines: 4,
             maxLength: 400,
-            style: const TextStyle(fontSize: 16),
+            style: const TextStyle(fontSize: Tx.h3),
             buildCounter: (
               _, {
               required currentLength,
@@ -1001,7 +1081,7 @@ class _EditLookState extends State<EditLook> {
             controller: addr,
             maxLines: 2,
             maxLength: 200,
-            style: const TextStyle(fontSize: 16),
+            style: const TextStyle(fontSize: Tx.h3),
             buildCounter: (
               _, {
               required currentLength,
@@ -1015,7 +1095,7 @@ class _EditLookState extends State<EditLook> {
             controller: insta,
             maxLength: 120,
             keyboardType: TextInputType.url,
-            style: const TextStyle(fontSize: 16),
+            style: const TextStyle(fontSize: Tx.h3),
             
             buildCounter: (
               _, {

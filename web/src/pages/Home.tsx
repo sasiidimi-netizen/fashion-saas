@@ -29,7 +29,8 @@ export default function Home() {
   const [range, setRange] = useState<'7' | '30'>('7');
   const id = store?.id;
 
-  const dashQ = useQuery({ queryKey: ['dashboard', id], enabled: !!id, queryFn: () => api<Dashboard>('GET', `/v1/stores/${id}/lite/dashboard`) });
+  const dashQ = useQuery({ queryKey: ['dashboard', id], enabled: !!id, retry: 1, retryDelay: 1200,
+    queryFn: () => api<Dashboard>('GET', `/v1/stores/${id}/lite/dashboard`, undefined, { timeoutMs: 22000 }) });
   const countsQ = useQuery({ queryKey: ['orders', 'counts', id], enabled: !!id, queryFn: () => api<{ counts: Record<string, number> }>('GET', `/v1/stores/${id}/lite/orders`) });
   const counts = countsQ.data?.counts ?? {};
   const rangeQ = useQuery({
@@ -59,7 +60,7 @@ export default function Home() {
     const h = new Date().getHours();
     return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
   }, []);
-  const host = storefrontHost(frontUrl) || (store ? `${store.slug}.surge.sh` : '');
+  const host = storefrontHost(frontUrl);
 
   return (
     <div className="fade-up">
@@ -68,16 +69,16 @@ export default function Home() {
         subtitle={new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
         actions={<>
           <Link to="/products/new"><Button variant="secondary">Add product</Button></Link>
-          {frontUrl && <a href={frontUrl} target="_blank" rel="noreferrer"><Button variant="primary">View store <ExternalLink size={13} /></Button></a>}
+          {frontUrl && <a href={frontUrl} target="_blank" rel="noreferrer" className="lg:hidden"><Button variant="primary">View store <ExternalLink size={13} /></Button></a>}
         </>}
       />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <div className="space-y-4 xl:col-span-2">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Stat label="Sales today" value={d ? inr(d.today.total_paise) : <Skeleton className="h-6 w-20" />} hint={d ? `${d.today.orders} order${d.today.orders === 1 ? '' : 's'}` : undefined} icon={<CircleDollarSign size={15} />} />
+            <Stat label="Sales today" value={d ? inr(d.today.total_paise) : dashQ.isError ? '—' : <Skeleton className="h-6 w-20" />} hint={d ? `${d.today.orders} order${d.today.orders === 1 ? '' : 's'}` : dashQ.isError ? 'could not load' : undefined} icon={<CircleDollarSign size={15} />} />
             <Stat label={`Sales last ${range} days`} value={s ? inr(s.total_paise) : <Skeleton className="h-6 w-20" />} delta={delta} hint={delta != null ? 'vs previous' : `in the last ${range} days`} icon={<BadgeCheck size={15} />} />
-            <Stat label="Orders today" value={d ? d.today.orders : <Skeleton className="h-6 w-10" />} hint={d ? `${d.total_orders} all time` : undefined} icon={<ShoppingBag size={15} />} />
+            <Stat label="Orders today" value={d ? d.today.orders : dashQ.isError ? '—' : <Skeleton className="h-6 w-10" />} hint={d ? `${d.total_orders} all time` : dashQ.isError ? 'could not load' : undefined} icon={<ShoppingBag size={15} />} />
             <Stat label={`Orders last ${range} days`} value={s ? s.orders : <Skeleton className="h-6 w-10" />} hint={s && s.orders ? `avg ${inr(Math.round(s.total_paise / s.orders))}` : 'no orders yet'} icon={<Boxes size={15} />} />
           </div>
 
@@ -98,7 +99,9 @@ export default function Home() {
               <CardHead title="Recent orders" subtitle="The last five that came in" />
               <Link to="/orders" className="text-xs font-semibold text-ink2 hover:text-ink">See all <ArrowRight size={12} className="inline" /></Link>
             </div>
-            {dashQ.isLoading ? <LoadingRows rows={4} /> : !d?.recent?.length ? (
+            {dashQ.isLoading ? <LoadingRows rows={4} /> : dashQ.isError ? (
+              <Empty title="Orders did not load" body="The shop is slow to answer right now. Nothing is lost." action={<Button variant="secondary" size="sm" onClick={() => void dashQ.refetch()}>Try again</Button>} />
+            ) : !d?.recent?.length ? (
               <Empty title="No orders yet" body="Share your store link on WhatsApp and Instagram. Orders land here." action={<Link to="/storefront"><Button variant="primary" size="sm">Get your link</Button></Link>} />
             ) : (
               <Table head={<tr><Th>Order</Th><Th>Customer</Th><Th>When</Th><Th className="text-right">Total</Th><Th>Status</Th></tr>}>
@@ -125,8 +128,8 @@ export default function Home() {
                 { k: 'preparing', t: 'to pack', icon: <PackageCheck size={14} /> },
                 { k: 'ready', t: 'ready to hand over', icon: <Boxes size={14} /> },
               ].map((r) => (
-                <Link key={r.k} to={`/orders?status=${r.k}`} className="flex items-center gap-2.5 rounded-btn px-2 py-2 hover:bg-surface2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-[7px] bg-black/[.05] text-ink2">{r.icon}</span>
+                <Link key={r.k} to={`/orders?status=${r.k}`} className="flex items-center gap-3 rounded-btn px-2 py-2 hover:bg-surface2">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-black/[.05] text-ink2">{r.icon}</span>
                   <span className="text-sm text-ink">
                     <span className="tnum font-semibold">{counts[r.k] ?? 0}</span> {r.t}
                   </span>
@@ -139,7 +142,7 @@ export default function Home() {
           <Card>
             <CardHead title="Your store" subtitle="Live and taking orders" action={<Badge tone="ok" dot>Live</Badge>} />
             <div className="mt-3 flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-[10px] bg-surface2 text-sm font-bold text-ink2 ring-1 ring-inset ring-line">
+              <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-surface2 text-sm font-bold text-ink2 ring-1 ring-inset ring-line">
                 {settings.logo_url ? <img src={settings.logo_url} alt="" className="h-full w-full object-cover" /> : (store?.name ?? 'S').slice(0, 1)}
               </span>
               <div className="min-w-0">
@@ -147,7 +150,11 @@ export default function Home() {
                 <p className="truncate text-2xs text-ink2">{host}</p>
               </div>
             </div>
-            <div className="mt-3">{host && <CopyField value={`https://${host}`} label="Copy store link" />}</div>
+            <div className="mt-3">
+              {host ? <CopyField value={`https://${host}`} label="Copy store link" /> : (
+                <p className="rounded-btn bg-surface2 px-3 py-2 text-2xs leading-relaxed text-ink2">Your shop page is not published yet. It goes live on its own once you finish the storefront details.</p>
+              )}
+            </div>
             <div className="mt-2 flex gap-2">
               <Link to="/storefront" className="flex-1"><Button variant="secondary" size="sm" className="w-full">Edit storefront</Button></Link>
               {frontUrl && <a href={frontUrl} target="_blank" rel="noreferrer" className="flex-1"><Button variant="primary" size="sm" className="w-full">Open</Button></a>}
@@ -158,6 +165,8 @@ export default function Home() {
             <CardHead title="Top products" subtitle="By units sold, all time" />
             <div className="mt-3">
               {dashQ.isLoading ? <Skeleton className="h-24 w-full" />
+                : dashQ.isError ? <p className="text-xs text-ink2">Could not load. <button type="button" onClick={() => void dashQ.refetch()} className="font-semibold text-ink underline underline-offset-2">Try again</button></p>
+                : !d?.top_products?.length ? <p className="text-xs text-ink2">Nothing sold yet. Your best sellers appear here.</p>
                 : <BarList rows={(d?.top_products ?? []).map((p) => ({ label: p.title, value: p.qty }))} format={(v) => `${v}`} />}
             </div>
           </Card>
@@ -174,7 +183,7 @@ export default function Home() {
               ].map((it) => {
                 const done = !!d?.checklist?.find((c) => c.key === it.k)?.done;
                 return (
-                  <Link key={it.k} to={it.to} className="flex items-center gap-2.5 rounded-btn px-1 py-1.5 hover:bg-surface2">
+                  <Link key={it.k} to={it.to} className="flex items-center gap-3 rounded-btn px-1 py-1.5 hover:bg-surface2">
                     <span className={done ? 'flex h-4 w-4 items-center justify-center rounded-full bg-ok text-white' : 'h-4 w-4 rounded-full ring-1 ring-inset ring-line'}>
                       {done && <Sparkles size={9} />}
                     </span>

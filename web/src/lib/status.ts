@@ -3,9 +3,11 @@ export const STATUSES: Status[] = ['new', 'preparing', 'ready', 'on_the_way', 'd
 // The phone app and the worker call "packed" `ready`. Same state, one database value.
 export function label(s: Status, method?: string): string {
   const pickup = method && method !== 'delivery';
-  return ({ new: 'Pending', preparing: 'Confirmed', ready: pickup ? 'Ready for pickup' : 'Packed', on_the_way: 'Shipped', delivered: pickup ? 'Picked up' : 'Delivered', cancelled: 'Cancelled', returned: 'Returned' } as const)[s] ?? s;
+  return ({ new: 'Pending', preparing: 'Confirmed', ready: 'Confirmed', on_the_way: 'Shipped', delivered: pickup ? 'Picked up' : 'Delivered', cancelled: 'Cancelled', returned: 'Returned' } as const)[s] ?? s;
 }
-export const tone: Record<Status, 'warn' | 'info' | 'success' | 'danger' | 'muted'> = { new: 'warn', preparing: 'info', ready: 'info', on_the_way: 'info', delivered: 'success', cancelled: 'danger', returned: 'muted' };
+// Colours follow the phone app (orders.dart _chipCol): new amber, confirmed green, shipped blue,
+// done green, cancelled red, returned amber. One hue per state family, never two states in one hue.
+export const tone: Record<Status, 'warn' | 'info' | 'ok' | 'bad' | 'muted'> = { new: 'warn', preparing: 'ok', ready: 'ok', on_the_way: 'info', delivered: 'ok', cancelled: 'bad', returned: 'warn' };
 export interface Next { to: Status; label: string; help: string }
 export function nextStep(s: Status, method: string): Next | null {
   const pickup = method !== 'delivery';

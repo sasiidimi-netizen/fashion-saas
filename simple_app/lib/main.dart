@@ -35,6 +35,13 @@ class ShopLinkApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           theme: buildTheme(),
           scrollBehavior: const ShopScroll(),
+          // Preview hook: ?scale=1.3 renders the app at a system text size the way an Android
+          // device set to Large would, so text-size defects can be seen instead of guessed.
+          builder: (context, child) {
+            final s = double.tryParse(Uri.base.queryParameters['scale'] ?? '');
+            if (s == null || s <= 0 || s > 2 || child == null) return child ?? const SizedBox.shrink();
+            return MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(s)), child: child);
+          },
           home: api.signedIn ? Gate(api) : _WebFrame(OnboardingScreen(api, startSignin: true)),
         ),
       );
@@ -51,9 +58,9 @@ class _WebFrame extends StatelessWidget {
           Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(11)), child: Icon(i, color: Colors.white, size: 20)),
           const SizedBox(width: 16),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+            Text(t, style: const TextStyle(color: Colors.white, fontSize: Tx.h3, fontWeight: FontWeight.w700)),
             const SizedBox(height: 3),
-            Text(d, style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14, height: 1.4)),
+            Text(d, style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: Tx.body, height: 1.4)),
           ])),
         ]),
       );
@@ -72,20 +79,20 @@ class _WebFrame extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(72, 56, 72, 56),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Container(width: 38, height: 38, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)), alignment: Alignment.center, child: const Text('S', style: TextStyle(color: _ink, fontSize: 21, fontWeight: FontWeight.w800))),
+                Container(width: 38, height: 38, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)), alignment: Alignment.center, child: const Text('S', style: TextStyle(color: _ink, fontSize: Tx.dlg, fontWeight: FontWeight.w800))),
                 const SizedBox(width: 12),
-                const Text('SHOPMATE', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 2.4)),
+                const Text('SHOPMATE', style: TextStyle(color: Colors.white, fontSize: Tx.h3, fontWeight: FontWeight.w800, letterSpacing: 2.4)),
               ]),
               const Spacer(),
-              const Text('Run your clothing shop from one calm place.', style: TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -1)),
+              const Text('Run your clothing shop from one calm place.', style: TextStyle(color: Colors.white, fontSize: Tx.display, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -1)),
               const SizedBox(height: 16),
-              const Text('Orders, products and your storefront link, the same on your phone, in the browser and on your desktop.', style: TextStyle(color: Color(0xB3FFFFFF), fontSize: 16, height: 1.5)),
+              const Text('Orders, products and your storefront link, the same on your phone, in the browser and on your desktop.', style: TextStyle(color: Color(0xB3FFFFFF), fontSize: Tx.h3, height: 1.5)),
               const SizedBox(height: 40),
               _point(Icons.receipt_long_outlined, 'Every order in one table', 'Confirm, pack and ship without leaving the page.'),
               _point(Icons.checkroom_outlined, 'Products that stay in sync', 'Change a price here, see it on your phone and your shop.'),
               _point(Icons.bolt_outlined, 'Set up in minutes', 'No website to build. Share one link and start selling.'),
               const Spacer(),
-              const Text('Your shop, live in minutes.', style: TextStyle(color: Color(0x80FFFFFF), fontSize: 13)),
+              const Text('Your shop, live in minutes.', style: TextStyle(color: Color(0x80FFFFFF), fontSize: Tx.sm)),
             ]),
           ),
           ),

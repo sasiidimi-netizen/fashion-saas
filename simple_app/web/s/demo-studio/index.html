@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F5F2">
+<title>Demo Studio</title>
+<meta name="description" content="Demo Studio, sample storefront for the Shopmate preview.">
+<style>
+  :root{
+    --bg:#F5F5F2; --ink:#1B1B19; --mut:#6B6B64; --line:#E9E9E4; --card:#FFFFFF;
+    --red:#8E0B21; --amber-bg:#FBF0D2; --amber-ink:#5E4200;
+    --r-card:20px; --r-btn:14px; --r-pill:999px;
+    --pad:20px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink)}
+  body{font:400 14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:480px;margin:0 auto;padding:0 var(--pad) 40px}
+  header{padding:28px 0 16px;display:flex;align-items:center;gap:14px}
+  .mark{width:56px;height:56px;border-radius:18px;background:var(--ink);color:#fff;display:grid;place-items:center;font:700 22px/1 inherit;letter-spacing:.5px;flex:0 0 auto}
+  h1{margin:0;font:700 24px/1.2 inherit;letter-spacing:-.4px}
+  .tag{margin:3px 0 0;color:var(--mut);font-size:13px}
+  .banner{margin:4px 0 18px;padding:14px 16px;border-radius:var(--r-card);background:var(--amber-bg);color:var(--amber-ink);font-size:13px;font-weight:600}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 18px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;padding:8px 14px;border-radius:var(--r-pill);border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;font-weight:600}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .card{background:var(--card);border-radius:var(--r-card);overflow:hidden;box-shadow:0 1px 2px rgba(27,27,25,.06)}
+  .thumb{aspect-ratio:3/4;display:grid;place-items:center;font:700 34px/1 inherit;letter-spacing:1px;overflow:hidden}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .t1{background:linear-gradient(160deg,#F6D9C8,#E9A98C);color:#7A3B22}
+  .t2{background:linear-gradient(160deg,#F4E3DC,#D9A79A);color:#7A3B37}
+  .t3{background:linear-gradient(160deg,#FBE3EC,#E6A9C0);color:#8A2D55}
+  .t4{background:linear-gradient(160deg,#E8EDE4,#B9C7AE);color:#42553A}
+  .body{padding:12px 14px 14px}
+  .name{margin:0;font-size:15px;font-weight:600;line-height:1.3;min-height:2.6em}
+  .price{margin:6px 0 0;font-size:16px;font-weight:700}
+  .was{margin-left:6px;font-size:13px;font-weight:500;color:var(--mut);text-decoration:line-through}
+  .stock{margin:6px 0 0;font-size:12px;font-weight:600;color:var(--mut);display:flex;align-items:center;gap:5px}
+  .dot{width:6px;height:6px;border-radius:50%;background:#B9B9B0}
+  .low{color:var(--red)}
+  .low .dot{background:var(--red)}
+  .out{color:var(--mut)}
+  .foot{margin:26px 0 0;padding-top:18px;border-top:1px solid var(--line);color:var(--mut);font-size:12px;text-align:center}
+  a.order{display:block;margin-top:10px;padding:9px 12px;border-radius:12px;background:#fff;border:1px solid var(--ink);color:var(--ink);text-align:center;font-size:13px;font-weight:600;text-decoration:none}
+  a.wa{display:block;margin:20px 0 0;padding:15px 18px;border-radius:var(--r-btn);background:var(--ink);color:#fff;text-align:center;font-size:15px;font-weight:600;text-decoration:none}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <div class="mark">D</div>
+    <div>
+      <h1>Demo Studio</h1>
+      <p class="tag">Sarees, kurtas and sets</p>
+    </div>
+  </header>
+
+  <div class="banner">Sample storefront. Prices and products here are demo data.</div>
+
+  <div class="chips" role="tablist" aria-label="Categories">
+    <button class="chip on" role="tab" aria-selected="true">All</button>
+    <button class="chip" role="tab" aria-selected="false">Sarees</button>
+    <button class="chip" role="tab" aria-selected="false">Kurtas</button>
+    <button class="chip" role="tab" aria-selected="false">Sets</button>
+  </div>
+
+  <div class="grid">
+    <article class="card">
+      <div class="thumb t1" aria-hidden="true"><img src="img/saree.jpg" alt="" loading="lazy">SC</div>
+      <div class="body">
+        <h2 class="name">Silk Cotton Blend Saree</h2>
+        <p class="price">₹1,899 <span class="was">₹2,399</span></p>
+        <p class="stock low"><span class="dot"></span>Only 5 left</p>
+        <a class="order" href="https://wa.me/919000000000?text=Hi%20Demo%20Studio%2C%20I%20want%20to%20order%20the%20Silk%20Cotton%20Blend%20Saree" rel="noopener">Order on WhatsApp</a>
+      </div>
+    </article>
+    <article class="card">
+      <div class="thumb t2" aria-hidden="true"><img src="img/kurta.jpg" alt="" loading="lazy">KK</div>
+      <div class="body">
+        <h2 class="name">Kalamkari Kurta</h2>
+        <p class="price">₹2,199 <span class="was">₹2,799</span></p>
+        <p class="stock"><span class="dot"></span>15 in stock</p>
+        <a class="order" href="https://wa.me/919000000000?text=Hi%20Demo%20Studio%2C%20I%20want%20to%20order%20the%20Kalamkari%20Kurta" rel="noopener">Order on WhatsApp</a>
+      </div>
+    </article>
+    <article class="card">
+      <div class="thumb t3" aria-hidden="true"><img src="img/churi.jpg" alt="" loading="lazy">CS</div>
+      <div class="body">
+        <h2 class="name">Churidar Set</h2>
+        <p class="price">₹1,599 <span class="was">₹1,999</span></p>
+        <p class="stock low"><span class="dot"></span>Only 2 left</p>
+        <a class="order" href="https://wa.me/919000000000?text=Hi%20Demo%20Studio%2C%20I%20want%20to%20order%20the%20Churidar%20Set" rel="noopener">Order on WhatsApp</a>
+      </div>
+    </article>
+    <article class="card">
+      <div class="thumb t4" aria-hidden="true">CK</div>
+      <div class="body">
+        <h2 class="name">Cotton Kurta Set</h2>
+        <p class="price">₹1,299 <span class="was">₹1,699</span></p>
+        <p class="stock"><span class="dot"></span>12 in stock</p>
+        <a class="order" href="https://wa.me/919000000000?text=Hi%20Demo%20Studio%2C%20I%20want%20to%20order%20the%20Cotton%20Kurta%20Set" rel="noopener">Order on WhatsApp</a>
+      </div>
+    </article>
+    <article class="card">
+      <div class="thumb t1" aria-hidden="true">BD</div>
+      <div class="body">
+        <h2 class="name">Block Print Dupatta</h2>
+        <p class="price">₹899 <span class="was">₹1,299</span></p>
+        <p class="stock"><span class="dot"></span>3 in stock</p>
+        <a class="order" href="https://wa.me/919000000000?text=Hi%20Demo%20Studio%2C%20I%20want%20to%20order%20the%20Block%20Print%20Dupatta" rel="noopener">Order on WhatsApp</a>
+      </div>
+    </article>
+    <article class="card">
+      <div class="thumb t2" aria-hidden="true">AK</div>
+      <div class="body">
+        <h2 class="name">Anarkali Kurta Set</h2>
+        <p class="price">₹3,299 <span class="was">₹4,199</span></p>
+        <p class="stock"><span class="dot"></span>12 in stock</p>
+        <a class="order" href="https://wa.me/919000000000?text=Hi%20Demo%20Studio%2C%20I%20want%20to%20order%20the%20Anarkali%20Kurta%20Set" rel="noopener">Order on WhatsApp</a>
+      </div>
+    </article>
+    <article class="card">
+      <div class="thumb t4" aria-hidden="true">HC</div>
+      <div class="body">
+        <h2 class="name">Handloom Cotton Saree</h2>
+        <p class="price">₹2,499 <span class="was">₹3,199</span></p>
+        <p class="stock out"><span class="dot"></span>Sold out</p>
+        <a class="order" href="https://wa.me/919000000000?text=Hi%20Demo%20Studio%2C%20I%20want%20to%20order%20the%20Handloom%20Cotton%20Saree" rel="noopener">Order on WhatsApp</a>
+      </div>
+    </article>
+    <article class="card">
+      <div class="thumb t3" aria-hidden="true">KS</div>
+      <div class="body">
+        <h2 class="name">Kanjivaram Silk Saree</h2>
+        <p class="price">₹7,499 <span class="was">₹8,999</span></p>
+        <p class="stock"><span class="dot"></span>6 in stock</p>
+        <a class="order" href="https://wa.me/919000000000?text=Hi%20Demo%20Studio%2C%20I%20want%20to%20order%20the%20Kanjivaram%20Silk%20Saree" rel="noopener">Order on WhatsApp</a>
+      </div>
+    </article>
+  </div>
+
+  <a class="wa" href="https://wa.me/919000000000" rel="noopener">Chat with the shop</a>
+
+  <p class="foot">Demo Studio is a sample shop in the Shopmate preview.<br>Nothing here is for sale.</p>
+</main>
+</body>
+</html>

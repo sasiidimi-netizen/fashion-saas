@@ -7,8 +7,13 @@ const REDIRECT = 'https://shopmate-app.pages.dev/g.html';
 interface AuthValue {
   ready: boolean;
   signedIn: boolean;
+  bootFailed: boolean;
+  bootReason: string;
+  retryBoot(): Promise<void>;
   email: string;
   signIn(email: string, password: string): Promise<void>;
+  signUp(email: string, password: string, name: string, otp: string): Promise<void>;
+  sendCode(email: string): Promise<void>;
   signInGoogle(): Promise<void>;
   signOut(): void;
 }
@@ -23,20 +28,37 @@ function b64url(s: string) {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const [bootFailed, setBootFailed] = useState(false);
+  const [bootReason, setBootReason] = useState('offline');
   const [email, setEmail] = useState('');
+
+  const boot = useCallback(async () => {
+    setBootFailed(false);
+    const r = await refresh();
+    if (r !== 'ok' && r !== 'none') { setBootReason(r); setBootFailed(true); setSignedIn(false); }
+    else setSignedIn(r === 'ok');
+    setReady(true);
+  }, []);
+  const retryBoot = useCallback(async () => { setReady(false); await boot(); }, [boot]);
 
   useEffect(() => {
     setOnLogout(() => { setSignedIn(false); setToken(''); });
-    (async () => {
-      const ok = await refresh();
-      setSignedIn(ok);
-      setReady(true);
-    })();
-  }, []);
+    void boot();
+  }, [boot]);
 
   const signIn = useCallback(async (mail: string, password: string) => {
     const r = await api<{ access_token: string }>('POST', '/v1/auth/login', { email: mail, password });
     setToken(r.access_token); setEmail(mail); setSignedIn(true);
+  }, []);
+
+  const sendCode = useCallback(async (mail: string) => {
+    await api('POST', '/v1/auth/otp/send', { email: mail.trim().toLowerCase() });
+  }, []);
+
+  const signUp = useCallback(async (mail: string, password: string, name: string, otp: string) => {
+    const clean = mail.trim().toLowerCase();
+    const r = await api<{ access_token: string }>('POST', '/v1/auth/register', { email: clean, password, name: name.trim(), otp });
+    setToken(r.access_token); setEmail(clean); setSignedIn(true);
   }, []);
 
   const signInGoogle = useCallback(async () => {
@@ -68,8 +90,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(() => {
     void fetch('/api/v1/auth/signout', { method: 'POST', credentials: 'same-origin' });
+    try { localStorage.removeItem('sm_demo'); } catch { /* private mode */ }
     setToken(''); setSignedIn(false); setEmail('');
   }, []);
 
-  return <Ctx.Provider value={{ ready, signedIn, email, signIn, signInGoogle, signOut }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ ready, signedIn, bootFailed, bootReason, retryBoot, email, signIn, signUp, sendCode, signInGoogle, signOut }}>{children}</Ctx.Provider>;
 }

@@ -14,7 +14,7 @@ const EVENT_LABEL: Record<string, string> = {
 
 export default function Account() {
   const { store, plan, lite, frontUrl } = useStore();
-  const host = storefrontHost(frontUrl) || (store ? `${store.slug}.surge.sh` : '');
+  const host = storefrontHost(frontUrl);
   const { signOut, email } = useAuth();
   const toast = useToast();
   const qc = useQueryClient();
@@ -28,6 +28,7 @@ export default function Account() {
   const payments: any[] = (lite as any)?.payments ?? [];
   const upi = (lite as any)?.pay?.upi_id as string | undefined;
   const payee = (lite as any)?.pay?.payee as string | undefined;
+  const [copied, setCopied] = useState(false);
 
   const changePw = useMutation({
     mutationFn: () => api('POST', '/v1/account/password', { current: cur, next }),
@@ -40,7 +41,8 @@ export default function Account() {
 
   return (
     <div className="fade-up">
-      <PageHead title="Settings" subtitle={store ? `${store.name} · ${store.slug}` : ''} />
+      <PageHead title="Settings" subtitle={store ? store.name : ''} />
+
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
@@ -53,14 +55,14 @@ export default function Account() {
 
           <div className="mt-4 border-t border-line pt-3">
             <div className="flex items-center justify-between">
-              <h3 className="flex items-center gap-1.5 text-xs font-semibold text-ink"><Receipt size={13} className="text-mut" /> Receipts</h3>
+              <h3 className="flex items-center gap-2 text-xs font-semibold text-ink"><Receipt size={13} className="text-mut" /> Receipts</h3>
               <span className="text-2xs text-mut">{payments.length ? plural(payments.length, 'receipt') : 'none yet'}</span>
             </div>
             {payments.length ? (
               <div className="mt-2 space-y-1.5">
                 {payments.slice(0, 5).map((r: any, i: number) => (
                   <div key={r.id ?? i} className="flex items-center justify-between gap-2 rounded-btn bg-surface2 px-2.5 py-1.5 text-xs">
-                    <span className="flex min-w-0 items-center gap-1.5 text-ink2">
+                    <span className="flex min-w-0 items-center gap-2 text-ink2">
                       <CreditCard size={12} className="shrink-0" />
                       <span className="truncate">{when(r.decided_at || r.created_at)}</span>
                       {r.upi_ref ? <span className="truncate text-mut">· {r.upi_ref}</span> : null}
@@ -76,25 +78,23 @@ export default function Account() {
                 When a plan payment is confirmed, the date, amount and reference appear here.
               </p>
             )}
-            <p className="mt-2 text-2xs leading-relaxed text-mut">
-              Paying from the phone app keeps this plan in step.{upi ? <> UPI: <span className="font-semibold text-ink2">{upi}</span>{payee ? ` (${payee})` : ''}.</> : null}
-            </p>
+            {/* Read-only copy of what the phone app shows in Settings (settings.dart): the same sentence,
+                the same UPI id with the payee in brackets, and a copy button. No reference field here yet. */}
+            {upi ? (
+              <div className="mt-3 rounded-btn bg-surface2 p-3">
+                <p className="text-2xs text-ink2">Pay {inr((lite as any)?.pay?.amount_paise ?? 0)} by UPI, then send the reference number</p>
+                <div className="mt-1.5 flex items-center justify-between gap-2">
+                  <span className="select-all text-sm font-semibold text-ink">{upi}{payee ? `  (${payee})` : ''}</span>
+                  <button onClick={() => { void navigator.clipboard?.writeText(upi); setCopied(true); window.setTimeout(() => setCopied(false), 1500); }}
+                    className="shrink-0 rounded-btn bg-white px-2.5 py-1 text-2xs font-semibold text-ink2 shadow-card ring-1 ring-inset ring-line">
+                    {copied ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+            <p className="mt-2 text-2xs leading-relaxed text-mut">Paying from the phone app keeps this plan in step.</p>
           </div>
 
-          {planEvents.length > 0 && (
-            <div className="mt-4 border-t border-line pt-3">
-              <h3 className="text-xs font-semibold text-ink">Plan history</h3>
-              <ul className="mt-2 space-y-1">
-                {planEvents.slice(0, 5).map((e: any, i: number) => (
-                  <li key={i} className="flex items-center justify-between gap-3 text-2xs text-ink2">
-                    <span>{EVENT_LABEL[e.type] ?? e.type}</span>
-                    <span className="text-mut">{when(e.at)}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-1.5 text-2xs text-mut">What happened to your plan. These are not payments.</p>
-            </div>
-          )}
         </Card>
 
         <Card>
@@ -110,7 +110,7 @@ export default function Account() {
         <Card>
           <CardHead title="Account" action={<Store size={15} className="text-mut" />} />
           <div className="mt-3 space-y-2 text-sm">
-            <div className="flex justify-between gap-4"><span className="text-ink2">Signed in as</span><span className="truncate font-medium">{email || 'This device'}</span></div>
+            <div className="flex justify-between gap-4"><span className="text-ink2">Signed in on</span><span className="truncate font-medium">{email || 'this device'}</span></div>
             <div className="flex justify-between gap-4"><span className="text-ink2">Shop</span><span className="truncate font-medium">{store?.name}</span></div>
             <div className="flex justify-between gap-4"><span className="text-ink2">Store link</span>{frontUrl ? <a href={frontUrl} target="_blank" rel="noreferrer" className="truncate font-medium underline decoration-line underline-offset-2 hover:text-ink">{host}</a> : <span className="truncate font-medium">{host}</span>}</div>
           </div>
