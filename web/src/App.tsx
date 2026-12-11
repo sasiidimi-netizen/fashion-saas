@@ -14,6 +14,7 @@ import ProductEditor from './pages/ProductEditor';
 import Storefront from './pages/Storefront';
 import Account from './pages/Account';
 import NewShop from './pages/NewShop';
+import PlanLock from './components/PlanLock';
 
 // What the seller reads depends on what actually happened. No status codes, no network vocabulary.
 const BOOT_COPY: Record<string, string> = {
@@ -39,6 +40,14 @@ function BootError({ onRetry, onSignOut, reason = 'offline' }: { onRetry: () => 
   );
 }
 
+// The phone app gates Orders, Products and the storefront on plan state; Settings stays open so the seller can pay.
+function Gated({ children }: { children: React.ReactNode }) {
+  const { plan } = useStore();
+  const forced = new URLSearchParams(location.search).get('planlock');
+  if (forced || (plan?.enforced && plan.locked)) return <PlanLock />;
+  return <>{children}</>;
+}
+
 function Splash() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-bg">
@@ -62,12 +71,12 @@ export default function App() {
     <Shell>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/orders" element={<Orders />} />
-        <Route path="/orders/:id" element={<OrderDetail />} />
-        <Route path="/products" element={<Products />} />
-        <Route path="/products/new" element={<ProductEditor />} />
-        <Route path="/products/:id" element={<ProductEditor />} />
-        <Route path="/storefront" element={<Storefront />} />
+        <Route path="/orders" element={<Gated><Orders /></Gated>} />
+        <Route path="/orders/:id" element={<Gated><OrderDetail /></Gated>} />
+        <Route path="/products" element={<Gated><Products /></Gated>} />
+        <Route path="/products/new" element={<Gated><ProductEditor /></Gated>} />
+        <Route path="/products/:id" element={<Gated><ProductEditor /></Gated>} />
+        <Route path="/storefront" element={<Gated><Storefront /></Gated>} />
         <Route path="/account" element={<Account />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

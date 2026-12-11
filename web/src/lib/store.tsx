@@ -4,7 +4,7 @@ import { api } from './api';
 import { useAuth } from './auth';
 
 export interface Store { id: string; slug: string; name: string; status: string; role: string }
-export interface Plan { code: string; state: string; days_left: number; trial_days: number; locked: boolean; enforced: boolean }
+export interface Plan { code: string; state: string; days_left: number; trial_days: number; locked: boolean; enforced: boolean; subscribe?: boolean; price_paise?: number }
 export interface Lite { store?: { id: string; name: string; slug: string; logo_url?: string | null }; plan?: Plan; front_url?: string | null; taps_7d?: number; [k: string]: any }
 export interface Settings { name?: string; tagline?: string; logo_url?: string | null; hero_url?: string | null; paused?: boolean; whatsapp?: string; whatsapp_full?: string | null; categories?: { id: string; name: string; position: number }[]; [k: string]: any }
 
@@ -63,8 +63,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// `?planlock=trial|choose` shows the lock screens on a plan that is not actually locked,
+// so a preview frame and its sidebar line agree. Absent in normal use.
+export function planLockPreview(): 'trial' | 'choose' | null {
+  if (typeof location === 'undefined') return null;
+  const v = new URLSearchParams(location.search).get('planlock');
+  return v === 'trial' || v === 'choose' ? v : null;
+}
+
 export function planLabel(plan: Plan | null): { name: string; note: string } {
   if (!plan) return { name: 'Plan', note: '' };
+  // a locked plan always says so here, whatever the raw state is
+  if (plan.enforced && plan.locked) return { name: 'Plan ended', note: 'Shop paused' };
+  const preview = planLockPreview();
+  if (preview === 'choose') return { name: 'Plan ended', note: 'Shop paused' };
   if (plan.state === 'trial') return { name: 'Free trial', note: plan.days_left > 0 ? `${plan.days_left} day${plan.days_left === 1 ? '' : 's'} left` : 'Trial ended' };
   if (plan.state === 'active') return { name: 'Shopmate plan', note: 'Active' };
   if (plan.state === 'expired') return { name: 'Plan ended', note: 'Read only' };
