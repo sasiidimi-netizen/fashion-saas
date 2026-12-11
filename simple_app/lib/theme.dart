@@ -37,7 +37,7 @@ class Tx {
 /// have to be bolder than the thing under it to look bigger.
 class TxStyles {
   static const display = TextStyle(fontSize: Tx.display, fontWeight: FontWeight.w700, letterSpacing: -1.6, height: 1.05);
-  static const h1 = TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w600, letterSpacing: -0.6, height: 1.15);
+  static const h1 = TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w500, letterSpacing: -0.6, height: 1.15);
   static const h2 = TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w600, letterSpacing: 0, height: 1.25);
   static const h3 = TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600, letterSpacing: 0, height: 1.35);
   static const body = TextStyle(fontSize: Tx.body, height: 1.5);
