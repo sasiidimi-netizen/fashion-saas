@@ -9,8 +9,6 @@ import Orders from './pages/Orders';
 import OrderDetail from './pages/OrderDetail';
 import Products from './pages/Products';
 import ProductEditor from './pages/ProductEditor';
-import Analytics from './pages/Analytics';
-import Customers from './pages/Customers';
 import Storefront from './pages/Storefront';
 import Account from './pages/Account';
 import NewShop from './pages/NewShop';
@@ -40,8 +38,6 @@ export default function App() {
         <Route path="/products" element={<Products />} />
         <Route path="/products/new" element={<ProductEditor />} />
         <Route path="/products/:id" element={<ProductEditor />} />
-        <Route path="/analytics" element={<Analytics />} />
-        <Route path="/customers" element={<Customers />} />
         <Route path="/storefront" element={<Storefront />} />
         <Route path="/account" element={<Account />} />
         <Route path="*" element={<Navigate to="/" replace />} />

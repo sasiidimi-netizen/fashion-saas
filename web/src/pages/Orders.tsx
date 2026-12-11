@@ -15,12 +15,18 @@ const TABS = [
   { key: '', label: 'All' },
   { key: 'new', label: 'Pending' },
   { key: 'preparing', label: 'Confirmed' },
-  { key: 'ready', label: 'Packed' },
   { key: 'on_the_way', label: 'Shipped' },
   { key: 'delivered', label: 'Delivered' },
   { key: 'cancelled', label: 'Cancelled' },
   { key: 'returned', label: 'Returned' },
 ];
+
+// The app groups "preparing" and "ready" as one Confirmed tab, so the browser matches it: the
+// Packed tab is gone and its orders are counted and listed under Confirmed.
+const GROUP: Record<string, string[]> = { preparing: ['preparing', 'ready'] };
+const inTab = (status: string, o: Order) => (status ? (GROUP[status] ?? [status]).includes(o.status) : true);
+const countOf = (counts: Record<string, number>, key: string) =>
+  key ? (GROUP[key] ?? [key]).reduce((n, k) => n + (counts[k] ?? 0), 0) : 0;
 
 export default function Orders() {
   const { store } = useStore();
@@ -53,7 +59,7 @@ export default function Orders() {
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return all
-      .filter((o) => (!status || o.status === status) && (!method || o.method === method))
+      .filter((o) => inTab(status, o) && (!method || o.method === method))
       .filter((o) => !needle || String(o.number).includes(needle) || o.customer_name.toLowerCase().includes(needle) || o.customer_phone.includes(needle));
   }, [all, status, method, q]);
 
@@ -68,7 +74,7 @@ export default function Orders() {
       />
 
       <div className="mb-3 flex min-w-0 items-center justify-between gap-3 border-b border-line">
-        <div className="min-w-0 flex-1"><Tabs items={TABS.map((t) => ({ to: t.key ? `/orders?status=${t.key}` : '/orders', label: t.label, active: status === t.key, count: t.key ? counts[t.key] ?? 0 : totalCount }))} /></div>
+        <div className="min-w-0 flex-1"><Tabs items={TABS.map((t) => ({ to: t.key ? `/orders?status=${t.key}` : '/orders', label: t.label, active: status === t.key, count: t.key ? countOf(counts, t.key) : totalCount }))} /></div>
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">

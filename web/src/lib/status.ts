@@ -3,7 +3,7 @@ export const STATUSES: Status[] = ['new', 'preparing', 'ready', 'on_the_way', 'd
 // The phone app and the worker call "packed" `ready`. Same state, one database value.
 export function label(s: Status, method?: string): string {
   const pickup = method && method !== 'delivery';
-  return ({ new: 'Pending', preparing: 'Confirmed', ready: pickup ? 'Ready for pickup' : 'Packed', on_the_way: 'Shipped', delivered: pickup ? 'Picked up' : 'Delivered', cancelled: 'Cancelled', returned: 'Returned' } as const)[s] ?? s;
+  return ({ new: 'Pending', preparing: 'Confirmed', ready: 'Confirmed', on_the_way: 'Shipped', delivered: pickup ? 'Picked up' : 'Delivered', cancelled: 'Cancelled', returned: 'Returned' } as const)[s] ?? s;
 }
 export const tone: Record<Status, 'warn' | 'info' | 'success' | 'danger' | 'muted'> = { new: 'warn', preparing: 'info', ready: 'info', on_the_way: 'info', delivered: 'success', cancelled: 'danger', returned: 'muted' };
 export interface Next { to: Status; label: string; help: string }

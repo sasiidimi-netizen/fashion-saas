@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, LayoutGrid, List, Package, Plus, Search } from 'lucide-react';
+import { ChevronRight, LayoutGrid, List, Package, Plus, Search, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { useStore } from '../lib/store';
 import type { Product } from '../lib/types';
@@ -41,22 +41,27 @@ export default function Products() {
         actions={<Link to="/products/new"><Button variant="primary"><Plus size={14} /> Add product</Button></Link>}
       />
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="flex h-9 w-[300px] items-center gap-2 rounded-btn bg-white px-3 shadow-card ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-ink">
-          <Search size={15} className="text-mut" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products" className="w-full bg-transparent text-sm focus:outline-none" />
+      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-card bg-surface p-2 shadow-card ring-1 ring-line">
+        <div className="flex h-9 min-w-[200px] flex-1 items-center gap-2 rounded-btn bg-white px-3 ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-ink">
+          <Search size={15} className="shrink-0 text-mut" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products" className="w-full min-w-0 bg-transparent text-sm focus:outline-none" />
+          {q && (
+            <button onClick={() => setQ('')} title="Clear search" className="shrink-0 rounded-full p-0.5 text-mut transition-colors hover:bg-surface2 hover:text-ink">
+              <X size={13} />
+            </button>
+          )}
         </div>
-        <Select value={cat} onChange={(e) => setCat(e.target.value)} className="w-[180px]">
+        <Select value={cat} onChange={(e) => setCat(e.target.value)} className="h-9 w-[168px] shrink-0">
           <option value="">All categories</option>
           {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           <option value="none">Uncategorised</option>
         </Select>
-        <Select value={sort} onChange={(e) => setSort(e.target.value as any)} className="w-[170px]">
+        <Select value={sort} onChange={(e) => setSort(e.target.value as any)} className="h-9 w-[168px] shrink-0">
           <option value="new">Newest first</option>
           <option value="price">Price, high to low</option>
           <option value="stock">Lowest stock</option>
         </Select>
-        <div className="ml-auto">
+        <div className="ml-auto shrink-0">
           <Segmented value={view} onChange={setView} options={[{ value: 'table', label: 'List' }, { value: 'grid', label: 'Grid' }]} />
         </div>
       </div>

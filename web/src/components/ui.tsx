@@ -105,9 +105,9 @@ export function Badge({ tone = 'muted', children, dot, className }: { tone?: Ton
 export function Stat({ label, value, hint, delta, icon }: { label: string; value: ReactNode; hint?: ReactNode; delta?: number | null; icon?: ReactNode }) {
   return (
     <div className="rounded-card bg-surface p-4 shadow-card ring-1 ring-line">
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-medium text-ink2">{label}</p>
-        {icon && <span className="text-mut">{icon}</span>}
+      <div className="flex items-center justify-between gap-2">
+        <p className="min-w-0 truncate text-xs font-medium text-ink2">{label}</p>
+        {icon && <span className="shrink-0 text-mut">{icon}</span>}
       </div>
       <p className="tnum mt-1.5 text-2xl font-semibold tracking-[-.02em] text-ink">{value}</p>
       <div className="mt-1 flex items-center gap-2">

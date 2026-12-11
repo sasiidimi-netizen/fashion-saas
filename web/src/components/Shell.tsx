@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  BarChart3, Box, Check, ChevronDown, ExternalLink, Home, LogOut, Package, Search, Settings,
-  ShoppingBag, Store, Users, ArrowUpRight, Sparkles,
+  Box, Check, ChevronDown, ExternalLink, Home, LogOut, Package, Search, Settings,
+  ShoppingBag, Store, ArrowUpRight, Sparkles,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { planLabel, storefrontHost, useStore } from '../lib/store';
@@ -11,9 +11,10 @@ import { useAuth } from '../lib/auth';
 import { Badge, cx, IconButton } from './ui';
 import type { Order, Product } from '../lib/types';
 
+// The rail lists only what the phone app has: Home, Orders, Products, Storefront, Settings.
 const nav = [
-  { group: 'Overview', items: [{ to: '/', label: 'Home', icon: Home }, { to: '/analytics', label: 'Analytics', icon: BarChart3 }] },
-  { group: 'Sell', items: [{ to: '/orders', label: 'Orders', icon: ShoppingBag }, { to: '/products', label: 'Products', icon: Package }, { to: '/customers', label: 'Customers', icon: Users }] },
+  { group: 'Overview', items: [{ to: '/', label: 'Home', icon: Home }] },
+  { group: 'Sell', items: [{ to: '/orders', label: 'Orders', icon: ShoppingBag }, { to: '/products', label: 'Products', icon: Package }] },
   { group: 'Store', items: [{ to: '/storefront', label: 'Storefront', icon: Store }, { to: '/account', label: 'Settings', icon: Settings }] },
 ];
 

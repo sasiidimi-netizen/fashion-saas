@@ -83,8 +83,8 @@ export function BarList({ rows, format }: { rows: { label: string; value: number
             <span className="truncate font-medium capitalize text-ink">{r.label}</span>
             <span className="tnum shrink-0 text-ink2">{format ? format(r.value) : r.value}{r.sub ? <span className="ml-1 text-mut">{r.sub}</span> : null}</span>
           </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-black/[.06]">
-            <div className="h-full rounded-full bg-ink" style={{ width: `${Math.max(3, (r.value / max) * 100)}%` }} />
+          <div className="h-2 overflow-hidden rounded-full bg-line/70">
+            <div className="h-full rounded-full bg-ink" style={{ width: `${Math.max(4, (r.value / max) * 100)}%` }} />
           </div>
         </div>
       ))}
