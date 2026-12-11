@@ -611,23 +611,8 @@ class _DeskOrdersState extends State<DeskOrders> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _Head(title: 'Orders', sub: 'Every order from your storefront, newest first', actions: [
           SizedBox(
-            width: 260,
-            height: 44,
-            child: TextField(
-              controller: search,
-              onChanged: (v) => setState(() => q = v),
-              decoration: InputDecoration(
-                hintText: 'Search order, name or phone',
-                hintStyle: const TextStyle(fontSize: 13, color: mut),
-                prefixIcon: const Icon(Icons.search_rounded, size: 18, color: mut),
-                filled: true,
-                fillColor: Colors.white,
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _cardLine)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _cardLine)),
-              ),
-            ),
+            width: 300,
+            child: SearchField(controller: search, hint: 'Search order, name or phone', onChanged: (v) => setState(() => q = v)),
           ),
         ]),
         const SizedBox(height: 20),
@@ -876,23 +861,8 @@ class _DeskProductsState extends State<DeskProducts> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _Head(title: 'Products', sub: '${products.length} products in your shop', actions: [
           SizedBox(
-            width: 240,
-            height: 44,
-            child: TextField(
-              controller: search,
-              onChanged: (v) => setState(() => q = v),
-              decoration: InputDecoration(
-                hintText: 'Search products',
-                hintStyle: const TextStyle(fontSize: 13, color: mut),
-                prefixIcon: const Icon(Icons.search_rounded, size: 18, color: mut),
-                filled: true,
-                fillColor: Colors.white,
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _cardLine)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _cardLine)),
-              ),
-            ),
+            width: 280,
+            child: SearchField(controller: search, hint: 'Search products', onChanged: (v) => setState(() => q = v)),
           ),
           const SizedBox(width: 10),
           _primary('Add product', () => edit(null), icon: Icons.add_rounded),

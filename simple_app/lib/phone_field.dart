@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'countries.dart';
+import 'controls.dart';
 import 'theme.dart';
 
 // Shared palette: the country sheet must look like the rest of the app.
@@ -49,21 +50,7 @@ class _CountrySheetState extends State<_CountrySheet> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
-            child: TextField(
-              key: const Key('country_search'),
-              controller: q,
-              onChanged: (_) => setState(() {}),
-              style: const TextStyle(fontFamily: 'Manrope', fontSize: Tx.body, fontWeight: FontWeight.w600, color: _ink),
-              decoration: InputDecoration(
-                hintText: 'Search country or code',
-                hintStyle: const TextStyle(fontFamily: 'Manrope', fontSize: Tx.body, color: _faint),
-                prefixIcon: const Icon(Icons.search_outlined, color: _faint),
-                filled: true, fillColor: const Color(0xFFF4F4F4),
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(kRadiusBtn), borderSide: BorderSide.none),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(kRadiusBtn), borderSide: const BorderSide(color: _pink, width: 1.4)),
-              ),
-            ),
+            child: SearchField(controller: q, fieldKey: const Key('country_search'), hint: 'Search country or code', onChanged: (_) => setState(() {})),
           ),
           Expanded(
             child: list.isEmpty
