@@ -1,60 +1,51 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shopmate browser app: before and after</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shopmate dashboard, before and after</title>
 <style>
-:root{--ink:#1a1a19;--mut:#6b6b68;--line:#e6e6e3;--bg:#fafaf9}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Inter,sans-serif}
-header,main{max-width:1360px;margin:0 auto;padding:0 24px}
-header{padding-top:40px}
-h1{font-size:28px;line-height:1.2;margin:0 0 8px;letter-spacing:-.01em}
-.lede{color:var(--mut);max-width:70ch;margin:0}
-.fact{margin:20px 0 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--mut);max-width:75ch}
-h2{font-size:16px;margin:36px 0 4px}
-.note{color:var(--mut);margin:0 0 14px;max-width:85ch}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 16px;align-items:start}
-.side{border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
-.cap{font-size:12px;font-weight:600;color:var(--mut);padding:8px 12px;border-bottom:1px solid var(--line);background:#fcfcfb}
-.frame{position:relative;overflow:hidden}
-iframe{border:0;display:block;transform-origin:top left;background:#fff}
-@media(max-width:900px){.pair{grid-template-columns:1fr}}
-</style></head><body>
+  :root{--ink:#17181A;--mut:#6B6B6B;--line:#E7E7E4;--bg:#F7F7F5}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+  header{max-width:1180px;margin:0 auto;padding:48px 24px 8px}
+  h1{font-size:34px;line-height:1.15;letter-spacing:-.02em;margin:0 0 10px}
+  .lede{color:var(--mut);max-width:70ch;margin:0 0 8px}
+  .note{max-width:70ch;margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--mut)}
+  main{max-width:1180px;margin:0 auto;padding:24px}
+  h2{font-size:20px;letter-spacing:-.01em;margin:36px 0 12px}
+  .shots{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+  @media (max-width:900px){.shots{grid-template-columns:1fr}}
+  .cap{font-size:12px;font-weight:600;color:var(--mut);margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em}
+  figure{margin:0}
+  img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+</style>
+</head>
+<body>
 <header>
-<h1>Shopmate browser app: before and after</h1>
-<p class="lede">The same five screens from the dashboard Sasii called "very bad" and from the rebuilt one, at laptop, small-laptop and phone widths. The old build is the commit before the rebuild, running in this same deployment at <code>/old/</code> so it is signed in to the same demo shop rather than mocked.</p>
-<p class="fact">Scored honestly: 7.2 out of 10 when this pass started, 8.5 now, target 9.8. The old side is shown as it was, including what already worked: its tables, thumbnails, stock pills and density were sound and are largely unchanged. What changed is the type scale, spacing, radius, error handling, the rule that the browser carries only what the phone app has, and the things that should not have been there.</p>
+  <h1>The same dashboard, before and after the rebuild</h1>
+  <p class="lede">Five screens from the dashboard Sasii called "very bad" and from the rebuilt one. Every picture below is a screenshot of the real app signed in to the demo shop, taken on 11 December 2026 after the day's fixes. They are pictures, not embedded pages, so nothing on this page can sign a session in or out.</p>
+  <p class="note"><strong>The Before pictures are not here yet.</strong> The old build used to run from <code>/old/</code> on this same address, which meant it shared this session and could sign the demo shop out; it has been removed from this deployment. It also cannot be shot from a sub-path: the old app's router sends every inner route back to Home, so Orders, Products, Storefront and Settings never render there. The Before set comes back as static pictures once the old build is hosted on its own address, which needs a sign-in there.</p>
 </header>
-<main>
-<h2>Home</h2><p class="note">Old Home showed Analytics and Customers in the rail, both mock screens with invented numbers, and a 3 to do pill that counted the same orders a third time. New Home keeps the rail to the four destinations the phone app has.</p>
-<div class="pair"><div class="side"><div class="cap">Before &middot; 1440px Laptop</div><iframe src="/old/" data-w="1440" data-h="900" loading="lazy"></iframe></div><div class="side"><div class="cap">Now &middot; 1440px Laptop</div><iframe src="/" data-w="1440" data-h="900" loading="lazy"></iframe></div></div>
-<div class="pair"><div class="side"><div class="cap">Before &middot; 1024px Small laptop</div><iframe src="/old/" data-w="1024" data-h="768" loading="lazy"></iframe></div><div class="side"><div class="cap">Now &middot; 1024px Small laptop</div><iframe src="/" data-w="1024" data-h="768" loading="lazy"></iframe></div></div>
-<div class="pair"><div class="side"><div class="cap">Before &middot; 390px Phone</div><iframe src="/old/" data-w="390" data-h="844" loading="lazy"></iframe></div><div class="side"><div class="cap">Now &middot; 390px Phone</div><iframe src="/" data-w="390" data-h="844" loading="lazy"></iframe></div></div>
-<h2>Orders</h2><p class="note">Old Orders painted Confirmed and Shipped the same blue. New Orders uses the phone app's own colours, and below 840 a single status picker instead of seven chips clipped at the edge.</p>
-<div class="pair"><div class="side"><div class="cap">Before &middot; 1440px Laptop</div><iframe src="/old/" data-w="1440" data-h="900" loading="lazy"></iframe></div><div class="side"><div class="cap">Now &middot; 1440px Laptop</div><iframe src="/orders" data-w="1440" data-h="900" loading="lazy"></iframe></div></div>
-<div class="pair"><div class="side"><div class="cap">Before &middot; 1024px Small laptop</div><iframe src="/old/" data-w="1024" data-h="768" loading="lazy"></iframe></div><div class="side"><div class="cap">Now &middot; 1024px Small laptop</div><iframe src="/orders" data-w="1024" data-h="768" loading="lazy"></iframe></div></div>
-<div class="pair"><div class="side"><div class="cap">Before &middot; 390px Phone</div><iframe src="/old/" data-w="390" data-h="844" loading="lazy"></iframe></div><div class="side"><div class="cap">Now &middot; 390px Phone</div><iframe src="/orders" data-w="390" data-h="844" loading="lazy"></iframe></div></div>
-<h2>Products</h2><p class="note">Old Products carried a Views 7d column reading 0 on every row, which the phone app does not have. It is gone. The table, thumbnails and stock pills are unchanged.</p>
-<div class="pair"><div class="side"><div class="cap">Before &middot; 1440px Laptop</div><iframe src="/old/" data-w="1440" data-h="900" loading="lazy"></iframe></div><div class="side"><div class="cap">Now &middot; 1440px Laptop</div><iframe src="/products" data-w="1440" data-h="900" loading="lazy"></iframe></div></div>
-<div class="pair"><div class="side"><div class="cap">Before &middot; 1024px Small laptop</div><iframe src="/old/" data-w="1024" data-h="768" loading="lazy"></iframe></div><div class="side"><div class="cap">Now &middot; 1024px Small laptop</div><iframe src="/products" data-w="1024" data-h="768" loading="lazy"></iframe></div></div>
-<div class="pair"><div class="side"><div class="cap">Before &middot; 390px Phone</div><iframe src="/old/" data-w="390" data-h="844" loading="lazy"></iframe></div><div class="side"><div class="cap">Now &middot; 390px Phone</div><iframe src="/products" data-w="390" data-h="844" loading="lazy"></iframe></div></div>
-<h2>Storefront</h2><p class="note">Old Storefront had an Opening hours card and a five-font typeface picker, neither of which exists in the phone app, and the hours were saved with no editor. Both are gone, and the accent colours are now the phone app's eight swatches.</p>
-<div class="pair"><div class="side"><div class="cap">Before &middot; 1440px Laptop</div><iframe src="/old/" data-w="1440" data-h="900" loading="lazy"></iframe></div><div class="side"><div class="cap">Now &middot; 1440px Laptop</div><iframe src="/storefront" data-w="1440" data-h="900" loading="lazy"></iframe></div></div>
-<div class="pair"><div class="side"><div class="cap">Before &middot; 1024px Small laptop</div><iframe src="/old/" data-w="1024" data-h="768" loading="lazy"></iframe></div><div class="side"><div class="cap">Now &middot; 1024px Small laptop</div><iframe src="/storefront" data-w="1024" data-h="768" loading="lazy"></iframe></div></div>
-<div class="pair"><div class="side"><div class="cap">Before &middot; 390px Phone</div><iframe src="/old/" data-w="390" data-h="844" loading="lazy"></iframe></div><div class="side"><div class="cap">Now &middot; 390px Phone</div><iframe src="/storefront" data-w="390" data-h="844" loading="lazy"></iframe></div></div>
-<h2>Settings</h2><p class="note">Old and new Settings carry the same account facts. The plan history list was browser-only and has been removed.</p>
-<div class="pair"><div class="side"><div class="cap">Before &middot; 1440px Laptop</div><iframe src="/old/" data-w="1440" data-h="900" loading="lazy"></iframe></div><div class="side"><div class="cap">Now &middot; 1440px Laptop</div><iframe src="/account" data-w="1440" data-h="900" loading="lazy"></iframe></div></div>
-<div class="pair"><div class="side"><div class="cap">Before &middot; 1024px Small laptop</div><iframe src="/old/" data-w="1024" data-h="768" loading="lazy"></iframe></div><div class="side"><div class="cap">Now &middot; 1024px Small laptop</div><iframe src="/account" data-w="1024" data-h="768" loading="lazy"></iframe></div></div>
-<div class="pair"><div class="side"><div class="cap">Before &middot; 390px Phone</div><iframe src="/old/" data-w="390" data-h="844" loading="lazy"></iframe></div><div class="side"><div class="cap">Now &middot; 390px Phone</div><iframe src="/account" data-w="390" data-h="844" loading="lazy"></iframe></div></div>
-</main>
+<main id="main"></main>
 <script>
-function fit(){
-  document.querySelectorAll('.side').forEach(side=>{
-    const f=side.querySelector('iframe'); if(!f) return;
-    let fr=side.querySelector('.frame');
-    if(!fr){fr=document.createElement('div');fr.className='frame';f.parentNode.insertBefore(fr,f);fr.appendChild(f);}
-    const w=+f.dataset.w, h=+f.dataset.h, box=fr.clientWidth||side.clientWidth, s=box/w;
-    f.style.width=w+'px'; f.style.height=h+'px'; f.style.transform='scale('+s+')';
-    fr.style.height=Math.round(h*s)+'px';
-  });
+const screens = ['Home','Orders','Products','Storefront','Settings'];
+const widths = [1440, 390];
+const main = document.getElementById('main');
+for (const s of screens) {
+  const h2 = document.createElement('h2');
+  h2.textContent = s;
+  main.appendChild(h2);
+  const row = document.createElement('div');
+  row.className = 'shots';
+  for (const w of widths) {
+    const slug = s.toLowerCase();
+    const fig = document.createElement('figure');
+    fig.innerHTML = `<p class="cap">Now &middot; ${w}px</p><img src="/compare/now-${slug}-${w}.png" alt="${s} at ${w} pixels wide" loading="lazy">`;
+    row.appendChild(fig);
+  }
+  main.appendChild(row);
 }
-addEventListener('load',fit); addEventListener('resize',fit); setTimeout(fit,800); setTimeout(fit,2500);
-</script></body></html>
+</script>
+</body>
+</html>
