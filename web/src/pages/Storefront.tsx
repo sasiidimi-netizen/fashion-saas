@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Camera, Check, Download, ExternalLink, ImagePlus, Link2, MessageCircle, Pause, Plus, Store, Tag, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Camera, Check, Download, ExternalLink, ImagePlus, Link2, MessageCircle, Pause, Plus, Share, Store, Tag, Trash2, X } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { storefrontHost, useStore } from '../lib/store';
 import { inr } from '../lib/format';
 import QRCode from 'qrcode';
+import { posterWithFallback } from '../lib/poster';
 import { Badge, Button, Card, CardHead, CopyField, Field, Input, PageHead, Select, Switch, TextArea, useToast, Thumb } from '../components/ui';
 
 // Same eight accent colours the phone app offers (store.dart `swatches`), drawn the same way:
@@ -40,6 +41,7 @@ export default function Storefront() {
   const [delivery, setDelivery] = useState(true);
   const [paused, setPaused] = useState(false);
   const [qr, setQr] = useState('');
+  const [posterBusy, setPosterBusy] = useState(false);
   const [notify, setNotify] = useState(true);
   const [slideshow, setSlideshow] = useState(false);
   const [ready, setReady] = useState(false);
@@ -55,6 +57,32 @@ export default function Storefront() {
     setPaused(!!s.paused); setNotify(s.notify ?? true); setSlideshow(!!s.slideshow);
     setReady(true);
   }, [s, ready]);
+
+  // The poster the phone app draws (qr.dart): the shop's mark and name, the QR on a white tile, the
+  // "Scan to shop" pill and the whole address, composed into one PNG at 4x for printing.
+  const poster = async (how: 'download' | 'share') => {
+    if (!url) return;
+    setPosterBusy(true);
+    try {
+      const png = posterSrc || await posterWithFallback({ name: name || store?.name || 'Your shop', url, logoUrl: lite?.store?.logo_url ?? null, color });
+      const slug = (name || 'shop').replace(/\s+/g, '-').toLowerCase();
+      if (how === 'download') {
+        const a = document.createElement('a');
+        a.href = png;
+        a.download = `${slug}-poster.png`;
+        a.click();
+        return;
+      }
+      const blob = await (await fetch(png)).blob();
+      const file = new File([blob], `${slug}-poster.png`, { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: name || 'Scan to shop' });
+      else toast.push('This browser cannot share a file. Use Download poster.', 'bad');
+    } catch {
+      toast.push('Could not make the poster. Try again.', 'bad');
+    } finally {
+      setPosterBusy(false);
+    }
+  };
 
   const patch = useMutation({
     mutationFn: (body: any) => api('PATCH', `/v1/stores/${store!.id}/lite/settings`, body),
@@ -115,6 +143,17 @@ export default function Storefront() {
 
   const host = storefrontHost(frontUrl);
   const url = host ? `https://${host}` : '';
+
+  const [posterSrc, setPosterSrc] = useState('');
+  useEffect(() => {
+    if (!url || !ready) return;
+    let live = true;
+    posterWithFallback({ name: name || store?.name || 'Your shop', url, logoUrl: lite?.store?.logo_url ?? null, color })
+      .then((png) => { if (live) setPosterSrc(png); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [url, ready, name, color, lite?.store?.logo_url, store?.name]);
+
   useEffect(() => {
     if (!url) { setQr(''); return; }
     let alive = true;
@@ -346,18 +385,26 @@ export default function Storefront() {
                 <Button variant="secondary" size="sm" onClick={() => navigator.clipboard?.writeText(url)}><Link2 size={13} /> Copy link</Button>
               </div>
               {/* The phone app shows a QR the buyer scans to shop (qr.dart: scan, download, share). */}
-              {qr && (
-                <div className="mt-3 flex items-center gap-3 rounded-btn border border-line p-3">
-                  <img src={qr} alt={`QR code for ${url}`} width={96} height={96} className="h-24 w-24 rounded-lg bg-white" />
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium">Scan to shop</p>
-                    <p className="text-xs text-ink2">Print it, or show it at the counter.</p>
-                    <a href={qr} download={`${(name || 'shop').replace(/\s+/g, '-').toLowerCase()}-qr.png`} className="mt-2 inline-flex">
-                      <Button variant="secondary" size="sm"><Download size={13} /> Download</Button>
-                    </a>
+              {posterSrc ? (
+                <div className="mt-3 rounded-btn border border-line p-3">
+                  <div className="flex items-start gap-3">
+                    <img src={posterSrc} alt="Shop poster with the code to scan" className="w-[150px] shrink-0 rounded-lg ring-1 ring-line" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">Counter poster</p>
+                      <p className="mt-0.5 text-xs text-ink2">Your shop, the code and the address in one image. Print it, or share it.</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <Button variant="secondary" size="sm" loading={posterBusy} onClick={() => void poster('download')}><Download size={13} /> Download poster</Button>
+                        <Button variant="secondary" size="sm" loading={posterBusy} onClick={() => void poster('share')}><Share size={13} /> Share</Button>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              )}
+              ) : qr ? (
+                <div className="mt-3 flex items-center gap-3 rounded-btn border border-line p-3">
+                  <div className="h-[266px] w-[150px] shrink-0 rounded-lg bg-surface2 skel" />
+                  <div className="min-w-0"><p className="text-sm font-medium">Counter poster</p><p className="mt-0.5 text-xs text-ink2">Making your poster…</p></div>
+                </div>
+              ) : null}
             </div>
             <div className="mt-4 border-t border-line pt-3">
               <div className="flex items-center justify-between">
