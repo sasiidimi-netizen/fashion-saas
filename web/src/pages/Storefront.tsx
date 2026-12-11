@@ -330,16 +330,18 @@ export default function Storefront() {
 
           <Card id="hours">
             <CardHead title="Opening hours" subtitle="Shown on your store, and used to say open or closed" />
-            <div className="mt-4 space-y-1.5">
+            <div className="mt-4 space-y-1.5 max-[839px]:space-y-3">
               {DAYS.map((d) => {
                 const h = hours?.[d.k];
                 return (
-                  <div key={d.k} className="flex items-center gap-2">
+                  <div key={d.k} className="flex flex-wrap items-center gap-2">
                     <span className="w-24 text-xs font-medium text-ink2">{d.label}</span>
                     <Switch checked={!h?.closed} onCheckedChange={(v) => setDay(d.k, { closed: !v })} label={`${d.label} open`} />
-                    <Input type="time" value={h?.open ?? '10:00'} disabled={h?.closed} onChange={(e) => setDay(d.k, { open: e.target.value })} className="h-8 w-[132px] tabular-nums" />
-                    <span className="text-2xs text-mut">to</span>
-                    <Input type="time" value={h?.close ?? '20:00'} disabled={h?.closed} onChange={(e) => setDay(d.k, { close: e.target.value })} className="h-8 w-[132px] tabular-nums" />
+                    <div className="flex items-center gap-1.5 max-[839px]:w-full">
+                      <Input type="time" value={h?.open ?? '10:00'} disabled={h?.closed} onChange={(e) => setDay(d.k, { open: e.target.value })} className="h-8 w-[132px] tabular-nums max-[839px]:w-full max-[839px]:min-w-0" />
+                      <span className="text-2xs text-mut">to</span>
+                      <Input type="time" value={h?.close ?? '20:00'} disabled={h?.closed} onChange={(e) => setDay(d.k, { close: e.target.value })} className="h-8 w-[132px] tabular-nums max-[839px]:w-full max-[839px]:min-w-0" />
+                    </div>
                   </div>
                 );
               })}

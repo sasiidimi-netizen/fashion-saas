@@ -7,7 +7,7 @@ import { useStore } from '../lib/store';
 import type { Order } from '../lib/types';
 import { inr, plural, when } from '../lib/format';
 import { label, nextStep, tone } from '../lib/status';
-import { Badge, Button, Empty, Input, LoadingRows, PageHead, Select, Tabs, Td, Th, Table, Row, useToast } from '../components/ui';
+import { Badge, Button, Empty, Input, LoadingRows, PageHead, Select, Tabs, Td, Th, Table, Row, useNarrow, useToast } from '../components/ui';
 
 const toneMap = { ok: 'ok', warn: 'warn', bad: 'bad', info: 'info', muted: 'muted' } as const;
 
@@ -30,6 +30,7 @@ const countOf = (counts: Record<string, number>, key: string) =>
 
 export default function Orders() {
   const { store } = useStore();
+  const narrow = useNarrow();
   const [params, setParams] = useSearchParams();
   const status = params.get('status') ?? '';
   const [q, setQ] = useState('');
@@ -78,7 +79,7 @@ export default function Orders() {
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="flex h-9 w-[300px] items-center gap-2 rounded-btn bg-white px-3 shadow-card ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-ink">
+        <div className="flex h-9 w-[300px] items-center gap-2 rounded-btn bg-white px-3 shadow-card ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-ink max-[839px]:w-full">
           <Search size={15} className="text-mut" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Order number, name or phone" className="w-full bg-transparent text-sm focus:outline-none" />
         </div>
@@ -102,6 +103,35 @@ export default function Orders() {
             body={all.length ? 'Try another status, or clear the filters.' : 'Share your store link and the first order will show up here.'}
             action={all.length ? <Button size="sm" onClick={() => { setParams({}); setQ(''); setMethod(''); }}>Show all orders</Button> : <Link to="/storefront"><Button variant="primary" size="sm">Get your store link</Button></Link>}
           />
+        </div>
+      ) : narrow ? (
+        <div className="space-y-2">
+          {rows.map((o) => {
+            const step = nextStep(o.status, o.method);
+            const items = o.items?.reduce((a, i) => a + i.qty, 0) ?? 0;
+            const kind = o.method === 'delivery' ? 'Delivery' : o.method === 'pickup' ? 'Pickup' : 'In shop';
+            return (
+              <div key={o.id} className="rounded-card bg-surface p-3 shadow-card ring-1 ring-line">
+                <Link to={`/orders/${o.id}`} className="block">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="flex items-baseline gap-1.5"><span className="font-semibold text-ink">#{o.number}</span><span className="text-2xs text-mut">{when(o.created_at)}</span></p>
+                      <p className="mt-1 truncate text-sm font-medium text-ink">{o.customer_name || 'Walk-in'}</p>
+                      <p className="text-2xs text-mut">{[kind, items ? plural(items, 'item') : null].filter(Boolean).join(' · ')}</p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="tnum font-semibold text-ink">{inr(o.total_paise)}</p>
+                      <div className="mt-1 flex justify-end"><Badge tone={toneMap[tone[o.status] as keyof typeof toneMap] ?? 'muted'} dot>{label(o.status, o.method)}</Badge></div>
+                    </div>
+                  </div>
+                </Link>
+                {step && (
+                  <Button size="sm" variant="secondary" className="mt-2 w-full" loading={move.isPending && move.variables?.id === o.id}
+                    onClick={() => move.mutate({ id: o.id, to: step.to })}>{step.label}</Button>
+                )}
+              </div>
+            );
+          })}
         </div>
       ) : (
         <Table head={<tr><Th>Order</Th><Th>Placed</Th><Th>Customer</Th><Th className="hidden xl:table-cell">Items</Th><Th className="text-right">Total</Th><Th>Status</Th><Th /></tr>}>

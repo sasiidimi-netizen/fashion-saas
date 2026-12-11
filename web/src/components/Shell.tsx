@@ -71,7 +71,7 @@ function QuickSearch() {
         <Search size={15} className="text-mut" />
         <input value={q} onFocus={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           placeholder="Search orders and products" className="w-full bg-transparent text-sm text-ink placeholder:text-mut focus:outline-none" />
-        <kbd className="rounded border border-line px-1 text-2xs text-mut">⌘K</kbd>
+        <kbd className="rounded border border-line px-1 text-2xs text-mut max-[839px]:hidden">⌘K</kbd>
       </div>
       {open && (
         <div className="pop-in absolute left-0 right-0 top-11 z-30 overflow-hidden rounded-card bg-white p-1.5 shadow-pop ring-1 ring-line">
@@ -122,7 +122,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-bg">
-      <aside className="fixed inset-y-0 left-0 z-20 flex w-[236px] flex-col bg-rail px-3 py-4 max-[1023px]:w-[68px] max-[1023px]:px-2">
+      <aside className="fixed inset-y-0 left-0 z-20 flex w-[236px] flex-col bg-rail px-3 py-4 max-[1023px]:w-[68px] max-[1023px]:px-2 max-[839px]:hidden">
         <Link to="/" title="Shopmate" className="flex items-center gap-2.5 rounded-btn px-1.5 py-1 max-[1023px]:justify-center max-[1023px]:px-0">
           <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-white text-[13px] font-bold text-ink">S</span>
           <span className="text-sm font-semibold tracking-[-.01em] text-white max-[1023px]:hidden">shopmate</span>
@@ -192,13 +192,13 @@ export function Shell({ children }: { children: ReactNode }) {
         </button>
       </aside>
 
-      <div className="ml-[236px] flex min-h-screen min-w-0 flex-1 flex-col max-[1023px]:ml-[68px] ">
-        <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-line bg-bg/85 px-6 backdrop-blur">
+      <div className="ml-[236px] flex min-h-screen min-w-0 flex-1 flex-col max-[1023px]:ml-[68px] max-[839px]:ml-0">
+        <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-line bg-bg/85 px-6 backdrop-blur max-[839px]:px-3">
           <div className="ml-auto flex items-center gap-2">
             <QuickSearch />
             {frontUrl && (
               <a href={frontUrl} target="_blank" rel="noreferrer"
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-btn bg-white px-3 text-sm font-semibold text-ink shadow-card ring-1 ring-inset ring-line hover:bg-surface2">
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-btn bg-white px-3 text-sm font-semibold text-ink shadow-card ring-1 ring-inset ring-line hover:bg-surface2 max-[839px]:hidden">
                 <span className="hidden lg:inline">View store</span> <ExternalLink size={13} className="text-mut" />
               </a>
             )}
@@ -209,8 +209,24 @@ export function Shell({ children }: { children: ReactNode }) {
             )}
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1280px] flex-1 px-6 py-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1280px] flex-1 px-6 py-6 max-[839px]:px-3 max-[839px]:pb-24">{children}</main>
       </div>
+
+      {/* Below 840 the rail is gone: the phone app's four destinations live in a bottom bar. */}
+      <nav className="fixed inset-x-0 bottom-0 z-20 hidden border-t border-line bg-surface max-[839px]:flex">
+        {[
+          { to: '/', label: 'Home', icon: Home },
+          { to: '/orders', label: 'Orders', icon: ShoppingBag },
+          { to: '/products', label: 'Products', icon: Package },
+          { to: '/account', label: 'Settings', icon: Settings },
+        ].map((it) => (
+          <NavLink key={it.to} to={it.to} end={it.to === '/'}
+            className={({ isActive }) => cx('flex flex-1 flex-col items-center gap-1 py-2 text-2xs font-medium transition-colors', isActive ? 'text-ink' : 'text-mut')}>
+            <it.icon size={19} />
+            {it.label}
+          </NavLink>
+        ))}
+      </nav>
     </div>
   );
 }

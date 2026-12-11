@@ -10,6 +10,18 @@ import { Check, Copy, Loader2, X, Inbox } from 'lucide-react';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
+/** True below the 840px breakpoint, where the rail becomes a bottom bar and tables become cards. */
+export function useNarrow() {
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 839px)').matches);
+  useEffect(() => {
+    const m = window.matchMedia('(max-width: 839px)');
+    const on = () => setNarrow(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return narrow;
+}
+
 /* ---------------------------------------------------------------- buttons */
 
 type Variant = 'primary' | 'secondary' | 'tertiary' | 'danger' | 'ghost';
@@ -79,7 +91,7 @@ export function PageHead({ title, subtitle, actions, back }: { title: ReactNode;
         <h1 className="text-xl font-semibold tracking-[-.01em] text-ink">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-ink2">{subtitle}</p>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2 max-[639px]:w-full max-[639px]:[&>*]:flex-1">{actions}</div>}
+      {actions && <div className="flex shrink-0 items-center gap-2 max-[639px]:w-full max-[639px]:justify-end max-[639px]:[&>*]:flex-none">{actions}</div>}
     </div>
   );
 }
@@ -141,7 +153,7 @@ export function Field({ label, help, error, children, htmlFor, hint }: { label?:
 }
 
 const fieldCls = (bad?: boolean, width = 'w-full') => cx(
-  width, 'rounded-btn bg-white px-3 text-sm text-ink placeholder:text-mut transition-shadow',
+  width, 'min-w-0 rounded-btn bg-white px-3 text-sm text-ink placeholder:text-mut transition-shadow',
   'ring-1 ring-inset focus:ring-2 focus:ring-inset focus:outline-none',
   bad ? 'ring-bad focus:ring-bad' : 'ring-line hover:ring-[#C9C9C9] focus:ring-ink',
 );
@@ -249,7 +261,11 @@ export function Modal({ open, onOpenChange, title, description, children, footer
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-[#1A1A1A]/35 backdrop-blur-[1px]" />
-        <Dialog.Content className={cx('pop-in fixed left-1/2 top-1/2 z-50 w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 rounded-sheet bg-white p-5 shadow-pop', width)}>
+        <Dialog.Content className={cx('pop-in fixed z-50 w-[calc(100vw-32px)] rounded-sheet bg-white p-5 shadow-pop',
+          // phones get a bottom sheet: full width, rises from the bottom, scrolls inside
+          'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2',
+          'max-[839px]:inset-x-0 max-[839px]:bottom-0 max-[839px]:top-auto max-[839px]:left-0 max-[839px]:w-full max-[839px]:max-h-[88vh] max-[839px]:translate-x-0 max-[839px]:translate-y-0 max-[839px]:overflow-y-auto max-[839px]:rounded-b-none max-[839px]:px-4 max-[839px]:pb-[calc(16px+env(safe-area-inset-bottom))]',
+          width)}>
           <div className="flex items-start justify-between gap-4">
             <div>
               <Dialog.Title className="text-base font-semibold text-ink">{title}</Dialog.Title>
@@ -312,10 +328,10 @@ export function CopyField({ value, label }: { value: string; label?: string }) {
 
 export function Tabs({ items }: { items: { to: string; label: string; count?: number; active: boolean }[] }) {
   return (
-    <div className="-mb-px flex flex-wrap gap-1">
+    <div className="-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {items.map((t) => (
         <Link key={t.to} to={t.to}
-          className={cx('relative flex h-9 items-center gap-1.5 rounded-t-btn px-3 text-sm font-semibold transition-colors',
+          className={cx('relative flex h-9 shrink-0 items-center gap-1.5 rounded-t-btn px-3 text-sm font-semibold transition-colors',
             t.active ? 'text-ink' : 'text-ink2 hover:text-ink')}>
           {t.label}
           {typeof t.count === 'number' && (

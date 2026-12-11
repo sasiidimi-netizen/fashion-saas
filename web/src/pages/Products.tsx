@@ -6,7 +6,7 @@ import { api } from '../lib/api';
 import { useStore } from '../lib/store';
 import type { Product } from '../lib/types';
 import { inr } from '../lib/format';
-import { Badge, Button, Empty, Input, LoadingRows, PageHead, Segmented, Select, Table, Td, Th, Row, Thumb, Skeleton } from '../components/ui';
+import { Badge, Button, Empty, Input, LoadingRows, PageHead, Segmented, Select, Table, Td, Th, Row, Thumb, Skeleton, useNarrow } from '../components/ui';
 
 export default function Products() {
   const { store } = useStore();
@@ -14,6 +14,8 @@ export default function Products() {
   const [cat, setCat] = useState('');
   const [sort, setSort] = useState<'new' | 'price' | 'stock'>('new');
   const [view, setView] = useState<'table' | 'grid'>('table');
+  const narrow = useNarrow();
+  const effectiveView = narrow ? 'grid' : view;
 
   const productsQ = useQuery({ queryKey: ['products', store?.id], enabled: !!store, queryFn: () => api<{ products: Product[]; max: number }>('GET', `/v1/stores/${store!.id}/lite/products`) });
   const settingsQ = useQuery({ queryKey: ['settings', store?.id], enabled: !!store, queryFn: () => api<any>('GET', `/v1/stores/${store!.id}/lite/settings`) });
@@ -61,7 +63,7 @@ export default function Products() {
           <option value="price">Price, high to low</option>
           <option value="stock">Lowest stock</option>
         </Select>
-        <div className="ml-auto shrink-0">
+        <div className="ml-auto shrink-0 max-[839px]:hidden">
           <Segmented value={view} onChange={setView} options={[{ value: 'table', label: 'List' }, { value: 'grid', label: 'Grid' }]} />
         </div>
       </div>
@@ -74,7 +76,7 @@ export default function Products() {
             body={all.length ? 'Try another search or category.' : 'Add your first product with a photo and a price. It shows on your store page in a minute.'}
             action={all.length ? <Button size="sm" onClick={() => { setQ(''); setCat(''); }}>Clear filters</Button> : <Link to="/products/new"><Button variant="primary" size="sm"><Plus size={13} /> Add product</Button></Link>} />
         </div>
-      ) : view === 'table' ? (
+      ) : effectiveView === 'table' ? (
         <Table head={<tr><Th>Product</Th><Th>Category</Th><Th className="text-right">Price</Th><Th>Stock</Th><Th className="text-right">Views 7d</Th><Th className="text-right">Actions</Th></tr>}>
           {rows.map((p) => (
             <Row key={p.id} to={`/products/${p.id}`}>
