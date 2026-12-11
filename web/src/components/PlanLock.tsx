@@ -16,6 +16,8 @@ export default function PlanLock() {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const price = (plan as any)?.price_paise ?? (lite as any)?.plan?.price_paise ?? 0;
+  const setup = (plan as any)?.setup_paise ?? (lite as any)?.plan?.setup_paise ?? 200;
+  const trialDays = (plan as any)?.trial_days ?? (lite as any)?.plan?.trial_days ?? 7;
   const canSubscribe = !!(plan as any)?.subscribe;
   const preview = planLockPreview();
   const trial = preview === 'trial' || (preview !== 'choose' && plan?.state === 'pending' && canSubscribe);
@@ -63,12 +65,16 @@ export default function PlanLock() {
               Try Shopmate <span className="text-ok">free</span>
             </h1>
             <p className="mx-auto mt-2 max-w-[42ch] text-sm leading-relaxed text-ink2">
-              Add your products, share your link and take your first orders. Nothing is charged during the trial.
+              Add your products, share your link and take your first orders.
             </p>
-            <Button variant="primary" className="mt-6 w-full" loading={busy} onClick={() => void subscribe()}>
-              Start with {inr(200)}
+            <div className="mt-5 rounded-btn bg-surface2/60 px-3.5 py-3 text-left text-xs leading-relaxed text-ink2 ring-1 ring-line">
+              <span className="font-semibold text-ink">{inr(setup)} today</span> is a one-time setup charge, not a subscription.
+              {' '}Your first {trialDays} days are free{price > 0 ? `, then ${inr(price)} a month` : ''}. Cancel any time.
+            </div>
+            <Button variant="primary" className="mt-4 w-full" loading={busy} onClick={() => void subscribe()}>
+              Start with {inr(setup)}
             </Button>
-            <p className="mt-3 text-2xs text-mut">Cancel any time. Your products and orders stay yours.</p>
+            <p className="mt-3 text-2xs text-mut">Your products and orders stay yours.</p>
           </>
         ) : (
           <>
