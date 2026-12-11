@@ -188,3 +188,10 @@ Main's test for each check: what would it still pass if the thing were broken? A
 - Known limit, stated rather than papered over: the ring contrast test uses element focus, and a
   programmatic focus on a button does not always match :focus-visible, so its number is unreliable for
   buttons. The ring evidence I trust is the Tab walk and the screenshots.
+
+## Fourteenth pass: two small things, each measured
+1. The sticky page head on Storefront and Order detail used `backdrop-blur`. Measured: 1 frame over 20ms in a
+   40-step scroll on Storefront. With the blur removed (the bar is 95% white over a white page, so the blur
+   was invisible anyway): 0 frames over 20ms, worst 18ms. Visual check: the bar looks identical.
+2. The category reorder and delete icons were 13px buttons with no padding, a 13px target. Each is now a
+   28px button with the same glyph, a hover background and an aria-label naming the row it acts on.

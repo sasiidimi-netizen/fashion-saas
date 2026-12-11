@@ -182,7 +182,7 @@ export default function Storefront() {
 
   return (
     <div className="fade-up">
-      <div className="sticky top-14 z-[5] -mx-3 -mt-6 mb-5 border-b border-line bg-bg/95 px-3 pb-2.5 pt-3 backdrop-blur sm:-mx-6 sm:px-6 [&>div]:mb-0">
+      <div className="sticky top-14 z-[5] -mx-3 -mt-6 mb-5 border-b border-line bg-bg px-3 pb-2.5 pt-3 sm:-mx-6 sm:px-6 [&>div]:mb-0">
       <PageHead
         title="Storefront"
         subtitle="What buyers see when they open your link"
@@ -351,7 +351,7 @@ export default function Storefront() {
                     <div key={z.id} className="flex items-center gap-2 rounded-btn bg-white px-2.5 py-1.5 ring-1 ring-inset ring-line">
                       <span className="text-sm">{z.name}</span>
                       <span className="tnum text-xs text-ink2">{z.fee_paise ? inr(z.fee_paise) : 'Free'}</span>
-                      <button onClick={() => delZone.mutate(z.id)} className="ml-auto text-mut hover:text-bad"><Trash2 size={13} /></button>
+                      <button onClick={() => delZone.mutate(z.id)} title="Remove this area" aria-label="Remove this area" className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-btn text-mut transition-colors hover:bg-badSoft hover:text-bad"><Trash2 size={13} /></button>
                     </div>
                   ))}
                   {!zones.length && <p className="text-2xs text-mut">No areas yet. Buyers outside them can still pick up.</p>}
@@ -376,9 +376,9 @@ export default function Storefront() {
                     maxLength={40}
                     className="min-w-0 flex-1 rounded-lg bg-transparent px-1 py-1 text-sm focus:bg-surface2 focus:outline-none"
                   />
-                  <button onClick={() => moveCat.mutate({ id: c.id, dir: 'up' })} disabled={i === 0} title="Move up" className="text-mut hover:text-ink disabled:opacity-30"><ArrowUp size={13} /></button>
-                  <button onClick={() => moveCat.mutate({ id: c.id, dir: 'down' })} disabled={i === cats.length - 1} title="Move down" className="text-mut hover:text-ink disabled:opacity-30"><ArrowDown size={13} /></button>
-                  <button onClick={() => delCat.mutate(c.id)} title={`Remove ${c.name}`} className="text-mut hover:text-bad"><Trash2 size={13} /></button>
+                  <button onClick={() => moveCat.mutate({ id: c.id, dir: 'up' })} disabled={i === 0} title="Move up" aria-label={`Move ${c.name} up`} className="inline-flex h-7 w-7 items-center justify-center rounded-btn text-mut transition-colors hover:bg-black/[.06] hover:text-ink disabled:opacity-30"><ArrowUp size={13} /></button>
+                  <button onClick={() => moveCat.mutate({ id: c.id, dir: 'down' })} disabled={i === cats.length - 1} title="Move down" aria-label={`Move ${c.name} down`} className="inline-flex h-7 w-7 items-center justify-center rounded-btn text-mut transition-colors hover:bg-black/[.06] hover:text-ink disabled:opacity-30"><ArrowDown size={13} /></button>
+                  <button onClick={() => delCat.mutate(c.id)} title={`Remove ${c.name}`} aria-label={`Remove ${c.name}`} className="inline-flex h-7 w-7 items-center justify-center rounded-btn text-mut transition-colors hover:bg-badSoft hover:text-bad"><Trash2 size={13} /></button>
                 </div>
               ))}
               {!cats.length && <p className="text-2xs text-mut">No categories yet. Add a few and every product can be filed under one.</p>}
