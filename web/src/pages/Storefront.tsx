@@ -361,7 +361,7 @@ export default function Storefront() {
             </div>
             <div className="mt-4 border-t border-line pt-3">
               <div className="flex items-center justify-between">
-                <div><p className="text-sm font-medium">Order notifications</p><p className="text-2xs text-mut">Tell me on WhatsApp when an order comes in</p></div>
+                <div><p className="text-sm font-medium">Order alerts</p><p className="text-2xs text-mut">{notify ? 'A ping for every new order' : 'Alerts are off'}</p></div>
                 <Switch checked={notify} onCheckedChange={(v) => { setNotify(v); patch.mutate({ notify: v }); }} label="Notify" />
               </div>
             </div>
