@@ -49,8 +49,8 @@ export default function NewShop() {
           <Field label="Shop name" hint="Buyers see this at the top of your store page.">
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nila Studio" maxLength={60} autoFocus />
           </Field>
-          <Field label="WhatsApp number" hint="Where order messages go. Include the country code, like 919061131973.">
-            <Input value={wa} onChange={(e) => setWa(e.target.value)} inputMode="tel" placeholder="919061131973" />
+          <Field label="WhatsApp number" hint="Where order messages go. Include the country code, like 919000000000.">
+            <Input value={wa} onChange={(e) => setWa(e.target.value)} inputMode="tel" placeholder="919000000000" />
           </Field>
           {err && <p className="rounded-btn bg-badSoft px-3 py-2 text-xs font-medium text-bad">{err}</p>}
           <Button type="submit" variant="primary" loading={busy} className="w-full">Create my shop <ArrowRight size={14} /></Button>
