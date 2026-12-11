@@ -106,8 +106,13 @@ class TabStrip extends StatelessWidget {
   final EdgeInsets padding;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: 44,
+  Widget build(BuildContext context) {
+    // A fixed 44 was fine at the default text size and cut the label in half at 1.3. The strip now
+    // takes its height from the text it holds, so no display-size setting can crop a chip.
+    final label = MediaQuery.textScalerOf(context).scale(Tx.control);
+    final h = (label * 1.35 + 20).clamp(44.0, 140.0);
+    return SizedBox(
+        height: h,
         child: ListView(
           scrollDirection: Axis.horizontal,
           padding: padding,
@@ -128,6 +133,7 @@ class TabStrip extends StatelessWidget {
           ],
         ),
       );
+  }
 }
 
 /// One word in a strip. Selected sits in a hairline pill in bold ink; the rest are plain.

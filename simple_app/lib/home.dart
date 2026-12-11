@@ -79,7 +79,13 @@ class Shop {
   /// Asks the tab bar to open a tab (0 store, 1 products, 2 orders, 3 settings).
   /// Bumped every ~20 s while the app is open, and when it comes back to the front. Every tab reloads on it.
   final ValueNotifier<int> tick = ValueNotifier(0);
-  final ValueNotifier<int> goTab = ValueNotifier(-1);
+  /// Opens a tab from anywhere. A counter, not a value: asking twice for the same tab has to fire
+  /// twice, because a notifier that is handed the value it already holds notifies nobody. That
+  /// latch is what left the bell rows and the action cards dead under his finger while the screen
+  /// looked perfectly healthy.
+  final ValueNotifier<int> tabRequest = ValueNotifier(0);
+  int tabWanted = -1;
+  void openTab(int t) { tabWanted = t; tabRequest.value = tabRequest.value + 1; }
   /// True when plans are switched on and this shop has no plan left. Store, Products and Orders show the lock screen.
   final ValueNotifier<bool> locked = ValueNotifier(false);
   /// Monthly price in rupees, from the server.
@@ -98,9 +104,9 @@ class Shop {
   List<dynamic> planReceipts = const [];
   /// Order opened from the bell: the Orders tab shows it first, highlighted.
   final ValueNotifier<String?> focusOrder = ValueNotifier(null);
-  /// Set before goTab=1 to open the Products tab on its stock filter.
+  /// Set before openTab(1) to open the Products tab on its stock filter.
   final ValueNotifier<bool> stockFocus = ValueNotifier(false);
-  /// Set before goTab=2 to open the Orders tab on this filter group (new, confirmed, ...).
+  /// Set before openTab(2) to open the Orders tab on this filter group (new, confirmed, ...).
   final ValueNotifier<String?> focusGroup = ValueNotifier(null);
 }
 
@@ -268,7 +274,20 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerPr
     if (s == AppLifecycleState.resumed) { widget.shop.tick.value++; startPoll(); }
     else { poll?.cancel(); poll = null; }
   }
-  void jump() { final v = widget.shop.goTab.value; if (v >= 0 && mounted) { setState(() { _dir = v >= ix ? 1 : -1; ix = v; }); _fade.forward(from: 0); widget.shop.tab = v; widget.shop.tick.value++; widget.shop.goTab.value = -1; } }
+  void jump() {
+    final v = widget.shop.tabWanted;
+    try {
+      if (v < 0 || !mounted) return;
+      setState(() { _dir = v >= ix ? 1 : -1; ix = v; });
+      _fade.forward(from: 0);
+      widget.shop.tab = v;
+      widget.shop.tick.value++;
+    } finally {
+      // Whatever happens above, the request is cleared, so the next tap starts from nothing
+      // instead of being swallowed as a repeat.
+      widget.shop.tabWanted = -1;
+    }
+  }
   void _back() { widget.shop.tick.value++; }
   /// While locked the Store tab is not on screen, so this checks on every tick whether the plan is back (paid, or the switch turned off).
   Future<void> _unlockCheck() async {
@@ -290,9 +309,9 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerPr
   }
 
   @override
-  void initState() { super.initState(); widget.shop.api.reconnected.addListener(_back); widget.shop.goTab.addListener(jump); widget.shop.tick.addListener(_unlockCheck); WidgetsBinding.instance.addObserver(this); startPoll(); }
+  void initState() { super.initState(); widget.shop.api.reconnected.addListener(_back); widget.shop.tabRequest.addListener(jump); widget.shop.tick.addListener(_unlockCheck); WidgetsBinding.instance.addObserver(this); startPoll(); }
   @override
-  void dispose() { widget.shop.api.reconnected.removeListener(_back); poll?.cancel(); _fade.dispose(); WidgetsBinding.instance.removeObserver(this); widget.shop.goTab.removeListener(jump); widget.shop.tick.removeListener(_unlockCheck); super.dispose(); }
+  void dispose() { widget.shop.api.reconnected.removeListener(_back); poll?.cancel(); _fade.dispose(); WidgetsBinding.instance.removeObserver(this); widget.shop.tabRequest.removeListener(jump); widget.shop.tick.removeListener(_unlockCheck); super.dispose(); }
   @override
   Widget build(BuildContext context) {
     final s = widget.shop;

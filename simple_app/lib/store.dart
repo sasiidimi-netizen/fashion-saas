@@ -247,7 +247,7 @@ class _StoreTabState extends State<StoreTab> {
         key: const Key('stock_more'),
         onTap: () {
           widget.shop.stockFocus.value = true;
-          widget.shop.goTab.value = 1;
+          widget.shop.openTab(1);
         },
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -276,7 +276,7 @@ class _StoreTabState extends State<StoreTab> {
           'Pack and mark as shipped',
           () {
             widget.shop.focusGroup.value = 'confirmed';
-            widget.shop.goTab.value = 2;
+            widget.shop.openTab(2);
           },
         ),
       if (todo['products']?['done'] == false)
@@ -284,7 +284,7 @@ class _StoreTabState extends State<StoreTab> {
           Icons.add_photo_alternate_outlined,
           'Add your first product',
           'Your shop is empty',
-          () => widget.shop.goTab.value = 1,
+          () => widget.shop.openTab(1),
         ),
       if (todo['brand']?['done'] == false)
         (Icons.palette_outlined, brandTitle, brandSub, edit),
@@ -358,7 +358,7 @@ class _StoreTabState extends State<StoreTab> {
                     key: const Key('bell'),
                     onPressed: () => showAlerts(context, bell, (id) {
                       widget.shop.focusOrder.value = id;
-                      widget.shop.goTab.value = 2;
+                      widget.shop.openTab(2);
                     }),
                     icon: Badge(
                       isLabelVisible: newCount > 0,

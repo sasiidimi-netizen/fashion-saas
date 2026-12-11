@@ -40,7 +40,7 @@ class Push {
       void open(RemoteMessage? m) {
         final id = m?.data['order_id'];
         if (id is String && id.isNotEmpty) shop.focusOrder.value = id;
-        shop.goTab.value = 2;
+        shop.openTab(2);
       }
       FirebaseMessaging.onMessageOpenedApp.listen(open);
       final initial = await m.getInitialMessage();

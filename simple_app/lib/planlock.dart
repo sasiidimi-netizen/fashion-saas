@@ -88,7 +88,7 @@ class PlanLock extends StatelessWidget {
               child: FilledButton(
                 key: const Key('plan_pay'),
                 style: FilledButton.styleFrom(backgroundColor: acc, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                onPressed: () => shop.goTab.value = 3,
+                onPressed: () => shop.openTab(3),
                 child: const Text('Continue to payment', style: TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700)),
               ),
             ),

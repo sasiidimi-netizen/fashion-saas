@@ -2457,7 +2457,7 @@ void main() {
     final a2 = await signedApi();
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a2, key: UniqueKey())), h: 2400);
     await t.pump(const Duration(seconds: 3));
-    (t.widget(find.byType(Tabs)) as Tabs).shop.goTab.value = 3;
+    (t.widget(find.byType(Tabs)) as Tabs).shop.openTab(3);
     await t.pump(const Duration(seconds: 2));
     await t.scrollUntilVisible(find.text('Free trial, 5 days left'), 240, scrollable: find.byType(Scrollable).first);
     await t.pump(const Duration(seconds: 1));
@@ -2497,7 +2497,7 @@ void main() {
     await pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a2, key: UniqueKey())));
     await t.pump(const Duration(seconds: 3));
     expect(find.textContaining('Free trial ends in'), findsNothing); // no banner
-    (t.widget(find.byType(Tabs)) as Tabs).shop.goTab.value = 3;
+    (t.widget(find.byType(Tabs)) as Tabs).shop.openTab(3);
     await t.pump(const Duration(seconds: 2));
     expect(find.text('Free trial, 2 days left'), findsOneWidget);
     expect(find.textContaining('First debit'), findsNothing);
