@@ -12,6 +12,7 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 import 'package:shop_link/api.dart';
+import 'package:shop_link/controls.dart';
 import 'package:shop_link/dash.dart';
 import 'package:shop_link/auth.dart';
 import 'package:shop_link/home.dart';
@@ -3128,6 +3129,38 @@ void main() {
 
     // Item 11 (failed list, retry) is measured separately: driving the 500 through the same
     // screen needs its own pump budget, and mixing the two made this test time out.
+  });
+
+
+
+  testWidgets('item 4: a chip change buzzes once, a scroll buzzes never', (t) async {
+    var haptics = 0;
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'HapticFeedback.vibrate') haptics++;
+      return null;
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    String sel = 'all';
+    await t.pumpWidget(MaterialApp(
+      theme: buildTheme(),
+      home: Scaffold(body: StatefulBuilder(builder: (c, setState) => TabStrip(
+        tabs: const [TabItem('all', 'All'), TabItem('active', 'Active'), TabItem('draft', 'Draft')],
+        selected: sel,
+        onSelect: (v) => setState(() => sel = v),
+        keyPrefix: 'h',
+      ))),
+    ));
+    await t.pumpAndSettle();
+    haptics = 0;
+    await t.tap(find.byKey(const Key('h_draft')));
+    await t.pumpAndSettle();
+    final afterTap = haptics;
+    await t.drag(find.byType(TabStrip), const Offset(-40, 0));
+    await t.pumpAndSettle();
+    // ignore: avoid_print
+    print('CHECK item4 haptics: on chip change=$afterTap, after a drag=${haptics - afterTap}');
+    expect(afterTap, 1, reason: 'one buzz per selection change');
+    expect(haptics - afterTap, 0, reason: 'no buzz from scrolling');
   });
 }
 
