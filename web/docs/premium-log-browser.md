@@ -1,0 +1,47 @@
+# Browser surface: premium pass log
+
+Twenty-item rubric, 0 or 1 per item, no half marks. Every score below names the check that ran.
+Owner: browser agent. Surface: React app in `web/` (Vite + React 19 + Tailwind + Radix).
+Preview: https://preview.shopmate-app.pages.dev (preview branch only; production untouched).
+
+## Reference sources used
+- The phone app's own tokens, `simple_app/lib/theme.dart` (ink #0D0D0D, secondary #5E5E5E, hairline #E8E8E8,
+  white page, radius 12/16/24, ramp 30/26/18/14/13/15/12/10, h1 w500 zero tracking). This is the approved
+  language, so the browser adopts it rather than inventing a second one.
+- The app's `rupees()` in `simple_app/lib/api.dart`, for money format.
+- Shopify Polaris: radius steps 200/300/400 (12/16/24), hairline-separated surfaces, dark admin rail.
+- Shopify admin at desktop width: capsule filter pills, dense tables with right-aligned tabular money,
+  a detail panel that keeps its own header.
+- Stripe / Linear / Vercel: keyboard focus visible on every control, hover only where the element acts,
+  empty states that name the next action, skeletons shaped like the content they replace.
+
+## Measurements taken so far (harness: headless Chrome 157, local build over the demo API, read-only)
+| check | result |
+| --- | --- |
+| horizontal scroll at 1280 / 1440 | none (`scrollWidth == innerWidth`) |
+| money column, 10 rows | 1 distinct right edge, `font-variant-numeric: tabular-nums` on all |
+| clipped text at 1280 / 1440 | 0 elements (after the stat-label fix) |
+| layout shift while data arrives (2.2s API delay) | 0 boxes moved more than 2px, page height unchanged |
+| keyboard order, first 12 stops | rail → plan → sign out → header → content, visible ring on all |
+| hover state on 10 controls | changes on 9; the logo does not (it is not an action) |
+| scroll, 40 steps at 1440 | 0 frames over 20ms, median 17ms, 0 long tasks |
+
+## Changes made in this pass
+1. Tokens moved to the app's palette and radii; page white, cards separated by hairline, no drop shadows.
+2. Type ramp mapped to the app's steps; screen title 26 w500 with zero tracking.
+3. `inr()` rewritten to print exactly what the app prints ("Rs 20,388").
+4. Tabs: one capsule that travels 220ms ease-out quad, measured from the active tab's box. The old strip
+   drew a 2px underline per tab, so two marks were on screen during a switch.
+5. Stat cards: label may take two lines, value stays on one line; nothing ellipsises at 1280.
+6. A failed request is an error state with a retry, never an empty shop (Orders, Products, Analytics).
+7. Thumbnails decode at the size they are drawn, not the 1200px original.
+8. Analytics and Customers were written but unrouted; both are reachable, Analytics from the sales card.
+
+## Open items for the next pass
+- Storefront: sub-nav has no active section, save bar is not sticky.
+- Order detail: header actions, sticky summary column.
+- Products table: repeated Edit buttons read heavy; needs a quieter row action.
+- Account, Notifications: same empty/loading treatment as Orders.
+- Motion audit: confirm no animation runs without a user action on rebuild.
+- 360 / 411 widths and 1.15 / 1.2 text scale: not yet measured.
+- Deploy to the preview branch: blocked on a Cloudflare API token with Pages:Edit.
