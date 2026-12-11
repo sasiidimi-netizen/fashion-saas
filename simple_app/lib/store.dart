@@ -52,10 +52,19 @@ class _StoreTabState extends State<StoreTab> {
   void initState() {
     super.initState();
     final api = widget.shop.api, base = widget.shop.base;
-    final d0 = api.peek('$base/lite/dashboard'), o0 = api.peek('$base/lite'), ord0 = api.peek('$base/lite/orders'), p0 = api.peek('$base/lite/products');
+    final d0 = api.peek('$base/lite/dashboard'),
+        o0 = api.peek('$base/lite'),
+        ord0 = api.peek('$base/lite/orders'),
+        p0 = api.peek('$base/lite/products');
     if (d0 is Map) dash = d0;
-    if (o0 is Map) { ov = o0; widget.shop.front = o0['front_url'] as String?; }
-    if (ord0 is Map) { counts = (ord0['counts'] as Map?) ?? {}; allOrders = (ord0['orders'] as List?) ?? []; }
+    if (o0 is Map) {
+      ov = o0;
+      widget.shop.front = o0['front_url'] as String?;
+    }
+    if (ord0 is Map) {
+      counts = (ord0['counts'] as Map?) ?? {};
+      allOrders = (ord0['orders'] as List?) ?? [];
+    }
     if (p0 is Map) prods = (p0['products'] as List?) ?? [];
     load();
     refresher.addListener(_again);
@@ -118,14 +127,17 @@ class _StoreTabState extends State<StoreTab> {
             widget.shop.planRenewsAt = '${pl['renews_at'] ?? ''}';
             widget.shop.planCancelPending = pl['cancel_at_period_end'] == true;
             widget.shop.planCheckoutUrl = '${pl['checkout_url'] ?? ''}';
-            widget.shop.planTestMode = '${pl['gateway'] ?? ''}'.endsWith(':test');
+            widget.shop.planTestMode = '${pl['gateway'] ?? ''}'.endsWith(
+              ':test',
+            );
             final rc = pl['receipts'];
             widget.shop.planReceipts = rc is List ? rc : const [];
             final pp = pl['price_paise'];
             if (pp is num) widget.shop.priceRupees = (pp / 100).round();
           }
           final st = j['store'];
-          if (st is Map && '${st['slug'] ?? ''}'.isNotEmpty) widget.shop.slug = '${st['slug']}';
+          if (st is Map && '${st['slug'] ?? ''}'.isNotEmpty)
+            widget.shop.slug = '${st['slug']}';
           err = null;
         });
       }
@@ -157,37 +169,75 @@ class _StoreTabState extends State<StoreTab> {
     showModalBottomSheet(
       context: context,
       backgroundColor: bg,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(kRadiusSheet))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(kRadiusSheet)),
+      ),
       builder: (c) => SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16), decoration: BoxDecoration(color: const Color(0xFFD9D9D3), borderRadius: BorderRadius.circular(2)))),
-            const Text('Share your store', style: TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 16),
-            Big('Show QR code', () {
-              Navigator.pop(c);
-              showQrSheet(
-                context,
-                name: widget.shop.name.isNotEmpty ? widget.shop.name : 'Our shop',
-                url: widget.shop.url,
-                logo: null,
-              );
-            }, color: ink, icon: Icons.qr_code_2),
-            const SizedBox(height: 8),
-            Big(t('copy'), () async {
-              await Clipboard.setData(ClipboardData(text: widget.shop.url));
-              if (c.mounted) Navigator.pop(c);
-              if (!mounted) return;
-              toast(context, t('copied'));
-            }, color: Colors.white, border: true, icon: Icons.copy_outlined),
-            const SizedBox(height: 8),
-            Big('Send on WhatsApp', () {
-              Navigator.pop(c);
-              shareWa();
-            }, color: Colors.white, border: true, icon: Icons.send_outlined),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD9D9D3),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const Text(
+                'Share your store',
+                style: TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 16),
+              Big(
+                'Show QR code',
+                () {
+                  Navigator.pop(c);
+                  showQrSheet(
+                    context,
+                    name: widget.shop.name.isNotEmpty
+                        ? widget.shop.name
+                        : 'Our shop',
+                    url: widget.shop.url,
+                    logo: null,
+                  );
+                },
+                color: ink,
+                icon: Icons.qr_code_2,
+              ),
+              const SizedBox(height: 8),
+              Big(
+                t('copy'),
+                () async {
+                  await Clipboard.setData(ClipboardData(text: widget.shop.url));
+                  if (c.mounted) Navigator.pop(c);
+                  if (!mounted) return;
+                  toast(context, t('copied'));
+                },
+                color: Colors.white,
+                border: true,
+                icon: Icons.copy_outlined,
+              ),
+              const SizedBox(height: 8),
+              Big(
+                'Send on WhatsApp',
+                () {
+                  Navigator.pop(c);
+                  shareWa();
+                },
+                color: Colors.white,
+                border: true,
+                icon: Icons.send_outlined,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -251,17 +301,58 @@ class _StoreTabState extends State<StoreTab> {
         },
         child: Padding(
           padding: const EdgeInsets.all(14),
-          child: Row(children: [
-            Container(width: 44, height: 44, decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(8)), child: const Icon(Icons.remove_shopping_cart_outlined, color: Colors.white)),
-            const SizedBox(width: 14),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t('outofstockaction'), style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700)),
-              Text(t('outofstocksub'), style: const TextStyle(fontSize: Tx.body, color: mut)),
-            ])),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2), decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(8)), child: Text('${outs.length}', style: const TextStyle(color: Colors.white, fontSize: Tx.sm, fontWeight: FontWeight.w700))),
-            const SizedBox(width: 8),
-            const Icon(Icons.chevron_right, color: mut),
-          ]),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: ink,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(
+                  Icons.remove_shopping_cart_outlined,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t('outofstockaction'),
+                      style: const TextStyle(
+                        fontSize: Tx.h3,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      t('outofstocksub'),
+                      style: const TextStyle(fontSize: Tx.body, color: mut),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+                decoration: BoxDecoration(
+                  color: ink,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '${outs.length}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: Tx.sm,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.chevron_right, color: mut),
+            ],
+          ),
         ),
       );
     }
@@ -311,7 +402,11 @@ class _StoreTabState extends State<StoreTab> {
             margin: const EdgeInsets.only(bottom: 18),
             padding: const EdgeInsets.fromLTRB(20, 22, 14, 24),
             decoration: const BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF1F1F1), Color(0xFFFFFFFF)]),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFF1F1F1), Color(0xFFFFFFFF)],
+              ),
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
             ),
             child: Row(
@@ -320,16 +415,43 @@ class _StoreTabState extends State<StoreTab> {
                   width: 58,
                   height: 58,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A3A37), Color(0xFF141413)]),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF3A3A37), Color(0xFF141413)],
+                    ),
                     borderRadius: BorderRadius.circular(22),
                   ),
                   clipBehavior: Clip.antiAlias,
                   alignment: Alignment.center,
                   child: store?['logo_url'] != null
-                      ? Image.network(filterQuality: FilterQuality.high, frameBuilder: fadeFrame, gaplessPlayback: true, '${store!['logo_url']}', cacheWidth: 240, fit: BoxFit.cover, width: 58, height: 58, errorBuilder: (_, _, _) => const Icon(Icons.storefront, color: Colors.white))
+                      ? Image.network(
+                          filterQuality: FilterQuality.high,
+                          frameBuilder: fadeFrame,
+                          gaplessPlayback: true,
+                          '${store!['logo_url']}',
+                          cacheWidth: 240,
+                          fit: BoxFit.cover,
+                          width: 58,
+                          height: 58,
+                          errorBuilder: (_, _, _) =>
+                              const Icon(Icons.storefront, color: Colors.white),
+                        )
                       : Text(
-                          ('${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}'.trim().isEmpty ? 'S' : '${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}'.trim().characters.first).toUpperCase(),
-                          style: const TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w700, color: Colors.white),
+                          ('${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}'
+                                      .trim()
+                                      .isEmpty
+                                  ? 'S'
+                                  : '${widget.shop.name.isNotEmpty ? widget.shop.name : store?['name'] ?? ''}'
+                                        .trim()
+                                        .characters
+                                        .first)
+                              .toUpperCase(),
+                          style: const TextStyle(
+                            fontSize: Tx.h1,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
                         ),
                 ),
                 const SizedBox(width: 14),
@@ -346,24 +468,43 @@ class _StoreTabState extends State<StoreTab> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        DateTime.now().hour < 12 ? 'Good morning' : DateTime.now().hour < 17 ? 'Good afternoon' : 'Good evening',
-                        style: const TextStyle(color: Color(0xFF616161), fontSize: Tx.sm, fontWeight: FontWeight.w500),
+                        DateTime.now().hour < 12
+                            ? 'Good morning'
+                            : DateTime.now().hour < 17
+                            ? 'Good afternoon'
+                            : 'Good evening',
+                        style: const TextStyle(
+                          color: Color(0xFF616161),
+                          fontSize: Tx.sm,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                Container(
-                  decoration: const BoxDecoration(color: Color(0x40FFFFFF), shape: BoxShape.circle),
-                  child: IconButton(
-                    key: const Key('bell'),
-                    onPressed: () => showAlerts(context, bell, (id) {
-                      widget.shop.focusOrder.value = id;
-                      widget.shop.openTab(2);
-                    }),
-                    icon: Badge(
-                      isLabelVisible: newCount > 0,
-                      label: Text('$newCount'),
-                      child: const Icon(Icons.notifications_none_outlined, size: 26, color: Color(0xFF303030)),
+                // The painted circle is still 42 dp with the same colour; the tap target is
+                // Material's padded one, which reaches past the circle without drawing anything.
+                // The header row is 58 dp tall because of the avatar, so nothing moves.
+                IconButton(
+                  key: const Key('bell'),
+                  onPressed: () => showAlerts(context, bell, (id) {
+                    widget.shop.focusOrder.value = id;
+                    widget.shop.openTab(2);
+                  }),
+                  style: IconButton.styleFrom(
+                    backgroundColor: const Color(0x40FFFFFF),
+                    shape: const CircleBorder(),
+                    minimumSize: const Size(42, 42),
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                  ),
+                  icon: Badge(
+                    isLabelVisible: newCount > 0,
+                    label: Text('$newCount'),
+                    child: const Icon(
+                      Icons.notifications_none_outlined,
+                      size: 26,
+                      color: Color(0xFF303030),
                     ),
                   ),
                 ),
@@ -407,58 +548,126 @@ class _StoreTabState extends State<StoreTab> {
                   // Holds the Sales card's place on first load, so the buttons below do not jump down when the numbers arrive.
                   // The placeholder wears the card's own shape, so the wait reads as "loading the numbers"
                   // rather than as a broken banner sitting where something should have been.
-                  SkeletonScope(child: Container(
-                    key: const Key('sales_skeleton'),
-                    height: 263,
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-                    decoration: BoxDecoration(color: const Color(0xFF303030), borderRadius: BorderRadius.circular(16)),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      skelBar(64, 10),
-                      const SizedBox(height: 16),
-                      skelBar(148, 34, radius: 8),
-                      const SizedBox(height: 12),
-                      skelBar(104, 12),
-                      const Spacer(),
-                      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                        for (var i = 0; i < 7; i++) skelBar(24, 26, radius: 6),
-                      ]),
-                    ]),
-                  )),
+                  SkeletonScope(
+                    child: Container(
+                      key: const Key('sales_skeleton'),
+                      height: 263,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF303030),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          skelBar(64, 10),
+                          const SizedBox(height: 16),
+                          skelBar(148, 34, radius: 8),
+                          const SizedBox(height: 12),
+                          skelBar(104, 12),
+                          const Spacer(),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              for (var i = 0; i < 7; i++)
+                                skelBar(24, 26, radius: 6),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 if (dash == null && err == null)
                   // The action rows arrive with the dashboard, and without a placeholder the whole
                   // page jumped up and down when they landed. Same label, card and row heights as the real list.
                   SkeletonScope(
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 12),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
-                          child: Container(width: 132, height: 20, decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(6))),
-                        ),
-                        Container(
-                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
-                          child: Column(children: [
-                            for (var i = 0; i < 2; i++) ...[
-                              if (i > 0) const Divider(height: 1, color: line, indent: 74),
-                              Padding(
-                                padding: const EdgeInsets.all(14),
-                                child: Row(children: [
-                                  Container(width: 46, height: 46, decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(15))),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                      Container(width: 190, height: 15, decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(6))),
-                                      const SizedBox(height: 8),
-                                      Container(width: 130, height: 12, decoration: BoxDecoration(color: const Color(0xFFE3E3E3), borderRadius: BorderRadius.circular(6))),
-                                    ]),
-                                  ),
-                                ]),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
+                            child: Container(
+                              width: 132,
+                              height: 20,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE3E3E3),
+                                borderRadius: BorderRadius.circular(6),
                               ),
-                            ],
-                          ]),
-                        ),
-                      ]),
+                            ),
+                          ),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: line),
+                            ),
+                            child: Column(
+                              children: [
+                                for (var i = 0; i < 2; i++) ...[
+                                  if (i > 0)
+                                    const Divider(
+                                      height: 1,
+                                      color: line,
+                                      indent: 74,
+                                    ),
+                                  Padding(
+                                    padding: const EdgeInsets.all(14),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 46,
+                                          height: 46,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFE3E3E3),
+                                            borderRadius: BorderRadius.circular(
+                                              15,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 14),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Container(
+                                                width: 190,
+                                                height: 15,
+                                                decoration: BoxDecoration(
+                                                  color: const Color(
+                                                    0xFFE3E3E3,
+                                                  ),
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 8),
+                                              Container(
+                                                width: 130,
+                                                height: 12,
+                                                decoration: BoxDecoration(
+                                                  color: const Color(
+                                                    0xFFE3E3E3,
+                                                  ),
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 if (dash != null) ...[
@@ -471,7 +680,12 @@ class _StoreTabState extends State<StoreTab> {
                     refresh: refresher,
                   ),
                 ],
-                if (dash != null && counts != null) ActionList(actions, extra: stockExtra(), extraCount: outIssues(prods).isEmpty ? 0 : 1),
+                if (dash != null && counts != null)
+                  ActionList(
+                    actions,
+                    extra: stockExtra(),
+                    extraCount: outIssues(prods).isEmpty ? 0 : 1,
+                  ),
                 // One way to share, in one row: the page reads numbers, then what needs
                 // doing, then this. Copy link and the QR code sit one tap inside it.
                 if (hasProd)
@@ -494,7 +708,11 @@ class _StoreTabState extends State<StoreTab> {
                   (Icons.palette_outlined, 'Edit look', edit),
                 ]),
                 if (dash != null)
-                  TopSellers((dash!['top_products'] as List?) ?? [], prods, orders: (dash!['counted_orders'] as num?)?.toInt() ?? 0),
+                  TopSellers(
+                    (dash!['top_products'] as List?) ?? [],
+                    prods,
+                    orders: (dash!['counted_orders'] as num?)?.toInt() ?? 0,
+                  ),
               ],
             ),
           ),
@@ -506,10 +724,13 @@ class _StoreTabState extends State<StoreTab> {
 
 /// A rounded bar standing in for text or a chart mark inside a dark card skeleton.
 Widget skelBar(double w, double h, {double radius = 4}) => Container(
-      width: w,
-      height: h,
-      decoration: BoxDecoration(color: const Color(0x2EFFFFFF), borderRadius: BorderRadius.circular(radius)),
-    );
+  width: w,
+  height: h,
+  decoration: BoxDecoration(
+    color: const Color(0x2EFFFFFF),
+    borderRadius: BorderRadius.circular(radius),
+  ),
+);
 
 /// Logo, cover, colour, tagline and about text. One screen, one Save button.
 class EditLook extends StatefulWidget {
@@ -582,7 +803,9 @@ class _EditLookState extends State<EditLook> {
     final list = slides;
     final extra = [
       for (final k in ['hero_url', 'logo_url'])
-        if (('${s?[k] ?? ''}').isNotEmpty && !('${s?[k] ?? ''}').startsWith('data:')) '${s?[k]}'
+        if (('${s?[k] ?? ''}').isNotEmpty &&
+            !('${s?[k] ?? ''}').startsWith('data:'))
+          '${s?[k]}',
     ];
     if (list.isEmpty && extra.isEmpty) return;
     final had = photoMem.length;
@@ -604,9 +827,17 @@ class _EditLookState extends State<EditLook> {
       // Instant: the new picture shows at once, the upload runs behind it. A failure puts the old picture back with a message.
       final key = kind == 'logo' ? 'logo_url' : 'hero_url';
       final old = s?[key];
-      setLocal((m) => m[key] = Uri.dataFromBytes(bytes, mimeType: 'image/jpeg').toString());
+      setLocal(
+        (m) => m[key] = Uri.dataFromBytes(
+          bytes,
+          mimeType: 'image/jpeg',
+        ).toString(),
+      );
       try {
-        await widget.shop.api.upload('${widget.shop.base}/brand-image?kind=$kind', bytes);
+        await widget.shop.api.upload(
+          '${widget.shop.base}/brand-image?kind=$kind',
+          bytes,
+        );
       } catch (e) {
         if (mounted) {
           setLocal((m) => m[key] = old);
@@ -659,7 +890,9 @@ class _EditLookState extends State<EditLook> {
         final kept = [for (final u in (r['slides'] as List)) '$u'];
         if (kept.isNotEmpty) unawaited(rememberPhoto(kept.last, bytes));
         if (mounted) {
-          setLocal((m) => m['slides'] = List<dynamic>.from(r['slides'] as List));
+          setLocal(
+            (m) => m['slides'] = List<dynamic>.from(r['slides'] as List),
+          );
         }
       }
     } catch (e) {
@@ -732,7 +965,11 @@ class _EditLookState extends State<EditLook> {
               children: [
                 Opacity(
                   opacity: 0.55,
-                  child: Image.memory(filterQuality: FilterQuality.high, pendingSlide!, fit: BoxFit.cover),
+                  child: Image.memory(
+                    filterQuality: FilterQuality.high,
+                    pendingSlide!,
+                    fit: BoxFit.cover,
+                  ),
                 ),
                 const Center(
                   child: SizedBox(
@@ -766,11 +1003,13 @@ class _EditLookState extends State<EditLook> {
                 Opacity(
                   opacity: on ? 1 : 0.45,
                   child: list[i].startsWith('data:')
-                      ? Image.memory(filterQuality: FilterQuality.high, 
+                      ? Image.memory(
+                          filterQuality: FilterQuality.high,
                           UriData.parse(list[i]).contentAsBytes(),
                           fit: BoxFit.cover,
                         )
-                      : photoImage(list[i],
+                      : photoImage(
+                          list[i],
                           cacheWidth: 480,
                           fit: BoxFit.cover,
                           frameBuilder: fadeFrame,
@@ -824,11 +1063,25 @@ class _EditLookState extends State<EditLook> {
                   : (tappable ? Border.all(color: acc, width: 1.5) : null),
             ),
             child: tappable
-                ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(Icons.add_circle_outlined, color: need ? soft : acc, size: 28),
-                    const SizedBox(height: 2),
-                    Text('Add', style: TextStyle(color: need ? soft : ink, fontSize: Tx.cap, fontWeight: FontWeight.w700)),
-                  ])
+                ? Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.add_circle_outlined,
+                        color: need ? soft : acc,
+                        size: 28,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Add',
+                        style: TextStyle(
+                          color: need ? soft : ink,
+                          fontSize: Tx.cap,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  )
                 : null,
           ),
         ),
@@ -937,14 +1190,22 @@ class _EditLookState extends State<EditLook> {
       } catch (e) {
         sm
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(
-            content: Text(errText(e)),
-            duration: const Duration(seconds: 10),
-            action: SnackBarAction(label: t('retry'), onPressed: () { send(); }),
-          ));
+          ..showSnackBar(
+            SnackBar(
+              content: Text(errText(e)),
+              duration: const Duration(seconds: 10),
+              action: SnackBarAction(
+                label: t('retry'),
+                onPressed: () {
+                  send();
+                },
+              ),
+            ),
+          );
         return false;
       }
     }
+
     setState(() => _dirty = false); // the guard must let this pop through
     toast(context, msg);
     Navigator.pop(context, send());
@@ -952,7 +1213,10 @@ class _EditLookState extends State<EditLook> {
 
   Widget label(String x) => Padding(
     padding: const EdgeInsets.only(left: 4, bottom: 8, top: 18),
-    child: Text(x, style: const TextStyle(color: mut, fontSize: Tx.body)),
+    child: Text(
+      x,
+      style: const TextStyle(color: mut, fontSize: Tx.body),
+    ),
   );
 
   @override
@@ -977,8 +1241,18 @@ class _EditLookState extends State<EditLook> {
       preview: url == null
           ? null
           : (url.startsWith('data:')
-                ? Image.memory(filterQuality: FilterQuality.high, UriData.parse(url).contentAsBytes(), fit: BoxFit.cover, alignment: Alignment.topCenter)
-                : photoImage(url, fit: BoxFit.cover, alignment: Alignment.topCenter, frameBuilder: fadeFrame)),
+                ? Image.memory(
+                    filterQuality: FilterQuality.high,
+                    UriData.parse(url).contentAsBytes(),
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                  )
+                : photoImage(
+                    url,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                    frameBuilder: fadeFrame,
+                  )),
     );
     return Scaffold(
       appBar: AppBar(
@@ -999,115 +1273,115 @@ class _EditLookState extends State<EditLook> {
               },
             )
           : ListView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
-        children: [
-          label(t('logo')),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: pickBox(t('logo'), logo, 'logo', w: 96),
-          ),
-          if (!ssOn) ...[
-            label(t('cover')),
-            pickBox(t('cover'), hero, 'hero', h: 180),
-          ],
-          SizedBox(height: ssOn ? 18 : 16),
-          slideshowCard(),
-          if (ssOn)
-            Padding(
-              padding: const EdgeInsets.only(left: 6, bottom: 4),
-              child: Text(
-                t('ss_cover_off'),
-                key: const Key('cover_off_note'),
-                style: const TextStyle(fontSize: Tx.sm, color: mut),
-              ),
-            ),
-          label(t('colour')),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              for (final h in swatches)
-                GestureDetector(
-                  onTap: () => setState(() {
-                    color = h;
-                    mark();
-                  }),
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: hexColor(h),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: color == h ? ink : Colors.transparent,
-                        width: 3,
-                      ),
-                    ),
-                    child: color == h
-                        ? const Icon(Icons.check, color: Colors.white)
-                        : null,
-                  ),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
+              children: [
+                label(t('logo')),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: pickBox(t('logo'), logo, 'logo', w: 96),
                 ),
-            ],
-          ),
-          label(t('tagline')),
-          TextField(
-            controller: tag,
-            maxLength: 120,
-            style: const TextStyle(fontSize: Tx.h3),
-            buildCounter: (
-              _, {
-              required currentLength,
-              required isFocused,
-              maxLength,
-            }) => null,
-          ),
-          label(t('about')),
-          TextField(
-            controller: about,
-            maxLines: 4,
-            maxLength: 400,
-            style: const TextStyle(fontSize: Tx.h3),
-            buildCounter: (
-              _, {
-              required currentLength,
-              required isFocused,
-              maxLength,
-            }) => null,
-          ),
-          label(t('address')),
-          TextField(
-            key: const Key('f_addr'),
-            controller: addr,
-            maxLines: 2,
-            maxLength: 200,
-            style: const TextStyle(fontSize: Tx.h3),
-            buildCounter: (
-              _, {
-              required currentLength,
-              required isFocused,
-              maxLength,
-            }) => null,
-          ),
-          label(t('insta')),
-          TextField(
-            key: const Key('f_insta'),
-            controller: insta,
-            maxLength: 120,
-            keyboardType: TextInputType.url,
-            style: const TextStyle(fontSize: Tx.h3),
-            
-            buildCounter: (
-              _, {
-              required currentLength,
-              required isFocused,
-              maxLength,
-            }) => null,
-          ),
-          const SizedBox(height: 24),
-          Big(t('save'), save, busy: busy),
-        ],
-      ),
+                if (!ssOn) ...[
+                  label(t('cover')),
+                  pickBox(t('cover'), hero, 'hero', h: 180),
+                ],
+                SizedBox(height: ssOn ? 18 : 16),
+                slideshowCard(),
+                if (ssOn)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6, bottom: 4),
+                    child: Text(
+                      t('ss_cover_off'),
+                      key: const Key('cover_off_note'),
+                      style: const TextStyle(fontSize: Tx.sm, color: mut),
+                    ),
+                  ),
+                label(t('colour')),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (final h in swatches)
+                      GestureDetector(
+                        onTap: () => setState(() {
+                          color = h;
+                          mark();
+                        }),
+                        child: Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: hexColor(h),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: color == h ? ink : Colors.transparent,
+                              width: 3,
+                            ),
+                          ),
+                          child: color == h
+                              ? const Icon(Icons.check, color: Colors.white)
+                              : null,
+                        ),
+                      ),
+                  ],
+                ),
+                label(t('tagline')),
+                TextField(
+                  controller: tag,
+                  maxLength: 120,
+                  style: const TextStyle(fontSize: Tx.h3),
+                  buildCounter: (
+                    _, {
+                    required currentLength,
+                    required isFocused,
+                    maxLength,
+                  }) => null,
+                ),
+                label(t('about')),
+                TextField(
+                  controller: about,
+                  maxLines: 4,
+                  maxLength: 400,
+                  style: const TextStyle(fontSize: Tx.h3),
+                  buildCounter: (
+                    _, {
+                    required currentLength,
+                    required isFocused,
+                    maxLength,
+                  }) => null,
+                ),
+                label(t('address')),
+                TextField(
+                  key: const Key('f_addr'),
+                  controller: addr,
+                  maxLines: 2,
+                  maxLength: 200,
+                  style: const TextStyle(fontSize: Tx.h3),
+                  buildCounter: (
+                    _, {
+                    required currentLength,
+                    required isFocused,
+                    maxLength,
+                  }) => null,
+                ),
+                label(t('insta')),
+                TextField(
+                  key: const Key('f_insta'),
+                  controller: insta,
+                  maxLength: 120,
+                  keyboardType: TextInputType.url,
+                  style: const TextStyle(fontSize: Tx.h3),
+
+                  buildCounter: (
+                    _, {
+                    required currentLength,
+                    required isFocused,
+                    maxLength,
+                  }) => null,
+                ),
+                const SizedBox(height: 24),
+                Big(t('save'), save, busy: busy),
+              ],
+            ),
     );
   }
 }

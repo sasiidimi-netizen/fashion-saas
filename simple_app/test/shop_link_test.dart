@@ -3050,7 +3050,13 @@ void main() {
         final s = box.size;
         if (s.width < 44 - 0.01 || s.height < 44 - 0.01) {
           final w = e.widget as GestureDetector;
-          bad.add('tab$tab ${s.width.toStringAsFixed(1)}x${s.height.toStringAsFixed(1)} onTap=${w.onTap != null}');
+          String label = '';
+          try {
+            final ctx = find.byWidget(w).evaluate().first;
+            final texts = find.descendant(of: find.byWidget(w), matching: find.byType(Text)).evaluate();
+            label = texts.map((x) => (x.widget as Text).data ?? '').where((x) => x.isNotEmpty).join('/');
+          } catch (_) {}
+          bad.add('tab$tab ${s.width.toStringAsFixed(1)}x${s.height.toStringAsFixed(1)} onTap=${w.onTap != null} "$label"');
         }
       }
     }
