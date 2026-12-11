@@ -150,7 +150,7 @@ class _OrdersTabState extends State<OrdersTab> {
             const SizedBox(height: 10),
             Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: line, borderRadius: BorderRadius.circular(2)))),
             const SizedBox(height: 16),
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text(t('cwhy'), style: const TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700, letterSpacing: -0.2))),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text(t('cwhy'), style: const TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700, letterSpacing: 0))),
             const SizedBox(height: 10),
             for (final k in ['r1', 'r2', 'r3', 'r4', 'r5'])
               Column(children: [

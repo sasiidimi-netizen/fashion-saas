@@ -36,8 +36,8 @@ class Tx {
 /// Size, tracking and leading carry the step; weight only firms it up, so a heading does not
 /// have to be bolder than the thing under it to look bigger.
 class TxStyles {
-  static const display = TextStyle(fontSize: Tx.display, fontWeight: FontWeight.w700, letterSpacing: -1.6, height: 1.05);
-  static const h1 = TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w500, letterSpacing: -0.6, height: 1.15);
+  static const display = TextStyle(fontSize: Tx.display, fontWeight: FontWeight.w700, letterSpacing: 0, height: 1.05);
+  static const h1 = TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w500, letterSpacing: 0, height: 1.15);
   static const h2 = TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w600, letterSpacing: 0, height: 1.25);
   static const h3 = TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600, letterSpacing: 0, height: 1.35);
   static const body = TextStyle(fontSize: Tx.body, height: 1.5);
@@ -97,7 +97,7 @@ ThemeData buildTheme() {
         fontSize: 20,
         fontWeight: FontWeight.w600,
         color: ink,
-        letterSpacing: -0.3,
+        letterSpacing: 0,
       ),
     ),
     dialogTheme: DialogThemeData(
@@ -127,14 +127,14 @@ ThemeData buildTheme() {
     fontFamilyFallback: const ['Noto Sans Malayalam', 'Noto Sans'],
     // Type scale: tight tracking on big text, relaxed line height on body, figures that line up.
     textTheme: const TextTheme(
-      headlineMedium: TextStyle(fontSize: Tx.display, fontWeight: FontWeight.w800, color: ink, letterSpacing: -1.2, height: 1.1),
-      titleLarge: TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.4, height: 1.2),
-      titleMedium: TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700, color: ink, letterSpacing: -0.3, height: 1.25),
+      headlineMedium: TextStyle(fontSize: Tx.display, fontWeight: FontWeight.w800, color: ink, letterSpacing: 0, height: 1.1),
+      titleLarge: TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w700, color: ink, letterSpacing: 0, height: 1.2),
+      titleMedium: TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700, color: ink, letterSpacing: 0, height: 1.25),
       bodyLarge: TextStyle(fontSize: Tx.h3, color: ink, height: 1.35, fontFeatures: [FontFeature.tabularFigures()]),
       // Same size, same line height as TxStyles.body: body text must not change leading depending on
       // whether a widget took its style from the theme or from the scale.
       bodyMedium: TextStyle(fontSize: Tx.body, color: ink, height: 1.5, fontFeatures: [FontFeature.tabularFigures()]),
-      labelLarge: TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600, letterSpacing: -0.1),
+      labelLarge: TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600, letterSpacing: 0),
     ),
     // One field shape everywhere: same radius as buttons, same fill, same 1.4px focus ring.
     inputDecorationTheme: InputDecorationTheme(
@@ -516,7 +516,7 @@ class ErrorState extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700, letterSpacing: -0.2),
+              style: const TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700, letterSpacing: 0),
             ),
             const SizedBox(height: 8),
             Text(
@@ -554,7 +554,7 @@ Future<bool> confirmDialog(
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadiusCard)),
-      title: Text(title, style: const TextStyle(fontSize: Tx.dlg, fontWeight: FontWeight.w700, letterSpacing: -0.3, height: 1.25)),
+      title: Text(title, style: const TextStyle(fontSize: Tx.dlg, fontWeight: FontWeight.w700, letterSpacing: 0, height: 1.25)),
       content: body == null || body.isEmpty
           ? null
           : Text(body, style: const TextStyle(fontSize: Tx.body, color: mut, height: 1.4)),

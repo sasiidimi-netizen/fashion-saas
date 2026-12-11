@@ -31,7 +31,7 @@ class QrPoster extends StatelessWidget {
                 : _letter(),
           ),
           const SizedBox(height: 12),
-          Text(name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: Tx.h1, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+          Text(name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: Tx.h1, fontWeight: FontWeight.w700, letterSpacing: 0)),
           const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.all(16),

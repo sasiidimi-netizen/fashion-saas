@@ -221,7 +221,7 @@ class _Sidebar extends StatelessWidget {
                 child: Row(children: [
                   Icon(_DeskState._nav[i].$1, size: 19, color: index == i ? ink : mut),
                   const SizedBox(width: 12),
-                  Text(_DeskState._nav[i].$2, style: TextStyle(fontSize: 14.5, fontWeight: index == i ? FontWeight.w700 : FontWeight.w500, color: index == i ? ink : mut)),
+                  Text(_DeskState._nav[i].$2, style: TextStyle(fontSize: 14, fontWeight: index == i ? FontWeight.w700 : FontWeight.w500, color: index == i ? ink : mut)),
                 ]),
               ),
             ),
@@ -260,7 +260,7 @@ class _Head extends StatelessWidget {
   Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
+            Text(title, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800, letterSpacing: 0)),
             const SizedBox(height: 4),
             Text(sub, style: const TextStyle(fontSize: 14, color: mut)),
           ]),
@@ -290,7 +290,7 @@ class _Stat extends StatelessWidget {
               Icon(icon, size: 17, color: const Color(0xFFB4B4B4)),
             ]),
             const SizedBox(height: 12),
-            Text(value, style: const TextStyle(fontSize: 29, fontWeight: FontWeight.w800, letterSpacing: -0.8)),
+            Text(value, style: const TextStyle(fontSize: 29, fontWeight: FontWeight.w800, letterSpacing: 0)),
             const SizedBox(height: 3),
             Text(sub, style: const TextStyle(fontSize: 13, color: mut)),
           ]),
@@ -432,10 +432,10 @@ class _DeskHomeState extends State<DeskHome> {
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 9),
                         child: Row(children: [
-                          SizedBox(width: 58, child: Text('#${o['number']}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700))),
-                          Expanded(child: Text('${o['customer_name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5))),
-                          SizedBox(width: 110, child: Text(shortDate('${o['created_at'] ?? ''}'), style: const TextStyle(fontSize: 12.5, color: mut))),
-                          SizedBox(width: 96, child: Text(inr((o['total_paise'] as num?) ?? 0), textAlign: TextAlign.right, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700))),
+                          SizedBox(width: 58, child: Text('#${o['number']}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
+                          Expanded(child: Text('${o['customer_name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14))),
+                          SizedBox(width: 110, child: Text(shortDate('${o['created_at'] ?? ''}'), style: const TextStyle(fontSize: 12, color: mut))),
+                          SizedBox(width: 96, child: Text(inr((o['total_paise'] as num?) ?? 0), textAlign: TextAlign.right, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
                           const SizedBox(width: 14),
                           StatusPill('${o['status'] ?? ''}'),
                         ]),
@@ -470,7 +470,7 @@ class _DeskHomeState extends State<DeskHome> {
                     child: Row(children: [
                       const Icon(Icons.link_rounded, size: 15, color: mut),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(s.url.replaceFirst('https://', ''), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5))),
+                      Expanded(child: Text(s.url.replaceFirst('https://', ''), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12))),
                     ]),
                   ),
                   const SizedBox(height: 12),
@@ -489,8 +489,8 @@ class _DeskHomeState extends State<DeskHome> {
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 7),
                         child: Row(children: [
-                          Expanded(child: Text('${p['title'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5))),
-                          Text('${p['qty'] ?? 0} sold', style: const TextStyle(fontSize: 12.5, color: mut)),
+                          Expanded(child: Text('${p['title'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14))),
+                          Text('${p['qty'] ?? 0} sold', style: const TextStyle(fontSize: 12, color: mut)),
                         ]),
                       ),
                 ]),
@@ -502,7 +502,7 @@ class _DeskHomeState extends State<DeskHome> {
                   const SizedBox(height: 10),
                   Text(
                     '${plan['state'] == 'paid' ? 'Paid plan' : plan['code'] == 'lite' ? 'Free plan' : plan['state'] == 'trial' ? 'Free trial' : 'No plan'}${(plan['state'] == 'trial' && (plan['days_left'] as num? ?? 0) > 0) ? ' · ${plan['days_left']} days left' : ''}',
-                    style: const TextStyle(fontSize: 13.5, color: mut),
+                    style: const TextStyle(fontSize: 14, color: mut),
                   ),
                 ]),
               ),
@@ -642,13 +642,13 @@ class _DeskOrdersState extends State<DeskOrders> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
                     child: Row(children: const [
-                      SizedBox(width: 64, child: Text('ORDER', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
-                      Expanded(child: Text('CUSTOMER', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
-                      SizedBox(width: 74, child: Text('ITEMS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
-                      SizedBox(width: 96, child: Text('TOTAL', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
-                      SizedBox(width: 92, child: Text('METHOD', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
-                      SizedBox(width: 104, child: Text('STATUS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
-                      SizedBox(width: 96, child: Text('DATE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
+                      SizedBox(width: 64, child: Text('ORDER', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
+                      Expanded(child: Text('CUSTOMER', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
+                      SizedBox(width: 74, child: Text('ITEMS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
+                      SizedBox(width: 96, child: Text('TOTAL', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
+                      SizedBox(width: 92, child: Text('METHOD', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
+                      SizedBox(width: 104, child: Text('STATUS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
+                      SizedBox(width: 96, child: Text('DATE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
                     ]),
                   ),
                   const Divider(height: 1, color: _cardLine),
@@ -662,18 +662,18 @@ class _DeskOrdersState extends State<DeskOrders> {
                           decoration: BoxDecoration(color: sel == o['id'] ? _soft : Colors.transparent, borderRadius: BorderRadius.circular(8)),
                           padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                           child: Row(children: [
-                            SizedBox(width: 64, child: Text('#${o['number']}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700))),
+                            SizedBox(width: 64, child: Text('#${o['number']}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
                             Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text('${o['customer_name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                                Text('${o['customer_name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                                 Text('${o['customer_phone'] ?? ''}', style: const TextStyle(fontSize: 12, color: mut)),
                               ]),
                             ),
                             SizedBox(width: 74, child: Text('${((o['items'] as List?) ?? const []).fold<int>(0, (a, i) => a + ((i as Map)['qty'] as num? ?? 0).toInt())}', style: const TextStyle(fontSize: 13, color: mut))),
-                            SizedBox(width: 96, child: Text(inr((o['total_paise'] as num?) ?? 0), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700))),
+                            SizedBox(width: 96, child: Text(inr((o['total_paise'] as num?) ?? 0), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
                             SizedBox(width: 92, child: Text('${o['method'] == 'delivery' ? 'Delivery' : o['method'] == 'pickup' ? 'Pickup' : 'Counter'}', style: const TextStyle(fontSize: 13, color: mut))),
                             SizedBox(width: 104, child: Align(alignment: Alignment.centerLeft, child: StatusPill('${o['status'] ?? ''}'))),
-                            SizedBox(width: 96, child: Text(shortDate('${o['created_at'] ?? ''}'), style: const TextStyle(fontSize: 12.5, color: mut))),
+                            SizedBox(width: 96, child: Text(shortDate('${o['created_at'] ?? ''}'), style: const TextStyle(fontSize: 12, color: mut))),
                           ]),
                         ),
                       ),
@@ -771,7 +771,7 @@ class _OrderDetail extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: _soft, borderRadius: BorderRadius.circular(10)),
-            child: Text('Note: ${o['note']}', style: const TextStyle(fontSize: 12.5, color: mut)),
+            child: Text('Note: ${o['note']}', style: const TextStyle(fontSize: 12, color: mut)),
           ),
         ],
       ]),
@@ -886,12 +886,12 @@ class _DeskProductsState extends State<DeskProducts> {
               const Padding(
                 padding: EdgeInsets.fromLTRB(14, 10, 14, 10),
                 child: Row(children: [
-                  Expanded(flex: 4, child: Text('PRODUCT', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
-                  Expanded(flex: 2, child: Text('PRICE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
-                  Expanded(flex: 2, child: Text('STOCK', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
-                  Expanded(flex: 2, child: Text('CATEGORY', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
-                  SizedBox(width: 120, child: Text('STATUS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
-                  SizedBox(width: 80, child: Text('', style: TextStyle(fontSize: 10.5))),
+                  Expanded(flex: 4, child: Text('PRODUCT', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
+                  Expanded(flex: 2, child: Text('PRICE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
+                  Expanded(flex: 2, child: Text('STOCK', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
+                  Expanded(flex: 2, child: Text('CATEGORY', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
+                  SizedBox(width: 120, child: Text('STATUS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1, color: mut))),
+                  SizedBox(width: 80, child: Text('', style: TextStyle(fontSize: 10))),
                 ]),
               ),
               const Divider(height: 1, color: _cardLine),
@@ -915,13 +915,13 @@ class _DeskProductsState extends State<DeskProducts> {
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text('${p['title'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                                if ((p['image_count'] as num? ?? 0) > 1) Text('${p['image_count']} photos', style: const TextStyle(fontSize: 11.5, color: mut)),
+                                Text('${p['title'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                                if ((p['image_count'] as num? ?? 0) > 1) Text('${p['image_count']} photos', style: const TextStyle(fontSize: 12, color: mut)),
                               ]),
                             ),
                           ]),
                         ),
-                        Expanded(flex: 2, child: Text(inr((p['price_paise'] as num?) ?? 0), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700))),
+                        Expanded(flex: 2, child: Text(inr((p['price_paise'] as num?) ?? 0), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
                         Expanded(flex: 2, child: Text(p['stock'] == null ? '—' : '${p['stock']}', style: const TextStyle(fontSize: 13, color: mut))),
                         Expanded(flex: 2, child: Text(catName(p['category_id'] as String?), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: mut))),
                         SizedBox(
@@ -930,11 +930,11 @@ class _DeskProductsState extends State<DeskProducts> {
                             alignment: Alignment.centerLeft,
                             child: Text(
                               p['sold_out'] == true ? 'Sold out' : 'Live',
-                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p['sold_out'] == true ? const Color(0xFF8E0B21) : const Color(0xFF046B51)),
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p['sold_out'] == true ? const Color(0xFF8E0B21) : const Color(0xFF046B51)),
                             ),
                           ),
                         ),
-                        SizedBox(width: 80, child: Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => edit(p), child: const Text('Edit', style: TextStyle(fontSize: 12.5, color: ink, fontWeight: FontWeight.w700))))),
+                        SizedBox(width: 80, child: Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => edit(p), child: const Text('Edit', style: TextStyle(fontSize: 12, color: ink, fontWeight: FontWeight.w700))))),
                       ]),
                     ),
                   ),

@@ -53,3 +53,9 @@ flutter:
           weight: 500
         - asset: assets/fonts/Inter-SemiBold.ttf
           weight: 600
+        # Real bold faces. Without these, w700 and w800 were synthesised from SemiBold,
+        # which thickens stems unevenly and reads soft. The variable font carries the axis.
+        - asset: assets/fonts/InterVar.ttf
+          weight: 700
+        - asset: assets/fonts/InterVar.ttf
+          weight: 800

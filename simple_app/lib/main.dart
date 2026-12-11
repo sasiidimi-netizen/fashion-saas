@@ -84,7 +84,7 @@ class _WebFrame extends StatelessWidget {
                 const Text('SHOPMATE', style: TextStyle(color: Colors.white, fontSize: Tx.h3, fontWeight: FontWeight.w800, letterSpacing: 2.4)),
               ]),
               const Spacer(),
-              const Text('Run your clothing shop from one calm place.', style: TextStyle(color: Colors.white, fontSize: Tx.display, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -1)),
+              const Text('Run your clothing shop from one calm place.', style: TextStyle(color: Colors.white, fontSize: Tx.display, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: 0)),
               const SizedBox(height: 16),
               const Text('Orders, products and your storefront link, the same on your phone, in the browser and on your desktop.', style: TextStyle(color: Color(0xB3FFFFFF), fontSize: Tx.h3, height: 1.5)),
               const SizedBox(height: 40),

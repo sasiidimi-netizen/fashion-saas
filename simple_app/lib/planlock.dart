@@ -187,7 +187,7 @@ class _TrialStartState extends State<TrialStartScreen> with SingleTickerProvider
                     const Spacer(flex: 2),
                     RichText(
                       textAlign: TextAlign.center,
-                      text: TextSpan(style: DefaultTextStyle.of(context).style.copyWith(fontSize: Tx.display, fontWeight: FontWeight.w700, letterSpacing: -1, height: 1.1), children: const [
+                      text: TextSpan(style: DefaultTextStyle.of(context).style.copyWith(fontSize: Tx.display, fontWeight: FontWeight.w700, letterSpacing: 0, height: 1.1), children: const [
                         TextSpan(text: 'Try Shopmate ', style: TextStyle(color: ink)),
                         TextSpan(text: 'free', style: TextStyle(color: brand)),
                       ]),

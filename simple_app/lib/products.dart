@@ -219,7 +219,7 @@ class _ProductsTabState extends State<ProductsTab> {
           style: const TextStyle(
             fontSize: Tx.dlg,
             fontWeight: FontWeight.w700,
-            letterSpacing: -0.3,
+            letterSpacing: 0,
           ),
         ),
         content: TextField(
@@ -308,7 +308,7 @@ class _ProductsTabState extends State<ProductsTab> {
                 style: const TextStyle(
                   fontSize: Tx.dlg,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: -0.3,
+                  letterSpacing: 0,
                 ),
               ),
               const SizedBox(height: 8),
@@ -428,7 +428,7 @@ class _ProductsTabState extends State<ProductsTab> {
                                   style: TextStyle(
                                     fontSize: 34,
                                     fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.5,
+                                    letterSpacing: 0,
                                     color: mut.withValues(alpha: 0.42),
                                   ),
                                 ),
@@ -540,7 +540,7 @@ class _ProductsTabState extends State<ProductsTab> {
                       style: const TextStyle(
                         fontSize: Tx.h3,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
+                        letterSpacing: 0,
                         height: 1.25,
                       ),
                     ),
@@ -550,7 +550,7 @@ class _ProductsTabState extends State<ProductsTab> {
                   // leaves no room beside it, so the struck price is dropped rather than clipped
                   // at the card edge: a half-drawn "Rs 1,45,9..." reads as a rendering fault.
                   LayoutBuilder(builder: (ctx, cons) {
-                    const priceStyle = TextStyle(color: ink, fontSize: Tx.h3, fontWeight: FontWeight.w800, letterSpacing: -0.3, fontFeatures: [FontFeature.tabularFigures()]);
+                    const priceStyle = TextStyle(color: ink, fontSize: Tx.h3, fontWeight: FontWeight.w800, letterSpacing: 0, fontFeatures: [FontFeature.tabularFigures()]);
                     const cmpStyle = TextStyle(color: Color(0xFF9A9A94), fontSize: Tx.cap, decoration: TextDecoration.lineThrough, fontFeatures: [FontFeature.tabularFigures()]);
                     final priceText = rupees(p['price_paise'] as num);
                     final cmp = p['compare_at_paise'] as num?;
@@ -620,7 +620,7 @@ class _ProductsTabState extends State<ProductsTab> {
                       style: const TextStyle(
                         fontSize: Tx.h1,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: -0.3,
+                        letterSpacing: 0,
                       ),
                     ),
                   ],
@@ -864,7 +864,7 @@ class _ManageCatsState extends State<ManageCats> {
           style: const TextStyle(
             fontSize: Tx.dlg,
             fontWeight: FontWeight.w700,
-            letterSpacing: -0.3,
+            letterSpacing: 0,
           ),
         ),
         content: TextField(

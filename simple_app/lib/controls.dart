@@ -160,7 +160,7 @@ class TabLabel extends StatelessWidget {
               style: TextStyle(
                 fontSize: Tx.control,
                 fontWeight: on ? FontWeight.w700 : FontWeight.w400,
-                letterSpacing: -0.1,
+                letterSpacing: 0,
                 color: on ? ink : mut,
               ),
             ),
