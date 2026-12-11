@@ -207,3 +207,17 @@ Screenshots at 390, not just overflow checks, found three things:
    to the rupee on both the current and previous period so the delta is computed on the same basis.
 3. The rail's plan card said "All features on" whenever the plan had not loaded yet. That is a fact, not a
    placeholder. It shows a dash until the shop answers.
+4. The chart labels were still colliding at 1440 ("10 Dec" ran into "12 Dec"): the fix kept the last label
+   unconditionally. Labels are now chosen in pixels, walking left from the last point and keeping one only
+   when it clears the previous by 72px, so no width or range can put two labels on top of each other.
+5. "1 days" and "Last 30 days, IST days". Both are copy, both are visible on the first screen of Analytics.
+
+## The checker, replaced
+The overflow check could not see text drawn on top of other text, which is how the label smear survived it.
+Two checks replace it, and both run in the browser against the real layout:
+
+- collide.mjs compares the rectangles of every pair of text-bearing elements (siblings and non-ancestors)
+  at 1440, 411 and 390, at 100% and 120% text size, on all eight pages. Any overlap over 2px in both axes
+  is a failure. Result after the fixes: 0 overlaps in 24 page/width/text-size combinations.
+- underbar.mjs scrolls each of the eleven routes to the bottom and asserts no text ends beneath the fixed
+  phone tab bar, at 390 at 100% and 120%. Result: 0 of 22.

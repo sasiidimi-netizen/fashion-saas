@@ -73,7 +73,7 @@ export default function Analytics() {
 
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">
-          <CardHead title="Sales over time" subtitle={`Last ${range} days, IST days`} />
+          <CardHead title="Sales over time" subtitle={`Last ${range} days · IST`} />
           <div className="mt-4">
             {rangeQ.isLoading ? <Skeleton className="h-[220px] w-full rounded-lg" />
               : rangeQ.isError ? <ErrorState title="Sales did not load" body="The shop did not answer just now." onRetry={() => void rangeQ.refetch()} busy={rangeQ.isFetching} />
@@ -82,7 +82,7 @@ export default function Analytics() {
           <div className="mt-3 grid grid-cols-3 gap-3 border-t border-line pt-3 text-center">
             {[
               { l: 'Best day', v: s ? inr(Math.max(0, ...(s.trend ?? []).map((t) => t.total_paise))) : '—' },
-              { l: 'Orders with items', v: s ? `${(s.trend ?? []).filter((t) => t.n > 0).length} days` : '—' },
+              { l: 'Orders with items', v: s ? plural((s.trend ?? []).filter((t) => t.n > 0).length, 'day') : '—' },
               { l: 'Units sold', v: units || '—' },
             ].map((x) => (
               <div key={x.l}>

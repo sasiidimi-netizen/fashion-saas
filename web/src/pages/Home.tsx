@@ -5,7 +5,7 @@ import { ArrowRight, BadgeCheck, Boxes, CircleDollarSign, Clock3, ExternalLink, 
 import { api } from '../lib/api';
 import { storefrontHost, useStore } from '../lib/store';
 import type { Order } from '../lib/types';
-import { inr, when } from '../lib/format';
+import { inr, plural, when } from '../lib/format';
 import { label, tone } from '../lib/status';
 import { AreaChart, BarList } from '../components/chart';
 import { Badge, Button, Card, CardHead, CopyField, Empty, LoadingRows, PageHead, Segmented, Skeleton, Stat, Td, Th, Table, Row } from '../components/ui';
@@ -85,7 +85,7 @@ export default function Home() {
           <Card>
             <CardHead
               title="Sales"
-              subtitle={s ? `${inr(s.total_paise)} from ${s.orders} order${s.orders === 1 ? '' : 's'}` : `Last ${range} days`}
+              subtitle={s ? `${inr(s.total_paise)} from ${plural(s.orders, 'order')}` : `Last ${range} days`}
               action={<div className="flex items-center gap-3">
                 <Link to="/analytics" className="whitespace-nowrap text-xs font-semibold text-ink2 hover:text-ink">See report</Link>
                 <Segmented value={range} onChange={setRange} options={[{ value: '7', label: '7 days' }, { value: '30', label: '30 days' }]} />
