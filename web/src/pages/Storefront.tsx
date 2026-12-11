@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Camera, Check, ExternalLink, ImagePlus, Link2, MessageCircle, Pause, Plus, Store, Tag, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Camera, Check, Download, ExternalLink, ImagePlus, Link2, MessageCircle, Pause, Plus, Store, Tag, Trash2, X } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { storefrontHost, useStore } from '../lib/store';
 import { inr } from '../lib/format';
+import QRCode from 'qrcode';
 import { Badge, Button, Card, CardHead, CopyField, Field, Input, PageHead, Select, Switch, TextArea, useToast, Thumb } from '../components/ui';
 
 // Same eight accent colours the phone app offers (store.dart `swatches`), drawn the same way:
@@ -38,6 +39,7 @@ export default function Storefront() {
   const [pickup, setPickup] = useState(true);
   const [delivery, setDelivery] = useState(true);
   const [paused, setPaused] = useState(false);
+  const [qr, setQr] = useState('');
   const [notify, setNotify] = useState(true);
   const [slideshow, setSlideshow] = useState(false);
   const [ready, setReady] = useState(false);
@@ -113,6 +115,14 @@ export default function Storefront() {
 
   const host = storefrontHost(frontUrl) || (store ? `${store.slug}.surge.sh` : '');
   const url = host ? `https://${host}` : '';
+  useEffect(() => {
+    if (!url) { setQr(''); return; }
+    let alive = true;
+    QRCode.toDataURL(url, { margin: 1, width: 192 })
+      .then((d) => { if (alive) setQr(d); })
+      .catch(() => { if (alive) setQr(''); });
+    return () => { alive = false; };
+  }, [url]);
   const zones: { id: string; name: string; fee_paise: number }[] = s?.zones ?? [];
   const slides: string[] = s?.slides ?? [];
 
@@ -335,6 +345,19 @@ export default function Storefront() {
                 </a>
                 <Button variant="secondary" size="sm" onClick={() => navigator.clipboard?.writeText(url)}><Link2 size={13} /> Copy link</Button>
               </div>
+              {/* The phone app shows a QR the buyer scans to shop (qr.dart: scan, download, share). */}
+              {qr && (
+                <div className="mt-3 flex items-center gap-3 rounded-btn border border-line p-3">
+                  <img src={qr} alt={`QR code for ${url}`} width={96} height={96} className="h-24 w-24 rounded-lg bg-white" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">Scan to shop</p>
+                    <p className="text-xs text-ink2">Print it, or show it at the counter.</p>
+                    <a href={qr} download={`${(name || 'shop').replace(/\s+/g, '-').toLowerCase()}-qr.png`} className="mt-2 inline-flex">
+                      <Button variant="secondary" size="sm"><Download size={13} /> Download</Button>
+                    </a>
+                  </div>
+                </div>
+              )}
             </div>
             <div className="mt-4 border-t border-line pt-3">
               <div className="flex items-center justify-between">
