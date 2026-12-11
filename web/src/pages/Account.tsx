@@ -6,7 +6,6 @@ import { useAuth } from '../lib/auth';
 import { planLabel, storefrontHost, useStore } from '../lib/store';
 import { inr, plural, when } from '../lib/format';
 import { Badge, Button, Card, CardHead, Field, Input, PageHead, useToast } from '../components/ui';
-import { t, useLang } from '../lib/lang';
 
 const EVENT_LABEL: Record<string, string> = {
   trial_started: 'Trial started', trial_ended: 'Trial ended', renewed: 'Plan renewed', plan_renewed: 'Plan renewed',
@@ -17,7 +16,6 @@ export default function Account() {
   const { store, plan, lite, frontUrl } = useStore();
   const host = storefrontHost(frontUrl);
   const { signOut, email } = useAuth();
-  const { lang, setLang } = useLang();
   const toast = useToast();
   const qc = useQueryClient();
   const [cur, setCur] = useState('');
@@ -43,13 +41,6 @@ export default function Account() {
   return (
     <div className="fade-up">
       <PageHead title="Settings" subtitle={store ? store.name : ''} />
-      <Card>
-        <CardHead title={t('lang.title')} subtitle={t('lang.hint')} />
-        <div className="flex flex-wrap items-center gap-2 p-4">
-          <Button variant={lang === 'en' ? 'primary' : 'secondary'} onClick={() => setLang('en')}>{t('lang.en')}</Button>
-          <Button variant={lang === 'ml' ? 'primary' : 'secondary'} onClick={() => setLang('ml')}>{t('lang.ml')}</Button>
-        </div>
-      </Card>
 
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

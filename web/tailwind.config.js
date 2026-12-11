@@ -11,7 +11,7 @@ export default {
         bad: '#C70A24', badSoft: '#FDECEE', info: '#005BD3', infoSoft: '#EAF1FF',
         rail: '#1A1A1A', railHi: '#2B2B2B', railMut: '#B5B5B5',
       },
-      fontFamily: { sans: ['"Inter Variable"', 'Inter', '"Noto Sans Malayalam"', 'system-ui', '-apple-system', 'sans-serif'] },
+      fontFamily: { sans: ['"Inter Variable"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'] },
       borderRadius: { btn: '8px', card: '12px', sheet: '16px' },
       boxShadow: {
         card: '0 1px 0 rgba(26,26,26,.04), 0 1px 3px rgba(26,26,26,.06)',

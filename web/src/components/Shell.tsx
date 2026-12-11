@@ -1,4 +1,3 @@
-import { t, tPlan, useLang } from '../lib/lang';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -14,13 +13,12 @@ import type { Order, Product } from '../lib/types';
 
 // The rail lists only what the phone app has: Home, Orders, Products, Storefront, Settings.
 const nav = [
-  { group: 'nav.overview', items: [{ to: '/', label: 'nav.home', icon: Home }] },
-  { group: 'nav.sell', items: [{ to: '/orders', label: 'nav.orders', icon: ShoppingBag }, { to: '/products', label: 'nav.products', icon: Package }] },
-  { group: 'nav.store', items: [{ to: '/storefront', label: 'nav.storepage', icon: Store }, { to: '/account', label: 'nav.settings', icon: Settings }] },
+  { group: 'Overview', items: [{ to: '/', label: 'Home', icon: Home }] },
+  { group: 'Sell', items: [{ to: '/orders', label: 'Orders', icon: ShoppingBag }, { to: '/products', label: 'Products', icon: Package }] },
+  { group: 'Store', items: [{ to: '/storefront', label: 'Storefront', icon: Store }, { to: '/account', label: 'Settings', icon: Settings }] },
 ];
 
-function NavItem({ to, label: raw, icon: Icon, count }: { to: string; label: string; icon: any; count?: number }) {
-  const label = t(raw);
+function NavItem({ to, label, icon: Icon, count }: { to: string; label: string; icon: any; count?: number }) {
   return (
     <NavLink to={to} end={to === '/'} title={label}
       className={({ isActive }) => cx(
@@ -101,7 +99,6 @@ function QuickSearch() {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  useLang();
   const { store, plan, frontUrl, lite, stores, selectStore } = useStore();
   const { signOut } = useAuth();
   const loc = useLocation();
@@ -171,7 +168,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <nav className="mt-4 flex-1 space-y-4 overflow-y-auto">
           {nav.map((g) => (
             <div key={g.group}>
-              <p className="mb-1 px-2.5 text-2xs font-semibold uppercase tracking-[.08em] text-white/35 max-[1023px]:hidden">{t(g.group)}</p>
+              <p className="mb-1 px-2.5 text-2xs font-semibold uppercase tracking-[.08em] text-white/35 max-[1023px]:hidden">{g.group}</p>
               <div className="space-y-0.5">
                 {g.items.map((it) => (
                   <NavItem key={it.to} to={it.to} label={it.label} icon={it.icon} count={it.to === '/orders' ? needsYou : undefined} />
@@ -183,15 +180,15 @@ export function Shell({ children }: { children: ReactNode }) {
 
         <div className="mt-3 rounded-card bg-white/[.06] p-3 max-[1023px]:hidden">
           <div className="flex items-center gap-2 text-2xs font-semibold text-white">
-            <Sparkles size={12} /> {tPlan(pl.name)}
+            <Sparkles size={12} /> {pl.name}
           </div>
-          <p className="mt-0.5 text-2xs text-railMut">{tPlan(pl.note || 'All features on')}</p>
+          <p className="mt-0.5 text-2xs text-railMut">{pl.note || 'All features on'}</p>
           <Link to="/account" className="mt-2 flex items-center gap-1 text-2xs font-semibold text-white hover:underline">
-            {t('plan.manage')} <ArrowUpRight size={11} />
+            Manage plan <ArrowUpRight size={11} />
           </Link>
         </div>
-        <button onClick={signOut} title={t('common.signOut')} className="mt-2 flex items-center gap-2 rounded-btn px-2.5 py-2 text-2xs font-medium text-railMut hover:bg-white/[.06] hover:text-white max-[1023px]:justify-center max-[1023px]:px-0">
-          <LogOut size={13} /> <span className="max-[1023px]:hidden">{t('common.signOut')}</span>
+        <button onClick={signOut} title="Sign out" className="mt-2 flex items-center gap-2 rounded-btn px-2.5 py-2 text-2xs font-medium text-railMut hover:bg-white/[.06] hover:text-white max-[1023px]:justify-center max-[1023px]:px-0">
+          <LogOut size={13} /> <span className="max-[1023px]:hidden">Sign out</span>
         </button>
       </aside>
 
@@ -201,7 +198,7 @@ export function Shell({ children }: { children: ReactNode }) {
             {frontUrl && (
               <a href={frontUrl} target="_blank" rel="noreferrer"
                 className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-btn bg-white px-3 text-sm font-semibold text-ink shadow-card ring-1 ring-inset ring-line hover:bg-surface2 max-[839px]:hidden">
-                <span className="hidden lg:inline">{t('common.viewStore')}</span> <ExternalLink size={13} className="text-mut" />
+                <span className="hidden lg:inline">View store</span> <ExternalLink size={13} className="text-mut" />
               </a>
             )}
           </div>
@@ -212,15 +209,15 @@ export function Shell({ children }: { children: ReactNode }) {
       {/* Below 840 the rail is gone: the phone app's four destinations live in a bottom bar. */}
       <nav className="fixed inset-x-0 bottom-0 z-20 hidden border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] max-[839px]:flex">
         {[
-          { to: '/', label: 'nav.home.short', icon: Home },
-          { to: '/orders', label: 'nav.orders.short', icon: ShoppingBag },
-          { to: '/products', label: 'nav.products.short', icon: Package },
-          { to: '/account', label: 'nav.settings.short', icon: Settings },
+          { to: '/', label: 'Home', icon: Home },
+          { to: '/orders', label: 'Orders', icon: ShoppingBag },
+          { to: '/products', label: 'Products', icon: Package },
+          { to: '/account', label: 'Settings', icon: Settings },
         ].map((it) => (
           <NavLink key={it.to} to={it.to} end={it.to === '/'}
             className={({ isActive }) => cx('flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 text-2xs font-medium transition-colors', isActive ? 'text-ink' : 'text-mut')}>
             <it.icon size={19} className="shrink-0" />
-            <span className="w-full truncate text-center leading-tight">{t(it.label)}</span>
+            <span className="w-full truncate text-center leading-tight">{it.label}</span>
           </NavLink>
         ))}
       </nav>
