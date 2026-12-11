@@ -263,3 +263,14 @@ might read aloud or type, so a shortened one is worse than a small one: what he 
 12. Checked that nothing else in the rail is hiding at real laptop heights: all six nav items are visible
     and unscrolled at 1366x640, 1280x720, 1280x620 and 1440x900. Only below about 600px of window height
     does the nav start to scroll and Settings move out of view, which is a shorter window than any laptop.
+
+## Nineteenth pass: things a thumb has to hit
+At 390, three controls were under a thumb's comfortable size: the 7/30/90-day switch at 28px tall, "See
+orders" at 18px, and "All" beside Best customers at 18px.
+
+13. The day switch is 32px tall now, the same height as every other control on the phone. It grew 4px on
+    desktop too, because it is one component; that is the only desktop change tonight that was not a bug.
+14. "See orders" and "All" keep their look and get a 32px hit area through padding they absorb with negative
+    margins, so nothing moved on the page. Both measured at 32px at 390.
+
+Re-checked after: 0 text overlaps on Analytics and Customers at 390 and 411, 100% and 120%.

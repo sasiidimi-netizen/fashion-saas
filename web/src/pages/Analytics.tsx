@@ -100,7 +100,7 @@ export default function Analytics() {
               : countsQ.isError ? <p className="text-xs text-ink2">Could not load. <button type="button" onClick={() => void countsQ.refetch()} className="font-semibold text-ink underline underline-offset-2">Try again</button></p>
               : statusRows.length ? <BarList rows={statusRows} /> : <Empty title="No orders yet" body="Once orders come in they show here." />}
           </div>
-          <Link to="/orders" className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-ink2 hover:text-ink">See orders <ArrowRight size={12} /></Link>
+          <Link to="/orders" className="mt-4 inline-flex min-h-[32px] items-center gap-1 text-xs font-semibold text-ink2 hover:text-ink">See orders <ArrowRight size={12} /></Link>
         </Card>
       </div>
 
@@ -114,7 +114,7 @@ export default function Analytics() {
           </div>
         </Card>
         <Card>
-          <CardHead title="Best customers" subtitle="By what they have spent" action={<Link to="/customers" className="text-xs font-semibold text-ink2 hover:text-ink">All</Link>} />
+          <CardHead title="Best customers" subtitle="By what they have spent" action={<Link to="/customers" className="-my-2 inline-flex min-h-[32px] items-center px-1 text-xs font-semibold text-ink2 hover:text-ink">All</Link>} />
           <div className="mt-3 space-y-2">
             {(custQ.data?.customers ?? []).slice(0, 5).map((c) => (
               <div key={c.phone} className="flex items-center gap-3 rounded-btn px-1 py-1.5">

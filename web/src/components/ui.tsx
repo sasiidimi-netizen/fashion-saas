@@ -189,7 +189,7 @@ export function Segmented<T extends string>({ value, onChange, options, size = '
     <div className="inline-flex rounded-btn bg-black/[.06] p-0.5">
       {options.map((o) => (
         <button key={o.value} onClick={() => onChange(o.value)}
-          className={cx('rounded-lg font-semibold transition-all', size === 'sm' ? 'h-6 px-2 text-2xs' : 'h-7 px-2.5 text-xs',
+          className={cx('rounded-lg font-semibold transition-all', size === 'sm' ? 'h-6 px-2 text-2xs' : 'h-8 px-2.5 text-xs',
             value === o.value ? 'bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,.12)]' : 'text-ink2 hover:text-ink')}>
           {o.label}
         </button>
