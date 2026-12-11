@@ -148,10 +148,12 @@ class TabLabel extends StatelessWidget {
           // thing the strip can draw.
           child: Container(
             margin: const EdgeInsets.only(right: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 16.5, vertical: 9),
+            // Shape is untouched from 2.17.1: capsule, flat fill, no shadow. Only the size
+            // moved to the measurement, so the strip keeps the look he already approved.
+            padding: const EdgeInsets.symmetric(horizontal: 16.5, vertical: 8),
             decoration: BoxDecoration(
               color: on ? line : Colors.transparent,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
               label,

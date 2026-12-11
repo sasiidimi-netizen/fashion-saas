@@ -4,11 +4,11 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 
 // ---- Design tokens: the public Polaris design language (colour, radius, shadow). ----
-const bg = Color(0xFFF5F5F2); // page background
+const bg = Color(0xFFFFFFFF); // page background: the reference is pure white, cards separate by hairline
 const ink = Color(0xFF0D0D0D); // text and primary button fill
 const mut = Color(0xFF5E5E5E); // secondary text
-const line = Color(0xFFE9E9E4); // borders and dividers
-const acc = Color(0xFF1B1B19); // interactive fill: primary buttons, selected chips, switches
+const line = Color(0xFFE8E8E8); // borders and dividers: neutral, no warm bias
+const acc = Color(0xFF0D0D0D); // interactive fill: primary buttons, selected chips, switches
 const inputLine = Color(0xFF8A8A8A); // input border
 const linkBlue = Color(0xFF005BD3);
 const okGreen = Color(0xFF047B5D);
@@ -612,7 +612,7 @@ class Big extends StatelessWidget {
       child: Press(enabled: onTap != null && !busy, scale: 0.98, child: Material(
         color: color,
         elevation: border ? 0 : 6,
-        shadowColor: const Color(0x401B1B19),
+        shadowColor: const Color(0x400D0D0D),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(kRadiusBtn),
           side: border
@@ -691,8 +691,8 @@ class Card1 extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(kRadiusCard),
         boxShadow: const [
-          BoxShadow(color: Color(0x0F1B1B19), blurRadius: 2, offset: Offset(0, 1)),
-          BoxShadow(color: Color(0x141B1B19), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -8),
+          BoxShadow(color: Color(0x0F0D0D0D), blurRadius: 2, offset: Offset(0, 1)),
+          BoxShadow(color: Color(0x140D0D0D), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -8),
         ],
       ),
       child: Material(
@@ -700,7 +700,7 @@ class Card1 extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(kRadiusCard),
-          side: BorderSide(color: hi ? wagreen : const Color(0x0D1B1B19), width: hi ? 2 : 1),
+          side: BorderSide(color: hi ? wagreen : const Color(0x0D0D0D0D), width: hi ? 2 : 1),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(kRadiusCard),

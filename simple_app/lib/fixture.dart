@@ -115,7 +115,7 @@ Future<dynamic> fixtureReply(String method, String path, [Object? body]) async {
     return {'max': 50, 'products': _products};
   }
   if (p.endsWith('/lite/settings')) {
-    return {'paused': false, 'notify': true, 'name': 'Demo Studio', 'whatsapp': '9000000000', 'brand_color': '#1B1B19', 'tagline': 'Sample shop', 'pay_note': '', 'pickup': true, 'delivery': true,
+    return {'paused': false, 'notify': true, 'name': 'Demo Studio', 'whatsapp': '9000000000', 'brand_color': '#0D0D0D', 'tagline': 'Sample shop', 'pay_note': '', 'pickup': true, 'delivery': true,
       'hours': null, 'logo_url': null, 'hero_url': null, 'slides': [], 'slideshow': false, 'slideshow_live': false, 'zones': [], 'categories': _cats};
   }
   if (p.endsWith('/lite/dashboard')) {

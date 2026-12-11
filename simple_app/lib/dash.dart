@@ -153,7 +153,7 @@ class _SalesCardState extends State<SalesCard> {
         gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2E2E2B), Color(0xFF141413)]),
         borderRadius: BorderRadius.circular(28),
         border: Border.all(color: const Color(0x1AFFFFFF)),
-        boxShadow: const [BoxShadow(color: Color(0x1F1B1B19), blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: Color(0x4D1B1B19), blurRadius: 36, offset: Offset(0, 18), spreadRadius: -12)],
+        boxShadow: const [BoxShadow(color: Color(0x1F0D0D0D), blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: Color(0x4D0D0D0D), blurRadius: 36, offset: Offset(0, 18), spreadRadius: -12)],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('SALES', style: TxStyles.overline.copyWith(color: Colors.white70)),
@@ -270,9 +270,9 @@ class QuickActions extends StatelessWidget {
             if (i > 0) const SizedBox(width: 10),
             // Same card radius and same badge shape as the action rows above, so the page has one
             // shape language: 20 for cards, 15 for the dark icon badge.
-            Expanded(child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(kRadiusCard), boxShadow: const [BoxShadow(color: Color(0x0F1B1B19), blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: Color(0x141B1B19), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -8)]), child: Material(
+            Expanded(child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(kRadiusCard), boxShadow: const [BoxShadow(color: Color(0x0F0D0D0D), blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: Color(0x140D0D0D), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -8)]), child: Material(
               color: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadiusCard), side: const BorderSide(color: Color(0x0D1B1B19))),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(kRadiusCard), side: const BorderSide(color: Color(0x0D0D0D0D))),
               child: InkWell(
                 borderRadius: BorderRadius.circular(kRadiusCard),
                 onTap: items[i].$3,
@@ -320,7 +320,7 @@ class TopSellers extends StatelessWidget {
               return Container(
                 width: 148,
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0x0D1B1B19)), boxShadow: const [BoxShadow(color: Color(0x0F1B1B19), blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: Color(0x141B1B19), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -8)]),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0x0D0D0D0D)), boxShadow: const [BoxShadow(color: Color(0x0F0D0D0D), blurRadius: 2, offset: Offset(0, 1)), BoxShadow(color: Color(0x140D0D0D), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -8)]),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Stack(children: [
                     Container(
