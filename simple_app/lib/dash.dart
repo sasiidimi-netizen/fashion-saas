@@ -208,8 +208,13 @@ class _SalesCardState extends State<SalesCard> {
           ),
         const SizedBox(height: 2),
         if (data == null && !failed)
-          // A bar where the order count goes: 0 must only ever mean a real zero, never "not loaded yet".
-          Container(width: 122, height: 14, decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(6)))
+          // A bar where the order count goes: 0 must only ever mean a real zero, never "not loaded
+          // yet". The same line of text sits invisibly behind it, so the bar is exactly as tall as
+          // the real line at any text size and the card cannot jump 6 px when the answer lands.
+          Stack(alignment: Alignment.centerLeft, children: [
+            Text('$sub  |  0 orders', style: const TextStyle(color: Colors.transparent, fontSize: Tx.body, fontWeight: FontWeight.w500)),
+            Container(width: 122, height: 14, decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(6))),
+          ])
         else
           Text('$sub  |  $orders ${orders == 1 ? 'order' : 'orders'}', style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: Tx.body, fontWeight: FontWeight.w500)),
         if (bars.isEmpty) ...[

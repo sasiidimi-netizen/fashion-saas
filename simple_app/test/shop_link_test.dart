@@ -12,6 +12,7 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 import 'package:shop_link/api.dart';
+import 'package:shop_link/dash.dart';
 import 'package:shop_link/auth.dart';
 import 'package:shop_link/home.dart';
 import 'package:shop_link/i18n.dart';
@@ -3082,6 +3083,25 @@ void main() {
     // ignore: avoid_print
     print('CHECK item2 bell edge tap (${r.width.toStringAsFixed(1)}dp circle, tap at +23dp): opened=$open');
     expect(open, isTrue);
+  });
+
+  testWidgets('items 5 and 10: the sales card keeps its height while loading and shows a real loading state', (t) async {
+    orders = [order('o1', 'new')];
+    salesGate = Completer<void>();
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(theme: buildTheme(), home: Gate(a, key: UniqueKey())), h: 2400);
+    await t.pump(const Duration(seconds: 2));
+    final during = t.getRect(find.byType(SalesCard));
+    final bones = find.descendant(of: find.byType(SalesCard), matching: find.byType(SkeletonScope)).evaluate().length;
+    // ignore: avoid_print
+    print('CHECK item10 loading: skeleton in card=$bones, card height=${during.height.toStringAsFixed(1)}');
+    salesGate!.complete();
+    salesGate = null;
+    await t.pump(const Duration(seconds: 3));
+    final after = t.getRect(find.byType(SalesCard));
+    // ignore: avoid_print
+    print('CHECK item5 card height after load=${after.height.toStringAsFixed(1)} (delta ${(after.height - during.height).toStringAsFixed(1)})');
+    expect((after.height - during.height).abs() < 1.0, isTrue, reason: 'the card must not jump when data arrives');
   });
 }
 
