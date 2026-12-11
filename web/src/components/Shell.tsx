@@ -212,15 +212,15 @@ export function Shell({ children }: { children: ReactNode }) {
       {/* Below 840 the rail is gone: the phone app's four destinations live in a bottom bar. */}
       <nav className="fixed inset-x-0 bottom-0 z-20 hidden border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] max-[839px]:flex">
         {[
-          { to: '/', label: 'nav.home', icon: Home },
-          { to: '/orders', label: 'nav.orders', icon: ShoppingBag },
-          { to: '/products', label: 'nav.products', icon: Package },
-          { to: '/account', label: 'nav.settings', icon: Settings },
+          { to: '/', label: 'nav.home.short', icon: Home },
+          { to: '/orders', label: 'nav.orders.short', icon: ShoppingBag },
+          { to: '/products', label: 'nav.products.short', icon: Package },
+          { to: '/account', label: 'nav.settings.short', icon: Settings },
         ].map((it) => (
           <NavLink key={it.to} to={it.to} end={it.to === '/'}
-            className={({ isActive }) => cx('flex flex-1 flex-col items-center gap-1 py-2 text-2xs font-medium transition-colors', isActive ? 'text-ink' : 'text-mut')}>
-            <it.icon size={19} />
-            {t(it.label)}
+            className={({ isActive }) => cx('flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 text-2xs font-medium transition-colors', isActive ? 'text-ink' : 'text-mut')}>
+            <it.icon size={19} className="shrink-0" />
+            <span className="w-full truncate text-center leading-tight">{t(it.label)}</span>
           </NavLink>
         ))}
       </nav>

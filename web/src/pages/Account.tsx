@@ -42,7 +42,7 @@ export default function Account() {
 
   return (
     <div className="fade-up">
-      <PageHead title="Settings" subtitle={store ? `${store.name} · ${store.slug}` : ''} />
+      <PageHead title="Settings" subtitle={store ? store.name : ''} />
       <Card>
         <CardHead title={t('lang.title')} subtitle={t('lang.hint')} />
         <div className="flex flex-wrap items-center gap-2 p-4">
@@ -106,7 +106,7 @@ export default function Account() {
         <Card>
           <CardHead title="Account" action={<Store size={15} className="text-mut" />} />
           <div className="mt-3 space-y-2 text-sm">
-            <div className="flex justify-between gap-4"><span className="text-ink2">Signed in as</span><span className="truncate font-medium">{email || 'This device'}</span></div>
+            <div className="flex justify-between gap-4"><span className="text-ink2">Signed in on</span><span className="truncate font-medium">{email || 'this device'}</span></div>
             <div className="flex justify-between gap-4"><span className="text-ink2">Shop</span><span className="truncate font-medium">{store?.name}</span></div>
             <div className="flex justify-between gap-4"><span className="text-ink2">Store link</span>{frontUrl ? <a href={frontUrl} target="_blank" rel="noreferrer" className="truncate font-medium underline decoration-line underline-offset-2 hover:text-ink">{host}</a> : <span className="truncate font-medium">{host}</span>}</div>
           </div>
