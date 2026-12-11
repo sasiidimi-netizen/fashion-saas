@@ -768,7 +768,7 @@ class _SettingsTabState extends State<SettingsTab> {
                         () => editRow(t('retdays'), ret.text, (v) async {
                           final n = int.tryParse(v.isEmpty ? '0' : v);
                           if (n == null || n < 0 || n > 365) return false;
-                          patch({'returns': n > 0 ? '$n days return' : ''});
+                          patch({'returns': n > 0 ? (n == 1 ? '1 day return' : '$n days return') : ''});
                           return true;
                         }, kb: TextInputType.number),
                       ),

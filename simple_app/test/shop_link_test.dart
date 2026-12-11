@@ -3232,6 +3232,38 @@ void main() {
 
 
 
+  testWidgets('item 7: Android font size reaches the app through its real root clamp, and nothing is cut', (t) async {
+    // The frames earlier were taken with a MediaQuery override in the harness. This goes through the
+    // real path instead: the platform's own text scale, which is what Android's display size setting
+    // changes, and the clamp the app applies at its root in ShopLinkApp.
+    final seen = <String>[];
+    for (final system in [1.0, 1.2, 1.5, 2.0, 0.85]) {
+      final a = await signedApi();
+      t.platformDispatcher.textScaleFactorTestValue = system;
+      t.view.physicalSize = const Size(1080, 2400);
+      t.view.devicePixelRatio = 3;
+      await t.pumpWidget(RepaintBoundary(key: const Key('shot'), child: ShopLinkApp(a)));
+      await t.pumpAndSettle();
+      final applied = MediaQuery.textScalerOf(t.element(find.byType(Gate))).scale(10) / 10;
+      final chips = [t.getRect(find.text('Today')), t.getRect(find.text('7 days')), t.getRect(find.text('Custom'))];
+      final cut = <String>[];
+      for (final e in find.byType(RichText).evaluate()) {
+        final rp = e.renderObject;
+        if (rp is RenderParagraph && rp.didExceedMaxLines) cut.add(rp.text.toPlainText());
+      }
+      seen.add('$system->$applied');
+      // ignore: avoid_print
+      print('CHECK item7 system=$system app=$applied chipTops=${chips.map((r) => r.top.toStringAsFixed(1)).join("/")} cut=${cut.length}');
+      expect(applied, lessThanOrEqualTo(1.2), reason: 'the root clamp caps the app at 1.2');
+      expect(applied, greaterThanOrEqualTo(1.0), reason: 'and never shrinks it below default');
+      expect(chips[1].top, chips[0].top, reason: 'the range chips stay in one row at system size $system');
+      expect(chips[2].top, chips[0].top, reason: 'the range chips stay in one row at system size $system');
+      expect(cut, isEmpty, reason: 'no text is cut at system size $system');
+      t.platformDispatcher.clearTextScaleFactorTestValue();
+    }
+    expect(seen, ['1.0->1.0', '1.2->1.2', '1.5->1.2', '2.0->1.2', '0.85->1.0']);
+  });
+
   testWidgets('item 7: at 1.2 text scale on a 360 screen nothing wraps and no text is cut', (t) async {
     final a = await signedApi();
     await pumpApp(
