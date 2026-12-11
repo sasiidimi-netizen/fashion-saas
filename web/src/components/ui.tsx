@@ -327,11 +327,36 @@ export function CopyField({ value, label }: { value: string; label?: string }) {
 }
 
 export function Tabs({ items }: { items: { to: string; label: string; count?: number; active: boolean }[] }) {
+  // when the strip overflows, fade the cut edge so a clipped label reads as "more", not broken
+  const ref = useRef<HTMLDivElement>(null);
+  const [fade, setFade] = useState<'none' | 'right' | 'left' | 'both'>('none');
+  const update = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const over = el.scrollWidth - el.clientWidth;
+    if (over <= 2) { setFade('none'); return; }
+    const left = el.scrollLeft > 2;
+    const right = el.scrollLeft < over - 2;
+    setFade(left && right ? 'both' : right ? 'right' : left ? 'left' : 'none');
+  }, []);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => { el.removeEventListener('scroll', update); ro.disconnect(); };
+  }, [update]);
+  const fadeCls = fade === 'right' ? '[mask-image:linear-gradient(to_right,black_calc(100%_-_28px),transparent)]'
+    : fade === 'left' ? '[mask-image:linear-gradient(to_left,black_calc(100%_-_28px),transparent)]'
+    : fade === 'both' ? '[mask-image:linear-gradient(to_right,transparent,black_28px,black_calc(100%_-_28px),transparent)]'
+    : '';
   return (
-    <div className="-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div ref={ref} className={cx('-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', fadeCls)}>
       {items.map((t) => (
         <Link key={t.to} to={t.to}
-          className={cx('relative flex h-9 shrink-0 items-center gap-1.5 rounded-t-btn px-3 text-sm font-semibold transition-colors',
+          className={cx('relative flex h-9 shrink-0 items-center gap-1.5 rounded-t-btn px-3 text-sm font-semibold transition-colors max-[839px]:px-2.5',
             t.active ? 'text-ink' : 'text-ink2 hover:text-ink')}>
           {t.label}
           {typeof t.count === 'number' && (
