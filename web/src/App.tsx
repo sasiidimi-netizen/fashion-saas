@@ -13,6 +13,7 @@ import Products from './pages/Products';
 import ProductEditor from './pages/ProductEditor';
 import Storefront from './pages/Storefront';
 import Account from './pages/Account';
+import Notifications from './pages/Notifications';
 import NewShop from './pages/NewShop';
 import PlanLock from './components/PlanLock';
 
@@ -78,6 +79,7 @@ export default function App() {
         <Route path="/products/:id" element={<Gated><ProductEditor /></Gated>} />
         <Route path="/storefront" element={<Gated><Storefront /></Gated>} />
         <Route path="/account" element={<Account />} />
+        <Route path="/notifications" element={<Notifications />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Shell>

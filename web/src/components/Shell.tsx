@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Box, Check, ChevronDown, ExternalLink, Home, LogOut, Package, Search, Settings,
+  Bell, Box, Check, ChevronDown, ExternalLink, Home, LogOut, Package, Search, Settings,
   ShoppingBag, Store, ArrowUpRight, Sparkles,
 } from 'lucide-react';
 import { api } from '../lib/api';
@@ -11,10 +11,11 @@ import { useAuth } from '../lib/auth';
 import { Badge, cx, IconButton } from './ui';
 import type { Order, Product } from '../lib/types';
 import { isDemoSession } from '../lib/demo';
+import { useNotifications } from '../lib/notifications';
 
 // The rail lists only what the phone app has: Home, Orders, Products, Storefront, Settings.
 const nav = [
-  { group: 'Overview', items: [{ to: '/', label: 'Home', icon: Home }] },
+  { group: 'Overview', items: [{ to: '/', label: 'Home', icon: Home }, { to: '/notifications', label: 'Notifications', icon: Bell }] },
   { group: 'Sell', items: [{ to: '/orders', label: 'Orders', icon: ShoppingBag }, { to: '/products', label: 'Products', icon: Package }] },
   { group: 'Store', items: [{ to: '/storefront', label: 'Storefront', icon: Store }, { to: '/account', label: 'Settings', icon: Settings }] },
 ];
@@ -110,6 +111,7 @@ export function Shell({ children }: { children: ReactNode }) {
     queryFn: () => api<{ counts: Record<string, number> }>('GET', `/v1/stores/${store!.id}/lite/orders`),
   });
   const counts = ordersQ.data?.counts ?? {};
+  const { unread } = useNotifications();
   const needsYou = (counts.new ?? 0) + (counts.preparing ?? 0) + (counts.ready ?? 0);
   const pl = planLabel(plan);
   const host = storefrontHost(frontUrl);
@@ -172,7 +174,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <p className="mb-1 px-2.5 text-2xs font-semibold uppercase tracking-[.08em] text-white/35 max-[1023px]:hidden">{g.group}</p>
               <div className="space-y-0.5">
                 {g.items.map((it) => (
-                  <NavItem key={it.to} to={it.to} label={it.label} icon={it.icon} count={it.to === '/orders' ? needsYou : undefined} />
+                  <NavItem key={it.to} to={it.to} label={it.label} icon={it.icon} count={it.to === '/orders' ? needsYou : it.to === '/notifications' ? unread : undefined} />
                 ))}
               </div>
             </div>
@@ -201,6 +203,11 @@ export function Shell({ children }: { children: ReactNode }) {
             </span>
           )}
           <div className="ml-auto flex items-center gap-2">
+            <Link to="/notifications" title={unread ? `${unread} unread notifications` : 'Notifications'}
+              className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-btn bg-white text-ink shadow-card ring-1 ring-inset ring-line hover:bg-surface2">
+              <Bell size={15} />
+              {!!unread && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-ink px-1 text-[10px] font-bold leading-none text-white">{unread > 9 ? '9+' : unread}</span>}
+            </Link>
             {frontUrl && (
               <a href={frontUrl} target="_blank" rel="noreferrer"
                 className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-btn bg-white px-3 text-sm font-semibold text-ink shadow-card ring-1 ring-inset ring-line hover:bg-surface2 max-[839px]:hidden">
