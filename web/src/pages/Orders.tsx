@@ -108,8 +108,8 @@ export default function Orders() {
           <Empty
             icon={<ShoppingBag size={20} />}
             title={all.length ? 'Nothing in this tab' : 'No orders yet'}
-            body={all.length ? 'Try another status, or clear the filters.' : 'Share your store link and the first order will show up here.'}
-            action={all.length ? <Button size="sm" onClick={() => { setParams({}); setQ(''); setMethod(''); }}>Show all orders</Button> : <Link to="/storefront"><Button variant="primary" size="sm">Get your store link</Button></Link>}
+            body={all.length ? 'Try another status, or clear the filters.' : 'Share your shop link. Orders show up here as they come in.'}
+            action={all.length ? <Button size="sm" onClick={() => { setParams({}); setQ(''); setMethod(''); }}>Show all orders</Button> : <Link to="/storefront"><Button variant="primary" size="sm">Share your shop link</Button></Link>}
           />
         </div>
       ) : narrow ? (

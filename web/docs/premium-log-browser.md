@@ -60,3 +60,22 @@ Source: main's instruction to hunt the class where a failed request renders as a
 | Storefront, settings never loaded | the form opened with blank fields and Save all would write them over the real settings | form stays closed, skeleton then error + retry |
 
 That last one is the one that could have cost him data, not just trust.
+
+## Third pass: behaviour, not box size
+The app agent's standard, passed to me by main: assert the click lands, not that the box is big enough.
+
+| check | how it was run | result |
+| --- | --- | --- |
+| item 20, same row three times | click the first order row, go back, repeat | 3 of 3 landed on #10 with the right order id |
+| item 20, edge of a target | click 2px inside the left edge of the Orders rail item | landed on /orders |
+| item 20, click right after typing | type "Rekha", click the first row 120ms later | landed on the order detail |
+| item 13, motion without a user action | read `document.getAnimations()` at idle and 800ms later on Home | 0 running animations both times |
+| item 7, 360 and 411 widths at 1.0 and 1.2 scale | Orders | no horizontal scroll, no clipped text |
+| item 7, 1440 at 1.15 and 1.2 scale | Home | only the two deliberate store-URL truncations, both with a copy button |
+
+Item 19 wording, checked against the app's own strings (`simple_app/lib/i18n.dart`, `desktop/desk.dart`):
+statuses already match (Pending, Confirmed, Shipped, Delivered, Cancelled, Returned). The empty Orders
+sentence now uses the app's line: "Share your shop link. Orders show up here as they come in."
+Still different on purpose: the web's delivery flow has a packed step the app collapses, so its row action
+reads "Mark packed" where the app says "Mark shipped". That is a flow difference, not a wording one, and
+changing it would change behaviour, so it is flagged rather than changed.

@@ -105,7 +105,7 @@ export default function Home() {
             {dashQ.isLoading ? <LoadingRows rows={4} /> : dashQ.isError ? (
               <Empty title="Orders did not load" body="The shop is slow to answer right now. Nothing is lost." action={<Button variant="secondary" size="sm" onClick={() => void dashQ.refetch()}>Try again</Button>} />
             ) : !d?.recent?.length ? (
-              <Empty title="No orders yet" body="Share your store link on WhatsApp and Instagram. Orders land here." action={<Link to="/storefront"><Button variant="primary" size="sm">Get your link</Button></Link>} />
+              <Empty title="No orders yet" body="Share your shop link on WhatsApp and Instagram. Orders show up here as they come in." action={<Link to="/storefront"><Button variant="primary" size="sm">Get your link</Button></Link>} />
             ) : (
               <Table head={<tr><Th>Order</Th><Th>Customer</Th><Th>When</Th><Th className="text-right">Total</Th><Th>Status</Th></tr>}>
                 {d.recent.map((o) => (
