@@ -429,7 +429,10 @@ class _ProductsTabState extends State<ProductsTab> {
                                     fontSize: 34,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 0,
-                                    color: mut.withValues(alpha: 0.42),
+                                    // Was #5E5E5E at 42%, which is 1.86:1 on the tile: the first thing a
+                                    // seller sees on a photo-less product was barely there. Solid, and
+                                    // grey rather than ink, so it still reads as a placeholder.
+                                    color: const Color(0xFF6F6F6F),
                                   ),
                                 ),
                               ),
