@@ -78,7 +78,14 @@ class TabItem {
 /// The app's one tab strip. A row that scrolls sideways, one tab filled in the hairline grey
 /// with bold ink, every other tab plain. No counters, no icons: the strip only says which
 /// slice of the list you are looking at.
-class TabStrip extends StatelessWidget {
+///
+/// The fill is ONE pill that travels between tabs, never a background per tab fading in and out,
+/// so two tabs can never read as selected at the same moment. The motion is measured from the
+/// reference recording, frame by frame off presentation timestamps because the capture is
+/// variable frame rate: 210-220 ms, an ease-out-quad curve, position and width travelling
+/// together with no stretch, and no colour crossfade on the labels, which switch in one frame.
+/// It animates two numbers on one small box, only for those 220 ms after a tap, never on a rebuild.
+class TabStrip extends StatefulWidget {
   const TabStrip({
     super.key,
     required this.tabs,
@@ -106,71 +113,158 @@ class TabStrip extends StatelessWidget {
   final EdgeInsets padding;
 
   @override
+  State<TabStrip> createState() => _TabStripState();
+}
+
+class _TabStripState extends State<TabStrip> with SingleTickerProviderStateMixin {
+  // 220 ms on an ease-out quad: the measured values, not chosen ones.
+  static const _motion = Duration(milliseconds: 220);
+  late final AnimationController _c = AnimationController(vsync: this, duration: _motion);
+  _Pill? _from, _to, _now;
+
+  @override
+  void initState() {
+    super.initState();
+    _c.addListener(() {
+      final v = Curves.easeOutQuad.transform(_c.value);
+      final a = _from!, b = _to!;
+      setState(() => _now = _Pill(
+            a.left + (b.left - a.left) * v,
+            a.width + (b.width - a.width) * v,
+            a.height + (b.height - a.height) * v,
+          ));
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // MediaQuery is only readable from here on, so the first rect is measured here, not in initState.
+    _now ??= _rectFor(widget.selected);
+    _from ??= _now;
+    _to ??= _now;
+  }
+
+  @override
+  void didUpdateWidget(TabStrip old) {
+    super.didUpdateWidget(old);
+    if (old.selected != widget.selected || old.tabs.length != widget.tabs.length) {
+      final from = _now ?? _rectFor(old.selected);
+      final to = _rectFor(widget.selected);
+      _from = from;
+      _to = to;
+      if ((from.left - to.left).abs() < 0.5 && (from.width - to.width).abs() < 0.5) {
+        _now = to;
+      } else {
+        _c.forward(from: 0);
+      }
+    }
+  }
+
+  @override
+  void dispose() { _c.dispose(); super.dispose(); }
+
+  TextPainter _painter(String label, bool bold) => TextPainter(
+        text: TextSpan(
+          text: label,
+          // Same face as the chip's own Text: measuring in the default font came up narrow and
+          // clipped the last glyph of a long label.
+          style: TextStyle(fontFamily: 'Inter', fontFamilyFallback: const ['Noto Sans Malayalam', 'Noto Sans'], fontSize: Tx.control, fontWeight: bold ? FontWeight.w700 : FontWeight.w400, letterSpacing: 0),
+        ),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+
+  double _width(String label, bool bold) => _painter(label, bold).width.ceilToDouble() + 34;
+
+  _Pill _rectFor(String selected) {
+    var x = 0.0;
+    for (final t in widget.tabs) {
+      final bold = t.id == selected;
+      final w = _width(t.label, bold);
+      if (bold) return _Pill(x, w, _painter(t.label, true).height + 16);
+      x += w + 4;
+    }
+    return const _Pill(0, 0, 0);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // A fixed 44 was fine at the default text size and cut the label in half at 1.3. The strip now
-    // takes its height from the text it holds, so no display-size setting can crop a chip.
+    // The strip takes its height from the text it holds, so no display-size setting can crop a chip.
     final label = MediaQuery.textScalerOf(context).scale(Tx.control);
     final h = (label * 1.35 + 20).clamp(44.0, 140.0);
+    final widths = [for (final t in widget.tabs) _width(t.label, t.id == widget.selected)];
+    var x = 0.0;
+    for (final w in widths) { x += w + 4; }
+    final trailingW = widget.trailingLabel == null ? 0.0 : _width(widget.trailingLabel!, false);
+    final total = x + trailingW + (trailingW > 0 ? 4 : 0) + 8;
+    final now = _now ?? _rectFor(widget.selected);
+    final top = (h - now.height) / 2;
     return SizedBox(
-        height: h,
-        child: ListView(
-          scrollDirection: Axis.horizontal,
-          padding: padding,
-          children: [
-            for (final t in tabs)
-              TabLabel(
-                t.label,
-                key: keyPrefix == null ? null : Key('${keyPrefix}_${t.id}'),
-                on: t.id == selected,
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  onSelect(t.id);
-                },
+      height: h,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: widget.padding,
+        child: SizedBox(
+          width: total,
+          height: h,
+          child: Stack(children: [
+            if (now.width > 0)
+              Positioned(
+                left: now.left,
+                top: top < 0 ? 0 : top,
+                width: now.width,
+                height: now.height > h ? h : now.height,
+                child: DecoratedBox(decoration: BoxDecoration(color: line, borderRadius: BorderRadius.circular(999))),
               ),
-            if (trailingLabel != null)
-              TabLabel(trailingLabel!, key: trailingKey, on: false, onTap: onTrailing ?? () {}),
-            const SizedBox(width: 8),
-          ],
+            Positioned.fill(child: Row(children: [
+              for (var i = 0; i < widget.tabs.length; i++)
+                GestureDetector(
+                  key: widget.keyPrefix == null ? null : Key('${widget.keyPrefix}_${widget.tabs[i].id}'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    widget.onSelect(widget.tabs[i].id);
+                  },
+                  child: SizedBox(
+                    width: widths[i],
+                    height: h,
+                    child: Center(
+                      child: Text(
+                        widget.tabs[i].label,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          fontSize: Tx.control,
+                          fontWeight: widget.tabs[i].id == widget.selected ? FontWeight.w700 : FontWeight.w400,
+                          letterSpacing: 0,
+                          color: widget.tabs[i].id == widget.selected ? ink : mut,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (widget.trailingLabel != null)
+                GestureDetector(
+                  key: widget.trailingKey,
+                  behavior: HitTestBehavior.opaque,
+                  onTap: widget.onTrailing ?? () {},
+                  child: SizedBox(
+                    width: trailingW,
+                    height: h,
+                    child: Center(child: Text(widget.trailingLabel!, maxLines: 1, softWrap: false, style: const TextStyle(fontSize: Tx.control, fontWeight: FontWeight.w400, letterSpacing: 0, color: mut))),
+                  ),
+                ),
+              const SizedBox(width: 8),
+            ])),
+          ]),
         ),
-      );
+      ),
+    );
   }
 }
 
-/// One word in a strip. Selected sits in a hairline pill in bold ink; the rest are plain.
-class TabLabel extends StatelessWidget {
-  const TabLabel(this.label, {super.key, required this.on, required this.onTap});
-  final String label;
-  final bool on;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Center(
-          // No fade on the pill. An animated background meant the old tab kept its pill while
-          // the new one faded in, so for a few frames two tabs read as selected at once. The
-          // selection now clears and appears on the same frame, so one lit tab is the only
-          // thing the strip can draw.
-          child: Container(
-            margin: const EdgeInsets.only(right: 4),
-            // Shape is untouched from 2.17.1: capsule, flat fill, no shadow. Only the size
-            // moved to the measurement, so the strip keeps the look he already approved.
-            padding: const EdgeInsets.symmetric(horizontal: 16.5, vertical: 8),
-            decoration: BoxDecoration(
-              color: on ? line : Colors.transparent,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: Tx.control,
-                fontWeight: on ? FontWeight.w700 : FontWeight.w400,
-                letterSpacing: 0,
-                color: on ? ink : mut,
-              ),
-            ),
-          ),
-        ),
-      );
+class _Pill {
+  const _Pill(this.left, this.width, this.height);
+  final double left, width, height;
 }
