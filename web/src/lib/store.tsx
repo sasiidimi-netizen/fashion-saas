@@ -18,8 +18,9 @@ interface StoreValue {
   selectStore: (id: string) => void;
   ready: boolean;
   error: unknown;
+  retryStores: () => void;
 }
-const Ctx = createContext<StoreValue>({ store: null, lite: {}, plan: null, settings: {}, frontUrl: '', stores: [], selectStore: () => {}, ready: false, error: null });
+const Ctx = createContext<StoreValue>({ store: null, lite: {}, plan: null, settings: {}, frontUrl: '', stores: [], selectStore: () => {}, ready: false, error: null, retryStores: () => {} });
 export const useStore = () => useContext(Ctx);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -55,6 +56,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       store, lite, plan: liteQ.data?.plan ?? null, settings: setQ.data ?? {},
       frontUrl: liteQ.data?.front_url ?? '', stores, selectStore,
       ready: storesQ.isFetched, error: storesQ.error,
+      retryStores: () => { void storesQ.refetch(); },
     }}>
       {children}
     </Ctx.Provider>

@@ -2,7 +2,9 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './lib/auth';
 import { useStore } from './lib/store';
 import { Shell } from './components/Shell';
-import { Spinner } from './components/ui';
+import { useState } from 'react';
+import { WifiOff } from 'lucide-react';
+import { Button, Spinner } from './components/ui';
 import SignIn from './pages/SignIn';
 import Home from './pages/Home';
 import Orders from './pages/Orders';
@@ -13,6 +15,22 @@ import Storefront from './pages/Storefront';
 import Account from './pages/Account';
 import NewShop from './pages/NewShop';
 
+function BootError({ onRetry, onSignOut }: { onRetry: () => void; onSignOut: () => void }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-bg px-4">
+      <div className="w-full max-w-sm rounded-card bg-surface p-6 text-center shadow-card ring-1 ring-line">
+        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-surface2 text-ink2"><WifiOff size={18} /></div>
+        <h1 className="mt-3 text-base font-semibold text-ink">Could not open your shop</h1>
+        <p className="mt-1 text-sm text-ink2">The server did not answer. Check your connection and try again.</p>
+        <Button variant="primary" className="mt-4 w-full" loading={busy}
+          onClick={() => { setBusy(true); onRetry(); setTimeout(() => setBusy(false), 4000); }}>Try again</Button>
+        <button onClick={onSignOut} className="mt-3 text-2xs font-medium text-mut hover:text-ink">Sign out</button>
+      </div>
+    </div>
+  );
+}
+
 function Splash() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-bg">
@@ -22,11 +40,14 @@ function Splash() {
 }
 
 export default function App() {
-  const { ready, signedIn } = useAuth();
-  const { ready: storeReady, store } = useStore();
+  const { ready, signedIn, bootFailed, retryBoot, signOut } = useAuth();
+  const { ready: storeReady, store, error, retryStores } = useStore();
   if (!ready) return <Splash />;
+  if (bootFailed) return <BootError onRetry={() => void retryBoot()} onSignOut={signOut} />;
   if (!signedIn) return <SignIn />;
   if (!storeReady) return <Splash />;
+  // A shop list we could not fetch is not an empty account: offer a retry, never "create your shop".
+  if (!store && error) return <BootError onRetry={retryStores} onSignOut={signOut} />;
   // Signed in with no shop yet (fresh Google sign-in): set one up instead of showing an empty shell
   if (!store) return <NewShop />;
   return (

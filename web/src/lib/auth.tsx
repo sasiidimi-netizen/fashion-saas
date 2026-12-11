@@ -7,6 +7,8 @@ const REDIRECT = 'https://shopmate-app.pages.dev/g.html';
 interface AuthValue {
   ready: boolean;
   signedIn: boolean;
+  bootFailed: boolean;
+  retryBoot(): Promise<void>;
   email: string;
   signIn(email: string, password: string): Promise<void>;
   signInGoogle(): Promise<void>;
@@ -23,16 +25,22 @@ function b64url(s: string) {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const [bootFailed, setBootFailed] = useState(false);
   const [email, setEmail] = useState('');
+
+  const boot = useCallback(async () => {
+    setBootFailed(false);
+    const r = await refresh();
+    if (r === 'error') { setBootFailed(true); setSignedIn(false); }
+    else setSignedIn(r === 'ok');
+    setReady(true);
+  }, []);
+  const retryBoot = useCallback(async () => { setReady(false); await boot(); }, [boot]);
 
   useEffect(() => {
     setOnLogout(() => { setSignedIn(false); setToken(''); });
-    (async () => {
-      const ok = await refresh();
-      setSignedIn(ok);
-      setReady(true);
-    })();
-  }, []);
+    void boot();
+  }, [boot]);
 
   const signIn = useCallback(async (mail: string, password: string) => {
     const r = await api<{ access_token: string }>('POST', '/v1/auth/login', { email: mail, password });
@@ -71,5 +79,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(''); setSignedIn(false); setEmail('');
   }, []);
 
-  return <Ctx.Provider value={{ ready, signedIn, email, signIn, signInGoogle, signOut }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ ready, signedIn, bootFailed, retryBoot, email, signIn, signInGoogle, signOut }}>{children}</Ctx.Provider>;
 }

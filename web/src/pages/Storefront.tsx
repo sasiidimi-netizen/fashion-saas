@@ -6,23 +6,10 @@ import { storefrontHost, useStore } from '../lib/store';
 import { inr } from '../lib/format';
 import { Badge, Button, Card, CardHead, CopyField, Field, Input, PageHead, Select, Switch, TextArea, useToast, Thumb } from '../components/ui';
 
-const FONTS = [
-  { value: 'modern', label: 'Modern' },
-  { value: 'classic', label: 'Classic' },
-  { value: 'friendly', label: 'Friendly' },
-  { value: 'elegant', label: 'Elegant' },
-  { value: 'bold', label: 'Bold' },
-];
-const DAYS: { k: string; label: string }[] = [
-  { k: 'mon', label: 'Monday' }, { k: 'tue', label: 'Tuesday' }, { k: 'wed', label: 'Wednesday' },
-  { k: 'thu', label: 'Thursday' }, { k: 'fri', label: 'Friday' }, { k: 'sat', label: 'Saturday' }, { k: 'sun', label: 'Sunday' },
-];
 const SECTIONS = [
   { id: 'brand', label: 'Brand' }, { id: 'look', label: 'Look' }, { id: 'details', label: 'Store details' },
-  { id: 'orders', label: 'Order types' }, { id: 'categories', label: 'Categories' }, { id: 'hours', label: 'Hours' }, { id: 'payments', label: 'Payments' }, { id: 'share', label: 'Share' },
+  { id: 'orders', label: 'Order types' }, { id: 'categories', label: 'Categories' }, { id: 'payments', label: 'Payments' }, { id: 'share', label: 'Share' },
 ];
-
-type Hours = Record<string, { closed: boolean; open: string; close: string }>;
 
 export default function Storefront() {
   const { store, lite, frontUrl } = useStore();
@@ -43,7 +30,6 @@ export default function Storefront() {
   const [returns, setReturns] = useState('');
   const [footerNote, setFooterNote] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
-  const [font, setFont] = useState('modern');
   const [color, setColor] = useState('#303030');
   const [payNote, setPayNote] = useState('');
   const [pickup, setPickup] = useState(true);
@@ -51,7 +37,6 @@ export default function Storefront() {
   const [paused, setPaused] = useState(false);
   const [notify, setNotify] = useState(true);
   const [slideshow, setSlideshow] = useState(false);
-  const [hours, setHours] = useState<Hours | null>(null);
   const [ready, setReady] = useState(false);
   const [zoneName, setZoneName] = useState('');
   const [zoneFee, setZoneFee] = useState('');
@@ -60,10 +45,9 @@ export default function Storefront() {
     if (!s || ready) return;
     setName(s.name ?? ''); setTagline(s.tagline ?? ''); setAbout(s.about ?? ''); setInstagram(s.instagram ?? '');
     setAddress(s.address ?? ''); setReturns(s.returns ?? ''); setFooterNote(s.footer_note ?? '');
-    setWhatsapp(s.whatsapp ?? ''); setFont(s.font ?? 'modern'); setColor(s.brand_color ?? '#303030');
+    setWhatsapp(s.whatsapp ?? ''); setColor(s.brand_color ?? '#303030');
     setPayNote(s.pay_note ?? ''); setPickup(s.pickup ?? true); setDelivery(s.delivery ?? true);
     setPaused(!!s.paused); setNotify(s.notify ?? true); setSlideshow(!!s.slideshow);
-    setHours(s.hours ?? null);
     setReady(true);
   }, [s, ready]);
 
@@ -128,10 +112,6 @@ export default function Storefront() {
   const url = host ? `https://${host}` : '';
   const zones: { id: string; name: string; fee_paise: number }[] = s?.zones ?? [];
   const slides: string[] = s?.slides ?? [];
-  const setDay = (k: string, patchDay: Partial<{ closed: boolean; open: string; close: string }>) => {
-    const base: Hours = hours ?? Object.fromEntries(DAYS.map((d) => [d.k, { closed: false, open: '10:00', close: '20:00' }]));
-    setHours({ ...base, [k]: { ...base[k], ...patchDay } });
-  };
 
   return (
     <div className="fade-up">
@@ -140,7 +120,7 @@ export default function Storefront() {
         subtitle="What buyers see when they open your link"
         actions={<>
           <a href={url || '#'} target="_blank" rel="noreferrer"><Button variant="secondary"><ExternalLink size={13} /> Preview</Button></a>
-          <Button variant="primary" loading={patch.isPending} onClick={() => patch.mutate({ name, tagline, about, instagram, address, returns, footer_note: footerNote, whatsapp, font, brand_color: color, pay_note: payNote, pickup, delivery, paused, notify, slideshow, hours })}>Save all</Button>
+          <Button variant="primary" loading={patch.isPending} onClick={() => patch.mutate({ name, tagline, about, instagram, address, returns, footer_note: footerNote, whatsapp, brand_color: color, pay_note: payNote, pickup, delivery, paused, notify, slideshow })}>Save all</Button>
         </>}
       />
 
@@ -231,12 +211,7 @@ export default function Storefront() {
 
           <Card id="look">
             <CardHead title="Look" subtitle="The type and accent colour of your store page" />
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Typeface">
-                <Select value={font} onChange={(e) => setFont(e.target.value)}>
-                  {FONTS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
-                </Select>
-              </Field>
+            <div className="mt-4 grid grid-cols-1 gap-4">
               <Field label="Accent colour" help="Buttons and highlights on your store">
                 <div className="flex items-center gap-2">
                   <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-9 w-12 cursor-pointer rounded-btn border border-line bg-white p-1" />
@@ -328,26 +303,6 @@ export default function Storefront() {
             <p className="mt-2 text-2xs text-mut">Tap a name to rename it. Removing a category leaves its products in place, just unfiled. Up to 12.</p>
           </Card>
 
-          <Card id="hours">
-            <CardHead title="Opening hours" subtitle="Shown on your store, and used to say open or closed" />
-            <div className="mt-4 space-y-1.5 max-[839px]:space-y-3">
-              {DAYS.map((d) => {
-                const h = hours?.[d.k];
-                return (
-                  <div key={d.k} className="flex flex-wrap items-center gap-2">
-                    <span className="w-24 text-xs font-medium text-ink2">{d.label}</span>
-                    <Switch checked={!h?.closed} onCheckedChange={(v) => setDay(d.k, { closed: !v })} label={`${d.label} open`} />
-                    <div className="flex items-center gap-1.5 max-[839px]:w-full">
-                      <Input type="time" value={h?.open ?? '10:00'} disabled={h?.closed} onChange={(e) => setDay(d.k, { open: e.target.value })} className="h-8 w-[132px] tabular-nums max-[839px]:w-full max-[839px]:min-w-0" />
-                      <span className="text-2xs text-mut">to</span>
-                      <Input type="time" value={h?.close ?? '20:00'} disabled={h?.closed} onChange={(e) => setDay(d.k, { close: e.target.value })} className="h-8 w-[132px] tabular-nums max-[839px]:w-full max-[839px]:min-w-0" />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <p className="mt-2 text-2xs text-mut">Times are IST. A late closing time (like 01:00) runs past midnight.</p>
-          </Card>
 
           <Card id="payments">
             <CardHead title="Payments" subtitle="How buyers pay you" />
