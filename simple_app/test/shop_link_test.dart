@@ -3162,6 +3162,38 @@ void main() {
     expect(afterTap, 1, reason: 'one buzz per selection change');
     expect(haptics - afterTap, 0, reason: 'no buzz from scrolling');
   });
+
+  testWidgets('item 6: money in list rows lines up and uses tabular figures', (t) async {
+    orders = [
+      order('o1', 'new')..['total_paise'] = 4500,
+      order('o2', 'new')..['total_paise'] = 129900,
+      order('o3', 'new')..['total_paise'] = 7,
+    ];
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(theme: buildTheme(), home: Gate(a, key: UniqueKey())), h: 2400);
+    await t.pump(const Duration(seconds: 3));
+    final shop = (t.widget(find.byType(Tabs)) as Tabs).shop;
+    shop.openTab(2);
+    await t.pump(const Duration(seconds: 2));
+    final money = find.byWidgetPredicate((w) => w is Text && (w.data ?? '').startsWith('Rs '));
+    final rights = <double>[];
+    var tabular = 0;
+    for (final e in money.evaluate()) {
+      final box = e.renderObject as RenderBox?;
+      if (box == null || !box.hasSize) continue;
+      final pos = box.localToGlobal(Offset.zero);
+      rights.add((pos.dx + box.size.width));
+      final w = e.widget as Text;
+      if ((w.style?.fontFeatures ?? const []).any((f) => f.feature == 'tnum')) tabular++;
+    }
+    rights.sort();
+    final spread = rights.isEmpty ? -1 : rights.last - rights.first;
+    // ignore: avoid_print
+    print('CHECK item6 money texts=${rights.length} tabular=$tabular right-edge spread=${spread.toStringAsFixed(1)}dp');
+    expect(rights.length, greaterThanOrEqualTo(2));
+    expect(tabular, rights.length, reason: 'every money figure uses tabular figures');
+    expect(spread, lessThan(1.0), reason: 'right edges must line up column to column');
+  });
 }
 
 class _ImgClient implements HttpClient {
