@@ -1,0 +1,24 @@
+name: keepalive
+
+# The API runs on a free-tier database that suspends when idle, so the first
+# request after a quiet spell pays a cold start of many seconds. The browser
+# app gives up on a slow first answer, which reads as "could not open your shop".
+# A cheap database-backed endpoint every ten minutes keeps the compute awake.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping a database-backed endpoint
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -sS -m 90 -o /dev/null -w '%{http_code}' https://shopmate-workers.uw1o5j.workers.dev/v1/app/version)
+            echo "attempt $i -> $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          exit 1
