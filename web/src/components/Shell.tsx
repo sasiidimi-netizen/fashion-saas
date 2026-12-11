@@ -142,7 +142,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </span>
           <span className="min-w-0 flex-1 max-[1023px]:hidden">
             <span className="block truncate text-xs font-semibold text-white">{store?.name ?? 'Your store'}</span>
-            <span className="block truncate text-2xs text-railMut">{host}</span>
+            <span title={host} className="block select-text text-[10px] leading-tight tracking-[-0.01em] text-railMut">{host}</span>
           </span>
           <ChevronDown size={14} className={cx('text-railMut transition-transform max-[1023px]:hidden', menu && 'rotate-180')} />
         </button>

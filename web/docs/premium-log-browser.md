@@ -252,3 +252,14 @@ Two checks replace it, and both run in the browser against the real layout:
 Still open for the dawn pass, all small: the 7/30/90-day control is 28px tall, and "All" and "See orders"
 are plain text links at 18px. On a laptop those read as normal web links; on a phone they are thin. Decide
 with a phone screenshot, not a threshold.
+
+## Eighteenth pass: the shop's own address
+The rail showed "nila-studiostore.surge.s" on every desktop screen. The address is the one string a seller
+might read aloud or type, so a shortened one is worse than a small one: what he reads would not work.
+
+11. The address now fits in full on one line at 10px with the tracking pulled in by a hundredth of an em,
+    instead of being cut. It is selectable, and hovering it shows the whole address as a tooltip. Measured
+    at 1024, 1280 and 1440: content width 138px, scroll width 138px, one line, every time.
+12. Checked that nothing else in the rail is hiding at real laptop heights: all six nav items are visible
+    and unscrolled at 1366x640, 1280x720, 1280x620 and 1440x900. Only below about 600px of window height
+    does the nav start to scroll and Settings move out of view, which is a shorter window than any laptop.
