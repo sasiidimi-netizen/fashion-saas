@@ -11,6 +11,7 @@ const _ink = ink, _mut = mut, _faint = mut, _line = line, _pink = acc, _red = ba
 Future<Country?> pickCountry(BuildContext context, Country current) {
   return showModalBottomSheet<Country>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(12))),

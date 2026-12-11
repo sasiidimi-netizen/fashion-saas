@@ -611,7 +611,7 @@ class _DeskOrdersState extends State<DeskOrders> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _Head(title: 'Orders', sub: 'Every order from your storefront, newest first', actions: [
           SizedBox(
-            width: 300,
+            width: 340,
             child: SearchField(controller: search, hint: 'Search order, name or phone', onChanged: (v) => setState(() => q = v)),
           ),
         ]),
