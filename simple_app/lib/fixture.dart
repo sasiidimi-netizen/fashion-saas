@@ -1,6 +1,8 @@
 import 'api.dart';
 // Preview-only sample shop. Compiled in only with --dart-define=FIXTURE=true; never set for the live app or the APK.
-const bool kFixture = bool.fromEnvironment('FIXTURE');
+// A sample shop must never reach a seller's phone. The APK build passes REAL_APP=true, which
+// switches the fixture off whatever else a build happens to define; the preview harness does not.
+const bool kFixture = bool.fromEnvironment('FIXTURE') && !bool.fromEnvironment('REAL_APP');
 const _w = 'https://shopmate-workers.uw1o5j.workers.dev/media/tg/';
 const _saree = '${_w}289%3AAgACAgUAAxkDAAIBIWsZeCopdimPtHu-tL7ziQpw1kXTAAIXFWsbWxzJVOajAcI0Vlu7AQADAgADdwADPQQ';
 const _kurta = '${_w}291%3AAgACAgUAAxkDAAIBI2sZeDqx7I4kMQQmVqsStuNpBFkJAAIZFWsbWxzJVIQ37bl3sZWLAQADAgADdwADPQQ';

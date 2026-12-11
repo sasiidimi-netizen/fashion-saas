@@ -12,7 +12,9 @@ workflows:
       - name: Dependencies
         script: flutter pub get
       - name: Build release APK
-        script: flutter build apk --release
+        # REAL_APP=true is what keeps the preview fixture, and the sample shop it carries,
+        # out of a shipped APK even if someone passes FIXTURE by mistake.
+        script: flutter build apk --release --dart-define=REAL_APP=true
       - name: Sign with the Shopmate key
         script: |
           set -e

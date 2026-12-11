@@ -113,13 +113,16 @@ class _SalesCardState extends State<SalesCard> {
     final shown = mode == 'today' ? trend.skip(trend.length > 1 ? trend.length - 1 : 0).toList() : trend;
     final total = shown.fold<num>(0, (m, x) => m + ((x['total_paise'] as num?) ?? 0));
     final orders = shown.fold<int>(0, (m, x) => m + ((x['n'] as num?)?.toInt() ?? 0));
-    // chart: bars per day; long ranges are grouped so there are never more than 14 bars
-    final per = (trend.length / 14).ceil().clamp(1, 1000);
+    // The chart plots exactly the series the headline sums. Drawing the whole week under a
+    // "Today" headline is what let a card read "Rs 0" with two bars worth 4240 and 4650 above
+    // it: the number and the bars came from different slices of the answer.
+    final plotted = shown;
+    final per = (plotted.length / 14).ceil().clamp(1, 1000);
     final bars = <(String, num)>[];
-    for (var i = 0; i < trend.length; i += per) {
-      final grp = trend.sublist(i, (i + per).clamp(0, trend.length));
+    for (var i = 0; i < plotted.length; i += per) {
+      final grp = plotted.sublist(i, (i + per).clamp(0, plotted.length));
       final p = DateTime.tryParse('${grp.first['day']}');
-      final label = p == null ? '' : (per == 1 ? (trend.length <= 7 ? const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][p.weekday - 1] : '${p.day}') : _dm(p));
+      final label = p == null ? '' : (per == 1 ? (plotted.length <= 7 ? const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][p.weekday - 1] : '${p.day}') : _dm(p));
       bars.add((label, grp.fold<num>(0, (m, x) => m + ((x['total_paise'] as num?) ?? 0))));
     }
     int? growth;
