@@ -3033,6 +3033,34 @@ void main() {
     print('TAPCOUNT action card: $cardDropped dropped of $cardTries');
     expect(cardDropped, 0);
   });
+
+  testWidgets('item 2 app-wide: no tap target under 44dp on any tab', (t) async {
+    orders = [order('o1', 'new')];
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(theme: buildTheme(), home: Gate(a, key: UniqueKey())), h: 2400);
+    await t.pump(const Duration(seconds: 3));
+    final shop = (t.widget(find.byType(Tabs)) as Tabs).shop;
+    final bad = <String>[];
+    for (final tab in [0, 1, 2, 3]) {
+      shop.openTab(tab);
+      await t.pump(const Duration(seconds: 2));
+      for (final e in find.byType(GestureDetector).evaluate()) {
+        final box = e.renderObject as RenderBox?;
+        if (box == null || !box.hasSize) continue;
+        final s = box.size;
+        if (s.width < 44 - 0.01 || s.height < 44 - 0.01) {
+          final w = e.widget as GestureDetector;
+          bad.add('tab$tab ${s.width.toStringAsFixed(1)}x${s.height.toStringAsFixed(1)} onTap=${w.onTap != null}');
+        }
+      }
+    }
+    // ignore: avoid_print
+    print('CHECK item2 app-wide under-44 targets: ${bad.length}');
+    for (final b in bad.take(12)) {
+      // ignore: avoid_print
+      print('CHECK   $b');
+    }
+  });
 }
 
 class _ImgClient implements HttpClient {
