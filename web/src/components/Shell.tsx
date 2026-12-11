@@ -193,7 +193,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="ml-[236px] flex min-h-screen min-w-0 flex-1 flex-col max-[1023px]:ml-[68px] max-[839px]:ml-0">
-        <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-line bg-bg/85 px-6 backdrop-blur max-[839px]:px-3">
+        <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-line bg-bg/85 px-6 backdrop-blur max-[839px]:hidden">
           <div className="ml-auto flex items-center gap-2">
             {frontUrl && (
               <a href={frontUrl} target="_blank" rel="noreferrer"
