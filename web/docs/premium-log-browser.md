@@ -163,3 +163,10 @@ a row that only answers a mouse does not meet.
 - With that in place the Products table drops its ten repeated Edit buttons for one chevron per row, the
   same shape Orders already used. The table reads as a list of products again instead of ten identical
   buttons.
+
+## Twelfth pass: the focus ring you could not see
+Measured: a focused link in the dark rail reported `outline: 2px solid rgb(13,13,13)`. Against the rail's
+#1A1A1A that is about 1.05:1, which is not a focus indicator at all. Every keyboard user lost the rail.
+
+Fix: anything focused inside the rail draws the same 2px ring in white. Measured after: `2px solid
+rgb(255,255,255)`, and the screenshot shows it around Home while the rest of the page is unchanged.

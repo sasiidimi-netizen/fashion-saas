@@ -14,6 +14,8 @@ body {
 /* an anchored section lands below the app header and the sticky page head, not under them */
 section[id] { scroll-margin-top: 132px; }
 *:focus-visible { outline: 2px solid #0D0D0D; outline-offset: 2px; border-radius: 10px; }
+/* On the dark rail an ink ring is invisible: the same 2px in white is the only ring that reads there. */
+aside a:focus-visible, aside button:focus-visible, .bg-rail :focus-visible { outline-color: #FFFFFF; }
 ::selection { background: #0D0D0D; color: #fff; }
 /* A press is felt, not inferred: every clickable surface dips on the way down. */
 button:active, a[role="button"]:active { transform: translateY(1px); }
