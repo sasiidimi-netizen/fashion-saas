@@ -79,14 +79,17 @@ export default function Home() {
             <Stat label="Sales today" value={d ? inr(d.today.total_paise) : dashQ.isError ? '—' : <Skeleton className="h-6 w-20" />} hint={d ? `${d.today.orders} order${d.today.orders === 1 ? '' : 's'}` : dashQ.isError ? 'could not load' : undefined} icon={<CircleDollarSign size={15} />} />
             <Stat label={`Sales last ${range} days`} value={s ? inr(s.total_paise) : <Skeleton className="h-6 w-20" />} delta={delta} hint={delta != null ? 'vs previous' : `in the last ${range} days`} icon={<BadgeCheck size={15} />} />
             <Stat label="Orders today" value={d ? d.today.orders : dashQ.isError ? '—' : <Skeleton className="h-6 w-10" />} hint={d ? `${d.total_orders} all time` : dashQ.isError ? 'could not load' : undefined} icon={<ShoppingBag size={15} />} />
-            <Stat label={`Orders last ${range} days`} value={s ? s.orders : <Skeleton className="h-6 w-10" />} hint={s && s.orders ? `avg ${inr(Math.round(s.total_paise / s.orders))}` : 'no orders yet'} icon={<Boxes size={15} />} />
+            <Stat label={`Orders last ${range} days`} value={s ? s.orders : <Skeleton className="h-6 w-10" />} hint={s && s.orders ? `avg ${inr(Math.round(s.total_paise / s.orders / 100) * 100)}` : 'no orders yet'} icon={<Boxes size={15} />} />
           </div>
 
           <Card>
             <CardHead
               title="Sales"
               subtitle={s ? `${inr(s.total_paise)} from ${s.orders} order${s.orders === 1 ? '' : 's'}` : `Last ${range} days`}
-              action={<Segmented value={range} onChange={setRange} options={[{ value: '7', label: '7 days' }, { value: '30', label: '30 days' }]} />}
+              action={<div className="flex items-center gap-3">
+                <Link to="/analytics" className="whitespace-nowrap text-xs font-semibold text-ink2 hover:text-ink">See report</Link>
+                <Segmented value={range} onChange={setRange} options={[{ value: '7', label: '7 days' }, { value: '30', label: '30 days' }]} />
+              </div>}
             />
             <div className="mt-4">
               {rangeQ.isLoading ? <Skeleton className="h-[180px] w-full rounded-lg" />

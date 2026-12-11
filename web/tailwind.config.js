@@ -4,23 +4,29 @@ export default {
   theme: {
     extend: {
       colors: {
-        bg: '#F1F1F1', surface: '#FFFFFF', surface2: '#FAFAFA',
-        ink: '#303030', ink2: '#616161', mut: '#8A8A8A', line: '#E3E3E3', line2: '#EDEDED',
-        pri: '#303030', priHover: '#1A1A1A',
+        // Straight from the app's theme.dart: white page, hairlines, one ink.
+        bg: '#FFFFFF', surface: '#FFFFFF', surface2: '#F7F7F7',
+        ink: '#0D0D0D', ink2: '#5E5E5E', mut: '#8A8A8A', line: '#E8E8E8', line2: '#F1F1F1',
+        pri: '#0D0D0D', priHover: '#000000',
         ok: '#047B5D', okSoft: '#E3F1EC', warn: '#8A6116', warnSoft: '#FFF4E0',
         bad: '#C70A24', badSoft: '#FDECEE', info: '#005BD3', infoSoft: '#EAF1FF',
         rail: '#1A1A1A', railHi: '#2B2B2B', railMut: '#B5B5B5',
       },
       fontFamily: { sans: ['"Inter Variable"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'] },
-      borderRadius: { btn: '8px', card: '12px', sheet: '16px' },
+      // radius-200 / 300 / 400 in Polaris terms: 12 button, 16 card, 24 sheet
+      borderRadius: { btn: '12px', card: '16px', sheet: '24px' },
       boxShadow: {
-        card: '0 1px 0 rgba(26,26,26,.04), 0 1px 3px rgba(26,26,26,.06)',
-        pop: '0 6px 24px rgba(26,26,26,.14)',
+        card: 'none',
+        pop: '0 8px 28px rgba(13,13,13,.16), 0 1px 2px rgba(13,13,13,.08)',
+        inset: 'inset 0 0 0 1px #E8E8E8',
       },
+      // The app's ramp (Tx in theme.dart), whole numbers only: 10 micro, 12 cap, 13 body,
+      // 14 card title, 15 control, 18 section, 26 screen title, 30 hero.
       fontSize: {
-        '2xs': ['12px', '16px'], xs: ['12px', '16px'], sm: ['14px', '20px'], base: ['14px', '20px'],
-        lg: ['16px', '24px'], xl: ['20px', '28px'], '2xl': ['24px', '32px'], '3xl': ['30px', '36px'],
+        '2xs': ['12px', '16px'], xs: ['13px', '18px'], sm: ['14px', '20px'], base: ['15px', '22px'],
+        lg: ['18px', '26px'], xl: ['20px', '28px'], '2xl': ['26px', '32px'], '3xl': ['30px', '36px'],
       },
+      transitionTimingFunction: { out: 'cubic-bezier(.25,.46,.45,.94)' },
     },
   },
   plugins: [],

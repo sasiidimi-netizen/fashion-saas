@@ -7,7 +7,7 @@ import { useStore } from '../lib/store';
 import type { Order } from '../lib/types';
 import { inr, plural, when } from '../lib/format';
 import { label, nextStep, tone } from '../lib/status';
-import { Badge, Button, Empty, Input, LoadingRows, PageHead, Select, Tabs, Td, Th, Table, Row, useNarrow, useToast } from '../components/ui';
+import { Badge, Button, Empty, ErrorState, Input, LoadingRows, PageHead, Select, Tabs, Td, Th, Table, Row, useNarrow, useToast } from '../components/ui';
 import { isDemoSession } from '../lib/demo';
 import { DemoChip } from '../components/DemoChip';
 
@@ -72,15 +72,15 @@ export default function Orders() {
     <div className="fade-up">
       <PageHead
         title="Orders"
-        subtitle={ordersQ.data ? `${plural(totalCount, 'order')} all time · ${counts.new ?? 0} new` : 'Loading…'}
+        subtitle={ordersQ.data ? `${plural(totalCount, 'order')} all time · ${counts.new ?? 0} new` : ordersQ.isError ? 'Could not load' : 'Loading…'}
       />
 
-      <div className="mb-3 flex min-w-0 items-center justify-between gap-3 border-b border-line">
+      <div className="mb-4 flex min-w-0 items-center justify-between gap-3">
         <div className="min-w-0 flex-1"><Tabs items={TABS.map((t) => ({ to: t.key ? `/orders?status=${t.key}` : '/orders', label: t.label, active: status === t.key, count: t.key ? countOf(counts, t.key) : totalCount }))} /></div>
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="flex h-9 w-[300px] items-center gap-2 rounded-btn bg-white px-3 shadow-card ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-ink max-[839px]:w-full">
+        <div className="flex h-9 w-[300px] items-center gap-2 rounded-btn bg-white px-3 ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-ink max-[839px]:w-full">
           <Search size={15} className="text-mut" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Order number, name or phone" className="w-full bg-transparent text-sm focus:outline-none" />
         </div>
@@ -92,15 +92,19 @@ export default function Orders() {
         </Select>
         {(q || method) && <Button size="sm" variant="tertiary" onClick={() => { setQ(''); setMethod(''); }}>Clear</Button>}
         <div className="flex items-center gap-2 max-[839px]:ml-auto">
-          <span className="whitespace-nowrap text-xs text-ink2">{rows.length} shown</span>
+          <span className="whitespace-nowrap text-xs text-ink2">{rows.length === totalCount ? plural(totalCount, 'order') : `${rows.length} of ${totalCount}`}</span>
           <Button size="sm" variant="secondary" onClick={() => ordersQ.refetch()}>Refresh</Button>
         </div>
       </div>
 
       {ordersQ.isLoading ? (
-        <div className="rounded-card bg-surface shadow-card ring-1 ring-line"><LoadingRows rows={6} /></div>
+        <div className="rounded-card bg-surface ring-1 ring-line"><LoadingRows rows={6} /></div>
+      ) : ordersQ.isError ? (
+        <div className="rounded-card bg-surface ring-1 ring-line">
+          <ErrorState title="Orders did not load" body="The shop did not answer. Your orders are safe; this screen just could not read them." onRetry={() => void ordersQ.refetch()} busy={ordersQ.isFetching} />
+        </div>
       ) : !rows.length ? (
-        <div className="rounded-card bg-surface shadow-card ring-1 ring-line">
+        <div className="rounded-card bg-surface ring-1 ring-line">
           <Empty
             icon={<ShoppingBag size={20} />}
             title={all.length ? 'Nothing in this tab' : 'No orders yet'}
@@ -115,7 +119,7 @@ export default function Orders() {
             const items = o.items?.reduce((a, i) => a + i.qty, 0) ?? 0;
             const kind = o.method === 'delivery' ? 'Delivery' : o.method === 'pickup' ? 'Pickup' : 'In shop';
             return (
-              <div key={o.id} className="rounded-card bg-surface p-3 shadow-card ring-1 ring-line">
+              <div key={o.id} className="rounded-card bg-surface p-3 ring-1 ring-line">
                 <Link to={`/orders/${o.id}`} className="block">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">

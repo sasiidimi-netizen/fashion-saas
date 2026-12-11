@@ -14,6 +14,8 @@ import ProductEditor from './pages/ProductEditor';
 import Storefront from './pages/Storefront';
 import Account from './pages/Account';
 import Notifications from './pages/Notifications';
+import Analytics from './pages/Analytics';
+import Customers from './pages/Customers';
 import NewShop from './pages/NewShop';
 import PlanLock from './components/PlanLock';
 
@@ -80,6 +82,8 @@ export default function App() {
         <Route path="/storefront" element={<Gated><Storefront /></Gated>} />
         <Route path="/account" element={<Account />} />
         <Route path="/notifications" element={<Notifications />} />
+        <Route path="/analytics" element={<Analytics />} />
+        <Route path="/customers" element={<Customers />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Shell>

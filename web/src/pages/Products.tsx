@@ -6,7 +6,7 @@ import { api } from '../lib/api';
 import { useStore } from '../lib/store';
 import type { Product } from '../lib/types';
 import { inr } from '../lib/format';
-import { Badge, Button, Empty, Input, LoadingRows, PageHead, Segmented, Select, Table, Td, Th, Row, Thumb, Skeleton, useNarrow } from '../components/ui';
+import { Badge, Button, Empty, ErrorState, Input, LoadingRows, PageHead, Segmented, Select, Table, Td, Th, Row, Thumb, Skeleton, useNarrow, useSmallSrc } from '../components/ui';
 import NeedsStock from '../components/NeedsStock';
 import { stockIssues } from '../lib/stock';
 
@@ -40,13 +40,13 @@ export default function Products() {
     <div className="fade-up">
       <PageHead
         title="Products"
-        subtitle={productsQ.data ? `${all.length} product${all.length === 1 ? '' : 's'}${issues.length ? ` · ${issues.length} need${issues.length === 1 ? 's' : ''} restocking` : ''}` : 'Loading…'}
+        subtitle={productsQ.data ? `${all.length} product${all.length === 1 ? '' : 's'}${issues.length ? ` · ${issues.length} need${issues.length === 1 ? 's' : ''} restocking` : ''}` : productsQ.isError ? 'Could not load' : 'Loading…'}
         actions={<Link to="/products/new"><Button variant="primary"><Plus size={14} /> Add product</Button></Link>}
       />
 
       {issues.length > 0 && <NeedsStock issues={issues} />}
 
-      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-card bg-surface p-2 shadow-card ring-1 ring-line">
+      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-card bg-surface p-2 ring-1 ring-line">
         <div className="flex h-9 w-full basis-full items-center gap-2 rounded-btn bg-white px-3 ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-ink sm:w-auto sm:basis-0 sm:flex-1">
           <Search size={15} className="shrink-0 text-mut" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products" className="w-full min-w-0 bg-transparent text-sm focus:outline-none" />
@@ -74,9 +74,13 @@ export default function Products() {
       </div>
 
       {productsQ.isLoading ? (
-        <div className="rounded-card bg-surface shadow-card ring-1 ring-line"><LoadingRows rows={5} /></div>
+        <div className="rounded-card bg-surface ring-1 ring-line"><LoadingRows rows={5} /></div>
+      ) : productsQ.isError ? (
+        <div className="rounded-card bg-surface ring-1 ring-line">
+          <ErrorState title="Products did not load" body="The shop did not answer. Your products are safe; this screen just could not read them." onRetry={() => void productsQ.refetch()} busy={productsQ.isFetching} />
+        </div>
       ) : !rows.length ? (
-        <div className="rounded-card bg-surface shadow-card ring-1 ring-line">
+        <div className="rounded-card bg-surface ring-1 ring-line">
           <Empty icon={<Package size={20} />} title={all.length ? 'Nothing matches' : 'No products yet'}
             body={all.length ? 'Try another search or category.' : 'Add your first product with a photo and a price. It shows on your store page in a minute.'}
             action={all.length ? <Button size="sm" onClick={() => { setQ(''); setCat(''); }}>Clear filters</Button> : <Link to="/products/new"><Button variant="primary" size="sm"><Plus size={13} /> Add product</Button></Link>} />
@@ -107,12 +111,9 @@ export default function Products() {
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {rows.map((p) => (
-            <Link key={p.id} to={`/products/${p.id}`} className="group overflow-hidden rounded-card bg-surface shadow-card ring-1 ring-line transition-shadow hover:shadow-pop">
+            <Link key={p.id} to={`/products/${p.id}`} className="group overflow-hidden rounded-card bg-surface ring-1 ring-line transition-colors hover:ring-[#C9C9C9]">
               <div className="aspect-[4/3] bg-surface2 sm:aspect-[4/5]">
-                <div className="relative flex h-full w-full items-center justify-center bg-surface2 text-mut">
-                  <Package size={22} className="absolute" />
-                  {p.thumb_url && <img src={p.thumb_url} alt={p.title} loading="eager" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} className="relative h-full w-full object-cover" />}
-                </div>
+                <GridPhoto src={p.thumb_url} alt={p.title} />
               </div>
               <div className="p-2.5 sm:p-3">
                 <p className="truncate text-sm font-medium text-ink">{p.title}</p>
@@ -128,4 +129,11 @@ export default function Products() {
       <p className="mt-3 text-2xs text-mut">Photos show on your store page within a minute of saving.</p>
     </div>
   );
+}
+
+/** Grid tile photo: decoded once at tile width, never the original 1200px, and it keeps its frame. */
+function GridPhoto({ src, alt }: { src?: string | null; alt: string }) {
+  const small = useSmallSrc(src, 320);
+  if (!src) return <div className="flex h-full w-full items-center justify-center bg-surface2 text-mut"><Package size={22} /></div>;
+  return <img src={small ?? src} alt={alt} loading="lazy" decoding="async" className="h-full w-full bg-surface2 object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />;
 }

@@ -7,7 +7,7 @@ import { useStore } from '../lib/store';
 import { inr, plural } from '../lib/format';
 import { label } from '../lib/status';
 import { AreaChart, BarList } from '../components/chart';
-import { Badge, Button, Card, CardHead, Empty, PageHead, Segmented, Skeleton, Stat } from '../components/ui';
+import { Badge, Button, Card, CardHead, Empty, ErrorState, PageHead, Segmented, Skeleton, Stat } from '../components/ui';
 
 interface Sales { total_paise: number; orders: number; trend: { day: string; n: number; total_paise: number }[] }
 interface Dash { week: { total_paise: number; orders: number }; today: { total_paise: number; orders: number }; total_orders: number; top_products: { title: string; qty: number }[] }
@@ -60,7 +60,7 @@ export default function Analytics() {
     <div className="fade-up">
       <PageHead
         title="Analytics"
-        subtitle={s ? `${inr(s.total_paise)} from ${plural(s.orders, 'order')} in the last ${range} days` : 'Loading…'}
+        subtitle={s ? `${inr(s.total_paise)} from ${plural(s.orders, 'order')} in the last ${range} days` : rangeQ.isError ? 'Could not load' : 'Loading…'}
         actions={<Segmented value={range} onChange={setRange} options={[{ value: '7', label: '7 days' }, { value: '30', label: '30 days' }, { value: '90', label: '90 days' }]} />}
       />
 
@@ -76,6 +76,7 @@ export default function Analytics() {
           <CardHead title="Sales over time" subtitle={`Last ${range} days, IST days`} />
           <div className="mt-4">
             {rangeQ.isLoading ? <Skeleton className="h-[220px] w-full rounded-lg" />
+              : rangeQ.isError ? <ErrorState title="Sales did not load" body="The shop did not answer just now." onRetry={() => void rangeQ.refetch()} busy={rangeQ.isFetching} />
               : <AreaChart height={220} data={(s?.trend ?? []).map((t) => ({ label: dayLabel(t.day), value: t.total_paise }))} format={inr} />}
           </div>
           <div className="mt-3 grid grid-cols-3 gap-3 border-t border-line pt-3 text-center">

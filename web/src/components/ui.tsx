@@ -6,7 +6,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as SwitchPrim from '@radix-ui/react-switch';
-import { Check, Copy, Loader2, X, Inbox } from 'lucide-react';
+import { Check, CloudOff, Copy, Loader2, X, Inbox } from 'lucide-react';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -62,14 +62,14 @@ export function Spinner({ size = 16 }: { size?: number }) { return <Loader2 size
 /* ------------------------------------------------------------------ cards */
 
 export function Card({ className, children, pad = true, id }: { className?: string; children: ReactNode; pad?: boolean; id?: string }) {
-  return <section id={id} className={cx('rounded-card bg-surface shadow-card ring-1 ring-line scroll-mt-20', pad && 'p-5', className)}>{children}</section>;
+  return <section id={id} className={cx('rounded-card bg-surface ring-1 ring-line scroll-mt-20', pad && 'p-5', className)}>{children}</section>;
 }
 
 export function CardHead({ title, subtitle, action, className }: { title: ReactNode; subtitle?: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={cx('flex items-start justify-between gap-4', className)}>
       <div className="min-w-0">
-        <h2 className="text-lg font-semibold text-ink">{title}</h2>
+        <h2 className="text-lg font-semibold tracking-normal text-ink">{title}</h2>
         {subtitle && <p className="mt-0.5 text-xs text-ink2">{subtitle}</p>}
       </div>
       {action}
@@ -88,7 +88,7 @@ export function PageHead({ title, subtitle, actions, back }: { title: ReactNode;
     <div className="mb-5 flex flex-wrap items-end justify-between gap-4 max-[639px]:flex-col max-[639px]:items-stretch max-[639px]:gap-3">
       <div className="min-w-0">
         {back}
-        <h1 className="text-xl font-semibold tracking-[-.01em] text-ink">{title}</h1>
+        <h1 className="text-2xl font-medium tracking-normal text-ink">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-ink2">{subtitle}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2 max-[639px]:w-full max-[639px]:justify-end max-[639px]:[&>*]:flex-none">{actions}</div>}
@@ -116,13 +116,14 @@ export function Badge({ tone = 'muted', children, dot, className }: { tone?: Ton
 
 export function Stat({ label, value, hint, delta, icon }: { label: string; value: ReactNode; hint?: ReactNode; delta?: number | null; icon?: ReactNode }) {
   return (
-    <div className="rounded-card bg-surface p-4 shadow-card ring-1 ring-line">
-      <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 truncate text-xs font-medium text-ink2">{label}</p>
-        {icon && <span className="shrink-0 text-mut">{icon}</span>}
+    <div className="rounded-card bg-surface p-4 ring-1 ring-line">
+      <div className="flex items-start justify-between gap-2">
+        {/* two lines allowed, never an ellipsis: a clipped label reads as a bug at 1280 */}
+        <p className="min-h-8 min-w-0 text-xs font-medium leading-4 text-ink2">{label}</p>
+        {icon && <span className="mt-0.5 shrink-0 text-mut">{icon}</span>}
       </div>
-      <p className="tnum mt-1.5 text-2xl font-semibold tracking-[-.02em] text-ink">{value}</p>
-      <div className="mt-1 flex items-center gap-2">
+      <p className="tnum mt-1 whitespace-nowrap text-xl font-semibold tracking-[-.01em] text-ink">{value}</p>
+      <div className="flex h-4 items-center gap-2">
         {typeof delta === 'number' && (
           <span className={cx('text-2xs font-semibold', delta >= 0 ? 'text-ok' : 'text-bad')}>
             {delta >= 0 ? '▲' : '▼'} {Math.abs(delta)}%
@@ -201,7 +202,7 @@ export function Segmented<T extends string>({ value, onChange, options, size = '
 
 export function Table({ head, children, className }: { head: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <div className={cx('overflow-x-auto rounded-card bg-surface shadow-card ring-1 ring-line', className)}>
+    <div className={cx('overflow-x-auto rounded-card bg-surface ring-1 ring-line', className)}>
       <table className="w-full border-collapse text-sm">
         <thead className="bg-surface2 text-left text-2xs font-semibold uppercase tracking-[.04em] text-mut">{head}</thead>
         <tbody className="divide-y divide-line2">{children}</tbody>
@@ -232,6 +233,18 @@ export function Empty({ title, body, action, icon }: { title: string; body?: str
       <p className="text-sm font-semibold text-ink">{title}</p>
       {body && <p className="mt-1 max-w-sm text-xs text-ink2">{body}</p>}
       {action && <div className="mt-4">{action}</div>}
+    </div>
+  );
+}
+
+/** A request that failed is not an empty shop: say what happened and give one way forward. */
+export function ErrorState({ title = 'That did not load', body = 'The shop did not answer. Nothing is lost.', onRetry, busy }: { title?: string; body?: string; onRetry?: () => void; busy?: boolean }) {
+  return (
+    <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-badSoft text-bad"><CloudOff size={20} /></div>
+      <p className="text-sm font-semibold text-ink">{title}</p>
+      <p className="mt-1 max-w-sm text-xs text-ink2">{body}</p>
+      {onRetry && <Button size="sm" className="mt-4" loading={busy} onClick={onRetry}>Try again</Button>}
     </div>
   );
 }
@@ -327,12 +340,19 @@ export function CopyField({ value, label }: { value: string; label?: string }) {
 }
 
 export function Tabs({ items }: { items: { to: string; label: string; count?: number; active: boolean }[] }) {
-  // when the strip overflows, fade the cut edge so a clipped label reads as "more", not broken
+  // One capsule that travels between tabs, 220ms ease-out quad: the phone app's pill, measured
+  // off the reference recording. The old strip drew a 2px underline per tab, so during a switch
+  // two marks were on screen at once and neither was the selection.
   const ref = useRef<HTMLDivElement>(null);
   const [fade, setFade] = useState<'none' | 'right' | 'left' | 'both'>('none');
-  const update = useCallback(() => {
+  const [pill, setPill] = useState<{ l: number; w: number } | null>(null);
+  const [ready, setReady] = useState(false);
+  const sig = items.map((i) => (i.active ? '1' : '0') + i.label).join('|');
+  const measure = useCallback(() => {
     const el = ref.current;
     if (!el) return;
+    const node = el.querySelector<HTMLElement>('[data-active="1"]');
+    setPill(node ? { l: node.offsetLeft, w: node.offsetWidth } : null);
     const over = el.scrollWidth - el.clientWidth;
     if (over <= 2) { setFade('none'); return; }
     const left = el.scrollLeft > 2;
@@ -342,16 +362,17 @@ export function Tabs({ items }: { items: { to: string; label: string; count?: nu
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    update();
-    el.addEventListener('scroll', update, { passive: true });
-    const ro = new ResizeObserver(update);
+    measure();
+    const raf = requestAnimationFrame(() => setReady(true));
+    el.addEventListener('scroll', measure, { passive: true });
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
-    return () => { el.removeEventListener('scroll', update); ro.disconnect(); };
-  }, [update]);
+    void document.fonts?.ready.then(measure).catch(() => {});
+    return () => { cancelAnimationFrame(raf); el.removeEventListener('scroll', measure); ro.disconnect(); };
+  }, [measure, sig]);
   const narrow = useNarrow();
   const nav = useNavigate();
-  // Below 840 the seven status tabs do not fit one row. Wrapping to three rows orphaned "Returned"
-  // on its own line and scrolling cut a label in half, so narrow screens get one status picker
+  // Below 840 the seven status tabs do not fit one row, so narrow screens get one status picker
   // instead: same destinations, one row, nothing clipped.
   if (narrow) {
     const active = items.find((t) => t.active) ?? items[0];
@@ -368,25 +389,69 @@ export function Tabs({ items }: { items: { to: string; label: string; count?: nu
     : fade === 'both' ? '[mask-image:linear-gradient(to_right,transparent,black_28px,black_calc(100%_-_28px),transparent)]'
     : '';
   return (
-    <div ref={ref} className={cx('-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', fadeCls)}>
+    <div ref={ref} className={cx('relative flex gap-1 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', fadeCls)}>
+      {pill && (
+        <span aria-hidden className="pointer-events-none absolute top-0.5 h-8 rounded-full bg-ink"
+          style={{
+            left: pill.l, width: pill.w,
+            transition: ready ? 'left 220ms cubic-bezier(.25,.46,.45,.94), width 220ms cubic-bezier(.25,.46,.45,.94)' : 'none',
+          }} />
+      )}
       {items.map((t) => (
-        <Link key={t.to} to={t.to}
-          className={cx('relative flex h-9 shrink-0 items-center gap-2 rounded-t-btn px-3 text-sm font-semibold transition-colors max-[839px]:px-2.5',
-            t.active ? 'text-ink' : 'text-ink2 hover:text-ink')}>
+        <Link key={t.to} to={t.to} data-active={t.active ? '1' : '0'}
+          aria-current={t.active ? 'page' : undefined}
+          className={cx('relative z-10 flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-sm font-semibold max-[839px]:px-2.5',
+            t.active ? 'text-white' : 'text-ink2 hover:bg-black/[.05] hover:text-ink')}>
           {t.label}
           {typeof t.count === 'number' && (
-            <span className={cx('tnum rounded-full px-1.5 py-px text-2xs', t.active ? 'bg-ink text-white' : 'bg-black/[.06] text-ink2')}>{t.count}</span>
+            <span className={cx('tnum rounded-full px-1.5 py-px text-2xs', t.active ? 'bg-white/20 text-white' : 'bg-black/[.06] text-ink2')}>{t.count}</span>
           )}
-          {t.active && <span className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-ink" />}
         </Link>
       ))}
     </div>
   );
 }
 
+// The media route serves the original: a 1200px photo for a 40px row. Decode it once at the size
+// it is drawn, cache the small copy, and hand back the original if anything about that fails.
+const smallCache = new Map<string, string>();
+export function useSmallSrc(src: string | null | undefined, drawPx: number) {
+  const want = Math.max(32, Math.round(drawPx * (typeof devicePixelRatio === 'number' ? Math.min(2, devicePixelRatio) : 1)));
+  const [out, setOut] = useState<string | null>(null);
+  useEffect(() => {
+    if (!src) { setOut(null); return; }
+    const key = `${want}:${src}`;
+    const hit = smallCache.get(key);
+    if (hit) { setOut(hit); return; }
+    let dead = false;
+    void (async () => {
+      try {
+        const r = await fetch(src, { mode: 'cors', cache: 'force-cache' });
+        if (!r.ok) throw new Error('fetch');
+        const blob = await r.blob();
+        const bmp = await createImageBitmap(blob, { resizeWidth: want, resizeQuality: 'high' } as ImageBitmapOptions);
+        const c = document.createElement('canvas');
+        c.width = bmp.width; c.height = bmp.height;
+        const ctx = c.getContext('2d');
+        if (!ctx) throw new Error('ctx');
+        ctx.drawImage(bmp, 0, 0);
+        bmp.close?.();
+        const small = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/jpeg', 0.84));
+        if (!small) throw new Error('blob');
+        const url = URL.createObjectURL(small);
+        smallCache.set(key, url);
+        if (!dead) setOut(url);
+      } catch { if (!dead) setOut(src); }
+    })();
+    return () => { dead = true; };
+  }, [src, want]);
+  return out;
+}
+
 export function Thumb({ src, size = 40, alt = '', rounded = 'rounded-lg' }: { src?: string | null; size?: number; alt?: string; rounded?: string }) {
   const [bad, setBad] = useState(false);
+  const small = useSmallSrc(src, size);
   useEffect(() => setBad(false), [src]);
   if (!src || bad) return <div className={cx('flex items-center justify-center bg-surface2 text-mut ring-1 ring-inset ring-line', rounded)} style={{ width: size, height: size }}><Inbox size={Math.max(12, size / 3)} /></div>;
-  return <img src={src} alt={alt} onError={() => setBad(true)} loading="lazy" className={cx('object-cover ring-1 ring-inset ring-line', rounded)} style={{ width: size, height: size }} />;
+  return <img src={small ?? src} alt={alt} onError={() => setBad(true)} loading="lazy" decoding="async" className={cx('object-cover ring-1 ring-inset ring-line', rounded)} style={{ width: size, height: size }} />;
 }
