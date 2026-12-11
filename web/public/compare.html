@@ -3,48 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shopmate dashboard, before and after</title>
+<title>Shopmate dashboard, Home before and after</title>
 <style>
-  :root{--ink:#17181A;--mut:#6B6B6B;--line:#E7E7E4;--bg:#F7F7F5}
+  :root{--ink:#17181A;--mut:#6B6B6B;--line:#E7E7E4;--bg:#F7F7F5;--accent:#1D6B4F}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-  header{max-width:1180px;margin:0 auto;padding:48px 24px 8px}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+  header{max-width:1180px;margin:0 auto;padding:52px 24px 8px}
   h1{font-size:34px;line-height:1.15;letter-spacing:-.02em;margin:0 0 10px}
-  .lede{color:var(--mut);max-width:70ch;margin:0 0 8px}
-  .note{max-width:70ch;margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--mut)}
-  main{max-width:1180px;margin:0 auto;padding:24px}
-  h2{font-size:20px;letter-spacing:-.01em;margin:36px 0 12px}
+  .lede{color:var(--mut);max-width:68ch;margin:0 0 8px}
+  .note{max-width:68ch;margin:16px 0 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--mut)}
+  .note b{color:var(--ink)}
+  main{max-width:1180px;margin:0 auto;padding:8px 24px 64px}
+  h2{font-size:21px;letter-spacing:-.01em;margin:44px 0 4px}
+  .sub{color:var(--mut);margin:0 0 14px}
   .shots{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+  .shots.one{grid-template-columns:1fr}
   @media (max-width:900px){.shots{grid-template-columns:1fr}}
-  .cap{font-size:12px;font-weight:600;color:var(--mut);margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em}
+  .cap{font-size:11px;font-weight:700;color:var(--mut);margin:0 0 7px;text-transform:uppercase;letter-spacing:.08em}
   figure{margin:0}
-  img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+  img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+  .pair{margin:0 0 18px}
+  .gap{margin:14px 0 0;padding:14px 16px;border:1px dashed var(--line);border-radius:14px;color:var(--mut);background:#fff}
+  footer{max-width:1180px;margin:0 auto;padding:0 24px 60px;color:var(--mut)}
 </style>
 </head>
 <body>
 <header>
-  <h1>The same dashboard, before and after the rebuild</h1>
-  <p class="lede">Five screens from the dashboard Sasii called "very bad" and from the rebuilt one. Every picture below is a screenshot of the real app signed in to the demo shop, taken on 11 December 2026 after the day's fixes. They are pictures, not embedded pages, so nothing on this page can sign a session in or out.</p>
-  <p class="note"><strong>The Before pictures are not here yet.</strong> The old build used to run from <code>/old/</code> on this same address, which meant it shared this session and could sign the demo shop out; it has been removed from this deployment. It also cannot be shot from a sub-path: the old app's router sends every inner route back to Home, so Orders, Products, Storefront and Settings never render there. The Before set comes back as static pictures once the old build is hosted on its own address, which needs a sign-in there.</p>
+  <h1>Home, before and after</h1>
+  <p class="lede">Sasii called the dashboard behind this Home screen "very bad". Here is that screen next to the same dashboard today, and the rest of the dashboard as it stands now. Every picture is a screenshot of the real app signed in to the demo shop, Nila Studio, with its ten orders.</p>
+  <p class="note"><b>Only Home has a before picture.</b> The old build ran from the root of this address until the morning of 11 December. Its Home was captured then, desktop and narrow. It cannot be run again: it has no base path, so it renders Home and only Home, and it sends every other route to the current app. So Orders, Products, Storefront and Settings have no before picture, and what is below for those four is the dashboard as it is now.</p>
 </header>
 <main id="main"></main>
+<footer>Taken on 11 December 2026, after that day's fixes. Pictures, not embedded pages: nothing on this page can sign a session in or out.</footer>
 <script>
-const screens = ['Home','Orders','Products','Storefront','Settings'];
-const widths = [1440, 390];
 const main = document.getElementById('main');
-for (const s of screens) {
-  const h2 = document.createElement('h2');
-  h2.textContent = s;
-  main.appendChild(h2);
-  const row = document.createElement('div');
-  row.className = 'shots';
-  for (const w of widths) {
-    const slug = s.toLowerCase();
-    const fig = document.createElement('figure');
-    fig.innerHTML = `<p class="cap">Now &middot; ${w}px</p><img src="/compare/now-${slug}-${w}.png" alt="${s} at ${w} pixels wide" loading="lazy">`;
-    row.appendChild(fig);
-  }
-  main.appendChild(row);
+function figure(caption, src, alt){
+  const fig = document.createElement('figure');
+  fig.innerHTML = '<p class="cap">' + caption + '</p><img src="' + src + '" alt="' + alt + '" loading="lazy">';
+  return fig;
+}
+function row(className){
+  const r = document.createElement('div');
+  r.className = 'shots' + (className ? ' ' + className : '');
+  return r;
+}
+function section(title, sub){
+  const h = document.createElement('h2'); h.textContent = title;
+  const p = document.createElement('p'); p.className = 'sub'; p.textContent = sub;
+  main.appendChild(h); main.appendChild(p);
+}
+
+section('Home', 'The screen he called bad, at desktop and at a narrow width.');
+const desktop = row();
+desktop.appendChild(figure('Before \u00b7 desktop', '/compare/then-home-desktop.png', 'The old Home screen at desktop width'));
+desktop.appendChild(figure('Now \u00b7 1440px', '/compare/now-home-1440.png', 'Home today at 1440 pixels wide'));
+main.appendChild(desktop);
+const narrow = row();
+narrow.appendChild(figure('Before \u00b7 narrow', '/compare/then-home-narrow.png', 'The old Home screen at a narrow width'));
+narrow.appendChild(figure('Now \u00b7 390px', '/compare/now-home-390.png', 'Home today at 390 pixels wide'));
+main.appendChild(narrow);
+
+const rest = [
+  ['Orders', 'orders'],
+  ['Products', 'products'],
+  ['Storefront', 'storefront'],
+  ['Settings', 'settings']
+];
+for (const [title, slug] of rest) {
+  section(title, 'No before picture: the old build never rendered this screen.');
+  const r = row();
+  r.appendChild(figure('Now \u00b7 1440px', '/compare/now-' + slug + '-1440.png', title + ' today at 1440 pixels wide'));
+  r.appendChild(figure('Now \u00b7 390px', '/compare/now-' + slug + '-390.png', title + ' today at 390 pixels wide'));
+  main.appendChild(r);
 }
 </script>
 </body>
