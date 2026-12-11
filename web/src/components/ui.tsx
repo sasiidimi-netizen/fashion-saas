@@ -348,12 +348,27 @@ export function Tabs({ items }: { items: { to: string; label: string; count?: nu
     ro.observe(el);
     return () => { el.removeEventListener('scroll', update); ro.disconnect(); };
   }, [update]);
+  const narrow = useNarrow();
+  const nav = useNavigate();
+  // Below 840 the seven status tabs do not fit one row. Wrapping to three rows orphaned "Returned"
+  // on its own line and scrolling cut a label in half, so narrow screens get one status picker
+  // instead: same destinations, one row, nothing clipped.
+  if (narrow) {
+    const active = items.find((t) => t.active) ?? items[0];
+    return (
+      <Select value={active.to} onChange={(e) => nav(e.target.value)} aria-label="Filter by status">
+        {items.map((t) => (
+          <option key={t.to} value={t.to}>{t.label}{typeof t.count === 'number' ? ` (${t.count})` : ''}</option>
+        ))}
+      </Select>
+    );
+  }
   const fadeCls = fade === 'right' ? '[mask-image:linear-gradient(to_right,black_calc(100%_-_28px),transparent)]'
     : fade === 'left' ? '[mask-image:linear-gradient(to_left,black_calc(100%_-_28px),transparent)]'
     : fade === 'both' ? '[mask-image:linear-gradient(to_right,transparent,black_28px,black_calc(100%_-_28px),transparent)]'
     : '';
   return (
-    <div ref={ref} className={cx('-mb-px flex flex-wrap gap-1 max-[839px]:gap-0.5')}>
+    <div ref={ref} className={cx('-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', fadeCls)}>
       {items.map((t) => (
         <Link key={t.to} to={t.to}
           className={cx('relative flex h-9 shrink-0 items-center gap-1.5 rounded-t-btn px-3 text-sm font-semibold transition-colors max-[839px]:px-2.5',

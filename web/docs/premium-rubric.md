@@ -22,6 +22,7 @@ already does.
 | Motion | 120–180ms, ease-out, no layout shift, every press has a visible state. |
 | States | Skeleton mirrors the real layout within 200ms; empty state names the next action; error is specific and retryable. |
 | Breakpoints | 1440, 1024, 840, 390 with no horizontal overflow (`scrollWidth === innerWidth`) at any of them. |
+| Slow connection | Scored on a throttled profile (400 kbps, 400 ms RTT), not on a local fast load: first content within 5s, no skeleton past 5s, and a failed boot shows the retryable error within the app's 8s boot timeout. He is on a phone in Kerala, so this is the load he actually gets. |
 
 ## Criteria
 
@@ -72,3 +73,33 @@ Weighted total: **7.2 / 10**. Target 9.8.
   rendered real content (a skeleton frame hashes identically too, which is how a loading frame was
   first mistaken for a settled one here).
 - Clear service-worker registrations and caches, reload, then shoot. The app serves a cached bundle.
+
+## Round 1 (in progress: audit removals, phone status palette, narrow status picker)
+
+Score moved **7.2 -> 7.4**. Honest, not rounded up: three criteria moved, the two lowest did not.
+
+| # | Before | After | What moved it |
+|---|--------|-------|---------------|
+| 9 Craft | 6.5 | 7.3 | One hue per order state taken from the phone app's `_chipCol` (Confirmed `#047B5D` green, Shipped `#005BD3` blue, Delivered and Picked up green, Cancelled red, Pending amber), the dead "Views 7d" column removed, and no label is cut any more |
+| 6 Copy | 8.0 | 8.6 | One counter per fact: the header "N to do" pill is gone, so the sidebar Orders badge and Home's "Needs you" are the only two places a new order is counted |
+| 8 Edge cases | 7.0 | 7.8 | At 390 the seven status chips were cut mid-label. Wrapping was tried and rejected (it orphaned "Returned" on a third row); a single status picker now shows All (7) through Returned (0) on one row, max right edge 326 of 390, `scrollWidth === innerWidth` |
+
+Removed as browser-only, per the audit: header to-do pill, global Cmd-K search, Products "Views 7d"
+column, Account "Plan history". Verified absent on the live app afterwards.
+
+Still lowest, unchanged:
+- **States 6.5.** Home and Orders both still showed skeletons after first paint in this round's frames,
+  the boot error screen is built but has never been shown against a real failing API, and nothing has
+  been scored on a throttled connection yet. This is the next round's first target.
+- **Spacing 7.0** and **Type 7.0.** Not touched this round: gaps still include 6, 6.5 and 10; four
+  near-identical type steps (11/12/13/14) still carry the hierarchy; radius still has 4, 6, 7 and 10.
+
+## Round 2 targets, in order
+
+1. States under throttling: a slow-profile load with the first-content and error timings measured and
+   written down, skeletons that never outlive 5s, and a boot error proven by failing the API for real.
+2. Spacing and radius: 6, 6.5 and 10 become 8 or 12; 4, 6, 7 and 10 become 8 or 12; one control height
+   per role (28 compact, 32 toolbar, 36 field, 44 touch).
+3. Type: 12px floor for body, 11px only for uppercase table headers and badges, and the 13/14 pair
+   collapsed to one step.
+4. QR share parity with the phone app (`qr.dart`: scan to shop, download, share) in the Share card.

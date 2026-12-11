@@ -7,7 +7,7 @@ export function label(s: Status, method?: string): string {
 }
 // Colours follow the phone app (orders.dart _chipCol): new amber, confirmed green, shipped blue,
 // done green, cancelled red, returned amber. One hue per state family, never two states in one hue.
-export const tone: Record<Status, 'warn' | 'info' | 'success' | 'danger' | 'muted'> = { new: 'warn', preparing: 'success', ready: 'success', on_the_way: 'info', delivered: 'success', cancelled: 'danger', returned: 'warn' };
+export const tone: Record<Status, 'warn' | 'info' | 'ok' | 'bad' | 'muted'> = { new: 'warn', preparing: 'ok', ready: 'ok', on_the_way: 'info', delivered: 'ok', cancelled: 'bad', returned: 'warn' };
 export interface Next { to: Status; label: string; help: string }
 export function nextStep(s: Status, method: string): Next | null {
   const pickup = method !== 'delivery';

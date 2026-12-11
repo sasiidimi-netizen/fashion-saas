@@ -19,19 +19,19 @@ app's "See my store"), Products List/Grid (the phone app has both a `GridView` a
 the six order status groups (`groupOf()`: new, confirmed, shipped, delivered, cancelled, returned,
 which is what the browser's seven tabs including "All" show).
 
-## Browser-only, listed for a decision (nothing removed yet)
+## Browser-only, removed on the user's ruling (2026-12-11)
 
-1. **Header "N to do" pill.** The same fact is counted three times: this pill, Home's "Needs you",
+1. **Header "N to do" pill. Removed.** The same fact is counted three times: this pill, Home's "Needs you",
    and the Orders badge in the rail. The phone app counts it once, on the Orders tab. Recommend remove.
-2. **Global QuickSearch (⌘K) in the header.** The phone app has search on Products only, no global
+2. **Global QuickSearch (⌘K) in the header. Removed.** The phone app has search on Products only, no global
    search. Recommend remove unless it is wanted as a web affordance.
-3. **Products "VIEWS 7D" column.** The phone app tracks no views and the column reads 0 on every row.
+3. **Products "VIEWS 7D" column. Removed.** The phone app tracks no views and the column reads 0 on every row.
    Recommend remove.
-4. **Account "Plan history".** The phone app's Settings shows the current plan and the danger zone,
+4. **Account "Plan history". Removed.** The phone app's Settings shows the current plan and the danger zone,
    no plan history. Verify what the endpoint returns, then remove or keep.
-5. **Order status colours (a defect, not an extra).** The browser paints Confirmed and Shipped the
+5. **Order status colours (a defect, not an extra). Fixed:** The browser paints Confirmed and Shipped the
    same blue. The phone app uses `#047B5D` green for confirmed, `#00527C` blue for shipped, `#5E4200`
-   amber for new and returned, `#8E0B21` red for cancelled (`orders.dart` `_chipCol`). Adopt it.
+   amber for new and returned, `#8E0B21` red for cancelled (`orders.dart` `_chipCol`). the browser now uses it.
 
 ## Gap in the other direction (phone has it, browser lacks it)
 
