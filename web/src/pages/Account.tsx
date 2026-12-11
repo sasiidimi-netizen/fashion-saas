@@ -28,6 +28,7 @@ export default function Account() {
   const payments: any[] = (lite as any)?.payments ?? [];
   const upi = (lite as any)?.pay?.upi_id as string | undefined;
   const payee = (lite as any)?.pay?.payee as string | undefined;
+  const [copied, setCopied] = useState(false);
 
   const changePw = useMutation({
     mutationFn: () => api('POST', '/v1/account/password', { current: cur, next }),
@@ -77,9 +78,21 @@ export default function Account() {
                 When a plan payment is confirmed, the date, amount and reference appear here.
               </p>
             )}
-            <p className="mt-2 text-2xs leading-relaxed text-mut">
-              Paying from the phone app keeps this plan in step.{upi ? <> UPI: <span className="font-semibold text-ink2">{upi}</span>{payee ? ` (${payee})` : ''}.</> : null}
-            </p>
+            {/* Read-only copy of what the phone app shows in Settings (settings.dart): the same sentence,
+                the same UPI id with the payee in brackets, and a copy button. No reference field here yet. */}
+            {upi ? (
+              <div className="mt-3 rounded-btn bg-surface2 p-3">
+                <p className="text-2xs text-ink2">Pay {inr((lite as any)?.pay?.amount_paise ?? 0)} by UPI, then send the reference number</p>
+                <div className="mt-1.5 flex items-center justify-between gap-2">
+                  <span className="select-all text-sm font-semibold text-ink">{upi}{payee ? `  (${payee})` : ''}</span>
+                  <button onClick={() => { void navigator.clipboard?.writeText(upi); setCopied(true); window.setTimeout(() => setCopied(false), 1500); }}
+                    className="shrink-0 rounded-btn bg-white px-2.5 py-1 text-2xs font-semibold text-ink2 shadow-card ring-1 ring-inset ring-line">
+                    {copied ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+            <p className="mt-2 text-2xs leading-relaxed text-mut">Paying from the phone app keeps this plan in step.</p>
           </div>
 
         </Card>

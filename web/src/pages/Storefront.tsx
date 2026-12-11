@@ -243,21 +243,35 @@ export default function Storefront() {
                 </div>
                 <Switch checked={slideshow} onCheckedChange={(v) => { setSlideshow(v); patch.mutate({ slideshow: v }); }} label="Slideshow" />
               </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {slides.map((sl, i) => (
-                  <div key={sl} className="group relative h-[64px] w-[84px] overflow-hidden rounded-lg ring-1 ring-line">
-                    <img src={sl} alt="" className="h-full w-full object-cover" />
-                    <button onClick={() => delSlide.mutate(i)} className="absolute right-0.5 top-0.5 rounded-full bg-white/90 p-0.5 text-bad opacity-0 group-hover:opacity-100"><X size={11} /></button>
-                  </div>
-                ))}
-                {slides.length < 4 && (
-                  <button onClick={() => slideRef.current?.click()} className="flex h-[64px] w-[84px] flex-col items-center justify-center rounded-lg border border-dashed border-line text-mut hover:border-ink hover:text-ink">
-                    <Plus size={14} /><span className="text-2xs">Slide</span>
-                  </button>
-                )}
+              {/* Same slot model as the phone app (store.dart): four squares, a photo or an empty slot,
+                  the first two marked required once the slideshow is on. The phone has no reorder. */}
+              <div className="mt-3 grid max-w-[380px] grid-cols-4 gap-2">
+                {[0, 1, 2, 3].map((i) => {
+                  const sl = slides[i];
+                  const need = slideshow && i < 2 && !sl;
+                  if (sl) {
+                    return (
+                      <div key={sl} className="group relative aspect-square overflow-hidden rounded-lg ring-1 ring-line">
+                        <img src={sl} alt="" className="h-full w-full object-cover" />
+                        <button onClick={() => delSlide.mutate(i)} className="absolute right-0.5 top-0.5 rounded-full bg-white/90 p-0.5 text-bad opacity-0 group-hover:opacity-100"><X size={11} /></button>
+                      </div>
+                    );
+                  }
+                  if (i === slides.length && slides.length < 4) {
+                    return (
+                      <button key="add" onClick={() => slideRef.current?.click()} className="flex aspect-square flex-col items-center justify-center rounded-lg border border-dashed border-line text-mut hover:border-ink hover:text-ink">
+                        <Plus size={14} /><span className="text-2xs">Slide</span>
+                      </button>
+                    );
+                  }
+                  return (
+                    <div key={`empty-${i}`} className={`aspect-square rounded-lg ${need ? 'border-[1.5px] border-bad bg-badSoft' : 'bg-surface2'}`}>
+                      {need && <span className="flex h-full items-center justify-center px-1 text-center text-[10px] font-semibold text-bad">Required</span>}
+                    </div>
+                  );
+                })}
                 <input ref={slideRef} type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && addSlide.mutate(e.target.files[0])} />
               </div>
-              {slideshow && slides.length < 2 && <p className="mt-2 text-2xs text-warn">Add at least 2 slides for the slideshow to run.</p>}
             </div>
           </Card>
 
