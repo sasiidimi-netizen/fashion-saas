@@ -150,7 +150,11 @@ export default function Home() {
                 <p className="truncate text-2xs text-ink2">{host}</p>
               </div>
             </div>
-            <div className="mt-3">{host && <CopyField value={`https://${host}`} label="Copy store link" />}</div>
+            <div className="mt-3">
+              {host ? <CopyField value={`https://${host}`} label="Copy store link" /> : (
+                <p className="rounded-btn bg-surface2 px-3 py-2 text-2xs leading-relaxed text-ink2">Your shop page is not published yet. It goes live on its own once you finish the storefront details.</p>
+              )}
+            </div>
             <div className="mt-2 flex gap-2">
               <Link to="/storefront" className="flex-1"><Button variant="secondary" size="sm" className="w-full">Edit storefront</Button></Link>
               {frontUrl && <a href={frontUrl} target="_blank" rel="noreferrer" className="flex-1"><Button variant="primary" size="sm" className="w-full">Open</Button></a>}

@@ -74,6 +74,9 @@ export function AreaChart({ data, height = 200, format, className }: { data: Poi
 /** Horizontal bar list for top products and status breakdowns. */
 export function BarList({ rows, format }: { rows: { label: string; value: number; sub?: string }[]; format?: (v: number) => string }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
+  // The bar is a meter, not a slab: the leader sits at 72% so a tie (every product on 1) reads as
+  // six equal measures instead of six full-width blocks, and the count carries the emphasis.
+  const CAP = 72;
   if (!rows.length) return <p className="py-6 text-center text-xs text-mut">Nothing here yet</p>;
   return (
     <div className="space-y-2.5">
@@ -81,10 +84,10 @@ export function BarList({ rows, format }: { rows: { label: string; value: number
         <div key={r.label}>
           <div className="mb-1 flex items-baseline justify-between gap-3 text-xs">
             <span className="truncate font-medium capitalize text-ink">{r.label}</span>
-            <span className="tnum shrink-0 text-ink2">{format ? format(r.value) : r.value}{r.sub ? <span className="ml-1 text-mut">{r.sub}</span> : null}</span>
+            <span className="tnum shrink-0 font-semibold text-ink">{format ? format(r.value) : r.value}{r.sub ? <span className="ml-1 font-normal text-mut">{r.sub}</span> : null}</span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-line/70">
-            <div className="h-full rounded-full bg-ink" style={{ width: `${Math.max(4, (r.value / max) * 100)}%` }} />
+          <div className="h-1.5 overflow-hidden rounded-full bg-line/60">
+            <div className="h-full rounded-full bg-ink/25" style={{ width: `${Math.max(4, (r.value / max) * CAP)}%` }} />
           </div>
         </div>
       ))}
