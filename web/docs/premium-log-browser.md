@@ -195,3 +195,15 @@ Main's test for each check: what would it still pass if the thing were broken? A
    was invisible anyway): 0 frames over 20ms, worst 18ms. Visual check: the bar looks identical.
 2. The category reorder and delete icons were 13px buttons with no padding, a 13px target. Each is now a
    28px button with the same glyph, a hover background and an aria-label naming the row it acts on.
+
+## Fifteenth pass: what 390 actually looks like
+Screenshots at 390, not just overflow checks, found three things:
+
+1. The chart's date labels overlapped into one grey smear ("13 No8 Nov 23 Nov 28 Nov 3 Dec 8 DeDec"). The
+   label spacing assumed six labels always fit; on a 390px screen six "28 Nov" labels do not. Spacing now
+   comes from the plot width (64px per label) and the last label is not drawn on top of a regular one.
+   After: "13 Nov, 23 Nov, 3 Dec, 12 Dec".
+2. "Average order Rs 2,912.57": an average is a whole number of rupees, and the app prints rupees. Rounded
+   to the rupee on both the current and previous period so the delta is computed on the same basis.
+3. The rail's plan card said "All features on" whenever the plan had not loaded yet. That is a fact, not a
+   placeholder. It shows a dash until the shop answers.

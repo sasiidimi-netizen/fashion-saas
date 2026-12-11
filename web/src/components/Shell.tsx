@@ -115,6 +115,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const { unread } = useNotifications();
   const needsYou = (counts.new ?? 0) + (counts.preparing ?? 0) + (counts.ready ?? 0);
   const pl = planLabel(plan);
+  // Until the shop answers, the rail must not claim the plan is fine: "All features on" is a fact,
+  // not a placeholder.
+  const planKnown = !!plan;
   const host = storefrontHost(frontUrl);
 
   useEffect(() => { setMenu(false); }, [loc.pathname]);
@@ -186,7 +189,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-2 text-2xs font-semibold text-white">
             <Sparkles size={12} /> {pl.name}
           </div>
-          <p className="mt-0.5 text-2xs text-railMut">{pl.note || 'All features on'}</p>
+          <p className="mt-0.5 text-2xs text-railMut">{!planKnown ? '—' : pl.note || 'All features on'}</p>
           <Link to="/account" className="mt-2 flex items-center gap-1 text-2xs font-semibold text-white hover:underline">
             Manage plan <ArrowUpRight size={11} />
           </Link>

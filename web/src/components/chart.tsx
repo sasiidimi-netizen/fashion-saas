@@ -31,7 +31,9 @@ export function AreaChart({ data, height = 200, format, className }: { data: Poi
   const area = `${line} L ${x(data.length - 1).toFixed(1)} ${y(0)} L ${x(0).toFixed(1)} ${y(0)} Z`;
   // with no sales at all, one flat ₹0 label beats a ₹0.01 tick from rounding
   const ticks = peak ? [0, 0.5, 1].map((f) => Math.round(max * f)) : [0];
-  const labelEvery = Math.max(1, Math.ceil(data.length / 6));
+  const perLabel = 64; // about the width of "28 Nov" plus a gap
+  const fits = Math.max(2, Math.floor((W - padL - padR) / perLabel));
+  const labelEvery = Math.max(1, Math.ceil(data.length / fits));
 
   return (
     <div className={className} ref={wrap}>
@@ -60,7 +62,7 @@ export function AreaChart({ data, height = 200, format, className }: { data: Poi
           ))}
           <path d={area} fill={`url(#g${id})`} />
           <path d={line} fill="none" stroke="#0D0D0D" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          {data.map((d, i) => (i % labelEvery === 0 || i === data.length - 1) && (
+          {data.map((d, i) => ((i % labelEvery === 0 && data.length - 1 - i >= labelEvery * 0.6) || i === data.length - 1) && (
             <text key={d.label + i} x={x(i)} y={H - 8} textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'} fontSize={12} fill="#6E6E6E">
               {d.label}
             </text>

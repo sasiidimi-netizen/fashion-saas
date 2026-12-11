@@ -43,8 +43,8 @@ export default function Analytics() {
 
   const s = rangeQ.data;
   const prev = prevQ.data;
-  const aov = s && s.orders ? Math.round(s.total_paise / s.orders) : 0;
-  const prevAov = prev && prev.orders ? Math.round(prev.total_paise / prev.orders) : 0;
+  const aov = s && s.orders ? Math.round(s.total_paise / s.orders / 100) * 100 : 0;
+  const prevAov = prev && prev.orders ? Math.round(prev.total_paise / prev.orders / 100) * 100 : 0;
   const pct = (a: number, b: number) => (b > 0 ? Math.round(((a - b) / b) * 100) : null);
   const units = (dashQ.data?.top_products ?? []).reduce((a, p) => a + p.qty, 0);
   const repeat = useMemo(() => {
