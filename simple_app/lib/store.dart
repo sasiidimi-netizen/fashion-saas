@@ -304,7 +304,8 @@ class _StoreTabState extends State<StoreTab> {
       },
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 24),
+        // Clear the floating nav pill: the last card must scroll out from under it.
+        padding: const EdgeInsets.only(bottom: 104),
         children: [
           Container(
             margin: const EdgeInsets.only(bottom: 18),

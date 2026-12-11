@@ -648,6 +648,9 @@ class _SettingsTabState extends State<SettingsTab> {
       // chevron stays put. The whole value is in the editor the row opens. The storefront
       // note is the one exception: it is a sentence, so it gets two lines before it cuts.
       child: Row(
+        // Top-align: a two-line value (the storefront note) must not leave the label
+        // reading as part of its second line.
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Flexible(
             flex: 0,

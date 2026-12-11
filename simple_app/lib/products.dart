@@ -724,8 +724,9 @@ class _ProductsTabState extends State<ProductsTab> {
             ),
           ],
         ),
-        // soft fade under the action button so cards slide away under it, never chopped hard
-        Positioned(left: 0, right: 0, bottom: 0, height: 96, child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [bg.withValues(alpha: 0), bg.withValues(alpha: 0.96)], stops: const [0, 0.55]))))),
+        // Soft fade under the action button so cards wash out well before they reach it, never
+        // chopped hard. Tall enough to reach near-opaque at the button's top edge.
+        Positioned(left: 0, right: 0, bottom: 0, height: 168, child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [bg.withValues(alpha: 0), bg.withValues(alpha: 0.97)], stops: const [0, 0.45]))))),
         Positioned(
           right: 20,
           bottom: 16,
