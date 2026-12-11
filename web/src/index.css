@@ -11,6 +11,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 .tnum, td { font-variant-numeric: tabular-nums; }
+/* an anchored section lands below the app header and the sticky page head, not under them */
+section[id] { scroll-margin-top: 132px; }
 *:focus-visible { outline: 2px solid #0D0D0D; outline-offset: 2px; border-radius: 10px; }
 ::selection { background: #0D0D0D; color: #fff; }
 /* A press is felt, not inferred: every clickable surface dips on the way down. */

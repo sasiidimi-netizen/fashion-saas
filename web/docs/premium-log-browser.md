@@ -79,3 +79,16 @@ sentence now uses the app's line: "Share your shop link. Orders show up here as 
 Still different on purpose: the web's delivery flow has a packed step the app collapses, so its row action
 reads "Mark packed" where the app says "Mark shipped". That is a flow difference, not a wording one, and
 changing it would change behaviour, so it is flagged rather than changed.
+
+## Fourth pass: Storefront
+Source: Shopify admin's settings pages, which keep the save action and the section index in view the
+whole way down, and Polaris's rule that a nav must show the current section.
+
+- The side nav now marks the section you are in. It picks the last heading whose top has crossed the
+  reading line (140px), measured on scroll in one rAF, rather than an IntersectionObserver, because the
+  observer reported "Brand" while the viewport was showing Store details.
+- The page head (title, Preview, Save all) is sticky below the app header, so Save is reachable from any
+  section of a long form. First attempt pinned it at top 0 and it collided with the app's own header,
+  cutting the title in half; the screenshot caught it and it now sits at top 14 with the header's height.
+- Anchored sections get scroll-margin-top 132px, so a jump from the side nav does not land the heading
+  underneath the sticky bars.

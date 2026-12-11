@@ -45,6 +45,7 @@ export default function Storefront() {
   const [notify, setNotify] = useState(true);
   const [slideshow, setSlideshow] = useState(false);
   const [ready, setReady] = useState(false);
+  const [activeSection, setActiveSection] = useState('brand');
   const [zoneName, setZoneName] = useState('');
   const [zoneFee, setZoneFee] = useState('');
 
@@ -165,6 +166,28 @@ export default function Storefront() {
   const zones: { id: string; name: string; fee_paise: number }[] = s?.zones ?? [];
   const slides: string[] = s?.slides ?? [];
 
+  // The sub-nav has to say where you are. The section whose heading last crossed the top of the
+  // reading area wins, which is what a person means by "where I am" on a long settings page.
+  useEffect(() => {
+    let raf = 0;
+    const pick = () => {
+      raf = 0;
+      const line = 140;
+      let current = SECTIONS[0].id;
+      for (const x of SECTIONS) {
+        const el = document.getElementById(x.id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top - line <= 0) current = x.id;
+      }
+      setActiveSection(current);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(pick); };
+    pick();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); if (raf) cancelAnimationFrame(raf); };
+  }, []);
+
   // Editing a storefront that never loaded would save blanks over the seller's real settings,
   // so the form stays closed until the settings are actually here.
   if (sQ.isLoading) return (
@@ -182,6 +205,7 @@ export default function Storefront() {
 
   return (
     <div className="fade-up">
+      <div className="sticky top-14 z-[5] -mx-6 -mt-6 mb-5 border-b border-line bg-bg/95 px-6 pb-2.5 pt-3 backdrop-blur [&>div]:mb-0">
       <PageHead
         title="Storefront"
         subtitle="What buyers see when they open your link"
@@ -190,12 +214,16 @@ export default function Storefront() {
           <Button variant="primary" loading={patch.isPending} onClick={() => patch.mutate({ name, tagline, about, instagram, address, returns, footer_note: footerNote, whatsapp, brand_color: color, pay_note: payNote, pickup, delivery, paused, notify, slideshow })}>Save all</Button>
         </>}
       />
+      </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[200px_1fr]">
         <nav className="hidden lg:block">
           <div className="sticky top-20 space-y-0.5">
             {SECTIONS.map((x) => (
-              <a key={x.id} href={`#${x.id}`} className="block rounded-btn px-2.5 py-1.5 text-sm font-medium text-ink2 hover:bg-black/[.05] hover:text-ink">{x.label}</a>
+              <a key={x.id} href={`#${x.id}`} aria-current={activeSection === x.id ? 'true' : undefined}
+                className={activeSection === x.id
+                  ? 'block rounded-btn bg-black/[.06] px-2.5 py-1.5 text-sm font-semibold text-ink'
+                  : 'block rounded-btn px-2.5 py-1.5 text-sm font-medium text-ink2 hover:bg-black/[.05] hover:text-ink'}>{x.label}</a>
             ))}
           </div>
         </nav>
