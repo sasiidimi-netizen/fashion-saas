@@ -2967,6 +2967,50 @@ void main() {
     expect(find.textContaining('No account found'), findsOneWidget);
     expect(find.text('Name your shop'), findsNothing);
   });
+
+  testWidgets('no tap is swallowed: bell rows and the action card open Orders every time', (t) async {
+    orders = [order('o1', 'new')];
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(theme: buildTheme(), home: Gate(a, key: UniqueKey())), h: 2400);
+    await t.pump(const Duration(seconds: 3));
+    final shop = (t.widget(find.byType(Tabs)) as Tabs).shop;
+
+    // Repeated taps, each after the sheet has closed again: the latch this replaces only failed
+    // on the second and later asks, so a single round would have missed it.
+    var tries = 0, dropped = 0;
+    for (var round = 0; round < 3; round++) {
+      shop.openTab(0);
+      await t.pump(const Duration(seconds: 1));
+      await t.tap(find.byKey(const Key('bell')));
+      await t.pump(const Duration(seconds: 1));
+      final rows = find.descendant(of: find.byType(BottomSheet), matching: find.byType(InkWell));
+      expect(rows, findsWidgets, reason: 'the bell sheet must list the orders waiting');
+      // ignore: avoid_print
+      print('TAPCOUNT round $round: ${rows.evaluate().length} rows, texts ${find.descendant(of: find.byType(BottomSheet), matching: find.byType(Text)).evaluate().map((e) => (e.widget as Text).data).toList()}');
+      tries++;
+      await t.tap(rows.first);
+      await t.pump(const Duration(seconds: 1));
+      if (shop.tab != 2) dropped++;
+    }
+    // ignore: avoid_print
+    print('TAPCOUNT bell rows: $dropped dropped of $tries');
+    expect(dropped, 0);
+
+    var cardTries = 0, cardDropped = 0;
+    for (var round = 0; round < 3; round++) {
+      shop.openTab(0);
+      await t.pump(const Duration(seconds: 1));
+      final card = find.textContaining('Ship ');
+      if (card.evaluate().isEmpty) break;
+      cardTries++;
+      await t.tap(card.first);
+      await t.pump(const Duration(seconds: 1));
+      if (shop.tab != 2) cardDropped++;
+    }
+    // ignore: avoid_print
+    print('TAPCOUNT action card: $cardDropped dropped of $cardTries');
+    expect(cardDropped, 0);
+  });
 }
 
 class _ImgClient implements HttpClient {
