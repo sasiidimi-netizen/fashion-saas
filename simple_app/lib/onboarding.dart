@@ -7,6 +7,7 @@ import 'auth.dart';
 import 'home.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'i18n.dart';
+import 'theme.dart';
 import 'countries.dart';
 import 'phone_field.dart';
 
@@ -158,12 +159,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   }
 
   Widget otpView() => ListView(padding: EdgeInsets.zero, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
-        const SizedBox(height: 14), dots(2, 3),
+        const SizedBox(height: 12), dots(2, 3),
         const SizedBox(height: 60),
         st(0, head('Check your email', 'We sent a 6-digit code to ${email.text.trim()}.')),
-        const SizedBox(height: 26),
+        const SizedBox(height: 24),
         st(1, Padding(
-          padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(padding: const EdgeInsets.only(left: 2, bottom: 7), child: Text('Code', style: _ts(13, FontWeight.w700, _ink))),
             TextField(
@@ -175,20 +176,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
               decoration: InputDecoration(
                 filled: true, fillColor: Colors.white,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: _line)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: _pink, width: 1.4)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(kRadiusBtn), borderSide: const BorderSide(color: _line)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(kRadiusBtn), borderSide: const BorderSide(color: _pink, width: 1.4)),
               ),
             ),
           ]),
         )),
         errLine(authErr),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         cta('Verify', otpGo, busy: otpBusy),
         Center(child: GestureDetector(
           key: const Key('otp_resend'),
           behavior: HitTestBehavior.opaque,
           onTap: otpCool > 0 || otpBusy ? null : otpResend,
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14), child: Text(otpCool > 0 ? 'Resend code in ${otpCool}s' : 'Resend code',
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14), child: Text(otpCool > 0 ? 'Resend code in ${otpCool}s' : 'Resend code',
               textAlign: TextAlign.center, style: _ts(13.5, FontWeight.w700, otpCool > 0 ? _mut : _pink))),
         )),
         Center(child: GestureDetector(
@@ -214,7 +215,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   }
 
   Widget googleBtn() => Padding(
-        padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
         child: pressable(authBusy || gBusy ? null : googleGo, Container(
           width: double.infinity, height: 52,
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: _line, width: 1)),
@@ -370,18 +371,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
             ])),
             livePill(),
           ]),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Container(height: 1, color: _line),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Row(children: [
             for (var i = 0; i < 3; i++) ...[
               if (i > 0) const SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Container(height: 64, decoration: BoxDecoration(
                   gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF0F0EE), Color(0xFFE2E2DF)]),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(kRadiusBtn),
                 ), child: Center(child: Icon(const [Icons.checkroom_outlined, Icons.dry_cleaning_outlined, Icons.shopping_bag_outlined][i], size: 24, color: const Color(0xFFB9B9B4)))),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text(const ['Cotton Kurta', 'Palazzo Pant', 'Silk Dupatta'][i], maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: _ts(10.5, FontWeight.w700, _ink, ls: -0.1)),
                 Text(const ['Rs 899', 'Rs 749', 'Rs 499'][i], style: _ts(9.5, FontWeight.w700, _mut)),
@@ -412,7 +413,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   Widget field(String label, TextEditingController c,
           {TextInputType? kb, bool secret = false, String? hint, void Function(String)? onChanged, TextInputAction? action, VoidCallback? onSubmit, Iterable<String>? hints}) =>
       Padding(
-        padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(padding: const EdgeInsets.only(left: 2, bottom: 7), child: Text(label, style: _ts(13, FontWeight.w700, _ink))),
           TextField(
@@ -424,8 +425,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
               hintText: hint, hintStyle: _ts(14.5, FontWeight.w500, _faint),
               filled: true, fillColor: Colors.white,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: _line)),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: _pink, width: 1.4)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(kRadiusBtn), borderSide: const BorderSide(color: _line)),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(kRadiusBtn), borderSide: const BorderSide(color: _pink, width: 1.4)),
               suffixIcon: secret
                   ? IconButton(icon: Icon(showPw ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20, color: _faint),
                       onPressed: () => setState(() => showPw = !showPw))
@@ -444,9 +445,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   Widget welcome() => Column(children: [
         const Spacer(flex: 34),
         st(0, logo(92)),
-        const SizedBox(height: 26),
+        const SizedBox(height: 24),
         st(1, Text('S H O P M A T E', style: _ts(12, FontWeight.w700, _faint, ls: 2))),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         st(2, head('Your shop, live in minutes.', 'Your own online clothing store, without the cost or complexity of building a website.')),
         const Spacer(flex: 40),
         st(3, cta('Get started', () { signin = false; goPage(1); })),
@@ -461,7 +462,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
       ]);
 
   Widget problem() => Column(children: [
-        const SizedBox(height: 14), dots(0, 3),
+        const SizedBox(height: 12), dots(0, 3),
         const Spacer(flex: 14),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 22),
@@ -481,7 +482,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
       ]);
 
   Widget howItWorks() => Column(children: [
-        const SizedBox(height: 14), dots(1, 3),
+        const SizedBox(height: 12), dots(1, 3),
         const Spacer(flex: 12),
         st(0, Padding(padding: const EdgeInsets.symmetric(horizontal: 22), child: previewCard('Fairy Fashion'))),
         const Spacer(flex: 14),
@@ -491,30 +492,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
       ]);
 
   Widget auth() => otpMode ? otpView() : ListView(padding: EdgeInsets.zero, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
-        const SizedBox(height: 14), dots(2, 3),
+        const SizedBox(height: 12), dots(2, 3),
         const SizedBox(height: 60),
         st(0, head(signin ? 'Welcome back' : 'Create your account', signin ? 'Sign in to your shop.' : 'Set up your shop in a minute.')),
-        const SizedBox(height: 26),
+        const SizedBox(height: 24),
         st(1, field('Email', email, kb: TextInputType.emailAddress, action: TextInputAction.next, hints: const [AutofillHints.email])),
         st(2, field('Password', pw, secret: true, action: TextInputAction.done, onSubmit: authGo, hints: [signin ? AutofillHints.password : AutofillHints.newPassword])),
         errLine(authErr),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         cta(signin ? 'Sign in' : 'Continue', gBusy ? null : authGo, busy: authBusy),
         Padding(padding: const EdgeInsets.only(bottom: 12), child: Center(child: Text('or', style: _ts(13, FontWeight.w600, _mut)))),
         googleBtn(),
         Center(child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: authBusy || gBusy ? null : () => setState(() { signin = !signin; authErr = null; }),
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14), child: Text(signin ? 'New to Shopmate? Create an account' : 'Already have an account? Sign in',
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14), child: Text(signin ? 'New to Shopmate? Create an account' : 'Already have an account? Sign in',
               textAlign: TextAlign.center, style: _ts(13, FontWeight.w600, _mut))),
         )),
       ]);
 
   Widget shop() => ListView(padding: EdgeInsets.zero, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
-        const SizedBox(height: 14), dots(2, 3),
-        const SizedBox(height: 22),
+        const SizedBox(height: 12), dots(2, 3),
+        const SizedBox(height: 24),
         st(0, Padding(padding: const EdgeInsets.symmetric(horizontal: 22), child: previewCard(shopName.text.trim()))),
-        const SizedBox(height: 22),
+        const SizedBox(height: 24),
         st(1, Padding(padding: const EdgeInsets.symmetric(horizontal: 22), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Name your shop', style: _ts(26, FontWeight.w700, _ink, ls: -0.7)),
           const SizedBox(height: 8),
@@ -522,9 +523,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         ]))),
         const SizedBox(height: 20),
         st(2, field('Shop name', shopName, onChanged: (_) => setState(() {}), action: TextInputAction.next)),
-        st(3, Padding(padding: const EdgeInsets.fromLTRB(22, 0, 22, 14), child: PhoneField(controller: wa, country: waCountry, action: TextInputAction.done, onSubmit: shopGo))),
+        st(3, Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 14), child: PhoneField(controller: wa, country: waCountry, action: TextInputAction.done, onSubmit: shopGo))),
         errLine(shopErr),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         cta('Continue', shopGo, busy: shopBusy),
         if (widget.shopOnly) Center(child: GestureDetector(
           key: const Key('shop_signout'),
@@ -534,7 +535,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
             if (!mounted) return;
             Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => OnboardingScreen(widget.api, startSignin: true)), (_) => false);
           },
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14), child: Text('Use a different account', style: _ts(13, FontWeight.w600, _mut))),
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14), child: Text('Use a different account', style: _ts(13, FontWeight.w600, _mut))),
         )),
       ]);
 
@@ -545,7 +546,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
           decoration: const BoxDecoration(color: _pink, shape: BoxShape.circle),
           child: const Icon(Icons.check_outlined, color: Colors.white, size: 40),
         )),
-        const SizedBox(height: 30),
+        const SizedBox(height: 32),
         st(1, head("You're all set!", 'Your shop link is ready. Add your first product and share it.')),
         const Spacer(flex: 40),
         st(2, cta('Go to home', done)),

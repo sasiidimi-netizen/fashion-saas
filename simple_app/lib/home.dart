@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
+import 'fixture.dart';
 import 'onboarding.dart';
 import 'i18n.dart';
 import 'orders.dart';
@@ -29,8 +30,11 @@ Future<String?> checkForUpdate(BuildContext context, Api api, {bool manual = fal
     final min = (r['min_code'] as num?)?.toInt() ?? 0;
     final url = Uri.tryParse('${r['url'] ?? ''}');
     if (url == null || !context.mounted) return null;
-    final force = kBuildCode < min;
-    if (!force && kBuildCode >= latest) return manual ? 'You have the latest version.' : null;
+    // A missing or zero code is a server with nothing to say, not a reason to nag the seller.
+    if (latest <= 0) return manual ? 'Could not check right now.' : null;
+    final force = buildCode < min;
+    // This build is at least as new as the release on offer: never prompt it towards its own version.
+    if (!force && buildCode >= latest) return manual ? 'You have the latest version.' : null;
     updateShown = true;
     final apk = Uri.tryParse('${r['apk_url'] ?? ''}');
     await showDialog<void>(
@@ -62,7 +66,11 @@ class Shop {
   String get base => '/v1/stores/$id';
   /// The shop's own surge.sh address once it exists; until then the worker link.
   String? front;
-  String get url => (front != null && front!.isNotEmpty) ? front! : '${api.base}/s/$slug';
+  // The preview serves its own storefront at /s/<slug> on whatever host it is opened from, so a tap on
+  // "See my store" lands on a page that exists instead of the live workers host.
+  String get url => (front != null && front!.isNotEmpty)
+      ? front!
+      : (kFixture ? '${Uri.base.origin}/s/$slug' : '${api.base}/s/$slug');
   /// The tab on screen (0 store, 1 products, 2 orders, 3 settings). Hidden tabs skip their timed reload.
   int tab = 0;
   final ValueNotifier<int> orderBadge = ValueNotifier(0);
@@ -177,11 +185,10 @@ class _GateState extends State<Gate> {
     if (noShop) return OnboardingScreen(widget.api, shopOnly: true);
     if (shop != null) return Tabs(shop!);
     final off = widget.api.status.value == 1;
+    if (err == null) return const Scaffold(body: SafeArea(child: StoreSkeleton()));
     return Scaffold(
       body: Center(
-        child: err == null
-            ? const CircularProgressIndicator(color: ink)
-            : Padding(
+        child: Padding(
                 padding: const EdgeInsets.all(28),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Container(
@@ -190,11 +197,17 @@ class _GateState extends State<Gate> {
                     child: Icon(off ? Icons.wifi_off_outlined : Icons.cloud_off_outlined, size: 40, color: brand),
                   ),
                   const SizedBox(height: 20),
-                  Text(off ? 'You are offline' : 'Cannot connect', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
+                  Text(off ? 'You are offline' : 'Cannot connect', style: const TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
                   const SizedBox(height: 8),
-                  Text(err!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF616161))),
-                  const SizedBox(height: 6),
-                  const Text('We will try again by ourselves.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF616161), fontSize: 12)),
+                  ConstrainedBox(
+                    // One sentence per line, so the last line is never a single orphaned word.
+                    constraints: const BoxConstraints(maxWidth: 300),
+                    child: Text(
+                      err!.contains('. ') ? err!.split('. ').map((x) => x.trim()).join('.\n') : err!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: mut, fontSize: Tx.body, height: 1.35),
+                    ),
+                  ),
                   const SizedBox(height: 20),
                   Big(t('retry'), load),
                 ]),
@@ -222,7 +235,7 @@ class OfflineBanner extends StatelessWidget {
                   child: Row(children: [
                     Icon(v == 1 ? Icons.wifi_off_outlined : Icons.cloud_off_outlined, size: 16, color: const Color(0xFF8A6116)),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(v == 1 ? 'Offline, showing saved data' : 'Server not answering, showing saved data', style: const TextStyle(fontSize: 12, color: Color(0xFF8A6116)), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    Expanded(child: Text(v == 1 ? 'Offline, showing saved data' : 'Server not answering, showing saved data', style: const TextStyle(fontSize: Tx.cap, color: Color(0xFF8A6116)), maxLines: 1, overflow: TextOverflow.ellipsis)),
                   ]),
                 ),
         ),
@@ -238,7 +251,16 @@ class Tabs extends StatefulWidget {
 
 class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   int ix = 0;
-  late final AnimationController _fade = AnimationController(vsync: this, duration: kQuick, value: 1);
+  // Tab switch: the incoming page fades up 6 px in 180 ms. Direction follows the tab order, so a
+  // move right rises from below and a move left settles from above - the switch reads as movement
+  // instead of a flash. The old page leaves at once (IndexedStack); the fade hides the swap.
+  late final AnimationController _fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 200), value: 1);
+  int _dir = 1;
+  // Reduced motion: the platform flag, not a setting of our own. The page change stays instant in
+  // position (no rise) and the crossfade goes very short rather than to zero, because a hard cut
+  // on a page change reads as a glitch. ?reduce=1 is a preview-only hook, same as ?err and ?slow.
+  bool _reduce = false;
+  static bool get _forceReduce => Uri.base.queryParameters['reduce'] == '1';
   Timer? poll;
   void startPoll() { poll?.cancel(); poll = Timer.periodic(const Duration(seconds: 30), (_) => widget.shop.tick.value++); }
   @override
@@ -246,7 +268,7 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerPr
     if (s == AppLifecycleState.resumed) { widget.shop.tick.value++; startPoll(); }
     else { poll?.cancel(); poll = null; }
   }
-  void jump() { final v = widget.shop.goTab.value; if (v >= 0 && mounted) { setState(() => ix = v); widget.shop.tab = v; widget.shop.tick.value++; widget.shop.goTab.value = -1; } }
+  void jump() { final v = widget.shop.goTab.value; if (v >= 0 && mounted) { setState(() { _dir = v >= ix ? 1 : -1; ix = v; }); _fade.forward(from: 0); widget.shop.tab = v; widget.shop.tick.value++; widget.shop.goTab.value = -1; } }
   void _back() { widget.shop.tick.value++; }
   /// While locked the Store tab is not on screen, so this checks on every tick whether the plan is back (paid, or the switch turned off).
   Future<void> _unlockCheck() async {
@@ -258,6 +280,15 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerPr
       if (pl is Map && mounted) s.locked.value = pl['locked'] == true;
     } catch (_) {/* stays locked until the next try */}
   }
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduce = (MediaQuery.maybeOf(context)?.disableAnimations ?? false) || _forceReduce;
+    if (reduce != _reduce) _reduce = reduce;
+    final want = reduce ? const Duration(milliseconds: 80) : const Duration(milliseconds: 200);
+    if (_fade.duration != want) _fade.duration = want;
+  }
+
   @override
   void initState() { super.initState(); widget.shop.api.reconnected.addListener(_back); widget.shop.goTab.addListener(jump); widget.shop.tick.addListener(_unlockCheck); WidgetsBinding.instance.addObserver(this); startPoll(); }
   @override
@@ -276,14 +307,24 @@ class _TabsState extends State<Tabs> with WidgetsBindingObserver, SingleTickerPr
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
           if (didPop) { return; }
-          if (ix != 0) { setState(() => ix = 0); s.tab = 0; s.tick.value++; }
+          if (ix != 0) { setState(() { _dir = -1; ix = 0; }); _fade.forward(from: 0); s.tab = 0; s.tick.value++; }
           else { SystemNavigator.pop(); }
         },
         child: Scaffold(
-        body: SafeArea(bottom: false, child: Column(children: [Expanded(child: FadeTransition(opacity: Tween(begin: 0.4, end: 1.0).animate(CurvedAnimation(parent: _fade, curve: kEaseOut)), child: IndexedStack(index: ix, children: pages)))])),
+        body: SafeArea(bottom: false, child: Column(children: [Expanded(child: AnimatedBuilder(
+          animation: _fade,
+          builder: (_, child) {
+            // easeInOut, not kEaseOut: kEaseOut finishes most of the travel in the first 50 ms of a
+            // 200 ms run, which reads as a pop. This spends the travel across the whole duration.
+            final v = Curves.easeInOut.transform(_fade.value);
+            final rise = _reduce ? 0.0 : (1 - v) * 6 * _dir;
+            return Opacity(opacity: v, child: Transform.translate(offset: Offset(0, rise), child: child));
+          },
+          child: IndexedStack(index: ix, children: pages),
+        ))])),
         bottomNavigationBar: FloatNav(
           index: ix,
-          onTap: (i) { if (i != ix) { HapticFeedback.mediumImpact(); _fade.forward(from: 0); } setState(() => ix = i); s.tab = i; s.tick.value++; },
+          onTap: (i) { if (i != ix) { HapticFeedback.mediumImpact(); _fade.forward(from: 0); } setState(() { _dir = i >= ix ? 1 : -1; ix = i; }); s.tab = i; s.tick.value++; },
           items: [
             // The site's own four icons (store, box, shopping bag for Orders, gear), line when idle and filled when
             // chosen. No shape sits behind the chosen tab: the glyph itself carries the state.
@@ -351,8 +392,18 @@ class _FloatNavTab extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
+    final reduce = (MediaQuery.maybeOf(context)?.disableAnimations ?? false) || Uri.base.queryParameters['reduce'] == '1';
     final Widget base = NavIcon(name: item.icon, active: on, color: on ? ink : mut, cut: Colors.white, size: 22);
-    Widget icon = base;
+    // The chosen glyph settles in: a 160 ms 6% scale with the fade, so the selection lands on the
+    // icon instead of the icon changing between frames.
+    Widget icon = TweenAnimationBuilder<double>(
+      key: ValueKey<bool>(on),
+      tween: Tween(begin: (on && !reduce) ? 0.94 : 1, end: 1),
+      duration: reduce ? Duration.zero : const Duration(milliseconds: 160),
+      curve: Curves.easeInOut,
+      builder: (_, t, child) => Opacity(opacity: on ? 0.55 + 0.45 * t : 1, child: Transform.scale(scale: 0.94 + 0.06 * t, child: child)),
+      child: base,
+    );
     if (item.badge != null) {
       icon = ValueListenableBuilder<int>(valueListenable: item.badge!, builder: (_, n, _) => Badge(isLabelVisible: n > 0, label: Text('$n'), child: base));
     }
@@ -367,7 +418,7 @@ class _FloatNavTab extends StatelessWidget {
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           SizedBox(width: 40, height: 40, child: Center(child: icon)),
           const SizedBox(height: 1),
-          Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, height: 1.1, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? ink : mut)),
+          Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: Tx.micro, height: 1.1, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? ink : mut)),
         ]),
       ),
     );
