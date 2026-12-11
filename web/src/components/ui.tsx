@@ -69,7 +69,7 @@ export function CardHead({ title, subtitle, action, className }: { title: ReactN
   return (
     <div className={cx('flex items-start justify-between gap-4', className)}>
       <div className="min-w-0">
-        <h2 className="text-sm font-semibold text-ink">{title}</h2>
+        <h2 className="text-lg font-semibold text-ink">{title}</h2>
         {subtitle && <p className="mt-0.5 text-xs text-ink2">{subtitle}</p>}
       </div>
       {action}
