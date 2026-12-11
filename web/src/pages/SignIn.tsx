@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { Button, Field, Input } from '../components/ui';
+import { markDemo } from '../lib/demo';
 
 export default function SignIn() {
   const { signIn, signUp, sendCode, signInGoogle } = useAuth();
@@ -15,6 +16,24 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [demoBusy, setDemoBusy] = useState(false);
+  const [demoErr, setDemoErr] = useState<string | null>(null);
+
+  // The account and the shop are decided on the server; nothing here chooses either.
+  const openDemo = async () => {
+    setDemoBusy(true); setDemoErr(null);
+    try {
+      const r = await fetch('/api/demo', { method: 'POST' });
+      const j: any = await r.json().catch(() => ({}));
+      if (!r.ok || !j?.ok) { setDemoErr('The demo is not available right now.'); setDemoBusy(false); return; }
+      markDemo(true);
+      try { if (j.store_id) localStorage.setItem('sm_store', j.store_id); } catch { /* private mode */ }
+      window.location.href = '/';
+    } catch {
+      setDemoErr('The demo is not available right now.');
+      setDemoBusy(false);
+    }
+  };
 
   const flip = (next: 'in' | 'up') => {
     setMode(next); setErr(null); setNote(null); setCodeSent(false); setCode('');
@@ -123,6 +142,13 @@ export default function SignIn() {
           <Button variant="secondary" className="w-full" onClick={() => signInGoogle().catch((e) => setErr(e?.message || 'Google sign-in did not finish.'))}>
             Continue with Google
           </Button>
+
+          <div className="mt-6 rounded-card border border-dashed border-line bg-surface2/50 p-3.5">
+            <p className="text-2xs font-semibold uppercase tracking-[.08em] text-mut">Demo</p>
+            <p className="mt-1 text-2xs leading-relaxed text-ink2">Look around a sample shop with real orders in it. It is read-only: nothing you do there is saved.</p>
+            <Button variant="secondary" size="sm" className="mt-2.5 w-full" loading={demoBusy} onClick={() => void openDemo()}>Open the demo shop</Button>
+            {demoErr && <p className="mt-2 text-2xs font-medium text-bad">{demoErr}</p>}
+          </div>
           <p className="mt-6 text-2xs leading-relaxed text-mut">
             {mode === 'in' ? (
               <>New here? <button type="button" onClick={() => flip('up')} className="font-medium text-ink underline underline-offset-2">Create your shop</button>, or start in the Shopmate phone app and sign in here with the same details.</>

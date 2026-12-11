@@ -16,6 +16,7 @@ export function friendly(code: string, status = 0): string {
     bad_google_token: 'Google sign-in did not work. Try again.',
     forbidden: 'You do not have access to do that.',
     no_session: 'Please sign in.',
+    demo_read_only: 'This is the demo shop, so changes are off. Sign in with your own shop to make them.',
   };
   if (m[code]) return m[code];
   if (code === 'timeout') return 'The server took too long to answer. Try again.';

@@ -33,8 +33,6 @@ export default function Products() {
 
   const all = productsQ.data?.products ?? [];
   const issues = stockIssues(all);
-  const soldOut = all.filter((p) => p.sold_out).length;
-  const low = all.filter((p) => !p.sold_out && p.stock != null && p.stock <= 3).length;
   const stockTone = (p: Product) => (p.sold_out ? 'bad' : p.stock == null ? 'muted' : p.stock === 0 ? 'bad' : p.stock <= 3 ? 'warn' : 'ok') as 'bad' | 'muted' | 'warn' | 'ok';
   const stockText = (p: Product) => (p.sold_out ? 'Sold out' : p.stock == null ? 'Not tracked' : p.stock === 0 ? 'Out of stock' : `${p.stock} in stock`);
 
@@ -42,7 +40,7 @@ export default function Products() {
     <div className="fade-up">
       <PageHead
         title="Products"
-        subtitle={productsQ.data ? `${all.length} product${all.length === 1 ? '' : 's'}${soldOut ? ` · ${soldOut} sold out` : ''}${low ? ` · ${low} running low` : ''}` : 'Loading…'}
+        subtitle={productsQ.data ? `${all.length} product${all.length === 1 ? '' : 's'}${issues.length ? ` · ${issues.length} need${issues.length === 1 ? 's' : ''} restocking` : ''}` : 'Loading…'}
         actions={<Link to="/products/new"><Button variant="primary"><Plus size={14} /> Add product</Button></Link>}
       />
 

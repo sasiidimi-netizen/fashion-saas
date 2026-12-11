@@ -10,6 +10,7 @@ import { planLabel, storefrontHost, useStore } from '../lib/store';
 import { useAuth } from '../lib/auth';
 import { Badge, cx, IconButton } from './ui';
 import type { Order, Product } from '../lib/types';
+import { isDemoSession } from '../lib/demo';
 
 // The rail lists only what the phone app has: Home, Orders, Products, Storefront, Settings.
 const nav = [
@@ -194,6 +195,11 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <div className="ml-[236px] flex min-h-screen min-w-0 flex-1 flex-col max-[1023px]:ml-[68px] max-[839px]:ml-0">
         <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-line bg-bg/85 px-6 backdrop-blur max-[839px]:hidden">
+          {isDemoSession() && (
+            <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-warnSoft px-2.5 text-2xs font-semibold text-warn">
+              <Store size={12} /> Demo shop · read-only
+            </span>
+          )}
           <div className="ml-auto flex items-center gap-2">
             {frontUrl && (
               <a href={frontUrl} target="_blank" rel="noreferrer"
@@ -203,6 +209,11 @@ export function Shell({ children }: { children: ReactNode }) {
             )}
           </div>
         </header>
+        {isDemoSession() && (
+          <div className="flex items-center justify-center gap-1.5 border-b border-warnSoft bg-warnSoft py-1.5 text-2xs font-semibold text-warn min-[840px]:hidden">
+            <Store size={12} /> Demo shop · read-only
+          </div>
+        )}
         <main className="mx-auto w-full max-w-[1280px] flex-1 px-6 py-6 max-[839px]:px-3 max-[839px]:pb-[calc(6rem+env(safe-area-inset-bottom))]">{children}</main>
       </div>
 

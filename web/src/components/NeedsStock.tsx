@@ -6,6 +6,7 @@ import { useStore } from '../lib/store';
 import { inr } from '../lib/format';
 import { sizeOrderOf, type StockIssue } from '../lib/stock';
 import { Badge, Button, Card, Thumb, useToast, cx } from './ui';
+import { isDemoSession, DEMO_OFF } from '../lib/demo';
 
 /**
  * The rows a seller acts on: what is out, what has sizes gone, what is running low,
@@ -20,10 +21,11 @@ export default function NeedsStock({ issues }: { issues: StockIssue[] }) {
   const [open, setOpen] = useState<string | null>(null);
   const [draft, setDraft] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
+  const demo = isDemoSession();
 
   const outs = issues.filter((i) => i.kind !== 'low').length;
   const lows = issues.length - outs;
-  const sub = [outs ? `${outs} need${outs === 1 ? 's' : ''} restocking` : '', lows ? `${lows} running low` : ''].filter(Boolean).join(' · ');
+  const sub = [outs ? `${outs} sold out` : '', lows ? `${lows} running low` : '', demo ? 'read-only demo' : ''].filter(Boolean).join(' · ');
 
   function openPanel(i: StockIssue) {
     if (open === i.p.id) { setOpen(null); return; }
@@ -49,8 +51,8 @@ export default function NeedsStock({ issues }: { issues: StockIssue[] }) {
       void qc.invalidateQueries({ queryKey: ['products'] });
       void qc.invalidateQueries({ queryKey: ['dashboard'] });
       void qc.invalidateQueries({ queryKey: ['lite'] });
-    } catch {
-      toast.push('Could not save the stock. Try again.', 'bad');
+    } catch (e: any) {
+      toast.push(e?.message || 'Could not save the stock. Try again.', 'bad');
     } finally {
       setBusy(false);
     }
@@ -103,7 +105,9 @@ export default function NeedsStock({ issues }: { issues: StockIssue[] }) {
                   <Badge tone={i.kind === 'low' ? 'warn' : 'bad'} className="max-[639px]:hidden">
                     {i.kind === 'out' ? 'Sold out' : i.kind === 'partial' ? 'Sizes gone' : 'Low'}
                   </Badge>
-                  <Button size="sm" variant="secondary" onClick={() => openPanel(i)}>{isOpen ? 'Close' : 'Restock'}</Button>
+                  {!isOpen && (
+                    <Button size="sm" variant="secondary" disabled={demo} title={demo ? DEMO_OFF : undefined} onClick={() => openPanel(i)}>Restock</Button>
+                  )}
                 </div>
 
                 {isOpen && (

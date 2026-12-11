@@ -90,6 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(() => {
     void fetch('/api/v1/auth/signout', { method: 'POST', credentials: 'same-origin' });
+    try { localStorage.removeItem('sm_demo'); } catch { /* private mode */ }
     setToken(''); setSignedIn(false); setEmail('');
   }, []);
 

@@ -18,6 +18,17 @@ export const onRequest: PagesFunction = async ({ request, params }) => {
     return new Response(JSON.stringify({ ok: true }), { headers: { 'content-type': 'application/json', 'set-cookie': setCookie('', 0) } });
   }
 
+  // A demo session reads everything and writes nothing: the demo shop is a public front
+  // door, so no stranger can change it, message a buyer or file a payment reference.
+  const isDemo = readCookie(request, 'sm_demo') === '1';
+  const method = request.method.toUpperCase();
+  // Signing in, refreshing the session and signing out are not shop writes: a demo visitor
+  // must still be able to sign into their own shop from the demo.
+  const AUTH_PATHS = new Set(['v1/auth/refresh', 'v1/auth/login', 'v1/auth/google', 'v1/auth/register', 'v1/auth/otp/send', 'v1/auth/signout']);
+  if (isDemo && !['GET', 'HEAD', 'OPTIONS'].includes(method) && !AUTH_PATHS.has(path)) {
+    return new Response(JSON.stringify({ error: 'demo_read_only' }), { status: 403, headers: { 'content-type': 'application/json' } });
+  }
+
   const headers = new Headers();
   for (const h of ['authorization', 'content-type', 'accept']) { const v = request.headers.get(h); if (v) headers.set(h, v); }
   let body: BodyInit | null = request.method === 'GET' || request.method === 'HEAD' ? null : request.body;
