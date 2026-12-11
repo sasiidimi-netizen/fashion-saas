@@ -3092,13 +3092,20 @@ void main() {
     await pumpApp(t, MaterialApp(theme: buildTheme(), home: Gate(a, key: UniqueKey())), h: 2400);
     await t.pump(const Duration(seconds: 2));
     final during = t.getRect(find.byType(SalesCard));
-    final bones = find.descendant(of: find.byType(SalesCard), matching: find.byType(SkeletonScope)).evaluate().length;
+    // What matters is not which skeleton widget is used but that no figure is claimed before
+    // the answer exists: "0" must only ever mean a real zero.
+    final moneyDuring = find.descendant(of: find.byType(SalesCard), matching: find.textContaining('Rs')).evaluate().length;
     // ignore: avoid_print
-    print('CHECK item10 loading: skeleton in card=$bones, card height=${during.height.toStringAsFixed(1)}');
+    print('CHECK item10 loading: figures shown while loading=$moneyDuring, card height=${during.height.toStringAsFixed(1)}');
+    expect(moneyDuring, 0, reason: 'no figure may be drawn before the answer arrives');
     salesGate!.complete();
     salesGate = null;
     await t.pump(const Duration(seconds: 3));
     final after = t.getRect(find.byType(SalesCard));
+    final moneyAfter = find.descendant(of: find.byType(SalesCard), matching: find.textContaining('Rs')).evaluate().length;
+    // ignore: avoid_print
+    print('CHECK item10 after load: figures shown=$moneyAfter');
+    expect(moneyAfter, greaterThan(0));
     // ignore: avoid_print
     print('CHECK item5 card height after load=${after.height.toStringAsFixed(1)} (delta ${(after.height - during.height).toStringAsFixed(1)})');
     expect((after.height - during.height).abs() < 1.0, isTrue, reason: 'the card must not jump when data arrives');
