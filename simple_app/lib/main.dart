@@ -38,9 +38,18 @@ class ShopLinkApp extends StatelessWidget {
           // Preview hook: ?scale=1.3 renders the app at a system text size the way an Android
           // device set to Large would, so text-size defects can be seen instead of guessed.
           builder: (context, child) {
+            if (child == null) return const SizedBox.shrink();
             final s = double.tryParse(Uri.base.queryParameters['scale'] ?? '');
-            if (s == null || s <= 0 || s > 2 || child == null) return child ?? const SizedBox.shrink();
-            return MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(s)), child: child);
+            if (s != null && s > 0 && s <= 2) {
+              return MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(s)), child: child);
+            }
+            // The design is matched at the platform's default text size. Android's Large and Huge
+            // display-font settings rescale the whole app, so the same APK stops looking like the
+            // same app and the layouts tuned to the reference fall apart. One hard clamp at the
+            // root, so every screen and every MediaQuery read underneath inherits it: a phone set
+            // to 2.0 still shows this app at 1.2, never larger and never smaller than default.
+            final ts = MediaQuery.textScalerOf(context).clamp(minScaleFactor: 1.0, maxScaleFactor: 1.2);
+            return MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: ts), child: child);
           },
           home: api.signedIn ? Gate(api) : _WebFrame(OnboardingScreen(api, startSignin: true)),
         ),
