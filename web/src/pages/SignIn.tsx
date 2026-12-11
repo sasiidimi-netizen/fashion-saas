@@ -145,7 +145,7 @@ export default function SignIn() {
 
           <div className="mt-6 rounded-card border border-dashed border-line bg-surface2/50 p-3.5">
             <p className="text-2xs font-semibold uppercase tracking-[.08em] text-mut">Demo</p>
-            <p className="mt-1 text-2xs leading-relaxed text-ink2">Look around a sample shop with real orders in it. It is read-only: nothing you do there is saved.</p>
+            <p className="mt-1 text-2xs leading-relaxed text-ink2">Look around a sample shop with sample orders in it. It is read-only: nothing you do there is saved.</p>
             <Button variant="secondary" size="sm" className="mt-2.5 w-full" loading={demoBusy} onClick={() => void openDemo()}>Open the demo shop</Button>
             {demoErr && <p className="mt-2 text-2xs font-medium text-bad">{demoErr}</p>}
           </div>

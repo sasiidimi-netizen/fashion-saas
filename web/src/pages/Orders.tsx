@@ -8,6 +8,7 @@ import type { Order } from '../lib/types';
 import { inr, plural, when } from '../lib/format';
 import { label, nextStep, tone } from '../lib/status';
 import { Badge, Button, Empty, Input, LoadingRows, PageHead, Select, Tabs, Td, Th, Table, Row, useNarrow, useToast } from '../components/ui';
+import { isDemoSession } from '../lib/demo';
 
 const toneMap = { ok: 'ok', warn: 'warn', bad: 'bad', info: 'info', muted: 'muted' } as const;
 
@@ -127,10 +128,13 @@ export default function Orders() {
                     </div>
                   </div>
                 </Link>
-                {step && (
+                {step && (isDemoSession() ? (
+                  // A demo cannot move an order, so the control says why instead of failing after the tap.
+                  <div className="mt-2 flex h-8 w-full items-center justify-center rounded-btn bg-surface2 text-2xs font-semibold text-mut ring-1 ring-line">Off in demo</div>
+                ) : (
                   <Button size="sm" variant="secondary" className="mt-2 w-full" loading={move.isPending && move.variables?.id === o.id}
                     onClick={() => move.mutate({ id: o.id, to: step.to })}>{step.label}</Button>
-                )}
+                ))}
               </div>
             );
           })}

@@ -105,9 +105,12 @@ export default function NeedsStock({ issues }: { issues: StockIssue[] }) {
                   <Badge tone={i.kind === 'low' ? 'warn' : 'bad'} className="max-[639px]:hidden">
                     {i.kind === 'out' ? 'Sold out' : i.kind === 'partial' ? 'Sizes gone' : 'Low'}
                   </Badge>
-                  {!isOpen && (
-                    <Button size="sm" variant="secondary" disabled={demo} title={demo ? DEMO_OFF : undefined} onClick={() => openPanel(i)}>Restock</Button>
-                  )}
+                  {!isOpen && (demo ? (
+                    // The reason sits on the control itself: a greyed button with a tooltip says nothing on a phone.
+                    <span className="inline-flex h-8 shrink-0 items-center rounded-btn bg-surface2 px-2.5 text-2xs font-semibold text-mut ring-1 ring-line">Off in demo</span>
+                  ) : (
+                    <Button size="sm" variant="secondary" onClick={() => openPanel(i)}>Restock</Button>
+                  ))}
                 </div>
 
                 {isOpen && (
