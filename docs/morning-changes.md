@@ -1,5 +1,9 @@
 # What he will notice (plain language, newest first)
 
+- A slow connection now shows the loading skeleton, however long it takes, and only the content changes when the answer lands. No more "cannot connect" on a weak signal.
+- Retry on a failed screen actually brings the orders back, and the error clears.
+- The letter on a product with no photo is readable now instead of almost invisible.
+- "1 days" now reads "1 day".
 - A screen that hits one failing request no longer keeps reloading itself in the background: the app stays calm and shows the error with its retry. That is the likeliest cause of "smooth on one phone, not the other".
 - The "showing saved data" banner only appears when the phone is really offline, not every time one request fails.
 - The sales chart's dates stay readable on a long date range at large text size: no more "6 D" cut off at the end of the axis.

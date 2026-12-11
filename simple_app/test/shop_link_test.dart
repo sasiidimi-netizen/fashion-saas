@@ -31,6 +31,7 @@ final bodies = <String, Object?>{};
 List orders = [];
 bool noSales = false;
 bool ordersFail = false; // makes the orders list answer 500, for the error-recovery check
+Completer<void>? ordersGate; // holds the orders answer open, for the slow-connection check
 bool netDown = false; // makes every call fail like a phone with no internet
 
 http.Response j(Object o, [int code = 200]) => http.Response(
@@ -254,6 +255,7 @@ MockClient server({bool hasShop = true}) => MockClient((r) async {
     });
   }
   if (p == '/v1/stores/s1/lite/orders') {
+    if (ordersGate != null) await ordersGate!.future;
     if (ordersFail) return j({'error': 'boom'}, 500);
     return j({
       'orders': orders,
@@ -419,7 +421,12 @@ void main() {
     await loadFonts();
   });
   setUp(() {
+    // A fresh secret store per test: an answer cached by an earlier test used to be restored here, so
+    // a screen could come up with yesterday's data and never make the request the test was about.
+    FlutterSecureStorage.setMockInitialValues({});
     noSales = false;
+    ordersFail = false;
+    ordersGate = null;
     pushStarts = 0;
     Push.start = (_) async {
       pushStarts++;
@@ -3231,6 +3238,83 @@ void main() {
   });
 
 
+
+  testWidgets('item 11: retry on a failed orders load brings the orders back', (t) async {
+    orders = [order('o1', 'new')];
+    ordersFail = true;
+    final a = await signedApi();
+    await pumpApp(
+      t,
+      MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)),
+      h: 2400,
+    );
+    final shop = (t.widget(find.byType(Tabs)) as Tabs).shop;
+    shop.openTab(2);
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 300));
+    }
+    final failed = find.byType(ErrorState).evaluate().length;
+    final before = find.text('Anu Mathew').evaluate().length;
+    ordersFail = false;
+    await t.tap(find.descendant(of: find.byType(ErrorState), matching: find.byType(Big)));
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 300));
+    }
+    final after = find.text('Anu Mathew').evaluate().length;
+    // ignore: avoid_print
+    print('CHECK item11 retry: error shown=$failed, orders before retry=$before, after retry=$after, '
+        'error still shown=${find.byType(ErrorState).evaluate().length}');
+    expect(failed, 1, reason: 'a failed load has to say so');
+    expect(before, 0);
+    expect(after, 1, reason: 'the retry has to bring the orders back');
+    expect(find.byType(ErrorState), findsNothing, reason: 'and clear the error once it worked');
+  });
+
+  testWidgets('item 12: a slow connection changes the content, not the screen', (t) async {
+    orders = [order('o1', 'new')];
+    ordersGate = Completer<void>();
+    addTearDown(() => ordersGate = null);
+    final a = await signedApi();
+    // Not pumpAndSettle: the loading skeleton animates forever, so settling advances fake time until
+    // the 35 second request timeout fires and a slow load looks like a failure. Fixed beats only.
+    await pumpApp(
+      t,
+      MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)),
+      h: 2400,
+      animated: true,
+    );
+    final shop = (t.widget(find.byType(Tabs)) as Tabs).shop;
+    shop.openTab(2);
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 300));
+    }
+    final stripWhileLoading = t.getRect(find.byKey(const Key('ordertab_new')));
+    final loadingShown = find.byType(SkeletonList).evaluate().length;
+    final errorWhileLoading = find.byType(ErrorState).evaluate().length;
+    if (errorWhileLoading > 0) {
+      for (final e in find.byType(ErrorState).evaluate()) {
+        final w = e.widget as ErrorState;
+        // ignore: avoid_print
+        print('SLOWLOAD error on screen: title="${w.title}" body="${w.body}" label="${w.label}"');
+      }
+    }
+    ordersGate!.complete();
+    ordersGate = null;
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 300));
+    }
+    final stripAfter = t.getRect(find.byKey(const Key('ordertab_new')));
+    final loaded = find.text('Anu Mathew').evaluate().length;
+    // ignore: avoid_print
+    print('CHECK item12 slow load: skeleton=$loadingShown, error while waiting=$errorWhileLoading, '
+        'orders after=$loaded, filter strip top while loading=${stripWhileLoading.top.toStringAsFixed(1)} '
+        'after=${stripAfter.top.toStringAsFixed(1)}');
+    expect(loadingShown, 1, reason: 'a slow load shows a loading state');
+    expect(errorWhileLoading, 0, reason: 'a slow load is not an error');
+    expect(loaded, 1, reason: 'the orders arrive when the answer does');
+    expect(stripAfter.top, stripWhileLoading.top, reason: 'the screen does not move: only the content changes');
+    expect(stripAfter.left, stripWhileLoading.left);
+  });
 
   testWidgets('item 7: Android font size reaches the app through its real root clamp, and nothing is cut', (t) async {
     // The frames earlier were taken with a MediaQuery override in the harness. This goes through the
