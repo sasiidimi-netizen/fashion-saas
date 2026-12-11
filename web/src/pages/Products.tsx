@@ -7,6 +7,8 @@ import { useStore } from '../lib/store';
 import type { Product } from '../lib/types';
 import { inr } from '../lib/format';
 import { Badge, Button, Empty, Input, LoadingRows, PageHead, Segmented, Select, Table, Td, Th, Row, Thumb, Skeleton, useNarrow } from '../components/ui';
+import NeedsStock from '../components/NeedsStock';
+import { stockIssues } from '../lib/stock';
 
 export default function Products() {
   const { store } = useStore();
@@ -30,6 +32,7 @@ export default function Products() {
   }, [productsQ.data, q, cat, sort]);
 
   const all = productsQ.data?.products ?? [];
+  const issues = stockIssues(all);
   const soldOut = all.filter((p) => p.sold_out).length;
   const low = all.filter((p) => !p.sold_out && p.stock != null && p.stock <= 3).length;
   const stockTone = (p: Product) => (p.sold_out ? 'bad' : p.stock == null ? 'muted' : p.stock === 0 ? 'bad' : p.stock <= 3 ? 'warn' : 'ok') as 'bad' | 'muted' | 'warn' | 'ok';
@@ -42,6 +45,8 @@ export default function Products() {
         subtitle={productsQ.data ? `${all.length} product${all.length === 1 ? '' : 's'}${soldOut ? ` · ${soldOut} sold out` : ''}${low ? ` · ${low} running low` : ''}` : 'Loading…'}
         actions={<Link to="/products/new"><Button variant="primary"><Plus size={14} /> Add product</Button></Link>}
       />
+
+      {issues.length > 0 && <NeedsStock issues={issues} />}
 
       <div className="mb-3 flex flex-wrap items-center gap-2 rounded-card bg-surface p-2 shadow-card ring-1 ring-line">
         <div className="flex h-9 w-full basis-full items-center gap-2 rounded-btn bg-white px-3 ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-ink sm:w-auto sm:basis-0 sm:flex-1">

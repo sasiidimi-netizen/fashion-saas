@@ -6,6 +6,15 @@ import { useStore, planLockPreview } from '../lib/store';
 import { inr } from '../lib/format';
 import { Button, useToast } from './ui';
 
+function Hanger({ size = 34 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M12 9V7.8a2.2 2.2 0 1 1 3.4 1.9" />
+      <path d="M12 9 4 14.3a1.5 1.5 0 0 0 .85 2.7h14.3a1.5 1.5 0 0 0 .85-2.7L12 9Z" />
+    </svg>
+  );
+}
+
 /**
  * What a seller sees instead of Orders, Products and the storefront when their plan has run out.
  * Settings stays open: that is where they pay, sign out or delete the shop.
@@ -44,21 +53,27 @@ export default function PlanLock() {
     }
   }
 
-  const chips = (
+  // The phone app's trial hero is a hanger in the middle with a bag, a tag and two sparkles
+  // drifting around it; its plan screen is a single padlock disc. Same here, no swapping.
+  const art = trial ? (
     <div className="relative mx-auto mb-6 flex h-24 w-full max-w-[300px] items-center justify-center">
       <div className="absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink/[.04]" />
-      <span className="absolute left-2 top-1 flex h-14 w-14 rotate-[-10deg] items-center justify-center rounded-full bg-surface text-ink2 shadow-card ring-1 ring-line"><Shirt size={24} /></span>
       <span className="absolute right-2 top-0 flex h-11 w-11 rotate-[8deg] items-center justify-center rounded-full bg-surface text-ink2 shadow-card ring-1 ring-line"><ShoppingBag size={19} /></span>
       <span className="absolute bottom-1 left-8 flex h-9 w-9 rotate-[16deg] items-center justify-center rounded-full bg-surface text-ink2 shadow-card ring-1 ring-line"><Tag size={15} /></span>
       <span className="absolute bottom-2 right-9 flex h-7 w-7 items-center justify-center rounded-full bg-surface2 text-mut ring-1 ring-line"><Sparkles size={12} /></span>
-      <span className="relative flex h-20 w-20 items-center justify-center rounded-full bg-surface text-ink2 shadow-card ring-1 ring-line"><Lock size={32} /></span>
+      <span className="absolute left-2 top-1 flex h-7 w-7 -rotate-12 items-center justify-center rounded-full bg-surface2 text-mut ring-1 ring-line"><Sparkles size={12} /></span>
+      <span className="relative flex h-20 w-20 items-center justify-center rounded-full bg-surface text-ink2 shadow-card ring-1 ring-line"><Hanger size={34} /></span>
+    </div>
+  ) : (
+    <div className="mx-auto mb-6 flex h-24 w-full items-center justify-center">
+      <span className="flex h-[84px] w-[84px] items-center justify-center rounded-full bg-surface2 text-ink2"><Lock size={40} /></span>
     </div>
   );
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-9rem)] max-w-[560px] flex-col justify-center py-8">
       <div className="rounded-card bg-surface p-7 text-center shadow-card ring-1 ring-line sm:p-9">
-        {chips}
+        {art}
         {trial ? (
           <>
             <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-[28px]">
