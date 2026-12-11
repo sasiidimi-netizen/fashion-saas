@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ImagePlus, Plus, Trash2, X } from 'lucide-react';
+import { ArrowLeft, CloudOff, ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { useStore } from '../lib/store';
 import type { Product } from '../lib/types';
@@ -221,6 +221,11 @@ export default function ProductEditor() {
           <Card>
             <CardHead title="Photos" subtitle="First photo is the cover. Up to 6." />
             <div className="mt-3 flex flex-wrap gap-3">
+              {imagesQ.isError && !images.length && (
+                <p className="mb-2 flex items-center gap-2 rounded-btn bg-badSoft px-3 py-2 text-2xs font-medium text-bad">
+                  <CloudOff size={13} /> The photos did not load. Saving will not touch them; reload this page before adding or removing any.
+                </p>
+              )}
               {images.map((im, i) => (
                 <div key={i} className="group relative h-[124px] w-[100px] overflow-hidden rounded-lg ring-1 ring-line">
                   <img src={im.url} alt="" className="h-full w-full object-cover" />
@@ -251,19 +256,23 @@ export default function ProductEditor() {
               <Field label="Description" help="What it is, the fabric, the fit. Buyers read this before they ask." hint={`${desc.length}/1000`}>
                 <TextArea value={desc} maxLength={1000} rows={4} onChange={(e) => { setDesc(e.target.value); touch(); }} placeholder="Soft cotton, hand block print, comes with a dupatta." />
               </Field>
-              <Field label="Category">
-                <Select value={category} onChange={(e) => { setCategory(e.target.value); touch(); }}>
-                  <option value="">No category</option>
-                  {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              <Field label="Category" help={settingsQ.isError ? 'Categories did not load, so this stays as it is.' : undefined}>
+                <Select value={category} disabled={settingsQ.isError} onChange={(e) => { setCategory(e.target.value); touch(); }}>
+                  {settingsQ.isError
+                    ? <option value={category}>{category ? 'Keeping the current category' : 'Could not load categories'}</option>
+                    : <option value="">No category</option>}
+                  {!settingsQ.isError && cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </Select>
               </Field>
-              <Field label={cats.length ? 'New category' : 'No categories yet'} hint={cats.length ? 'Add one without leaving this page.' : 'Add your first one here, then it is picked above.'}>
-                <div className="flex gap-2">
-                  <Input value={catDraft} onChange={(e) => setCatDraft(e.target.value)} placeholder="Kurtis, Sarees…" maxLength={40}
-                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void addCategory(); } }} />
-                  <Button variant="secondary" onClick={() => void addCategory()} loading={catBusy}>Add</Button>
-                </div>
-              </Field>
+              {!settingsQ.isError && (
+                <Field label={cats.length ? 'New category' : 'No categories yet'} hint={cats.length ? 'Add one without leaving this page.' : 'Add your first one here, then it is picked above.'}>
+                  <div className="flex gap-2">
+                    <Input value={catDraft} onChange={(e) => setCatDraft(e.target.value)} placeholder="Kurtis, Sarees…" maxLength={40}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void addCategory(); } }} />
+                    <Button variant="secondary" onClick={() => void addCategory()} loading={catBusy}>Add</Button>
+                  </div>
+                </Field>
+              )}
             </div>
           </Card>
 

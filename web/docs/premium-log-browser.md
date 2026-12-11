@@ -138,3 +138,17 @@ editing the first. The editor now refuses to open when the product did not load,
 Live check, deployed b6d07f3: the preview serves bundle index-C29pqP25.js, which is the same hash as the
 build every measurement in this log was taken on, so the page on the preview is the page that was measured.
 Signed out, the preview renders the sign-in screen with the demo entry correctly absent.
+
+## Tenth pass: hunting the missing-data class on purpose
+Rule now applied screen by screen: when a read fails, what does the screen still let you do with the data it does not have?
+
+Found and fixed tonight, in the order they turned up:
+1. Orders, Products, Analytics, Customers, Home's counts: a failed read rendered as "no orders yet" / "0 things open".
+2. Storefront: a failed settings read left the form open with blank fields and Save all live, which would have written blanks over real settings.
+3. Product editor: a failed product read opened a blank "new product" form under an existing id, so a save would have created a duplicate.
+4. Product editor, categories: a failed settings read showed the category dropdown as "No category" while the product did have one.
+5. Product editor, photos: a failed images read showed "no photos" for a product that has them, next to an Add photo control.
+
+Screens audited and found clean, with the reason: Order detail (no actions render without the order), Notifications (Mark all read is already disabled when the unread count is unknown), Customers and Analytics (read-only), Sign in, New shop, Plan lock (a lock cannot fire without a plan, which fails closed on writes at the worker).
+
+Fixes 4 and 5 are in this pass: the category field says "Keeping the current category" and is disabled when the list did not load, the new-category box is hidden with it, and the photos block says the photos did not load and that saving will not touch them.
