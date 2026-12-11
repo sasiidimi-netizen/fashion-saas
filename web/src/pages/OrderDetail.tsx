@@ -80,9 +80,9 @@ export default function OrderDetail() {
               <thead className="bg-surface2 text-left text-2xs font-semibold uppercase tracking-[.04em] text-mut">
                 <tr>
                   <th className="px-5 py-2 font-semibold">Item</th>
-                  <th className="px-2 py-2 text-right font-semibold">Qty</th>
-                  <th className="px-2 py-2 text-right font-semibold">Price</th>
-                  <th className="px-5 py-2 text-right font-semibold">Amount</th>
+                  <th className="whitespace-nowrap px-2 py-2 text-right font-semibold">Qty</th>
+                  <th className="whitespace-nowrap px-2 py-2 text-right font-semibold">Price</th>
+                  <th className="whitespace-nowrap px-5 py-2 text-right font-semibold">Amount</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line2">
@@ -92,9 +92,9 @@ export default function OrderDetail() {
                       <p className="font-medium text-ink">{i.title}</p>
                       <p className="text-2xs text-mut">{[i.option && `Size ${i.option}`, i.color].filter(Boolean).join(' · ') || 'One size'}</p>
                     </td>
-                    <td className="tnum px-2 py-3 text-right text-ink2">×{i.qty}</td>
-                    <td className="tnum px-2 py-3 text-right text-ink2">{inr(i.unit_price_paise)}</td>
-                    <td className="tnum px-5 py-3 text-right font-semibold">{inr(i.unit_price_paise * i.qty)}</td>
+                    <td className="tnum whitespace-nowrap px-2 py-3 text-right text-ink2">×{i.qty}</td>
+                    <td className="tnum whitespace-nowrap px-2 py-3 text-right text-ink2">{inr(i.unit_price_paise)}</td>
+                    <td className="tnum whitespace-nowrap px-5 py-3 text-right font-semibold">{inr(i.unit_price_paise * i.qty)}</td>
                   </tr>
                 ))}
               </tbody>

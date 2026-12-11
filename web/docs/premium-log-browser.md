@@ -221,3 +221,21 @@ Two checks replace it, and both run in the browser against the real layout:
   is a failure. Result after the fixes: 0 overlaps in 24 page/width/text-size combinations.
 - underbar.mjs scrolls each of the eleven routes to the bottom and asserts no text ends beneath the fixed
   phone tab bar, at 390 at 100% and 120%. Result: 0 of 22.
+
+## Sixteenth pass: the order screen on a phone
+6. In the items table at 390, "Rs 1,499" and "Rs 2,998" each broke onto two lines inside their columns, so
+   the eye had to rejoin a price across a line break. The numeric columns no longer wrap; the item name
+   takes the squeeze instead. One line per item now.
+7. "What happens next" said "Pack it, then mark it shipped" next to a button labelled "Mark packed", and the
+   order's chip stays Confirmed after that press because the app has no visible Packed state. The help line
+   now says so: "Pack it. The order still shows Confirmed until you mark it shipped." The button label and
+   the flow are the app's; only the sentence changed.
+8. Toasts had no role, so a screen reader never heard "This is the demo shop, so changes are off" or any
+   other result. The toast host is now a polite live region.
+
+## Checks that ran this pass
+- collide.mjs: 0 overlaps on the order screen at 390 and 411, 100% and 120%.
+- underbar.mjs: nothing under the tab bar at 390, 100% and 120%.
+- A failed write: pressing "Mark packed" against the demo shop returns 403 demo_read_only and the page
+  says, in words, "This is the demo shop, so changes are off. Sign in with your own shop to make them."
+  Before tonight that path was unmeasured; the message is right, and it is now announced.

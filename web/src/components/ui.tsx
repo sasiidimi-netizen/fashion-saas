@@ -315,7 +315,7 @@ export function ToastHost({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={{ push }}>
       {children}
-      <div className="pointer-events-none fixed bottom-5 left-1/2 z-[60] flex -translate-x-1/2 flex-col items-center gap-2">
+      <div role="status" aria-live="polite" className="pointer-events-none fixed bottom-5 left-1/2 z-[60] flex -translate-x-1/2 flex-col items-center gap-2">
         {items.map((i) => (
           <div key={i.id} className={cx('pop-in flex items-center gap-2 rounded-btn px-3.5 py-2 text-xs font-semibold text-white shadow-pop', i.tone === 'ok' ? 'bg-ink' : 'bg-bad')}>
             {i.tone === 'ok' && <Check size={14} />} {i.text}
