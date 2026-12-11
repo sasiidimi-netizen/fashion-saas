@@ -6,9 +6,16 @@ const _saree = '${_w}289%3AAgACAgUAAxkDAAIBIWsZeCopdimPtHu-tL7ziQpw1kXTAAIXFWsbW
 const _kurta = '${_w}291%3AAgACAgUAAxkDAAIBI2sZeDqx7I4kMQQmVqsStuNpBFkJAAIZFWsbWxzJVIQ37bl3sZWLAQADAgADdwADPQQ';
 const _churi = '${_w}290%3AAgACAgUAAxkDAAIBImsZeDPh3zN5mcqRIfOmqndmggYUAAIYFWsbWxzJVAjvvKLCebA_AQADAgADdwADPQQ';
 
-Map<String, dynamic> _p(String id, String t, int price, int cmp, int? stock, String? img) => {
+// The sample shop's categories, so the category strip has real tabs to filter with.
+const List<Map<String, dynamic>> _cats = [
+  {'id': 'c1', 'name': 'Sarees', 'position': 1},
+  {'id': 'c2', 'name': 'Kurta sets', 'position': 2},
+  {'id': 'c3', 'name': 'Dupattas', 'position': 3},
+];
+
+Map<String, dynamic> _p(String id, String t, int price, int cmp, int? stock, String? img, [String? cat]) => {
       'id': id, 'title': t, 'price_paise': price * 100, 'compare_at_paise': cmp * 100, 'description': 'Sample product', 'sold_out': stock == 0,
-      'stock': stock, 'options': ['S', 'M', 'L'], 'colors': [], 'category_id': null, 'created_at': '2026-12-01T00:00:00Z',
+      'stock': stock, 'options': ['S', 'M', 'L'], 'colors': [], 'category_id': cat, 'created_at': '2026-12-01T00:00:00Z',
       'image_url': img, 'image_count': img == null ? 0 : 1, 'taps_7d': 3, 'thumb_url': img,
     };
 
@@ -23,9 +30,9 @@ Map<String, dynamic> _o(int n, String name, String st, int total, List<List<Obje
 // Preview-only mutable state, so the sample shop reacts to taps the way the real one does.
 final Map<String, String> _orderStatus = {};
 final List<Map<String, dynamic>> _products = [
-  _p('1', 'Silk Cotton Blend Saree', 1899, 2399, 5, _saree), _p('2', 'Kalamkari Kurta', 2199, 2799, 15, _kurta),
-  _p('3', 'Churidar Set', 1599, 1999, 2, _churi), _p('4', 'Cotton Kurta Set', 1299, 1699, 12, null),
-  _p('5', 'Block Print Dupatta', 899, 1299, 3, null), _p('6', 'Anarkali Kurta Set', 3299, 4199, 12, null),
+  _p('1', 'Silk Cotton Blend Saree', 1899, 2399, 5, _saree, 'c1'), _p('2', 'Kalamkari Kurta', 2199, 2799, 15, _kurta, 'c2'),
+  _p('3', 'Churidar Set', 1599, 1999, 2, _churi, 'c2'), _p('4', 'Cotton Kurta Set', 1299, 1699, 12, null, 'c2'),
+  _p('5', 'Block Print Dupatta', 899, 1299, 3, null, 'c3'), _p('6', 'Anarkali Kurta Set', 3299, 4199, 12, null, 'c2'),
   _p('7', 'Handloom Cotton Saree', 2499, 3199, 0, null), _p('8', 'Kanjivaram Silk Saree', 7499, 8999, 6, null)];
 
 /// The installed build code this preview pretends to run as: ?inst=81 on the page URL.
@@ -109,7 +116,7 @@ Future<dynamic> fixtureReply(String method, String path, [Object? body]) async {
   }
   if (p.endsWith('/lite/settings')) {
     return {'paused': false, 'notify': true, 'name': 'Demo Studio', 'whatsapp': '9000000000', 'brand_color': '#1B1B19', 'tagline': 'Sample shop', 'pay_note': '', 'pickup': true, 'delivery': true,
-      'hours': null, 'logo_url': null, 'hero_url': null, 'slides': [], 'slideshow': false, 'slideshow_live': false, 'zones': [], 'categories': []};
+      'hours': null, 'logo_url': null, 'hero_url': null, 'slides': [], 'slideshow': false, 'slideshow_live': false, 'zones': [], 'categories': _cats};
   }
   if (p.endsWith('/lite/dashboard')) {
     return {'week': {'total_paise': 1100000, 'orders': 5}, 'today': {'total_paise': 349800, 'orders': 1}, 'total_orders': 5,

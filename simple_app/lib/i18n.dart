@@ -165,6 +165,8 @@ const Map<String, List<String>> _t = {
   'empty_cancelled_s': ['Orders you cancel stay here for your records.'],
   'empty_returned_t': ['No returns'],
   'empty_returned_s': ['Orders marked returned move here.'],
+  'empty_all_t': ['No orders yet'],
+  'empty_all_s': ['Orders show up here as they come in.'],
   'delete': ['Delete'],
   'deleteq': ['Delete this product?'],
   'yes': ['Yes'],

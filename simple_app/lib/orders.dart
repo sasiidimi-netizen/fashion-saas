@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'auth.dart';
+import 'controls.dart';
 import 'home.dart';
 import 'i18n.dart';
 import 'theme.dart';
@@ -334,20 +335,24 @@ class _OrdersTabState extends State<OrdersTab> {
 
   @override
   Widget build(BuildContext context) {
-    int n(String g) => all.where((o) => groupOf('${o['status']}') == g).length;
-    final shown = all.where((o) => groupOf('${o['status']}') == filter).toList();
+    final shown = all.where((o) => filter == 'all' || groupOf('${o['status']}') == filter).toList();
     final fo = widget.shop.focusOrder.value;
     shown.sort((a, b) => (b['id'] == fo ? 1 : 0).compareTo(a['id'] == fo ? 1 : 0));
-    Widget chip(String g, String label) => Pill(
-          '$label (${n(g)})',
-          on: filter == g,
-          onTap: () { HapticFeedback.selectionClick(); setState(() => filter = g); },
-        );
     return Column(children: [
       ValueListenableBuilder<String>(valueListenable: lang, builder: (_, v, _) => TabHead(t('orders'), lang: v, onLang: (c) => setLang(widget.shop.api, c))),
-      SizedBox(
-        height: 44,
-        child: SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 20), child: Row(children: [chip('new', t('newo')), chip('confirmed', t('confirmed')), chip('shipped', t('shipped')), chip('done', t('done')), chip('cancelled', t('cancelled')), chip('returned', t('returned'))])),
+      TabStrip(
+        tabs: [
+          TabItem('all', t('all')),
+          TabItem('new', t('newo')),
+          TabItem('confirmed', t('confirmed')),
+          TabItem('shipped', t('shipped')),
+          TabItem('done', t('done')),
+          TabItem('cancelled', t('cancelled')),
+          TabItem('returned', t('returned')),
+        ],
+        selected: filter ?? 'new',
+        onSelect: (id) => setState(() => filter = id),
+        keyPrefix: 'ordertab',
       ),
       const SizedBox(height: 12),
       Expanded(

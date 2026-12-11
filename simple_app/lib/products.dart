@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 
 import 'api.dart';
 import 'auth.dart';
+import 'controls.dart';
 import 'home.dart';
 import 'i18n.dart';
 import 'imgcache.dart';
@@ -184,13 +185,6 @@ class _ProductsTabState extends State<ProductsTab> {
       notice = t('savefail');
     }
   }
-
-  Widget catChip(String key, String label) => Pill(
-        label,
-        key: Key('catchip_$key'),
-        on: sel == key,
-        onTap: () => setState(() => sel = key),
-      );
 
   Future<void> newCategory() async {
     final c = TextEditingController();
@@ -640,66 +634,21 @@ class _ProductsTabState extends State<ProductsTab> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: SizedBox(
-                  height: 44,
-                  child: TextField(
-                    key: const Key('prod_search'),
-                    controller: searchC,
-                    style: const TextStyle(fontSize: Tx.body),
-                    textAlignVertical: TextAlignVertical.center,
-                    decoration: InputDecoration(
-                      hintText: t('searchp'),
-                      hintStyle: TxStyles.body.copyWith(color: mut),
-                      prefixIcon: const Icon(Icons.search, size: 18, color: mut),
-                      prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                    ),
-                  ),
-                ),
+                child: SearchField(controller: searchC, fieldKey: const Key('prod_search'), hint: t('searchp')),
               ),
-              SizedBox(
-                height: 44,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  children: [
-                    catChip('all', t('all')),
-                    catChip('unc', t('uncat')),
-                    if (showOut) catChip('out', t('outofstock')),
-                    for (final Map c in cats)
-                      catChip('${c['id']}', '${c['name']}'),
-                    GestureDetector(
-                      key: const Key('catchip_new'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: newCategory,
-                      child: Center(
-                        child: Container(
-                          height: 32,
-                          alignment: Alignment.center,
-                          margin: const EdgeInsets.only(right: 8),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: line, width: 1),
-                          ),
-                          child: const Row(
-                            children: [
-                              Icon(Icons.add, size: 16, color: mut),
-                              SizedBox(width: 3),
-                              Text(
-                                'New',
-                                style: TextStyle(fontSize: Tx.sm, fontWeight: FontWeight.w600, color: mut),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                  ],
-                ),
+              TabStrip(
+                tabs: [
+                  TabItem('all', t('all')),
+                  TabItem('unc', t('uncat')),
+                  if (showOut) TabItem('out', t('outofstock')),
+                  for (final Map c in cats) TabItem('${c['id']}', '${c['name']}'),
+                ],
+                selected: sel,
+                onSelect: (id) => setState(() => sel = id),
+                keyPrefix: 'catchip',
+                trailingLabel: '+ New',
+                onTrailing: newCategory,
+                trailingKey: const Key('catchip_new'),
               ),
               const SizedBox(height: 4),
             ],

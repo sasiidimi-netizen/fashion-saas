@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
+import '../controls.dart';
 import '../home.dart';
 import '../i18n.dart';
 import '../planlock.dart';
@@ -631,24 +632,15 @@ class _DeskOrdersState extends State<DeskOrders> {
         ]),
         const SizedBox(height: 20),
         Row(children: [
-          for (final f in const [('all', 'All'), ('new', 'Pending'), ('confirmed', 'Confirmed'), ('shipped', 'Shipped'), ('done', 'Delivered'), ('cancelled', 'Cancelled')])
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () => setState(() => filter = f.$1),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: filter == f.$1 ? ink : Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: filter == f.$1 ? ink : _cardLine),
-                  ),
-                  child: Text(f.$2, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: filter == f.$1 ? Colors.white : mut)),
-                ),
-              ),
+          Expanded(
+            child: TabStrip(
+              tabs: [for (final f in const [('all', 'All'), ('new', 'Pending'), ('confirmed', 'Confirmed'), ('shipped', 'Shipped'), ('done', 'Delivered'), ('cancelled', 'Cancelled')]) TabItem(f.$1, f.$2)],
+              selected: filter,
+              onSelect: (id) => setState(() => filter = id),
+              padding: EdgeInsets.zero,
             ),
-          const Spacer(),
+          ),
+          const SizedBox(width: 12),
           Text('${rows.length} orders', style: const TextStyle(fontSize: 13, color: mut)),
         ]),
         const SizedBox(height: 16),
@@ -906,31 +898,12 @@ class _DeskProductsState extends State<DeskProducts> {
           _primary('Add product', () => edit(null), icon: Icons.add_rounded),
         ]),
         const SizedBox(height: 20),
-        Row(children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap: () => setState(() => cat = ''),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(color: cat.isEmpty ? ink : Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: cat.isEmpty ? ink : _cardLine)),
-              child: Text('All', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: cat.isEmpty ? Colors.white : mut)),
-            ),
-          ),
-          const SizedBox(width: 8),
-          for (final c in cats)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () => setState(() => cat = '${(c as Map)['id']}'),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(color: cat == '${c['id']}' ? ink : Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: cat == '${c['id']}' ? ink : _cardLine)),
-                  child: Text('${c['name']}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: cat == '${c['id']}' ? Colors.white : mut)),
-                ),
-              ),
-            ),
-        ]),
+        TabStrip(
+          tabs: [const TabItem('', 'All'), for (final c in cats) TabItem('${(c as Map)['id']}', '${c['name']}')],
+          selected: cat,
+          onSelect: (id) => setState(() => cat = id),
+          padding: EdgeInsets.zero,
+        ),
         const SizedBox(height: 16),
         if (loading)
           const Padding(padding: EdgeInsets.symmetric(vertical: 60), child: Center(child: CircularProgressIndicator(color: ink)))

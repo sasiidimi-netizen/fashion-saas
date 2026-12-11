@@ -28,6 +28,7 @@ class Tx {
   static const h3 = 16.0; // card title, button label, lead paragraph (16 vs 14 body: a visible step, not a nudge)
   static const body = 14.0; // body text
   static const sm = 13.0; // secondary line, list subtitle
+  static const control = 15.0; // text inside a control: the search field, a tab in the strip
   static const cap = 12.0; // caption, chip, badge
   static const micro = 11.0; // overline, eyebrow
 }
