@@ -346,12 +346,12 @@ export default function Storefront() {
             {delivery && (
               <div className="mt-4 border-t border-line pt-4">
                 <p className="mb-2 text-xs font-semibold">Delivery areas</p>
-                <div className="space-y-1.5">
+                <div className="space-y-3">
                   {zones.map((z) => (
                     <div key={z.id} className="flex items-center gap-2 rounded-btn bg-white px-2.5 py-1.5 ring-1 ring-inset ring-line">
                       <span className="text-sm">{z.name}</span>
                       <span className="tnum text-xs text-ink2">{z.fee_paise ? inr(z.fee_paise) : 'Free'}</span>
-                      <button onClick={() => delZone.mutate(z.id)} title="Remove this area" aria-label="Remove this area" className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-btn text-mut transition-colors hover:bg-badSoft hover:text-bad"><Trash2 size={13} /></button>
+                      <button onClick={() => delZone.mutate(z.id)} title="Remove this area" aria-label="Remove this area" className="ml-auto relative inline-flex h-7 w-7 items-center justify-center rounded-btn text-mut transition-colors after:absolute after:-inset-2 hover:bg-badSoft hover:text-bad"><Trash2 size={13} /></button>
                     </div>
                   ))}
                   {!zones.length && <p className="text-2xs text-mut">No areas yet. Buyers outside them can still pick up.</p>}
@@ -367,18 +367,18 @@ export default function Storefront() {
 
           <Card id="categories">
             <CardHead title="Categories" subtitle="Group your products so buyers can filter them" action={<Tag size={15} className="text-mut" />} />
-            <div className="mt-3 space-y-1.5">
+            <div className="mt-3 space-y-3">
               {cats.map((c, i) => (
-                <div key={c.id} className="flex items-center gap-2 rounded-btn bg-white px-2 py-1 ring-1 ring-inset ring-line">
+                <div key={c.id} className="flex items-center gap-4 rounded-btn bg-white px-2 py-1 ring-1 ring-inset ring-line">
                   <input
                     defaultValue={c.name}
                     onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== c.name) renameCat.mutate({ id: c.id, name: v }); else if (!v) e.target.value = c.name; }}
                     maxLength={40}
                     className="min-w-0 flex-1 rounded-lg bg-transparent px-1 py-1 text-sm focus:bg-surface2 focus:outline-none"
                   />
-                  <button onClick={() => moveCat.mutate({ id: c.id, dir: 'up' })} disabled={i === 0} title="Move up" aria-label={`Move ${c.name} up`} className="inline-flex h-7 w-7 items-center justify-center rounded-btn text-mut transition-colors hover:bg-black/[.06] hover:text-ink disabled:opacity-30"><ArrowUp size={13} /></button>
-                  <button onClick={() => moveCat.mutate({ id: c.id, dir: 'down' })} disabled={i === cats.length - 1} title="Move down" aria-label={`Move ${c.name} down`} className="inline-flex h-7 w-7 items-center justify-center rounded-btn text-mut transition-colors hover:bg-black/[.06] hover:text-ink disabled:opacity-30"><ArrowDown size={13} /></button>
-                  <button onClick={() => delCat.mutate(c.id)} title={`Remove ${c.name}`} aria-label={`Remove ${c.name}`} className="inline-flex h-7 w-7 items-center justify-center rounded-btn text-mut transition-colors hover:bg-badSoft hover:text-bad"><Trash2 size={13} /></button>
+                  <button onClick={() => moveCat.mutate({ id: c.id, dir: 'up' })} disabled={i === 0} title="Move up" aria-label={`Move ${c.name} up`} className="relative inline-flex h-7 w-7 items-center justify-center rounded-btn text-mut transition-colors after:absolute after:-inset-2 hover:bg-black/[.06] hover:text-ink disabled:opacity-30"><ArrowUp size={13} /></button>
+                  <button onClick={() => moveCat.mutate({ id: c.id, dir: 'down' })} disabled={i === cats.length - 1} title="Move down" aria-label={`Move ${c.name} down`} className="relative inline-flex h-7 w-7 items-center justify-center rounded-btn text-mut transition-colors after:absolute after:-inset-2 hover:bg-black/[.06] hover:text-ink disabled:opacity-30"><ArrowDown size={13} /></button>
+                  <button onClick={() => delCat.mutate(c.id)} title={`Remove ${c.name}`} aria-label={`Remove ${c.name}`} className="relative inline-flex h-7 w-7 items-center justify-center rounded-btn text-mut transition-colors after:absolute after:-inset-2 hover:bg-badSoft hover:text-bad"><Trash2 size={13} /></button>
                 </div>
               ))}
               {!cats.length && <p className="text-2xs text-mut">No categories yet. Add a few and every product can be filed under one.</p>}

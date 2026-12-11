@@ -274,3 +274,18 @@ orders" at 18px, and "All" beside Best customers at 18px.
     margins, so nothing moved on the page. Both measured at 32px at 390.
 
 Re-checked after: 0 text overlaps on Analytics and Customers at 390 and 411, 100% and 120%.
+
+## Twentieth pass: a thumb, not a cursor
+Storefront's four switches were 38x22 and its eighteen category move/remove icons were 28x28. Small for a
+cursor, unusable for a thumb, and this page is the one he is most likely to open on a phone.
+
+15. Every switch now carries a 44x44 touch box around its 38x22 track, drawn as nothing. The category and
+    delivery-area icons carry a 44x44 box around their 28x28 face, also drawn as nothing.
+16. The first attempt at the icons was wrong in a way only a click could find: the rows sat 36px apart, so
+    two 44px boxes overlapped and a tap 20px below one icon fired the icon in the row below it. The lists now
+    sit 48px apart and the boxes no longer touch.
+
+How that was checked, by clicking rather than measuring: for a switch and for three different category
+icons, the element at a point 20px from the centre in each of four directions and at the corner was read
+back from the page. Before: 14 of 20 landed on the right control. After: 20 of 20. Nothing under the phone
+tab bar at 390 and 411, and 0 text overlaps at 390, 411 and 1440 at 100% and 120% text.

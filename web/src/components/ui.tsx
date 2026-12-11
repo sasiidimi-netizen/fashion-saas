@@ -178,7 +178,7 @@ export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLS
 export function Switch({ checked, onCheckedChange, label }: { checked: boolean; onCheckedChange: (v: boolean) => void; label?: string }) {
   return (
     <SwitchPrim.Root checked={checked} onCheckedChange={onCheckedChange} aria-label={label}
-      className={cx('relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors', checked ? 'bg-pri' : 'bg-[#CCCCCC]')}>
+      className={cx('relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors after:absolute after:-inset-y-[11px] after:-inset-x-[3px]', checked ? 'bg-pri' : 'bg-[#CCCCCC]')}>
       <SwitchPrim.Thumb className="block h-[18px] w-[18px] translate-x-0.5 rounded-full bg-white shadow transition-transform will-change-transform data-[state=checked]:translate-x-[18px]" />
     </SwitchPrim.Root>
   );
