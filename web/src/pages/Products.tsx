@@ -77,7 +77,7 @@ export default function Products() {
             action={all.length ? <Button size="sm" onClick={() => { setQ(''); setCat(''); }}>Clear filters</Button> : <Link to="/products/new"><Button variant="primary" size="sm"><Plus size={13} /> Add product</Button></Link>} />
         </div>
       ) : effectiveView === 'table' ? (
-        <Table head={<tr><Th>Product</Th><Th>Category</Th><Th className="text-right">Price</Th><Th>Stock</Th><Th className="text-right">Views 7d</Th><Th className="text-right">Actions</Th></tr>}>
+        <Table head={<tr><Th>Product</Th><Th>Category</Th><Th className="text-right">Price</Th><Th>Stock</Th><Th className="text-right">Actions</Th></tr>}>
           {rows.map((p) => (
             <Row key={p.id} to={`/products/${p.id}`}>
               <Td>
@@ -95,7 +95,6 @@ export default function Products() {
                 {p.compare_at_paise ? <span className="ml-1.5 text-2xs text-mut line-through">{inr(p.compare_at_paise)}</span> : null}
               </Td>
               <Td><Badge tone={stockTone(p)}>{stockText(p)}</Badge></Td>
-              <Td className="tnum text-right text-ink2">{p.taps_7d || 0}</Td>
               <Td className="text-right"><Link to={`/products/${p.id}`} className="inline-flex items-center gap-1 rounded-btn px-2 py-1 text-xs font-semibold text-ink2 ring-1 ring-line transition-colors hover:bg-surface2 hover:text-ink">Edit <ChevronRight size={12} /></Link></Td>
             </Row>
           ))}

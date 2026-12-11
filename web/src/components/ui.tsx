@@ -353,7 +353,7 @@ export function Tabs({ items }: { items: { to: string; label: string; count?: nu
     : fade === 'both' ? '[mask-image:linear-gradient(to_right,transparent,black_28px,black_calc(100%_-_28px),transparent)]'
     : '';
   return (
-    <div ref={ref} className={cx('-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', fadeCls)}>
+    <div ref={ref} className={cx('-mb-px flex flex-wrap gap-1 max-[839px]:gap-0.5')}>
       {items.map((t) => (
         <Link key={t.to} to={t.to}
           className={cx('relative flex h-9 shrink-0 items-center gap-1.5 rounded-t-btn px-3 text-sm font-semibold transition-colors max-[839px]:px-2.5',

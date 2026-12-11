@@ -195,17 +195,11 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="ml-[236px] flex min-h-screen min-w-0 flex-1 flex-col max-[1023px]:ml-[68px] max-[839px]:ml-0">
         <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-line bg-bg/85 px-6 backdrop-blur max-[839px]:px-3">
           <div className="ml-auto flex items-center gap-2">
-            <QuickSearch />
             {frontUrl && (
               <a href={frontUrl} target="_blank" rel="noreferrer"
                 className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-btn bg-white px-3 text-sm font-semibold text-ink shadow-card ring-1 ring-inset ring-line hover:bg-surface2 max-[839px]:hidden">
                 <span className="hidden lg:inline">View store</span> <ExternalLink size={13} className="text-mut" />
               </a>
-            )}
-            {needsYou > 0 && (
-              <Link to="/orders?status=new" className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-btn bg-white px-3 text-sm font-semibold text-ink shadow-card ring-1 ring-inset ring-line hover:bg-surface2">
-                <Badge tone="warn" dot>{needsYou} to do</Badge>
-              </Link>
             )}
           </div>
         </header>

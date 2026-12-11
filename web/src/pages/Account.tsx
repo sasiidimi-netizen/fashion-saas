@@ -81,20 +81,6 @@ export default function Account() {
             </p>
           </div>
 
-          {planEvents.length > 0 && (
-            <div className="mt-4 border-t border-line pt-3">
-              <h3 className="text-xs font-semibold text-ink">Plan history</h3>
-              <ul className="mt-2 space-y-1">
-                {planEvents.slice(0, 5).map((e: any, i: number) => (
-                  <li key={i} className="flex items-center justify-between gap-3 text-2xs text-ink2">
-                    <span>{EVENT_LABEL[e.type] ?? e.type}</span>
-                    <span className="text-mut">{when(e.at)}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-1.5 text-2xs text-mut">What happened to your plan. These are not payments.</p>
-            </div>
-          )}
         </Card>
 
         <Card>
