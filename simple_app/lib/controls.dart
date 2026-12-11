@@ -142,9 +142,11 @@ class TabLabel extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Center(
-          child: AnimatedContainer(
-            duration: kQuick,
-            curve: kEase,
+          // No fade on the pill. An animated background meant the old tab kept its pill while
+          // the new one faded in, so for a few frames two tabs read as selected at once. The
+          // selection now clears and appears on the same frame, so one lit tab is the only
+          // thing the strip can draw.
+          child: Container(
             margin: const EdgeInsets.only(right: 4),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
             decoration: BoxDecoration(

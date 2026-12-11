@@ -31,6 +31,24 @@ class ProductsTab extends StatefulWidget {
 class _ProductsTabState extends State<ProductsTab> {
   List items = [], cats = [];
   bool loading = true;
+  // Same hairline as Orders: up while a refresh replaces products already on screen.
+  bool refreshing = false;
+  DateTime? _refreshFrom;
+  void _refreshStart() {
+    if (items.isEmpty) return;
+    _refreshFrom = DateTime.now();
+    if (mounted && !refreshing) setState(() => refreshing = true);
+  }
+
+  void _refreshEnd() {
+    final from = _refreshFrom;
+    if (from == null) return;
+    final left = 420 - DateTime.now().difference(from).inMilliseconds;
+    Future<void>.delayed(Duration(milliseconds: left < 0 ? 0 : left), () {
+      if (mounted) setState(() { refreshing = false; _refreshFrom = null; });
+    });
+  }
+
   String? err;
   String sel = 'all'; // 'all' | 'unc' | category id
   final searchC = TextEditingController();
@@ -87,6 +105,7 @@ class _ProductsTabState extends State<ProductsTab> {
   }
 
   Future<void> load() async {
+    _refreshStart();
     try {
       final both = await Future.wait([
         widget.shop.api.call('GET', '${widget.shop.base}/lite/products'),
@@ -114,6 +133,8 @@ class _ProductsTabState extends State<ProductsTab> {
           err = errText(e);
         });
       }
+    } finally {
+      _refreshEnd();
     }
   }
 
@@ -651,6 +672,7 @@ class _ProductsTabState extends State<ProductsTab> {
                 trailingKey: const Key('catchip_new'),
               ),
               const SizedBox(height: 4),
+              RefreshingBar(on: refreshing),
             ],
             Expanded(
               child: loading

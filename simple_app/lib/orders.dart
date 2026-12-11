@@ -30,6 +30,23 @@ class _OrdersTabState extends State<OrdersTab> {
   List older = [];
   bool more = false, loadingOlder = false;
   bool loading = true;
+  // The hairline under the tab strip: up while a refresh is replacing orders already on screen.
+  bool refreshing = false;
+  DateTime? _refreshFrom;
+  void _refreshStart() {
+    if (all.isEmpty) return; // first paint is the skeleton's job
+    _refreshFrom = DateTime.now();
+    if (mounted && !refreshing) setState(() => refreshing = true);
+  }
+
+  void _refreshEnd() {
+    final from = _refreshFrom;
+    if (from == null) return;
+    final left = 420 - DateTime.now().difference(from).inMilliseconds;
+    Future<void>.delayed(Duration(milliseconds: left < 0 ? 0 : left), () {
+      if (mounted) setState(() { refreshing = false; _refreshFrom = null; });
+    });
+  }
   String? err, filter = 'new';
   String? busyId;
   Timer? timer;
@@ -101,6 +118,7 @@ class _OrdersTabState extends State<OrdersTab> {
   }
 
   Future<void> load({bool quiet = false}) async {
+    _refreshStart();
     try {
       final j = await widget.shop.api.call('GET', '${widget.shop.base}/lite/orders') as Map;
       if (!mounted) return;
@@ -114,6 +132,8 @@ class _OrdersTabState extends State<OrdersTab> {
       widget.shop.orderBadge.value = ((j['counts'] as Map?)?['new'] as num?)?.toInt() ?? orders.where((o) => o['status'] == 'new').length;
     } catch (e) {
       if (mounted && !quiet) setState(() { loading = false; err = errText(e); });
+    } finally {
+      _refreshEnd();
     }
   }
 
@@ -361,6 +381,7 @@ class _OrdersTabState extends State<OrdersTab> {
         onSelect: (id) => setState(() => filter = id),
         keyPrefix: 'ordertab',
       ),
+      RefreshingBar(on: refreshing),
       const SizedBox(height: 12),
       Expanded(
         child: loading
@@ -371,7 +392,13 @@ class _OrdersTabState extends State<OrdersTab> {
                     color: ink,
                     onRefresh: withTap(load),
                     child: shown.isEmpty
-                        ? ListView(children: [Padding(padding: const EdgeInsets.only(top: 60), child: Empty(Icons.receipt_long_outlined, t('empty_${filter}_t'), t('empty_${filter}_s'))),
+                        ? ListView(children: [
+                            // Centre the empty state in the list area rather than parking it
+                            // under the tabs, so an empty tab reads as empty, not as unloaded.
+                            SizedBox(
+                              height: 360,
+                              child: Empty(Icons.search_off_outlined, t('empty_${filter}_t'), t('empty_${filter}_s')),
+                            ),
                             if (more) Padding(padding: const EdgeInsets.all(20), child: OutlinedButton(onPressed: loadingOlder ? null : loadOlder, child: Text(loadingOlder ? 'Loading...' : 'Show older orders'))),
                           ])
                         : ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 100), children: [

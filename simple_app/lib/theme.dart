@@ -15,22 +15,22 @@ const okGreen = Color(0xFF047B5D);
 const badRed = Color(0xFFC70A24);
 // ONE-LINE SWITCH: the app's brand accent (icon tiles, QR badge, lock and update icons). Pink was `Color(0xFFCC4F75)`; now neutral.
 const brand = ink;
-const kRadiusBtn = 14.0, kRadiusCard = 20.0, kRadiusSheet = 28.0; // radius-200, 300, 400
+const kRadiusBtn = 12.0, kRadiusCard = 16.0, kRadiusSheet = 24.0; // radius-200, 300, 400
 
 /// Type scale. One ramp for the whole app: nothing outside it, so a label never
 /// competes with the title next to it. Steps are far enough apart to read as
 /// hierarchy and close enough that the page looks made by one hand.
 class Tx {
-  static const display = 32.0; // hero figures only (revenue, plan price, initials)
-  static const h1 = 24.0; // screen title in the app bar
-  static const h2 = 20.0; // section header inside a page (20 against the 16 card title: a step you can see without weight doing all the work)
+  static const display = 30.0; // hero figures only (revenue, plan price, initials)
+  static const h1 = 22.0; // screen title in the app bar
+  static const h2 = 18.0; // section header inside a page (20 against the 16 card title: a step you can see without weight doing all the work)
   static const dlg = h2; // a dialog or sheet title is a section header, not a separate size one pixel away from one
-  static const h3 = 16.0; // card title, button label, lead paragraph (16 vs 14 body: a visible step, not a nudge)
-  static const body = 14.0; // body text
-  static const sm = 13.0; // secondary line, list subtitle
-  static const control = 15.0; // text inside a control: the search field, a tab in the strip
-  static const cap = 12.0; // caption, chip, badge
-  static const micro = 11.0; // overline, eyebrow
+  static const h3 = 15.0; // card title, button label, lead paragraph (16 vs 14 body: a visible step, not a nudge)
+  static const body = 13.5; // body text
+  static const sm = 12.5; // secondary line, list subtitle
+  static const control = 14.0; // text inside a control: the search field, a tab in the strip
+  static const cap = 11.5; // caption, chip, badge
+  static const micro = 10.5; // overline, eyebrow
 }
 /// The same ramp with the tracking and line height that make a level read as a level.
 /// Size, tracking and leading carry the step; weight only firms it up, so a heading does not
@@ -57,11 +57,11 @@ const wagreen = Color(0xFF1FA855);
 class Gap {
   static const inComp = 4.0;
   static const label = 8.0;
-  static const row = 12.0;
-  static const card = 16.0;
-  static const section = 24.0;
-  static const major = 32.0;
-  static const hero = 48.0;
+  static const row = 10.0;
+  static const card = 14.0;
+  static const section = 20.0;
+  static const major = 28.0;
+  static const hero = 40.0;
 }
 
 ThemeData buildTheme() {
@@ -352,6 +352,21 @@ class StoreSkeleton extends StatelessWidget {
 }
 
 /// Placeholder for a list of cards (orders, settings rows) while the first answer loads.
+/// A hairline under the tab strip while the list is being read again. It only shows when a
+/// refresh will replace content that is already on screen, so the list never changes
+/// underneath the seller without a sign. Held for a beat so a fast answer cannot blink.
+class RefreshingBar extends StatelessWidget {
+  const RefreshingBar({super.key, required this.on});
+  final bool on;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 2,
+        child: on
+            ? LinearProgressIndicator(minHeight: 2, color: ink.withValues(alpha: 0.45), backgroundColor: Colors.transparent)
+            : null,
+      );
+}
+
 class SkeletonList extends StatelessWidget {
   const SkeletonList({super.key, this.count = 5});
   final int count;
@@ -779,35 +794,30 @@ class Empty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
-      padding: const EdgeInsets.all(36),
+      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              color: acc,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, size: 32, color: Colors.white),
-          ),
-          const SizedBox(height: 16),
+          // A quiet mark, not a slab of colour: an empty list is a normal state, not an alarm.
+          Icon(icon, size: 34, color: mut),
+          const SizedBox(height: 12),
           Text(
             title,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: Tx.dlg,
-              fontWeight: FontWeight.w700,
+              fontSize: Tx.h3,
+              fontWeight: FontWeight.w600,
               color: ink,
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            hint,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: Tx.body, color: mut, height: 1.35),
-          ),
+          if (hint.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              hint,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: Tx.sm, color: mut, height: 1.35),
+            ),
+          ],
         ],
       ),
     ),
