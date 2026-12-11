@@ -69,7 +69,7 @@ export default function Home() {
         subtitle={new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
         actions={<>
           <Link to="/products/new"><Button variant="secondary">Add product</Button></Link>
-          {frontUrl && <a href={frontUrl} target="_blank" rel="noreferrer"><Button variant="primary">View store <ExternalLink size={13} /></Button></a>}
+          {frontUrl && <a href={frontUrl} target="_blank" rel="noreferrer" className="lg:hidden"><Button variant="primary">View store <ExternalLink size={13} /></Button></a>}
         </>}
       />
 
