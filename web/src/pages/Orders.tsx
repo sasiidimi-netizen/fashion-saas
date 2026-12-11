@@ -71,7 +71,6 @@ export default function Orders() {
       <PageHead
         title="Orders"
         subtitle={ordersQ.data ? `${plural(totalCount, 'order')} all time · ${counts.new ?? 0} new` : 'Loading…'}
-        actions={<Button variant="secondary" onClick={() => ordersQ.refetch()}>Refresh</Button>}
       />
 
       <div className="mb-3 flex min-w-0 items-center justify-between gap-3 border-b border-line">
@@ -90,7 +89,8 @@ export default function Orders() {
           <option value="pos">In shop</option>
         </Select>
         {(q || method) && <Button size="sm" variant="tertiary" onClick={() => { setQ(''); setMethod(''); }}>Clear</Button>}
-        <span className="ml-auto text-xs text-ink2">{rows.length} shown</span>
+        <span className="text-xs text-ink2">{rows.length} shown</span>
+        <Button size="sm" variant="secondary" onClick={() => ordersQ.refetch()}>Refresh</Button>
       </div>
 
       {ordersQ.isLoading ? (

@@ -169,3 +169,30 @@ with CDP control, or by shaping the network outside the browser.
    and the 16px step the type scale is missing.
 4. QR share parity with the phone app in the Share card.
 5. The `/old/` compare page in the same deployment.
+
+## Round 4 (residuals closed, Orders hierarchy, swatch parity)
+
+Score moved **8.2 -> 8.5**.
+
+| Criterion | Before | After | Measured change |
+|---|---|---|---|
+| 2 Spacing | 8.2 | 9.0 | The 6.5px gap is gone: measured 0 elements with a 6.5px gap on Orders and Products at 390, and Storefront's gap set is 4/8/12/16 only. It was a loading-state artefact rather than a class, which is why no class search found it |
+| 3 Components | 8.4 | 9.0 | The four 4px radii were the remove buttons over thumbnails, now full-round. The accent colour control is now the phone app's own: the same eight colours from `store.dart` (`#B3214F`, `#1B6B4F`, `#1F4E9C`, `#7A3FA0`, `#C2570C`, `#17181A`, `#0E7C86`, `#9C6B1F`), drawn as 48px circles with a 3px ring and a check on the chosen one, measured back as 48x48 and radius full. Control heights now read 32 for row actions, 36 for fields and 48 for the page action, which is one height per role |
+| 7 Hierarchy | 7.5 | 8.2 | Orders' filter row no longer has an empty right half: search, order type, "7 shown" and Refresh sit in one left-aligned row that ends where the controls end. The lone Refresh button at the top right is gone, moved into that row |
+| 6 Copy | 9.0 | 9.1 | The Look card no longer says "The type and accent colour of your store page" after the typeface picker was removed |
+
+Weighted: 8.2 + 0.096 (spacing) + 0.072 (components) + 0.084 (hierarchy) + 0.01 (copy) = **8.5**.
+
+### Rubric exception recorded
+
+The phone app draws its colour swatches as 48px circles with a 3px selected ring (`store.dart`), not
+4px. Where the app and the rubric disagree, the app wins: the browser now draws them the app's way and
+the rubric's radius rule is read as applying to containers and controls, not to app-parity swatches.
+
+## Round 5 targets, in order
+
+1. QR share parity: the phone app's `qr.dart` offers scan to shop, download and share; the browser Share
+   card has copy link and WhatsApp only.
+2. The 16px step the type scale is missing, so 12 and 14 stop carrying every distinction.
+3. The `/old/` compare page: build commit `710d36e` into `dist/old` with `base: '/old/'`, shoot old
+   against new at 1440, 1024 and 390, and ship it in the same deployment.

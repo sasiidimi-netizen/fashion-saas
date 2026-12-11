@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Camera, ExternalLink, ImagePlus, Link2, MessageCircle, Pause, Plus, Store, Tag, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Camera, Check, ExternalLink, ImagePlus, Link2, MessageCircle, Pause, Plus, Store, Tag, Trash2, X } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { storefrontHost, useStore } from '../lib/store';
 import { inr } from '../lib/format';
 import { Badge, Button, Card, CardHead, CopyField, Field, Input, PageHead, Select, Switch, TextArea, useToast, Thumb } from '../components/ui';
 
+// Same eight accent colours the phone app offers (store.dart `swatches`), drawn the same way:
+// a 48px circle, a 3px ring and a check on the chosen one.
+const SWATCHES = ['#B3214F', '#1B6B4F', '#1F4E9C', '#7A3FA0', '#C2570C', '#17181A', '#0E7C86', '#9C6B1F'];
 const SECTIONS = [
   { id: 'brand', label: 'Brand' }, { id: 'look', label: 'Look' }, { id: 'details', label: 'Store details' },
   { id: 'orders', label: 'Order types' }, { id: 'categories', label: 'Categories' }, { id: 'payments', label: 'Payments' }, { id: 'share', label: 'Share' },
@@ -195,7 +198,7 @@ export default function Storefront() {
                 {slides.map((sl, i) => (
                   <div key={sl} className="group relative h-[64px] w-[84px] overflow-hidden rounded-lg ring-1 ring-line">
                     <img src={sl} alt="" className="h-full w-full object-cover" />
-                    <button onClick={() => delSlide.mutate(i)} className="absolute right-0.5 top-0.5 rounded bg-white/90 p-0.5 text-bad opacity-0 group-hover:opacity-100"><X size={11} /></button>
+                    <button onClick={() => delSlide.mutate(i)} className="absolute right-0.5 top-0.5 rounded-full bg-white/90 p-0.5 text-bad opacity-0 group-hover:opacity-100"><X size={11} /></button>
                   </div>
                 ))}
                 {slides.length < 4 && (
@@ -210,12 +213,21 @@ export default function Storefront() {
           </Card>
 
           <Card id="look">
-            <CardHead title="Look" subtitle="The type and accent colour of your store page" />
+            <CardHead title="Look" subtitle="The colour of your store page" />
             <div className="mt-4 grid grid-cols-1 gap-4">
               <Field label="Accent colour" help="Buttons and highlights on your store">
-                <div className="flex items-center gap-2">
-                  <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-9 w-12 cursor-pointer rounded-btn border border-line bg-white p-1" />
-                  <Input value={color} onChange={(e) => setColor(e.target.value)} className="w-28 uppercase" />
+                <div className="flex flex-wrap gap-3">
+                  {SWATCHES.map((h) => {
+                    const on = color.toUpperCase() === h;
+                    return (
+                      <button key={h} type="button" onClick={() => setColor(h)} aria-label={`Accent colour ${h}`}
+                        aria-pressed={on}
+                        className="flex h-12 w-12 items-center justify-center rounded-full transition-transform hover:scale-105"
+                        style={{ backgroundColor: h, boxShadow: on ? 'inset 0 0 0 3px #1a1a1a' : undefined }}>
+                        {on && <Check size={18} className="text-white" />}
+                      </button>
+                    );
+                  })}
                 </div>
               </Field>
             </div>
