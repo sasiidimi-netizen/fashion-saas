@@ -170,3 +170,21 @@ Measured: a focused link in the dark rail reported `outline: 2px solid rgb(13,13
 
 Fix: anything focused inside the rail draws the same 2px ring in white. Measured after: `2px solid
 rgb(255,255,255)`, and the screenshot shows it around Home while the rest of the page is unchanged.
+
+## Thirteenth pass: auditing the checks themselves
+Main's test for each check: what would it still pass if the thing were broken? Applied to tonight's list.
+
+- Focus ring, old check: "does an outline exist". It passed on an ink ring over the dark rail, which is
+  invisible. Replaced with a contrast test against what is behind the ring, and the real fix is in.
+- Text contrast, new check: colour against the effective background, 4.5:1 for small text, 3:1 for large.
+  It found every 12px caption in the app: `mut` #8A8A8A on white measured 3.45:1, and on #F7F7F7 3.22:1.
+  That is table headers, hints, timestamps, "Open", every quiet line in the product. Changed to #6E6E6E
+  (5.0:1 on white, 4.7:1 on #F7F7F7). Re-run: 0 offenders on Home, Orders, Products, Storefront, Account,
+  Notifications and Analytics.
+- Skeleton height: the check that matters is the shift test (does anything move when data lands), not
+  whether a skeleton exists. Already measured at 0 moved boxes with the API held 2.2s, so that one holds.
+- Retry: the check that matters is whether it refetches. Verified earlier by injecting a 500, pressing
+  retry and watching the data arrive, not by the button being present.
+- Known limit, stated rather than papered over: the ring contrast test uses element focus, and a
+  programmatic focus on a button does not always match :focus-visible, so its number is unreliable for
+  buttons. The ring evidence I trust is the Tab walk and the screenshots.

@@ -61,7 +61,7 @@ export function AreaChart({ data, height = 200, format, className }: { data: Poi
           <path d={area} fill={`url(#g${id})`} />
           <path d={line} fill="none" stroke="#0D0D0D" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           {data.map((d, i) => (i % labelEvery === 0 || i === data.length - 1) && (
-            <text key={d.label + i} x={x(i)} y={H - 8} textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'} fontSize={12} fill="#8A8A8A">
+            <text key={d.label + i} x={x(i)} y={H - 8} textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'} fontSize={12} fill="#6E6E6E">
               {d.label}
             </text>
           ))}
