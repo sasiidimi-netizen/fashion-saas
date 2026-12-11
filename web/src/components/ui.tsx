@@ -213,12 +213,16 @@ export function Table({ head, children, className }: { head: ReactNode; children
 export const Th = ({ children, className }: { children?: ReactNode; className?: string }) => <th className={cx('px-3 py-2.5 font-semibold xl:px-4', className)}>{children}</th>;
 export const Td = ({ children, className }: { children?: ReactNode; className?: string }) => <td className={cx('px-3 py-3 align-middle text-ink xl:px-4', className)}>{children}</td>;
 
-export function Row({ to, children, className }: { to?: string; children: ReactNode; className?: string }) {
+export function Row({ to, children, className, label }: { to?: string; children: ReactNode; className?: string; label?: string }) {
   const nav = useNavigate();
-  const cls = cx('transition-colors hover:bg-surface2', to && 'cursor-pointer', className);
+  const cls = cx('transition-colors hover:bg-surface2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink', to && 'cursor-pointer', className);
   if (!to) return <tr className={cls}>{children}</tr>;
+  // A row that navigates on click has to be reachable from the keyboard too: it is a link that
+  // happens to be drawn as a table row, so it carries the role, the tab stop and Enter.
   return (
-    <tr className={cls} onClick={(e) => { if ((e.target as HTMLElement).closest('a,button')) return; nav(to); }}>
+    <tr className={cls} tabIndex={0} role="link" aria-label={label}
+      onClick={(e) => { if ((e.target as HTMLElement).closest('a,button')) return; nav(to); }}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nav(to); } }}>
       {children}
     </tr>
   );
