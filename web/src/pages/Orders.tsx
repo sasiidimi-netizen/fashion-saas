@@ -9,6 +9,7 @@ import { inr, plural, when } from '../lib/format';
 import { label, nextStep, tone } from '../lib/status';
 import { Badge, Button, Empty, Input, LoadingRows, PageHead, Select, Tabs, Td, Th, Table, Row, useNarrow, useToast } from '../components/ui';
 import { isDemoSession } from '../lib/demo';
+import { DemoChip } from '../components/DemoChip';
 
 const toneMap = { ok: 'ok', warn: 'warn', bad: 'bad', info: 'info', muted: 'muted' } as const;
 
@@ -124,17 +125,17 @@ export default function Orders() {
                     </div>
                     <div className="shrink-0 text-right">
                       <p className="tnum font-semibold text-ink">{inr(o.total_paise)}</p>
-                      <div className="mt-1 flex justify-end"><Badge tone={toneMap[tone[o.status] as keyof typeof toneMap] ?? 'muted'} dot>{label(o.status, o.method)}</Badge></div>
+                      <div className="mt-1 flex items-center justify-end gap-1.5">
+                        {isDemoSession() && step && <DemoChip size="sm" />}
+                        <Badge tone={toneMap[tone[o.status] as keyof typeof toneMap] ?? 'muted'} dot>{label(o.status, o.method)}</Badge>
+                      </div>
                     </div>
                   </div>
                 </Link>
-                {step && (isDemoSession() ? (
-                  // A demo cannot move an order, so the control says why instead of failing after the tap.
-                  <div className="mt-2 flex h-8 w-full items-center justify-center rounded-btn bg-surface2 text-2xs font-semibold text-mut ring-1 ring-line">Off in demo</div>
-                ) : (
+                {step && !isDemoSession() && (
                   <Button size="sm" variant="secondary" className="mt-2 w-full" loading={move.isPending && move.variables?.id === o.id}
                     onClick={() => move.mutate({ id: o.id, to: step.to })}>{step.label}</Button>
-                ))}
+                )}
               </div>
             );
           })}
@@ -155,7 +156,9 @@ export default function Orders() {
                 <Td className="tnum text-right font-semibold">{inr(o.total_paise)}</Td>
                 <Td><Badge tone={toneMap[tone[o.status] as keyof typeof toneMap] ?? 'muted'} dot>{label(o.status, o.method)}</Badge></Td>
                 <Td className="text-right">
-                  {step ? (
+                  {step && isDemoSession() ? (
+                    <DemoChip size="sm" />
+                  ) : step ? (
                     <Button size="sm" variant="secondary" loading={move.isPending && move.variables?.id === o.id}
                       onClick={(e) => { e.stopPropagation(); move.mutate({ id: o.id, to: step.to }); }}>
                       {step.label.split(' ').slice(0, 2).join(' ')}

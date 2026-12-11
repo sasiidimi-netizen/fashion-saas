@@ -7,6 +7,7 @@ import { inr } from '../lib/format';
 import { sizeOrderOf, type StockIssue } from '../lib/stock';
 import { Badge, Button, Card, Thumb, useToast, cx } from './ui';
 import { isDemoSession, DEMO_OFF } from '../lib/demo';
+import { DemoChip } from './DemoChip';
 
 /**
  * The rows a seller acts on: what is out, what has sizes gone, what is running low,
@@ -106,8 +107,8 @@ export default function NeedsStock({ issues }: { issues: StockIssue[] }) {
                     {i.kind === 'out' ? 'Sold out' : i.kind === 'partial' ? 'Sizes gone' : 'Low'}
                   </Badge>
                   {!isOpen && (demo ? (
-                    // The reason sits on the control itself: a greyed button with a tooltip says nothing on a phone.
-                    <span className="inline-flex h-8 shrink-0 items-center rounded-btn bg-surface2 px-2.5 text-2xs font-semibold text-mut ring-1 ring-line">Off in demo</span>
+                    // The reason sits on the row itself: a greyed button with a tooltip says nothing on a phone.
+                    <DemoChip />
                   ) : (
                     <Button size="sm" variant="secondary" onClick={() => openPanel(i)}>Restock</Button>
                   ))}
