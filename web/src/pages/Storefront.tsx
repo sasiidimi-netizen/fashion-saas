@@ -148,15 +148,15 @@ export default function Storefront() {
 
         <div className="space-y-4">
           <Card className="bg-surface2">
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-[12px] bg-white ring-1 ring-line">
                 {s?.logo_url ? <img src={s.logo_url} alt="" className="h-full w-full object-cover" /> : <Store size={20} className="text-mut" />}
               </div>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-[calc(100%-4.5rem)]">
                 <p className="truncate text-sm font-semibold">{name || store?.name}</p>
                 <p className="truncate text-xs text-ink2">{host}</p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
                 <Badge tone={paused ? 'bad' : 'ok'} dot>{paused ? 'Paused' : 'Live'}</Badge>
                 <div className="flex items-center gap-2 rounded-btn bg-white px-2.5 py-1.5 ring-1 ring-inset ring-line">
                   <Pause size={12} className="text-ink2" />

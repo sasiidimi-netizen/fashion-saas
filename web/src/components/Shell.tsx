@@ -203,11 +203,11 @@ export function Shell({ children }: { children: ReactNode }) {
             )}
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1280px] flex-1 px-6 py-6 max-[839px]:px-3 max-[839px]:pb-24">{children}</main>
+        <main className="mx-auto w-full max-w-[1280px] flex-1 px-6 py-6 max-[839px]:px-3 max-[839px]:pb-[calc(6rem+env(safe-area-inset-bottom))]">{children}</main>
       </div>
 
       {/* Below 840 the rail is gone: the phone app's four destinations live in a bottom bar. */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 hidden border-t border-line bg-surface max-[839px]:flex">
+      <nav className="fixed inset-x-0 bottom-0 z-20 hidden border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] max-[839px]:flex">
         {[
           { to: '/', label: 'Home', icon: Home },
           { to: '/orders', label: 'Orders', icon: ShoppingBag },

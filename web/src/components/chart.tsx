@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 export interface Point { label: string; value: number }
 
@@ -6,7 +6,19 @@ export interface Point { label: string; value: number }
 export function AreaChart({ data, height = 200, format, className }: { data: Point[]; height?: number; format: (v: number) => string; className?: string }) {
   const id = useId().replace(/:/g, '');
   const [hover, setHover] = useState<number | null>(null);
-  const W = 760, H = height, padL = 52, padR = 8, padT = 12, padB = 26;
+  // Measure the container so one viewBox unit is one CSS pixel. The svg used to be a fixed
+  // 760-unit box scaled to fit, which shrank 9px axis type to about 4px on a phone.
+  const wrap = useRef<HTMLDivElement>(null);
+  const [cw, setCw] = useState(0);
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    setCw(el.clientWidth);
+    const ro = new ResizeObserver(() => setCw(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const W = Math.max(280, cw || 760), H = height, padL = 58, padR = 10, padT = 14, padB = 30;
   const peak = Math.max(0, ...data.map((d) => d.value));
   const max = peak || 1;
   const plotW = W - padL - padR, plotH = H - padT - padB;
@@ -22,7 +34,7 @@ export function AreaChart({ data, height = 200, format, className }: { data: Poi
   const labelEvery = Math.max(1, Math.ceil(data.length / 6));
 
   return (
-    <div className={className}>
+    <div className={className} ref={wrap}>
       <div className="relative">
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label="Sales over time"
           onMouseLeave={() => setHover(null)}
@@ -41,7 +53,7 @@ export function AreaChart({ data, height = 200, format, className }: { data: Poi
           {ticks.map((t, i) => (
             <g key={i}>
               <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="#EDEDED" strokeWidth={1} />
-              <text x={padL - 8} y={y(t) + 3.5} textAnchor="end" fontSize={9} fill="#8A8A8A">
+              <text x={padL - 8} y={y(t) + 3.5} textAnchor="end" fontSize={12} fill="#8A8A8A">
                 {format(t)}
               </text>
             </g>
@@ -49,7 +61,7 @@ export function AreaChart({ data, height = 200, format, className }: { data: Poi
           <path d={area} fill={`url(#g${id})`} />
           <path d={line} fill="none" stroke="#303030" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           {data.map((d, i) => (i % labelEvery === 0 || i === data.length - 1) && (
-            <text key={d.label + i} x={x(i)} y={H - 8} textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'} fontSize={9} fill="#8A8A8A">
+            <text key={d.label + i} x={x(i)} y={H - 8} textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'} fontSize={12} fill="#8A8A8A">
               {d.label}
             </text>
           ))}
