@@ -1,6 +1,5 @@
-// PARKED, not routed. The worker's notifications module answers 403 not_in_lite_plan for a
-// lite-plan store, and every shop on this app is lite, so this page has no data source yet.
-// It is finished and waiting on a small read-only lite endpoint; see docs/notifications.md.
+// Live at /notifications. The worker's notifications module used to answer 403 not_in_lite_plan for
+// a lite-plan store; the read routes are on the lite allowlist now (worker c306f6e). See docs/notifications.md.
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';

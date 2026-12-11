@@ -1,6 +1,6 @@
-# Notifications: what exists, and the one thing blocking the screen
+# Notifications: live, and the two things it needed
 
-Written 11 Dec 2026, after building the screen and finding the wall.
+Written 11 Dec 2026. Updated the same day: the screen is live at `/notifications`.
 
 ## What the worker has
 
@@ -29,8 +29,10 @@ GET /api/v1/stores/e234786e-.../notifications  ->  403 {"error":"not_in_lite_pla
 GET /api/v1/stores/e234786e-.../notification-prefs -> 403 {"error":"not_in_lite_plan"}
 ```
 
-Every shop on this app is a lite shop, so the module's read side is unreachable from the browser
-dashboard. That is why `web/src/pages/Notifications.tsx` is written but not routed.
+Every shop on this app is a lite shop, so the module's read side was unreachable from the browser
+dashboard. **Fixed:** the list, the two read flags and the prefs pair are on the allowlist now
+(worker `c306f6e`, staged `84f6c749` then promoted `1c75beb0`). The buyer message templates stay off
+the lite plan on purpose.
 
 ## What the screen does (ready to wire)
 
@@ -44,13 +46,21 @@ dashboard. That is why `web/src/pages/Notifications.tsx` is written but not rout
 - identical rows collapse: the server keeps one row per delivery, so a retried write repeats
   the same event. Same kind, entity, words and instant is shown once.
 
-## The small addition that unblocks it
+## Verified after the promote, with a real session
 
-Three read-scoped routes in the lite allowlist, each already implemented in `notifications.ts`:
-`GET .../notifications`, `POST .../notifications/:id/read`, `POST .../notifications/read-all`,
-and `GET`/`PUT .../notification-prefs`. They are reads plus a read-flag on the member's own rows;
-nothing here touches orders, money or the storefront. Needs a worker deploy, so it goes staged
-first and waits for approval, per the standing rule.
+- list 200, 10 rows, unread 10
+- mark one read: 200, unread 10 -> 9, that row read, the other nine untouched
+- prefs: `[]` -> off -> `["low_stock"]` -> on -> `[]`
+- `notification-templates` still 403 `not_in_lite_plan`
+- mark all read: 200, unread 0
+
+## Duplicate rows at the write
+
+The table had 50 rows for 10 orders: the same event rewritten to the millisecond on every retry.
+`notify()` now skips an event that already produced this row for this entity - key is store, kind,
+`entity_id` and the event in the title, within 24 hours. Rows with no entity are never deduped.
+Proven by calling it three times with one key: 5 rows (one per member) on the first call, none after.
+The 50 old rows were left in place; the screen collapses identical rows for display.
 
 ## Also fixed while here
 
