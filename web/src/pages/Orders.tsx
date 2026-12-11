@@ -7,7 +7,9 @@ import { useStore } from '../lib/store';
 import type { Order } from '../lib/types';
 import { inr, plural, when } from '../lib/format';
 import { label, nextStep, tone } from '../lib/status';
-import { Badge, Button, Empty, Input, LoadingRows, PageHead, Select, Tabs, Td, Th, Table, Row, useNarrow, useToast } from '../components/ui';
+import { Badge, Button, Empty, Input, LoadingRows, PageHead, Tabs, Td, Th, Table, Row, useNarrow, useToast } from '../components/ui';
+import { SearchPill } from '../components/SearchPill';
+import { TabStrip } from '../components/TabStrip';
 import { isDemoSession } from '../lib/demo';
 import { DemoChip } from '../components/DemoChip';
 
@@ -36,7 +38,6 @@ export default function Orders() {
   const [params, setParams] = useSearchParams();
   const status = params.get('status') ?? '';
   const [q, setQ] = useState('');
-  const [method, setMethod] = useState('');
   const nav = useNavigate();
   const qc = useQueryClient();
   const toast = useToast();
@@ -62,9 +63,9 @@ export default function Orders() {
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return all
-      .filter((o) => inTab(status, o) && (!method || o.method === method))
+      .filter((o) => inTab(status, o))
       .filter((o) => !needle || String(o.number).includes(needle) || o.customer_name.toLowerCase().includes(needle) || o.customer_phone.includes(needle));
-  }, [all, status, method, q]);
+  }, [all, status, q]);
 
   const totalCount = Object.values(counts).reduce((a, b) => a + b, 0);
 
@@ -76,25 +77,12 @@ export default function Orders() {
       />
 
       <div className="mb-3 flex min-w-0 items-center justify-between gap-3 border-b border-line">
-        <div className="min-w-0 flex-1"><Tabs items={TABS.map((t) => ({ to: t.key ? `/orders?status=${t.key}` : '/orders', label: t.label, active: status === t.key, count: t.key ? countOf(counts, t.key) : totalCount }))} /></div>
+        <div className="min-w-0 flex-1"><TabStrip tabs={TABS.map((t) => ({ id: t.key, label: t.label }))} selected={status} onSelect={(id) => setParams(id ? { status: id } : {})} /></div>
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="flex h-9 w-[300px] items-center gap-2 rounded-btn bg-white px-3 shadow-card ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-ink max-[839px]:w-full">
-          <Search size={15} className="text-mut" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Order number, name or phone" className="w-full bg-transparent text-sm focus:outline-none" />
-        </div>
-        <Select value={method} onChange={(e) => setMethod(e.target.value)} className="w-[170px] max-[839px]:w-auto max-[839px]:flex-1">
-          <option value="">All order types</option>
-          <option value="delivery">Delivery</option>
-          <option value="pickup">Pickup</option>
-          <option value="pos">In shop</option>
-        </Select>
-        {(q || method) && <Button size="sm" variant="tertiary" onClick={() => { setQ(''); setMethod(''); }}>Clear</Button>}
-        <div className="flex items-center gap-2 max-[839px]:ml-auto">
-          <span className="whitespace-nowrap text-xs text-ink2">{rows.length} shown</span>
-          <Button size="sm" variant="secondary" onClick={() => ordersQ.refetch()}>Refresh</Button>
-        </div>
+        <SearchPill value={q} onChange={setQ} placeholder="Order number, name or phone" className="w-[340px] max-[839px]:w-full" />
+        {q && <Button size="sm" variant="tertiary" onClick={() => setQ('')}>Clear</Button>}
       </div>
 
       {ordersQ.isLoading ? (
@@ -105,7 +93,7 @@ export default function Orders() {
             icon={<ShoppingBag size={20} />}
             title={all.length ? 'Nothing in this tab' : 'No orders yet'}
             body={all.length ? 'Try another status, or clear the filters.' : 'Share your store link and the first order will show up here.'}
-            action={all.length ? <Button size="sm" onClick={() => { setParams({}); setQ(''); setMethod(''); }}>Show all orders</Button> : <Link to="/storefront"><Button variant="primary" size="sm">Get your store link</Button></Link>}
+            action={all.length ? <Button size="sm" onClick={() => { setParams({}); setQ('') }}>Show all orders</Button> : <Link to="/storefront"><Button variant="primary" size="sm">Get your store link</Button></Link>}
           />
         </div>
       ) : narrow ? (

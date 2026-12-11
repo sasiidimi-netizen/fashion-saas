@@ -9,6 +9,7 @@ import { api } from '../lib/api';
 import { planLabel, storefrontHost, useStore } from '../lib/store';
 import { useAuth } from '../lib/auth';
 import { Badge, cx, IconButton } from './ui';
+import { SearchPill } from './SearchPill';
 import type { Order, Product } from '../lib/types';
 import { isDemoSession } from '../lib/demo';
 import { useNotifications } from '../lib/notifications';
@@ -69,12 +70,13 @@ function QuickSearch() {
 
   return (
     <div ref={box} className="relative w-[320px] max-[639px]:w-[132px]">
-      <div className="flex h-9 items-center gap-2 rounded-btn bg-white px-3 shadow-card ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-ink">
-        <Search size={15} className="text-mut" />
-        <input value={q} onFocus={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setOpen(true); }}
-          placeholder="Search orders and products" className="w-full bg-transparent text-sm text-ink placeholder:text-mut focus:outline-none" />
-        <kbd className="rounded border border-line px-1 text-2xs text-mut max-[839px]:hidden">⌘K</kbd>
-      </div>
+      <SearchPill
+        value={q}
+        onChange={(v) => { setQ(v); setOpen(true); }}
+        onFocus={() => setOpen(true)}
+        placeholder="Search orders and products"
+        trailing={<kbd className="rounded border border-line px-1 text-2xs text-mut max-[839px]:hidden">⌘K</kbd>}
+      />
       {open && (
         <div className="pop-in absolute left-0 right-0 top-11 z-30 overflow-hidden rounded-card bg-white p-1.5 shadow-pop ring-1 ring-line">
           {!needle && <p className="px-2.5 py-2 text-2xs text-mut">Type an order number, a customer name or a product.</p>}

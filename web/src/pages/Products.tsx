@@ -8,6 +8,8 @@ import type { Product } from '../lib/types';
 import { inr } from '../lib/format';
 import { Badge, Button, Empty, Input, LoadingRows, PageHead, Segmented, Select, Table, Td, Th, Row, Thumb, Skeleton, useNarrow } from '../components/ui';
 import NeedsStock from '../components/NeedsStock';
+import { SearchPill } from '../components/SearchPill';
+import { TabStrip } from '../components/TabStrip';
 import { stockIssues } from '../lib/stock';
 
 export default function Products() {
@@ -47,21 +49,15 @@ export default function Products() {
       {issues.length > 0 && <NeedsStock issues={issues} />}
 
       <div className="mb-3 flex flex-wrap items-center gap-2 rounded-card bg-surface p-2 shadow-card ring-1 ring-line">
-        <div className="flex h-9 w-full basis-full items-center gap-2 rounded-btn bg-white px-3 ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-ink sm:w-auto sm:basis-0 sm:flex-1">
-          <Search size={15} className="shrink-0 text-mut" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products" className="w-full min-w-0 bg-transparent text-sm focus:outline-none" />
-          {q && (
-            <button onClick={() => setQ('')} title="Clear search" className="shrink-0 rounded-full p-0.5 text-mut transition-colors hover:bg-surface2 hover:text-ink">
-              <X size={13} />
-            </button>
-          )}
+        <div className="w-full min-w-0 basis-full">
+          <TabStrip
+            tabs={[{ id: '', label: 'All' }, ...cats.map((c) => ({ id: c.id, label: c.name })), { id: 'none', label: 'Uncategorised' }]}
+            selected={cat}
+            onSelect={setCat}
+          />
         </div>
+        <SearchPill value={q} onChange={setQ} placeholder="Search products" className="w-full basis-full sm:w-auto sm:basis-0 sm:flex-1" />
         <div className="flex w-full gap-2 sm:w-auto">
-        <Select value={cat} onChange={(e) => setCat(e.target.value)} className="h-9 min-w-0 flex-1 sm:w-[168px] sm:flex-none">
-          <option value="">All categories</option>
-          {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          <option value="none">Uncategorised</option>
-        </Select>
         <Select value={sort} onChange={(e) => setSort(e.target.value as any)} className="h-9 min-w-0 flex-1 sm:w-[168px] sm:flex-none">
           <option value="new">Newest first</option>
           <option value="price">Price, high to low</option>
