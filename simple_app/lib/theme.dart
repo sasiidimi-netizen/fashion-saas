@@ -22,15 +22,15 @@ const kRadiusBtn = 12.0, kRadiusCard = 16.0, kRadiusSheet = 24.0; // radius-200,
 /// hierarchy and close enough that the page looks made by one hand.
 class Tx {
   static const display = 30.0; // hero figures only (revenue, plan price, initials)
-  static const h1 = 26.5; // screen title in the app bar
+  static const h1 = 26.0; // screen title in the app bar
   static const h2 = 18.0; // section header inside a page (20 against the 16 card title: a step you can see without weight doing all the work)
   static const dlg = h2; // a dialog or sheet title is a section header, not a separate size one pixel away from one
   static const h3 = 14.0; // card title, button label, lead paragraph (16 vs 14 body: a visible step, not a nudge)
-  static const body = 13.5; // body text
-  static const sm = 13.5; // secondary line, list subtitle
-  static const control = 15.5; // text inside a control: the search field, a tab in the strip
-  static const cap = 12.5; // caption, chip, badge
-  static const micro = 10.5; // overline, eyebrow
+  static const body = 13.0; // body text
+  static const sm = 13.0; // secondary line, list subtitle
+  static const control = 15.0; // text inside a control: the search field, a tab in the strip
+  static const cap = 12.0; // caption, chip, badge
+  static const micro = 10.0; // overline, eyebrow
 }
 /// The same ramp with the tracking and line height that make a level read as a level.
 /// Size, tracking and leading carry the step; weight only firms it up, so a heading does not
@@ -38,11 +38,11 @@ class Tx {
 class TxStyles {
   static const display = TextStyle(fontSize: Tx.display, fontWeight: FontWeight.w700, letterSpacing: -1.6, height: 1.05);
   static const h1 = TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w600, letterSpacing: -0.6, height: 1.15);
-  static const h2 = TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w600, letterSpacing: -0.3, height: 1.25);
-  static const h3 = TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600, letterSpacing: -0.1, height: 1.35);
+  static const h2 = TextStyle(fontSize: Tx.h2, fontWeight: FontWeight.w600, letterSpacing: 0, height: 1.25);
+  static const h3 = TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600, letterSpacing: 0, height: 1.35);
   static const body = TextStyle(fontSize: Tx.body, height: 1.5);
   static const sm = TextStyle(fontSize: Tx.sm, height: 1.45);
-  static const cap = TextStyle(fontSize: Tx.cap, fontWeight: FontWeight.w600, letterSpacing: 0.6, height: 1.2);
+  static const cap = TextStyle(fontSize: Tx.cap, fontWeight: FontWeight.w600, letterSpacing: 0.4, height: 1.2);
   static const micro = TextStyle(fontSize: Tx.micro, fontWeight: FontWeight.w600, letterSpacing: 0.8, height: 1.2);
   // All-caps section overlines: one definition, so the tracking cannot drift per screen.
   static const overline = TextStyle(fontSize: Tx.cap, fontWeight: FontWeight.w700, letterSpacing: 1.6, height: 1.2);
