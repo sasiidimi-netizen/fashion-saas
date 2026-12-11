@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -3230,6 +3231,40 @@ void main() {
   });
 
 
+
+  testWidgets('item 7: at 1.2 text scale on a 360 screen nothing wraps and no text is cut', (t) async {
+    final a = await signedApi();
+    await pumpApp(
+      t,
+      MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(1.2), size: Size(360, 800)),
+        child: MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)),
+      ),
+      h: 2400,
+    );
+    // The range chips are one row: same top, lefts in order. A Wrap put them on three lines here,
+    // and an overflow check cannot see that, because a wrapped row does not overflow.
+    final chips = [t.getRect(find.text('Today')), t.getRect(find.text('7 days')), t.getRect(find.text('Custom'))];
+    final cut = <String>[];
+    for (final e in find.byType(RichText).evaluate()) {
+      final rp = e.renderObject;
+      if (rp is RenderParagraph && rp.didExceedMaxLines) cut.add(rp.text.toPlainText());
+    }
+    final sub = find.text('Pack and mark as shipped');
+    final rs = t.getRect(sub);
+    final card = t.getRect(find.ancestor(of: sub, matching: find.byType(Material)).first);
+    // ignore: avoid_print
+    print('CHECK item7 1.2/360: chip tops=${chips.map((r) => r.top.toStringAsFixed(1)).join("/")} '
+        'lefts=${chips.map((r) => r.left.toStringAsFixed(1)).join("/")}, '
+        'text cut=${cut.length} $cut, action subtitle bottom=${rs.bottom.toStringAsFixed(1)} '
+        'inside its card bottom=${card.bottom.toStringAsFixed(1)}');
+    expect(chips[1].top, chips[0].top, reason: 'the range chips must stay in one row');
+    expect(chips[2].top, chips[0].top, reason: 'the range chips must stay in one row');
+    expect(chips[1].left, greaterThan(chips[0].left));
+    expect(chips[2].left, greaterThan(chips[1].left));
+    expect(cut, isEmpty, reason: 'no text may be clipped at 1.2 text scale');
+    expect(rs.bottom, lessThanOrEqualTo(card.bottom), reason: 'the action subtitle must fit its card');
+  });
 
   testWidgets('item 11: a failing endpoint settles, and the link coming back reloads once', (t) async {
     orders = [order('o1', 'new')];

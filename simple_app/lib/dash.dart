@@ -173,7 +173,22 @@ class _SalesCardState extends State<SalesCard> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('SALES', style: TxStyles.overline.copyWith(color: Colors.white70)),
         const SizedBox(height: 12),
-        Wrap(spacing: 8, runSpacing: 8, children: [chip('today', 'Today'), chip('7d', '7 days'), chip('custom', 'Custom')]),
+        // One row, always. A Wrap turned the three chips into three stacked lines at 1.2 text scale
+        // on a 360 screen, which reads as a broken card rather than a row of choices. They stay in a
+        // row, centred while they fit, and scroll sideways when they do not (like the Orders strip).
+        LayoutBuilder(builder: (ctx, c) => SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: c.maxWidth),
+            child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+              chip('today', 'Today'),
+              const SizedBox(width: 8),
+              chip('7d', '7 days'),
+              const SizedBox(width: 8),
+              chip('custom', 'Custom'),
+            ]),
+          ),
+        )),
         // 6, not 16: the chips' 44 dp touch boxes took the 10 px back, so the card is the same height.
         const SizedBox(height: 6),
         SizedBox(height: 48.2, child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [

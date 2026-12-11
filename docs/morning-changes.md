@@ -1,5 +1,9 @@
 # What he will notice (plain language, newest first)
 
+- A screen that hits one failing request no longer keeps reloading itself in the background: the app stays calm and shows the error with its retry. That is the likeliest cause of "smooth on one phone, not the other".
+- The "showing saved data" banner only appears when the phone is really offline, not every time one request fails.
+- The sales chart's dates stay readable on a long date range at large text size: no more "6 D" cut off at the end of the axis.
+- Today / 7 days / Custom stay on one line at large text size instead of stacking into three rows and pushing the action card under the tab bar.
 - The tab strip's fill now slides from one tab to the next, at the speed and curve of the Shopify recording, instead of jumping.
 - A tap on a notification always opens that order, and the panel closes behind it. Same for the action cards on Store.
 - The sales card's bars and its headline always agree, and the numbers above the bars read in rupees like the headline does.
