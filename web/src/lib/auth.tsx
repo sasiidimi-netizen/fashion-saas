@@ -12,6 +12,8 @@ interface AuthValue {
   retryBoot(): Promise<void>;
   email: string;
   signIn(email: string, password: string): Promise<void>;
+  signUp(email: string, password: string, name: string, otp: string): Promise<void>;
+  sendCode(email: string): Promise<void>;
   signInGoogle(): Promise<void>;
   signOut(): void;
 }
@@ -49,6 +51,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(r.access_token); setEmail(mail); setSignedIn(true);
   }, []);
 
+  const sendCode = useCallback(async (mail: string) => {
+    await api('POST', '/v1/auth/otp/send', { email: mail.trim().toLowerCase() });
+  }, []);
+
+  const signUp = useCallback(async (mail: string, password: string, name: string, otp: string) => {
+    const clean = mail.trim().toLowerCase();
+    const r = await api<{ access_token: string }>('POST', '/v1/auth/register', { email: clean, password, name: name.trim(), otp });
+    setToken(r.access_token); setEmail(clean); setSignedIn(true);
+  }, []);
+
   const signInGoogle = useCallback(async () => {
     const nonce = Math.random().toString(36).slice(2);
     const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
@@ -81,5 +93,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(''); setSignedIn(false); setEmail('');
   }, []);
 
-  return <Ctx.Provider value={{ ready, signedIn, bootFailed, bootReason, retryBoot, email, signIn, signInGoogle, signOut }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ ready, signedIn, bootFailed, bootReason, retryBoot, email, signIn, signUp, sendCode, signInGoogle, signOut }}>{children}</Ctx.Provider>;
 }

@@ -4,18 +4,52 @@ import { useAuth } from '../lib/auth';
 import { Button, Field, Input } from '../components/ui';
 
 export default function SignIn() {
-  const { signIn, signInGoogle } = useAuth();
+  const { signIn, signUp, sendCode, signInGoogle } = useAuth();
+  const [mode, setMode] = useState<'in' | 'up'>('in');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [codeSent, setCodeSent] = useState(false);
+  const [sending, setSending] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  const flip = (next: 'in' | 'up') => {
+    setMode(next); setErr(null); setNote(null); setCodeSent(false); setCode('');
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setBusy(true); setErr(null);
-    try { await signIn(email.trim(), password); }
-    catch (x: any) { setErr(x?.message || 'That did not work. Check your email and password.'); }
-    finally { setBusy(false); }
+    setBusy(true); setErr(null); setNote(null);
+    try {
+      if (mode === 'in') await signIn(email.trim(), password);
+      else await signUp(email, password, name, code.replace(/\D/g, ''));
+    } catch (x: any) {
+      const m = String(x?.code || x?.message || '');
+      if (m.includes('otp_required') || m.includes('otp_expired') || m.includes('otp_wrong') || m.includes('otp_locked')) {
+        setErr(m.includes('otp_expired') ? 'That code has expired. Send a new one.' : m.includes('otp_wrong') ? 'That code does not match. Check the email and try again.' : m.includes('otp_locked') ? 'Too many tries on that code. Send a new one.' : 'Enter the six-digit code from your email.');
+      } else if (m.includes('email_taken')) {
+        setErr('That email already has a shop. Sign in instead.');
+      } else if (m.includes('invalid')) {
+        setErr('Use a password of at least 10 characters and a real email.');
+      } else {
+        setErr(x?.message || 'That did not work. Check your email and password.');
+      }
+    } finally { setBusy(false); }
+  };
+
+  const requestCode = async () => {
+    setSending(true); setErr(null); setNote(null);
+    try {
+      await sendCode(email);
+      setCodeSent(true);
+      setNote(`Code sent to ${email.trim()}. It works for 10 minutes.`);
+    } catch (x: any) {
+      const m = String(x?.code || x?.message || '');
+      setErr(m.includes('email_taken') ? 'That email already has a shop. Sign in instead.' : m.includes('otp_wait') ? 'A code went out a moment ago. Wait 45 seconds, then send again.' : m.includes('otp_limit') ? 'Six codes in an hour is the limit. Try again in a little while.' : 'The code did not send. Check the email address and try again.');
+    } finally { setSending(false); }
   };
 
   return (
@@ -45,18 +79,42 @@ export default function SignIn() {
             <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-ink text-[13px] font-bold text-white">S</span>
             <span className="text-sm font-semibold">shopmate</span>
           </div>
-          <h2 className="text-xl font-semibold tracking-[-.01em]">Sign in</h2>
-          <p className="mt-1 text-sm text-ink2">Use the same email and password as your phone app.</p>
+          <h2 className="text-xl font-semibold tracking-[-.01em]">{mode === 'in' ? 'Sign in' : 'Create your shop'}</h2>
+          <p className="mt-1 text-sm text-ink2">
+            {mode === 'in' ? 'Use the same email and password as your phone app.' : 'Your store link is ready as soon as you finish.'}
+          </p>
 
           <form onSubmit={submit} className="mt-6 space-y-3">
+            {mode === 'up' && (
+              <Field label="Shop name">
+                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nila Studio" autoComplete="organization" required />
+              </Field>
+            )}
             <Field label="Email">
               <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@shop.com" autoComplete="email" required />
             </Field>
             <Field label="Password">
-              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoComplete="current-password" required />
+              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === 'up' ? 'At least 10 characters' : '••••••••'} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} minLength={mode === 'up' ? 10 : undefined} required />
             </Field>
+            {mode === 'up' && (
+              <>
+                <div className="flex items-end gap-2">
+                  <div className="flex-1">
+                    <Field label="Code from your email">
+                      <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="6 digits" inputMode="numeric" maxLength={6} required />
+                    </Field>
+                  </div>
+                  <Button type="button" variant="secondary" loading={sending} onClick={requestCode} disabled={!email.includes('@')} className="mb-[1px]">
+                    {codeSent ? 'Send again' : 'Send code'}
+                  </Button>
+                </div>
+                {note && <p className="rounded-btn bg-okSoft px-3 py-2 text-xs font-medium text-ok">{note}</p>}
+              </>
+            )}
             {err && <p className="rounded-btn bg-badSoft px-3 py-2 text-xs font-medium text-bad">{err}</p>}
-            <Button type="submit" variant="primary" loading={busy} className="w-full">Sign in <ArrowRight size={14} /></Button>
+            <Button type="submit" variant="primary" loading={busy} className="w-full">
+              {mode === 'in' ? 'Sign in' : 'Create shop'} <ArrowRight size={14} />
+            </Button>
           </form>
 
           <div className="my-4 flex items-center gap-3 text-2xs text-mut">
@@ -66,7 +124,11 @@ export default function SignIn() {
             Continue with Google
           </Button>
           <p className="mt-6 text-2xs leading-relaxed text-mut">
-            No account yet? Create your shop in the Shopmate phone app, then sign in here with the same details.
+            {mode === 'in' ? (
+              <>New here? <button type="button" onClick={() => flip('up')} className="font-medium text-ink underline underline-offset-2">Create your shop</button>, or start in the Shopmate phone app and sign in here with the same details.</>
+            ) : (
+              <>Already selling? <button type="button" onClick={() => flip('in')} className="font-medium text-ink underline underline-offset-2">Sign in</button> with the same details as your phone app.</>
+            )}
           </p>
         </div>
       </div>
