@@ -82,15 +82,17 @@ export default function Orders() {
           <Search size={15} className="text-mut" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Order number, name or phone" className="w-full bg-transparent text-sm focus:outline-none" />
         </div>
-        <Select value={method} onChange={(e) => setMethod(e.target.value)} className="w-[170px]">
+        <Select value={method} onChange={(e) => setMethod(e.target.value)} className="w-[170px] max-[839px]:w-auto max-[839px]:flex-1">
           <option value="">All order types</option>
           <option value="delivery">Delivery</option>
           <option value="pickup">Pickup</option>
           <option value="pos">In shop</option>
         </Select>
         {(q || method) && <Button size="sm" variant="tertiary" onClick={() => { setQ(''); setMethod(''); }}>Clear</Button>}
-        <span className="text-xs text-ink2">{rows.length} shown</span>
-        <Button size="sm" variant="secondary" onClick={() => ordersQ.refetch()}>Refresh</Button>
+        <div className="flex items-center gap-2 max-[839px]:ml-auto">
+          <span className="whitespace-nowrap text-xs text-ink2">{rows.length} shown</span>
+          <Button size="sm" variant="secondary" onClick={() => ordersQ.refetch()}>Refresh</Button>
+        </div>
       </div>
 
       {ordersQ.isLoading ? (
