@@ -17,6 +17,29 @@ Sources: phone app `simple_app/lib/*.dart`, browser app `web/src/*`.
 | App version and updater | `updater.dart`: "You have the latest version", `/v1/app/version` check | none | Browser apps update themselves, so this may be correctly absent rather than missing. Flagged, not judged. |
 | QR poster share sheet | `qr.dart`: a poster layout for sharing | Share card has a QR to scan with a Download button; no poster layout | Partial. |
 
+
+## Settled in this pass: Payments, Share, Order types, Slideshow
+
+Each was read against the phone app source, not from memory.
+
+| Area | Phone app | Browser app | Verdict |
+| --- | --- | --- | --- |
+| Order types | `settings.dart` pickup and delivery switches: each writes `patch({pickup|delivery})` and refuses the toggle that would leave both off (`if (!v && !pickup) return;`) | The same two switches, but they never called `patch` at all, so a change was lost on the next fetch, and the "keep at least one on" rule only showed a toast after the switch had already moved | **Fixed today.** Both switches now save, and the last one on cannot be turned off. Was a real defect, not a port gap. |
+| Slideshow | `store.dart` slideshowCard: switch plus per-slide actions with an index guard (`slideOp`), and the copy "Two photos make the slideshow live" | Brand card has the switch, add and remove up to 4, and warns "Add at least 2 slides for the slideshow to run" | Present both sides. **Gap: no slide reordering in the browser**, which the app has. |
+| Payments | `settings.dart` submits a UPI reference to `POST /billing/lite-payments`, shows the configured UPI id and payee, and a "Cancelled. No more payments will be taken." state | Storefront Payments holds one free-text payment note ("Shown at checkout. UPI id, or cash on delivery") | **Gap.** No UPI reference submission, no payee display, no paid or cancelled state. The browser can describe how buyers pay but cannot record that the shopkeeper paid. |
+| Share | `qr.dart` QR plus a poster layout and the system share sheet | QR image, download, copy link and WhatsApp share | Present. **Partial: no poster layout.** |
+
+### The plan row, settled
+
+The row stays. The phone app does have a plan and billing surface: `planlock.dart` holds the trial-start
+screen, the plan chooser, and a lock that replaces Store, Products and Orders when the plan is not usable,
+and `home.dart` gates those three tabs through it. So the sidebar's "Free trial / Manage plan" row is not
+browser-only; it reflects the store's real plan state (`plan.state == 'pending'` for the demo store, which
+is why it reads "Starting up").
+
+What is still missing on the browser side is the rest of that surface: the lock, the trial-start screen and
+the plan chooser. That is a screen set, not a small addition, so it is listed rather than half-built.
+
 ## Different, but present
 
 | Item | Difference |

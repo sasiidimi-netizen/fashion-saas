@@ -270,11 +270,11 @@ export default function Storefront() {
             <div className="mt-4 space-y-3">
               <div className="flex items-center justify-between rounded-btn bg-surface2 px-3 py-2.5">
                 <div><p className="text-sm font-medium">Pickup from shop</p><p className="text-2xs text-mut">Buyer collects it</p></div>
-                <Switch checked={pickup} onCheckedChange={(v) => { setPickup(v); if (!v && !delivery) toast.push('Keep at least one order type on', 'bad'); }} label="Pickup" />
+                <Switch checked={pickup} onCheckedChange={(v) => { if (!v && !delivery) return toast.push('Keep at least one order type on', 'bad'); setPickup(v); patch.mutate({ pickup: v }); }} label="Pickup" />
               </div>
               <div className="flex items-center justify-between rounded-btn bg-surface2 px-3 py-2.5">
                 <div><p className="text-sm font-medium">Delivery</p><p className="text-2xs text-mut">You deliver, fee set per area</p></div>
-                <Switch checked={delivery} onCheckedChange={(v) => { setDelivery(v); if (!v && !pickup) toast.push('Keep at least one order type on', 'bad'); }} label="Delivery" />
+                <Switch checked={delivery} onCheckedChange={(v) => { if (!v && !pickup) return toast.push('Keep at least one order type on', 'bad'); setDelivery(v); patch.mutate({ delivery: v }); }} label="Delivery" />
               </div>
             </div>
             {delivery && (

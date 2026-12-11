@@ -44,7 +44,7 @@ export default function Products() {
       />
 
       <div className="mb-3 flex flex-wrap items-center gap-2 rounded-card bg-surface p-2 shadow-card ring-1 ring-line">
-        <div className="flex h-9 min-w-[200px] flex-1 items-center gap-2 rounded-btn bg-white px-3 ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-ink">
+        <div className="flex h-9 w-full basis-full items-center gap-2 rounded-btn bg-white px-3 ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-ink sm:w-auto sm:basis-0 sm:flex-1">
           <Search size={15} className="shrink-0 text-mut" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products" className="w-full min-w-0 bg-transparent text-sm focus:outline-none" />
           {q && (
@@ -53,16 +53,18 @@ export default function Products() {
             </button>
           )}
         </div>
-        <Select value={cat} onChange={(e) => setCat(e.target.value)} className="h-9 w-[168px] shrink-0">
+        <div className="flex w-full gap-2 sm:w-auto">
+        <Select value={cat} onChange={(e) => setCat(e.target.value)} className="h-9 min-w-0 flex-1 sm:w-[168px] sm:flex-none">
           <option value="">All categories</option>
           {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           <option value="none">Uncategorised</option>
         </Select>
-        <Select value={sort} onChange={(e) => setSort(e.target.value as any)} className="h-9 w-[168px] shrink-0">
+        <Select value={sort} onChange={(e) => setSort(e.target.value as any)} className="h-9 min-w-0 flex-1 sm:w-[168px] sm:flex-none">
           <option value="new">Newest first</option>
           <option value="price">Price, high to low</option>
           <option value="stock">Lowest stock</option>
         </Select>
+        </div>
         <div className="ml-auto shrink-0 max-[839px]:hidden">
           <Segmented value={view} onChange={setView} options={[{ value: 'table', label: 'List' }, { value: 'grid', label: 'Grid' }]} />
         </div>
@@ -100,16 +102,16 @@ export default function Products() {
           ))}
         </Table>
       ) : (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {rows.map((p) => (
             <Link key={p.id} to={`/products/${p.id}`} className="group overflow-hidden rounded-card bg-surface shadow-card ring-1 ring-line transition-shadow hover:shadow-pop">
-              <div className="aspect-[4/5] bg-surface2">
+              <div className="aspect-[4/3] bg-surface2 sm:aspect-[4/5]">
                 <div className="relative flex h-full w-full items-center justify-center bg-surface2 text-mut">
                   <Package size={22} className="absolute" />
                   {p.thumb_url && <img src={p.thumb_url} alt={p.title} loading="eager" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} className="relative h-full w-full object-cover" />}
                 </div>
               </div>
-              <div className="p-3">
+              <div className="p-2.5 sm:p-3">
                 <p className="truncate text-sm font-medium text-ink">{p.title}</p>
                 <div className="mt-1 flex items-center justify-between">
                   <span className="tnum text-sm font-semibold">{inr(p.price_paise)}</span>
