@@ -361,38 +361,79 @@ class TopSellers extends StatelessWidget {
 
 
 /// Bell: orders waiting for the owner. Each row opens that order.
+///
+/// An overlay entry, not a modal route, on purpose. A route ignores taps for as long as its
+/// entrance animation runs, so a thumb faster than the slide-up does nothing at all: measured in
+/// the harness, taps on a row during the slide landed 0 times out of 3, and 3 out of 3 once it
+/// settled. The sheet still slides, but it takes taps from its first frame.
 void showAlerts(BuildContext context, List recent, void Function(String id) openOrder) {
-  final fresh = recent;
-  showModalBottomSheet(
-    context: context,
-    backgroundColor: bg,
-    isScrollControlled: true,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
-    builder: (c) => SafeArea(child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('Notifications', style: TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
-        if (fresh.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Text('Nothing yet. New and confirmed orders show up here.', style: TextStyle(color: mut, fontSize: Tx.h3)))
-        else for (final o in fresh) InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: () { Navigator.pop(c); openOrder('${o['id']}'); },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Row(children: [
-              Container(width: 34, height: 34, decoration: BoxDecoration(color: o['status'] == 'new' ? brand : const Color(0xFFCDFEE1), shape: BoxShape.circle), child: Icon(o['status'] == 'new' ? Icons.shopping_bag_outlined : Icons.check_outlined, size: 19, color: o['status'] == 'new' ? Colors.white : wagreen)),
-              const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(o['status'] == 'new' ? 'Order #${o['number']} from ${o['customer_name']}' : '${o['customer_name']} confirmed order #${o['number']}', style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text('${rupees((o['total_paise'] as num?) ?? 0)}  |  ${o['status'] == 'new' ? 'Tap to confirm' : 'Ready to ship'}', style: const TextStyle(fontSize: Tx.body, color: mut)),
-              ])),
-              const Icon(Icons.chevron_right, color: mut),
-            ]),
+  final overlay = Overlay.of(context, rootOverlay: true);
+  late OverlayEntry entry;
+  var closed = false;
+  void close() {
+    if (closed) return;
+    closed = true;
+    entry.remove();
+  }
+  entry = OverlayEntry(builder: (_) => _AlertsSheet(recent: recent, onOpen: (id) { close(); openOrder(id); }, onClose: close));
+  overlay.insert(entry);
+}
+
+class _AlertsSheet extends StatefulWidget {
+  const _AlertsSheet({required this.recent, required this.onOpen, required this.onClose});
+  final List recent;
+  final void Function(String id) onOpen;
+  final VoidCallback onClose;
+  @override
+  State<_AlertsSheet> createState() => _AlertsSheetState();
+}
+
+class _AlertsSheetState extends State<_AlertsSheet> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 180))..forward();
+  @override
+  void dispose() { c.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        Positioned.fill(child: GestureDetector(key: const Key('alerts_barrier'), behavior: HitTestBehavior.opaque, onTap: widget.onClose, child: const ColoredBox(color: Color(0x33000000)))),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: SlideTransition(
+            position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(CurvedAnimation(parent: c, curve: Curves.easeOutCubic)),
+            child: Material(
+              key: const Key('alerts_sheet'),
+              color: bg,
+              clipBehavior: Clip.antiAlias,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+              child: SafeArea(child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  const Text('Notifications', style: TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  if (widget.recent.isEmpty)
+                    const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Text('Nothing yet. New and confirmed orders show up here.', style: TextStyle(color: mut, fontSize: Tx.h3)))
+                  else
+                    for (final o in widget.recent) InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => widget.onOpen('${o['id']}'),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Row(children: [
+                          Container(width: 34, height: 34, decoration: BoxDecoration(color: o['status'] == 'new' ? brand : const Color(0xFFCDFEE1), shape: BoxShape.circle), child: Icon(o['status'] == 'new' ? Icons.shopping_bag_outlined : Icons.check_outlined, size: 19, color: o['status'] == 'new' ? Colors.white : wagreen)),
+                          const SizedBox(width: 12),
+                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(o['status'] == 'new' ? 'Order #${o['number']} from ${o['customer_name']}' : '${o['customer_name']} confirmed order #${o['number']}', style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            Text('${rupees((o['total_paise'] as num?) ?? 0)}  |  ${o['status'] == 'new' ? 'Tap to confirm' : 'Ready to ship'}', style: const TextStyle(fontSize: Tx.body, color: mut)),
+                          ])),
+                          const Icon(Icons.chevron_right, color: mut),
+                        ]),
+                      ),
+                    ),
+                ]),
+              )),
+            ),
           ),
         ),
-      ]),
-    )),
-  );
+      ]);
 }
 
 /// "Action needed": a to-do list of what the owner should do next. Hidden when empty.

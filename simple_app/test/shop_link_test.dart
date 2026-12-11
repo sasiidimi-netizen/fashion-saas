@@ -2977,23 +2977,45 @@ void main() {
 
     // Repeated taps, each after the sheet has closed again: the latch this replaces only failed
     // on the second and later asks, so a single round would have missed it.
-    var tries = 0, dropped = 0;
+    var tries = 0, dropped = 0, earlyWins = 0;
     for (var round = 0; round < 3; round++) {
       shop.openTab(0);
       await t.pump(const Duration(seconds: 1));
       await t.tap(find.byKey(const Key('bell')));
-      await t.pump(const Duration(seconds: 1));
-      final rows = find.descendant(of: find.byType(BottomSheet), matching: find.byType(InkWell));
+      // B: tap the moment the sheet exists, the way a thumb does, without waiting for it to settle.
+      // One frame to start the slide's ticker, then 90 ms into a 180 ms slide: the row is on
+      // screen and a thumb that is faster than the animation can reach it.
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 90));
+      final early = find.descendant(of: find.byKey(const Key('alerts_sheet')), matching: find.byType(InkWell));
+      if (early.evaluate().isNotEmpty) {
+        await t.tap(early.first);
+        await t.pump(const Duration(seconds: 1));
+        // ignore: avoid_print
+        print('TAPCOUNT early tap $round: tab=${shop.tab} sheets=${find.byKey(const Key('alerts_sheet')).evaluate().length}');
+        if (shop.tab == 2) { earlyWins++; }
+        if (find.byKey(const Key('alerts_sheet')).evaluate().isNotEmpty) {
+          await t.tap(find.byKey(const Key('alerts_barrier')));
+          await t.pump(const Duration(seconds: 1));
+        }
+        shop.openTab(0);
+        await t.pump(const Duration(seconds: 1));
+        await t.tap(find.byKey(const Key('bell')));
+      }
+      await t.pumpAndSettle();
+      final rows = find.descendant(of: find.byKey(const Key('alerts_sheet')), matching: find.byType(InkWell));
       expect(rows, findsWidgets, reason: 'the bell sheet must list the orders waiting');
       // ignore: avoid_print
-      print('TAPCOUNT round $round: ${rows.evaluate().length} rows, texts ${find.descendant(of: find.byType(BottomSheet), matching: find.byType(Text)).evaluate().map((e) => (e.widget as Text).data).toList()}');
+      print('TAPCOUNT round $round: ${rows.evaluate().length} rows, texts ${find.descendant(of: find.byKey(const Key('alerts_sheet')), matching: find.byType(Text)).evaluate().map((e) => (e.widget as Text).data).toList()}');
       tries++;
       await t.tap(rows.first);
       await t.pump(const Duration(seconds: 1));
+      // ignore: avoid_print
+      print('TAPCOUNT after tap $round: tab=${shop.tab} wanted=${shop.tabWanted} sheets=${find.byKey(const Key('alerts_sheet')).evaluate().length}');
       if (shop.tab != 2) dropped++;
     }
     // ignore: avoid_print
-    print('TAPCOUNT bell rows: $dropped dropped of $tries');
+    print('TAPCOUNT bell rows: $dropped dropped of $tries; early taps that landed: $earlyWins');
     expect(dropped, 0);
 
     var cardTries = 0, cardDropped = 0;
