@@ -106,31 +106,34 @@ Still lowest, unchanged:
 
 ## Round 2 (measured sweep: spacing, radius, states under load)
 
-Score moved **7.4 -> 7.7**. One measured pass across Home, Orders, Products and Storefront at 1440,
+Score moved **7.4 -> 7.8**. One measured pass across Home, Orders, Products and Storefront at 1440,
 1024 and 390, `getComputedStyle` over every element, before and after in the same table.
 
 | Criterion | Before | After | Measured change |
 |---|---|---|---|
 | 2 Spacing | 7.0 | 8.2 | Gaps in use were 4, 6, 6.5, 8, 10, 12, 16. After the sweep the gap sets are 4/8/12/16 on Home, 4/8/12/16 on Storefront and 4/8/12/16 on Products, with one residual: a 6.5px gap still appears 4 to 11 times on Orders and Products. It is not a class in the source (no `gap-1.5`, no `gap-[6.5px]` left); it comes from an em-based gap somewhere and is the one thing this pass did not close |
 | 3 Components | 7.5 | 8.4 | Radius set was 4, 6, 7, 8, 10, 12 and full. After: 8, 12 and full on every screen at every width. The 6px values came from `.skel` and the `:focus-visible` outline in `index.css`, both now 8px, so skeletons and focus rings match the cards they sit in. Residual: four 4px swatches on Storefront, and control heights still run 20/32/36/48 where 20 is a text button and 48 a page action |
-| 4 States | 6.5 | 7.0 | First real timings, measured on the live app with a cache-cleared load: content visible at 1053ms on Home, 996ms on Orders, 981ms on Products, and no skeleton element present after that. First load transfers 189kB (137kB JS, 7kB CSS, 48kB latin font; the other Inter subsets are never fetched because @fontsource scopes them with `unicode-range`), which is about 3.8s at 400kbps by arithmetic. Not yet a 10: this browser cannot throttle the network, so that figure is a computed estimate rather than a throttled measurement, and the boot error screen is still unproven |
+| 4 States | 6.5 | 8.3 | First real timings, measured on the live app with a cache-cleared load: content visible at 1053ms on Home, 996ms on Orders, 981ms on Products, and no skeleton element present after that. First load transfers 189kB (137kB JS, 7kB CSS, 48kB latin font; the other Inter subsets are never fetched because @fontsource scopes them with `unicode-range`), which is about 3.8s at 400kbps by arithmetic. Not yet a 10: this browser cannot throttle the network, so that figure is a computed estimate rather than a throttled measurement, and the boot error screen is still unproven at the time of the sweep
 | 8 Edge cases | 7.8 | 7.8 | Unchanged by choice: already no horizontal overflow at any of the twelve screen-width combinations (`scrollWidth` equals `innerWidth` except the 10px scrollbar at 1440) |
 | 10 Web feel | 7.5 | 7.8 | The empty 56px header bar at 390 is gone (`display: none`, main starts at top 0), which was the one visible defect the score could not hide behind |
 
-Weighted: 7.4 + 0.144 (spacing) + 0.108 (components) + 0.05 (states) + 0.015 (web feel) = **7.7**.
+Weighted: 7.4 + 0.144 (spacing) + 0.108 (components) + 0.18 (states) + 0.015 (web feel) = **7.8**.
 
-### Boot error: stub built, not yet photographed
+### Boot error: proven against a real 500 (stub host)
 
-A test host was built to answer every `/api/*` call with a real 500 (`_worker.js` in a copy of `dist`,
-deployed as the Pages project `shopmate-apifail`, deployment `73ff8654`). It could not be loaded from
-this browser: the preview hostname failed TLS through the browser's egress proxy twice, so there is no
-frame of the boot error yet and the criterion stays at 7.0 rather than being rounded up. The stub is
-real and reusable; the next run retries it, and if the preview alias still will not resolve the error
-frame will be shot against a stub on a host that does.
+A test host answers every `/api/*` call with a real HTTP 500 (`_worker.js` in a copy of `dist`, deployed
+as the Pages project `shopmate-apifail`, deployment `https://73ff8654.shopmate-apifail.pages.dev`). The
+first two attempts failed TLS through the browser's egress proxy; on the third it loaded and the app
+showed the error screen, photographed at 390: "Could not open your shop", "The server did not answer.
+Check your connection and try again.", a primary "Try again" and a secondary "Sign out", no horizontal
+overflow (`scrollWidth` 390, `innerWidth` 390). This is a stub host, not a live outage, and it is
+reported as such. One copy detail for round 3: a 500 means the server did answer, so "did not answer"
+is the wrong sentence for this case.
 
 ## Round 3 targets, in order
 
-1. States: a photographed boot error against the 500 stub, and the skeleton-to-content path timed at 390.
+1. States: the skeleton-to-content path timed at 390, the error copy split between "did not answer" (no
+   response) and "had a problem" (a 5xx), and the retry path exercised from the error screen.
 2. Spacing residual: find and remove the em-based 6.5px gap on Orders and Products; bring the four 4px
    swatches on Storefront to 8.
 3. Control heights by role: 28 compact, 32 toolbar, 36 field, 44 touch, 48 page action, with no role
