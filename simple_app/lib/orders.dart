@@ -37,6 +37,10 @@ class _OrdersTabState extends State<OrdersTab> {
   @override
   void initState() {
     super.initState();
+    // A tap on the Store action tile can land before this tab is built, so take the filter it
+    // asked for here. Without this the value sat unconsumed and the tab opened on Pending.
+    final wantGroup = widget.shop.focusGroup.value;
+    if (wantGroup != null) { widget.shop.focusGroup.value = null; filter = wantGroup; }
     final oj = widget.shop.api.peek('${widget.shop.base}/lite/orders');
     if (oj is Map) { orders = oj['orders'] as List; more = oj['more'] == true; loading = false; }
     load();
@@ -60,9 +64,12 @@ class _OrdersTabState extends State<OrdersTab> {
     final id = widget.shop.focusOrder.value;
     if (id == null) return;
     final o = all.where((x) => x['id'] == id);
-    if (o.isNotEmpty && filter != groupOf('${o.first['status']}')) {
-      setState(() => filter = groupOf('${o.first['status']}'));
-    }
+    if (o.isEmpty) return; // not on the first page yet: keep it for the next load
+    final g = groupOf('${o.first['status']}');
+    // One jump, then the strip belongs to the seller again. Without this the focused order kept
+    // re-pinning the tab after every refresh, which pulled a Confirmed tab back to Pending.
+    widget.shop.focusOrder.value = null;
+    if (filter != g) setState(() => filter = g);
   }
 
   void _focusGroup() {
