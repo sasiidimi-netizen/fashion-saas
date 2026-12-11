@@ -121,3 +121,11 @@ on an empty white page.
   when the data lands, because the shapes are already the right size.
 - Analytics' loading bars are now bar-shaped (label line, value, track) instead of one grey block, so the
   loading state and the loaded state occupy the same height.
+
+## Eighth pass: the section index was the scroll cost
+Measured: Storefront had one 50-62ms long task during a scripted 40-step scroll, while every other page
+had none. Cause: the highlighted section lived in the page's own state, so each change re-rendered the
+whole settings form. The nav is now its own component and a change repaints seven links.
+
+After: 41 frames, 0 over 20ms, median 17ms, worst 17ms. One long task is still reported, and it is buffered
+from the initial page load rather than the scroll (the observer is created with buffered: true).

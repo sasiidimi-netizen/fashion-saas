@@ -45,7 +45,6 @@ export default function Storefront() {
   const [notify, setNotify] = useState(true);
   const [slideshow, setSlideshow] = useState(false);
   const [ready, setReady] = useState(false);
-  const [activeSection, setActiveSection] = useState('brand');
   const [zoneName, setZoneName] = useState('');
   const [zoneFee, setZoneFee] = useState('');
 
@@ -166,28 +165,6 @@ export default function Storefront() {
   const zones: { id: string; name: string; fee_paise: number }[] = s?.zones ?? [];
   const slides: string[] = s?.slides ?? [];
 
-  // The sub-nav has to say where you are. The section whose heading last crossed the top of the
-  // reading area wins, which is what a person means by "where I am" on a long settings page.
-  useEffect(() => {
-    let raf = 0;
-    const pick = () => {
-      raf = 0;
-      const line = 140;
-      let current = SECTIONS[0].id;
-      for (const x of SECTIONS) {
-        const el = document.getElementById(x.id);
-        if (!el) continue;
-        if (el.getBoundingClientRect().top - line <= 0) current = x.id;
-      }
-      setActiveSection(current);
-    };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(pick); };
-    pick();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); if (raf) cancelAnimationFrame(raf); };
-  }, []);
-
   // Editing a storefront that never loaded would save blanks over the seller's real settings,
   // so the form stays closed until the settings are actually here.
   if (sQ.isLoading) return (
@@ -218,14 +195,7 @@ export default function Storefront() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[200px_1fr]">
         <nav className="hidden lg:block">
-          <div className="sticky top-20 space-y-0.5">
-            {SECTIONS.map((x) => (
-              <a key={x.id} href={`#${x.id}`} aria-current={activeSection === x.id ? 'true' : undefined}
-                className={activeSection === x.id
-                  ? 'block rounded-btn bg-black/[.06] px-2.5 py-1.5 text-sm font-semibold text-ink'
-                  : 'block rounded-btn px-2.5 py-1.5 text-sm font-medium text-ink2 hover:bg-black/[.05] hover:text-ink'}>{x.label}</a>
-            ))}
-          </div>
+          <StorefrontNav />
         </nav>
 
         <div className="space-y-4">
@@ -473,6 +443,48 @@ export default function Storefront() {
           </Card>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * The section index. Its own component on purpose: the page it sits next to is a long form, and
+ * re-rendering that form every time the highlighted row changed cost a 60ms long task mid-scroll.
+ * Now a change repaints seven links and nothing else.
+ */
+function StorefrontNav() {
+  const [active, setActive] = useState(SECTIONS[0].id);
+  useEffect(() => {
+    let raf = 0;
+    let last = 0;
+    const pick = () => {
+      raf = 0;
+      let current = SECTIONS[0].id;
+      for (const x of SECTIONS) {
+        const el = document.getElementById(x.id);
+        if (el && el.getBoundingClientRect().top - 140 <= 0) current = x.id;
+      }
+      setActive((prev) => (prev === current ? prev : current));
+    };
+    const onScroll = () => {
+      const now = Date.now();
+      if (now - last < 100) return;
+      last = now;
+      if (!raf) raf = requestAnimationFrame(pick);
+    };
+    pick();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); if (raf) cancelAnimationFrame(raf); };
+  }, []);
+  return (
+    <div className="sticky top-20 space-y-0.5">
+      {SECTIONS.map((x) => (
+        <a key={x.id} href={`#${x.id}`} aria-current={active === x.id ? 'true' : undefined}
+          className={active === x.id
+            ? 'block rounded-btn bg-black/[.06] px-2.5 py-1.5 text-sm font-semibold text-ink'
+            : 'block rounded-btn px-2.5 py-1.5 text-sm font-medium text-ink2 hover:bg-black/[.05] hover:text-ink'}>{x.label}</a>
+      ))}
     </div>
   );
 }
