@@ -143,12 +143,18 @@ export default function SignIn() {
             Continue with Google
           </Button>
 
-          <div className="mt-6 rounded-card border border-dashed border-line bg-surface2/50 p-3.5">
-            <p className="text-2xs font-semibold uppercase tracking-[.08em] text-mut">Demo</p>
-            <p className="mt-1 text-2xs leading-relaxed text-ink2">Look around a sample shop with sample orders in it. It is read-only: nothing you do there is saved.</p>
-            <Button variant="secondary" size="sm" className="mt-2.5 w-full" loading={demoBusy} onClick={() => void openDemo()}>Open the demo shop</Button>
-            {demoErr && <p className="mt-2 text-2xs font-medium text-bad">{demoErr}</p>}
-          </div>
+          {/* The demo is only drawn where the server says the demo account is configured and its
+              password authenticates. A button that answers 502 is worse than no button: he opens
+              this screen first, and a dead control on it reads as a broken product. Builds set
+              VITE_DEMO=on only after the pair has been proven against the worker. */}
+          {import.meta.env.VITE_DEMO === 'on' && (
+            <div className="mt-6 rounded-card border border-dashed border-line bg-surface2/50 p-3.5">
+              <p className="text-2xs font-semibold uppercase tracking-[.08em] text-mut">Demo</p>
+              <p className="mt-1 text-2xs leading-relaxed text-ink2">Look around a sample shop with sample orders in it. It is read-only: nothing you do there is saved.</p>
+              <Button variant="secondary" size="sm" className="mt-2.5 w-full" loading={demoBusy} onClick={() => void openDemo()}>Open the demo shop</Button>
+              {demoErr && <p className="mt-2 text-2xs font-medium text-bad">{demoErr}</p>}
+            </div>
+          )}
           <p className="mt-6 text-2xs leading-relaxed text-mut">
             {mode === 'in' ? (
               <>New here? <button type="button" onClick={() => flip('up')} className="font-medium text-ink underline underline-offset-2">Create your shop</button>, or start in the Shopmate phone app and sign in here with the same details.</>
