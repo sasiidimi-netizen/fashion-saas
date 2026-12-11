@@ -51,6 +51,7 @@ export default function Notifications() {
   const readOne = useMutation({
     mutationFn: (note: Note) => api('POST', `/v1/stores/${id}/notifications/${note.id}/read`),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['notifications', id] }); },
+    onError: () => toast.push('Could not mark that read. Try again.', 'bad'),
   });
   const readAll = useMutation({
     mutationFn: () => api('POST', `/v1/stores/${id}/notifications/read-all`),

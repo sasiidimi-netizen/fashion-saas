@@ -299,3 +299,15 @@ most likely to see this on if he opens a WhatsApp link from an older phone, one 
     grows now. At every wider width nothing moves, because the hint is one line there and one line is 16px.
 
 Checked after: 0 text overlaps on all eight pages at 360, and 0 on Analytics and Customers at 360 and 390.
+
+## Twenty-second pass: a switch that lies
+The missing-data class has a mirror image on the write side, and it was live on Storefront.
+
+18. Every Storefront switch changed the screen first and asked the server second. When the save failed - the
+    demo shop refuses every write with 403 - the switch stayed flipped. The page then showed a slideshow that
+    was off, a paused shop that was open, alerts that were muted. The toast said the change did not save, but
+    the switch is what the eye believes. A failed save now puts all five switches back to what the server
+    last said, and then explains. Verified by pressing Slideshow against the demo shop: before, it stayed
+    checked with a failure toast; after, it stays unchecked and the toast explains.
+19. "Mark this notification read" had no failure path at all: if the call failed the row simply stayed unread
+    with no word about it. It now says so.

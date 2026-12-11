@@ -87,7 +87,13 @@ export default function Storefront() {
   const patch = useMutation({
     mutationFn: (body: any) => api('PATCH', `/v1/stores/${store!.id}/lite/settings`, body),
     onSuccess: () => { toast.push('Saved'); void qc.invalidateQueries({ queryKey: ['settings'] }); void qc.invalidateQueries({ queryKey: ['lite'] }); },
-    onError: (e: any) => toast.push((e as ApiError).message || 'Could not save', 'bad'),
+    onError: (e: any) => {
+      // A switch that flipped on a failed save is a lie about the shop: put every switch back to what the
+      // server last told us, then say why. Text fields keep their edits; they are not saved until Save all.
+      setPaused(!!s?.paused); setNotify(s?.notify ?? true); setSlideshow(!!s?.slideshow);
+      setPickup(s?.pickup ?? true); setDelivery(s?.delivery ?? true);
+      toast.push((e as ApiError).message || 'Could not save', 'bad');
+    },
   });
 
   const uploadBrand = useMutation({
