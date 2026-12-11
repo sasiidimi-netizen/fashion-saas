@@ -1,4 +1,4 @@
-import { t, useLang } from '../lib/lang';
+import { t, tPlan, useLang } from '../lib/lang';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -16,7 +16,7 @@ import type { Order, Product } from '../lib/types';
 const nav = [
   { group: 'nav.overview', items: [{ to: '/', label: 'nav.home', icon: Home }] },
   { group: 'nav.sell', items: [{ to: '/orders', label: 'nav.orders', icon: ShoppingBag }, { to: '/products', label: 'nav.products', icon: Package }] },
-  { group: 'nav.store', items: [{ to: '/storefront', label: 'nav.storefront', icon: Store }, { to: '/account', label: 'nav.settings', icon: Settings }] },
+  { group: 'nav.store', items: [{ to: '/storefront', label: 'nav.storepage', icon: Store }, { to: '/account', label: 'nav.settings', icon: Settings }] },
 ];
 
 function NavItem({ to, label: raw, icon: Icon, count }: { to: string; label: string; icon: any; count?: number }) {
@@ -183,15 +183,15 @@ export function Shell({ children }: { children: ReactNode }) {
 
         <div className="mt-3 rounded-card bg-white/[.06] p-3 max-[1023px]:hidden">
           <div className="flex items-center gap-2 text-2xs font-semibold text-white">
-            <Sparkles size={12} /> {pl.name}
+            <Sparkles size={12} /> {tPlan(pl.name)}
           </div>
-          <p className="mt-0.5 text-2xs text-railMut">{pl.note || 'All features on'}</p>
+          <p className="mt-0.5 text-2xs text-railMut">{tPlan(pl.note || 'All features on')}</p>
           <Link to="/account" className="mt-2 flex items-center gap-1 text-2xs font-semibold text-white hover:underline">
-            Manage plan <ArrowUpRight size={11} />
+            {t('plan.manage')} <ArrowUpRight size={11} />
           </Link>
         </div>
-        <button onClick={signOut} title="Sign out" className="mt-2 flex items-center gap-2 rounded-btn px-2.5 py-2 text-2xs font-medium text-railMut hover:bg-white/[.06] hover:text-white max-[1023px]:justify-center max-[1023px]:px-0">
-          <LogOut size={13} /> <span className="max-[1023px]:hidden">Sign out</span>
+        <button onClick={signOut} title={t('common.signOut')} className="mt-2 flex items-center gap-2 rounded-btn px-2.5 py-2 text-2xs font-medium text-railMut hover:bg-white/[.06] hover:text-white max-[1023px]:justify-center max-[1023px]:px-0">
+          <LogOut size={13} /> <span className="max-[1023px]:hidden">{t('common.signOut')}</span>
         </button>
       </aside>
 
