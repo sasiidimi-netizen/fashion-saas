@@ -3067,6 +3067,22 @@ void main() {
       print('CHECK   $b');
     }
   });
+
+  testWidgets('item 2 behaviour: a tap outside the bell circle still opens the panel', (t) async {
+    orders = [order('o1', 'new')];
+    final a = await signedApi();
+    await pumpApp(t, MaterialApp(theme: buildTheme(), home: Gate(a, key: UniqueKey())), h: 2400);
+    await t.pump(const Duration(seconds: 3));
+    final bell = find.byKey(const Key('bell'));
+    final r = t.getRect(bell);
+    // 23 dp below the centre: outside the 42 dp circle, inside Material's padded target.
+    await t.tapAt(Offset(r.center.dx, r.center.dy + 23));
+    await t.pump(const Duration(seconds: 1));
+    final open = find.byKey(const Key('alerts_sheet')).evaluate().isNotEmpty;
+    // ignore: avoid_print
+    print('CHECK item2 bell edge tap (${r.width.toStringAsFixed(1)}dp circle, tap at +23dp): opened=$open');
+    expect(open, isTrue);
+  });
 }
 
 class _ImgClient implements HttpClient {

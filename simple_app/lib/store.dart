@@ -492,19 +492,24 @@ class _StoreTabState extends State<StoreTab> {
                     widget.shop.openTab(2);
                   }),
                   style: IconButton.styleFrom(
-                    backgroundColor: const Color(0x40FFFFFF),
-                    shape: const CircleBorder(),
-                    minimumSize: const Size(42, 42),
                     padding: EdgeInsets.zero,
                     tapTargetSize: MaterialTapTargetSize.padded,
                   ),
-                  icon: Badge(
-                    isLabelVisible: newCount > 0,
-                    label: Text('$newCount'),
-                    child: const Icon(
-                      Icons.notifications_none_outlined,
-                      size: 26,
-                      color: Color(0xFF303030),
+                  // The circle is drawn by this Container at exactly 42 dp, as it was before; the
+                  // button's padded tap target is 48 dp and reaches past it without drawing anything.
+                  icon: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: const BoxDecoration(color: Color(0x40FFFFFF), shape: BoxShape.circle),
+                    alignment: Alignment.center,
+                    child: Badge(
+                      isLabelVisible: newCount > 0,
+                      label: Text('$newCount'),
+                      child: const Icon(
+                        Icons.notifications_none_outlined,
+                        size: 26,
+                        color: Color(0xFF303030),
+                      ),
                     ),
                   ),
                 ),

@@ -355,7 +355,9 @@ class _OrdersTabState extends State<OrdersTab> {
         ] else
           callBtn,
         if (g == 'new' || g == 'confirmed' || g == 'shipped')
-          Center(child: TextButton(onPressed: busy ? null : () => step(o, 'cancel'), child: Text(t('cancel'), style: const TextStyle(color: Color(0xFF8E0B21), fontSize: Tx.body)))),
+          // 40 dp of text, 48 dp of touch: Material's padded target reaches past the drawn
+          // label without changing it, so the row keeps its height and the finger gets the space.
+          Center(child: TextButton(style: TextButton.styleFrom(tapTargetSize: MaterialTapTargetSize.padded, minimumSize: const Size(0, 44)), onPressed: busy ? null : () => step(o, 'cancel'), child: Text(t('cancel'), style: const TextStyle(color: Color(0xFF8E0B21), fontSize: Tx.body)))),
       ]),
     );
   }

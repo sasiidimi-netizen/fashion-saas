@@ -816,6 +816,8 @@ class _SettingsTabState extends State<SettingsTab> {
                                     pay != null &&
                                     '${pay['upi_id']}'.isNotEmpty)
                                   TextButton(
+                                    // Same as Cancel order: 44 dp of touch, the label unchanged.
+                                    style: TextButton.styleFrom(tapTargetSize: MaterialTapTargetSize.padded, minimumSize: const Size(0, 44)),
                                     onPressed: () =>
                                         setState(() => showPlan = !showPlan),
                                     child: Text(
