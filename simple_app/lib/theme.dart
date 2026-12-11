@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 // ---- Design tokens: the public Polaris design language (colour, radius, shadow). ----
 const bg = Color(0xFFF5F5F2); // page background
-const ink = Color(0xFF1B1B19); // text and primary button fill
-const mut = Color(0xFF6B6B66); // secondary text
+const ink = Color(0xFF0D0D0D); // text and primary button fill
+const mut = Color(0xFF5E5E5E); // secondary text
 const line = Color(0xFFE9E9E4); // borders and dividers
 const acc = Color(0xFF1B1B19); // interactive fill: primary buttons, selected chips, switches
 const inputLine = Color(0xFF8A8A8A); // input border
@@ -22,14 +22,14 @@ const kRadiusBtn = 12.0, kRadiusCard = 16.0, kRadiusSheet = 24.0; // radius-200,
 /// hierarchy and close enough that the page looks made by one hand.
 class Tx {
   static const display = 30.0; // hero figures only (revenue, plan price, initials)
-  static const h1 = 22.0; // screen title in the app bar
+  static const h1 = 26.5; // screen title in the app bar
   static const h2 = 18.0; // section header inside a page (20 against the 16 card title: a step you can see without weight doing all the work)
   static const dlg = h2; // a dialog or sheet title is a section header, not a separate size one pixel away from one
-  static const h3 = 15.0; // card title, button label, lead paragraph (16 vs 14 body: a visible step, not a nudge)
+  static const h3 = 14.0; // card title, button label, lead paragraph (16 vs 14 body: a visible step, not a nudge)
   static const body = 13.5; // body text
-  static const sm = 12.5; // secondary line, list subtitle
-  static const control = 14.0; // text inside a control: the search field, a tab in the strip
-  static const cap = 11.5; // caption, chip, badge
+  static const sm = 13.5; // secondary line, list subtitle
+  static const control = 15.5; // text inside a control: the search field, a tab in the strip
+  static const cap = 12.5; // caption, chip, badge
   static const micro = 10.5; // overline, eyebrow
 }
 /// The same ramp with the tracking and line height that make a level read as a level.
@@ -92,10 +92,12 @@ ThemeData buildTheme() {
       titleTextStyle: TextStyle(
         fontFamily: 'Inter',
         fontFamilyFallback: ['Noto Sans Malayalam', 'Noto Sans'],
-        fontSize: Tx.h1,
-        fontWeight: FontWeight.w800,
+        // A route header sits under a back arrow, so it stays at 20 while a tab screen's
+        // title carries the 26.5 measured off the reference. Tx.h1 here crowded the arrow.
+        fontSize: 20,
+        fontWeight: FontWeight.w600,
         color: ink,
-        letterSpacing: -0.6,
+        letterSpacing: -0.3,
       ),
     ),
     dialogTheme: DialogThemeData(

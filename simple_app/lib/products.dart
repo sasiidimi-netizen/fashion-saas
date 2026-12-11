@@ -654,7 +654,9 @@ class _ProductsTabState extends State<ProductsTab> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                // The reference's search field sits 16dp from the edges, a touch wider than the
+                // rows under it (20dp). Kept as measured rather than aligned to the grid.
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: SearchField(controller: searchC, fieldKey: const Key('prod_search'), hint: t('searchp')),
               ),
               TabStrip(

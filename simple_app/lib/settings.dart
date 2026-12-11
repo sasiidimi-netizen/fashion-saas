@@ -636,14 +636,17 @@ class _SettingsTabState extends State<SettingsTab> {
 
   /// Label and value share one line while the value fits; a value that would wrap takes
   /// its own line under the label, left aligned, so nothing wraps under the chevron.
-  Widget tapRow(String title, String value, VoidCallback onTap) => InkWell(
+  Widget tapRow(String title, String value, VoidCallback onTap,
+          {int maxLines = 1}) =>
+      InkWell(
     borderRadius: BorderRadius.circular(kRadiusCard),
     onTap: onTap,
     child: Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
-      // One line, always. A value too long for the row truncates rather than stacking the
+      // One line by default. A value too long for the row truncates rather than stacking the
       // label above it, so every row in this list is the same height at every width and the
-      // chevron stays put. The whole value is in the editor the row opens.
+      // chevron stays put. The whole value is in the editor the row opens. The storefront
+      // note is the one exception: it is a sentence, so it gets two lines before it cuts.
       child: Row(
         children: [
           Flexible(
@@ -660,7 +663,7 @@ class _SettingsTabState extends State<SettingsTab> {
             child: Text(
               value,
               textAlign: TextAlign.right,
-              maxLines: 1,
+              maxLines: maxLines,
               overflow: TextOverflow.ellipsis,
               style: _rowValue,
             ),
@@ -776,6 +779,7 @@ class _SettingsTabState extends State<SettingsTab> {
                           patch({'footer_note': v});
                           return true;
                         }),
+                        maxLines: 2,
                       ),
                       swRow(t('delivery_on'), null, delivery, (v) {
                         if (!v && !pickup) return;

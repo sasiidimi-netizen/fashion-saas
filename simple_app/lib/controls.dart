@@ -28,17 +28,17 @@ class SearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        height: 46,
+        height: 50,
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(21),
           border: Border.all(color: line, width: 1),
           boxShadow: [BoxShadow(color: ink.withValues(alpha: 0.04), blurRadius: 2, offset: const Offset(0, 1))],
         ),
         child: Row(
           children: [
-            const SizedBox(width: 16),
-            const Icon(Icons.search, size: 19, color: mut),
+            const SizedBox(width: 14),
+            const Icon(Icons.search, size: 20, color: mut),
             const SizedBox(width: 10),
             Expanded(
               child: TextField(
@@ -62,7 +62,7 @@ class SearchField extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 14),
           ],
         ),
       );
@@ -148,10 +148,10 @@ class TabLabel extends StatelessWidget {
           // thing the strip can draw.
           child: Container(
             margin: const EdgeInsets.only(right: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            padding: const EdgeInsets.symmetric(horizontal: 16.5, vertical: 9),
             decoration: BoxDecoration(
               color: on ? line : Colors.transparent,
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(14),
             ),
             child: Text(
               label,
