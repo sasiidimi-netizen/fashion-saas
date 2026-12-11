@@ -113,7 +113,7 @@ export default function Storefront() {
     onSuccess: () => { toast.push('Area removed'); void qc.invalidateQueries({ queryKey: ['settings'] }); },
   });
 
-  const host = storefrontHost(frontUrl) || (store ? `${store.slug}.surge.sh` : '');
+  const host = storefrontHost(frontUrl);
   const url = host ? `https://${host}` : '';
   useEffect(() => {
     if (!url) { setQr(''); return; }

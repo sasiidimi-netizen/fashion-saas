@@ -14,7 +14,7 @@ const EVENT_LABEL: Record<string, string> = {
 
 export default function Account() {
   const { store, plan, lite, frontUrl } = useStore();
-  const host = storefrontHost(frontUrl) || (store ? `${store.slug}.surge.sh` : '');
+  const host = storefrontHost(frontUrl);
   const { signOut, email } = useAuth();
   const toast = useToast();
   const qc = useQueryClient();

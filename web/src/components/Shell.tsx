@@ -111,7 +111,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const counts = ordersQ.data?.counts ?? {};
   const needsYou = (counts.new ?? 0) + (counts.preparing ?? 0) + (counts.ready ?? 0);
   const pl = planLabel(plan);
-  const host = storefrontHost(frontUrl) || (store ? `${store.slug}.surge.sh` : '');
+  const host = storefrontHost(frontUrl);
 
   useEffect(() => { setMenu(false); }, [loc.pathname]);
   const title = useMemo(() => {
