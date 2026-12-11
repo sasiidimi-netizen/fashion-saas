@@ -160,8 +160,10 @@ class Api {
   /// Bumped when the connection comes back, so screens reload by themselves.
   final ValueNotifier<int> reconnected = ValueNotifier(0);
   Timer? _probe;
+  /// True while the retry probe is ticking, so a test can prove nothing keeps running.
+  bool get probing => _probe != null;
   void _down(int s) {
-    status.value = s;
+    if (status.value != s) status.value = s;
     _probe ??= Timer.periodic(const Duration(seconds: 6), (_) => _ping());
   }
   Future<void> _ping() async {
@@ -177,7 +179,12 @@ class Api {
   void _up() {
     _probe?.cancel();
     _probe = null;
-    if (status.value != 0) { status.value = 0; reconnected.value++; }
+    if (status.value == 0) return;
+    // An edge, not a level: this fires only when the phone was down and an answer came back. It used
+    // to fire whenever any request succeeded after any failure, so one failing endpoint beside a
+    // healthy one reloaded the whole app forever and it stopped drawing frames.
+    status.value = 0;
+    reconnected.value++;
   }
 
   /// A store delete running behind the screen. Every other call waits for it so a new store never races it.
@@ -192,7 +199,10 @@ class Api {
       j = await _finish(_send(method, path, body));
     } on ApiError catch (e) {
       if (e.status >= 500 && e.status < 600) {
-        _down(2);
+        // The server answered, so this phone is connected: one endpoint failing is not a dead link.
+        // Treating it as one is what let a single failing request and a healthy one drive the
+        // reconnect signal back and forth, reloading the whole app on every pass.
+        _up();
         if (method == 'GET' && _seen.containsKey(path)) return _seen[path];
         throw ApiError(e.status, method == 'GET' ? 'server_down' : 'server_down_write');
       }

@@ -30,6 +30,7 @@ final bodies = <String, Object?>{};
 List orders = [];
 bool noSales = false;
 bool ordersFail = false; // makes the orders list answer 500, for the error-recovery check
+bool netDown = false; // makes every call fail like a phone with no internet
 
 http.Response j(Object o, [int code = 200]) => http.Response(
   jsonEncode(o),
@@ -134,9 +135,11 @@ Map<String, dynamic> planExtra = const {};
 MockClient server({bool hasShop = true}) => MockClient((r) async {
   final p = r.url.path;
   calls.add('${r.method} $p');
+  if (netDown) throw http.ClientException('offline');
   if (r.body.isNotEmpty && r.headers['content-type'] == 'application/json') {
     bodies['${r.method} $p'] = jsonDecode(r.body);
   }
+  if (p == '/health') return j({'ok': true});
   if (p == '/v1/app/version') return j(versionReply, versionReply.isEmpty ? 404 : 200);
   if (p == '/v1/auth/register' || p == '/v1/auth/login') {
     return j({'access_token': 'a', 'refresh_token': 'r'});
@@ -3227,6 +3230,64 @@ void main() {
   });
 
 
+
+  testWidgets('item 11: a failing endpoint settles, and the link coming back reloads once', (t) async {
+    orders = [order('o1', 'new')];
+    ordersFail = true;
+    final a = await signedApi();
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(theme: buildTheme(), home: Gate(a, key: UniqueKey())));
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 300));
+    }
+    final shop = (t.widget(find.byType(Tabs)) as Tabs).shop;
+    shop.openTab(2);
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 300));
+    }
+    var c0 = calls.length;
+    for (var i = 0; i < 60; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    final quiet = calls.length - c0;
+    final errShown = find.byType(ErrorState).evaluate().length;
+    // One endpoint failing while the rest answer is the case that used to reload the app forever.
+    ordersFail = false;
+    await t.pump(const Duration(milliseconds: 300));
+    ordersFail = true;
+    shop.tick.value++;
+    await t.pump(const Duration(milliseconds: 300));
+    c0 = calls.length;
+    for (var i = 0; i < 60; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    final mixedQuiet = calls.length - c0;
+    // ignore: avoid_print
+    print('CHECK item11 failing endpoint: calls in 3s=$quiet, mixed=$mixedQuiet, error on screen=$errShown, still scheduled=${t.binding.hasScheduledFrame}, tickers=${t.binding.transientCallbackCount}, probe running=${a.probing}');
+    expect(quiet, 0, reason: 'a failing endpoint must not keep the app asking for more');
+    expect(mixedQuiet, 0, reason: 'one failing endpoint beside healthy ones must not reload the app');
+    expect(errShown, 1, reason: 'the screen shows the error, with its retry');
+    expect(t.binding.hasScheduledFrame, isFalse, reason: 'nothing left to draw');
+    expect(a.status.value, 0, reason: 'one endpoint failing is not a dead link: no offline banner');
+    // The real thing: no internet, then internet back.
+    netDown = true;
+    shop.tick.value++;
+    await t.pump(const Duration(milliseconds: 300));
+    final offStatus = a.status.value;
+    netDown = false;
+    for (var i = 0; i < 90; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    // ignore: avoid_print
+    print('CHECK item11 recovery: offline banner=$offStatus, after recovery status=${a.status.value}, reloads=${a.reconnected.value}, probe running=${a.probing}');
+    expect(offStatus, 1, reason: 'no internet has to say so');
+    expect(a.status.value, 0, reason: 'the banner clears when the link comes back');
+    expect(a.reconnected.value, 1, reason: 'one reload when the link comes back, not a storm');
+    expect(a.probing, isFalse, reason: 'the retry probe stops once connected');
+    ordersFail = false;
+  });
 }
 
 class _ImgClient implements HttpClient {
