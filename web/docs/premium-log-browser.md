@@ -152,3 +152,14 @@ Found and fixed tonight, in the order they turned up:
 Screens audited and found clean, with the reason: Order detail (no actions render without the order), Notifications (Mark all read is already disabled when the unread count is unknown), Customers and Analytics (read-only), Sign in, New shop, Plan lock (a lock cannot fire without a plan, which fails closed on writes at the worker).
 
 Fixes 4 and 5 are in this pass: the category field says "Keeping the current category" and is disabled when the list did not load, the new-category box is hidden with it, and the photos block says the photos did not load and that saving will not touch them.
+
+## Eleventh pass: rows are links, so they behave like links
+Source: Shopify's admin index tables (row click opens, one quiet chevron at the end) and WCAG 2.1.1, which
+a row that only answers a mouse does not meet.
+
+- Every navigating row is now a real link for the keyboard: role, tab stop, Enter or Space, and a focus
+  ring drawn inside the row. Before this, a table row could only be opened with a mouse, and on Products
+  the repeated "Edit" button was the only keyboard path.
+- With that in place the Products table drops its ten repeated Edit buttons for one chevron per row, the
+  same shape Orders already used. The table reads as a list of products again instead of ten identical
+  buttons.
