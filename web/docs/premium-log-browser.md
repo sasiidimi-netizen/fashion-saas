@@ -239,3 +239,16 @@ Two checks replace it, and both run in the browser against the real layout:
 - A failed write: pressing "Mark packed" against the demo shop returns 403 demo_read_only and the page
   says, in words, "This is the demo shop, so changes are off. Sign in with your own shop to make them."
   Before tonight that path was unmeasured; the message is right, and it is now announced.
+
+## Seventeenth pass: two honest measurements
+9. The "Manage plan" link in the rail was 16px tall, a hard thing to hit with a mouse and impossible with a
+   thumb. It is 24px now with no change to how the card looks.
+10. The clip check was counting sr-only text as clipped text. "OPEN" on the products table is a screen-reader
+    label that is one pixel wide on purpose. The check now skips it, so the number it reports is about text a
+    person can see. What remains: the store address in the rail truncates to "nila-studiostore.surge.s" at
+    1280 and 1440. It is a deliberate ellipsis, but it is a truncation on every desktop screen and it is on
+    the list for the dawn pass.
+
+Still open for the dawn pass, all small: the 7/30/90-day control is 28px tall, and "All" and "See orders"
+are plain text links at 18px. On a laptop those read as normal web links; on a phone they are thin. Decide
+with a phone screenshot, not a threshold.

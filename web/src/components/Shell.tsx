@@ -190,7 +190,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <Sparkles size={12} /> {pl.name}
           </div>
           <p className="mt-0.5 text-2xs text-railMut">{!planKnown ? '—' : pl.note || 'All features on'}</p>
-          <Link to="/account" className="mt-2 flex items-center gap-1 text-2xs font-semibold text-white hover:underline">
+          <Link to="/account" className="-my-1 mt-1 flex min-h-[24px] items-center gap-1 py-1 text-2xs font-semibold text-white hover:underline">
             Manage plan <ArrowUpRight size={11} />
           </Link>
         </div>
