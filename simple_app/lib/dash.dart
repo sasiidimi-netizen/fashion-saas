@@ -136,15 +136,25 @@ class _SalesCardState extends State<SalesCard> {
     final mx = bars.fold<num>(1, (m, x) => x.$2 > m ? x.$2 : m);
     Widget chip(String key, String l) {
       final on = mode == key;
+      // The pill stays 34 high and stays exactly where it was drawn; the touch area grows to 44
+      // by taking the 10 px of empty space below it (the gap under the row gives it back, so the
+      // card's height and every figure under it are unchanged).
       return GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () { if (key == 'custom') { pickCustom(); } else { setState(() { mode = key; data = null; prevTotal = null; }); load(); } },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          decoration: BoxDecoration(color: on ? Colors.white : const Color(0x24FFFFFF), borderRadius: BorderRadius.circular(20)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (key == 'custom') Padding(padding: const EdgeInsets.only(right: 5), child: Icon(Icons.calendar_month_outlined, size: 16, color: on ? ink : Colors.white)),
-            Text(l, style: TextStyle(color: on ? ink : Colors.white, fontWeight: FontWeight.w700, fontSize: Tx.body)),
-          ]),
+        child: SizedBox(
+          height: 44,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              decoration: BoxDecoration(color: on ? Colors.white : const Color(0x24FFFFFF), borderRadius: BorderRadius.circular(20)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (key == 'custom') Padding(padding: const EdgeInsets.only(right: 5), child: Icon(Icons.calendar_month_outlined, size: 16, color: on ? ink : Colors.white)),
+                Text(l, style: TextStyle(color: on ? ink : Colors.white, fontWeight: FontWeight.w700, fontSize: Tx.body)),
+              ]),
+            ),
+          ),
         ),
       );
     }
@@ -162,7 +172,8 @@ class _SalesCardState extends State<SalesCard> {
         Text('SALES', style: TxStyles.overline.copyWith(color: Colors.white70)),
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [chip('today', 'Today'), chip('7d', '7 days'), chip('custom', 'Custom')]),
-        const SizedBox(height: 16),
+        // 6, not 16: the chips' 44 dp touch boxes took the 10 px back, so the card is the same height.
+        const SizedBox(height: 6),
         SizedBox(height: 48.2, child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           Flexible(
             child: data == null
