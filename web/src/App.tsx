@@ -15,14 +15,22 @@ import Storefront from './pages/Storefront';
 import Account from './pages/Account';
 import NewShop from './pages/NewShop';
 
-function BootError({ onRetry, onSignOut }: { onRetry: () => void; onSignOut: () => void }) {
+// What the seller reads depends on what actually happened. No status codes, no network vocabulary.
+const BOOT_COPY: Record<string, string> = {
+  server: 'The server had a problem. Try again in a moment.',
+  timeout: 'The server took too long to answer. Check your connection and try again.',
+  offline: 'You are offline. Check your connection and try again.',
+  error: 'We could not open your shop. Try again in a moment.',
+};
+
+function BootError({ onRetry, onSignOut, reason = 'offline' }: { onRetry: () => void; onSignOut: () => void; reason?: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <div className="flex min-h-screen items-center justify-center bg-bg px-4">
       <div className="w-full max-w-sm rounded-card bg-surface p-6 text-center shadow-card ring-1 ring-line">
         <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-surface2 text-ink2"><WifiOff size={18} /></div>
         <h1 className="mt-3 text-base font-semibold text-ink">Could not open your shop</h1>
-        <p className="mt-1 text-sm text-ink2">The server did not answer. Check your connection and try again.</p>
+        <p className="mt-1 text-sm text-ink2">{BOOT_COPY[reason] ?? BOOT_COPY.error}</p>
         <Button variant="primary" className="mt-4 w-full" loading={busy}
           onClick={() => { setBusy(true); onRetry(); setTimeout(() => setBusy(false), 4000); }}>Try again</Button>
         <button onClick={onSignOut} className="mt-3 text-2xs font-medium text-mut hover:text-ink">Sign out</button>
@@ -40,10 +48,10 @@ function Splash() {
 }
 
 export default function App() {
-  const { ready, signedIn, bootFailed, retryBoot, signOut } = useAuth();
+  const { ready, signedIn, bootFailed, bootReason, retryBoot, signOut } = useAuth();
   const { ready: storeReady, store, error, retryStores } = useStore();
   if (!ready) return <Splash />;
-  if (bootFailed) return <BootError onRetry={() => void retryBoot()} onSignOut={signOut} />;
+  if (bootFailed) return <BootError reason={bootReason} onRetry={() => void retryBoot()} onSignOut={signOut} />;
   if (!signedIn) return <SignIn />;
   if (!storeReady) return <Splash />;
   // A shop list we could not fetch is not an empty account: offer a retry, never "create your shop".

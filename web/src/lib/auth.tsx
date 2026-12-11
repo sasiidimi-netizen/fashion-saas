@@ -8,6 +8,7 @@ interface AuthValue {
   ready: boolean;
   signedIn: boolean;
   bootFailed: boolean;
+  bootReason: string;
   retryBoot(): Promise<void>;
   email: string;
   signIn(email: string, password: string): Promise<void>;
@@ -26,12 +27,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [bootFailed, setBootFailed] = useState(false);
+  const [bootReason, setBootReason] = useState('offline');
   const [email, setEmail] = useState('');
 
   const boot = useCallback(async () => {
     setBootFailed(false);
     const r = await refresh();
-    if (r === 'error') { setBootFailed(true); setSignedIn(false); }
+    if (r !== 'ok' && r !== 'none') { setBootReason(r); setBootFailed(true); setSignedIn(false); }
     else setSignedIn(r === 'ok');
     setReady(true);
   }, []);
@@ -79,5 +81,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(''); setSignedIn(false); setEmail('');
   }, []);
 
-  return <Ctx.Provider value={{ ready, signedIn, bootFailed, retryBoot, email, signIn, signInGoogle, signOut }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ ready, signedIn, bootFailed, bootReason, retryBoot, email, signIn, signInGoogle, signOut }}>{children}</Ctx.Provider>;
 }

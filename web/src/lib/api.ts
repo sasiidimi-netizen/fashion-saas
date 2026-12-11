@@ -33,23 +33,25 @@ const withTimeout = (ms: number) => {
 };
 
 let token = '';
-let refreshing: Promise<'ok' | 'none' | 'error'> | null = null;
+let refreshing: Promise<BootResult> | null = null;
 export const setToken = (t: string) => { token = t; };
 export const hasToken = () => !!token;
 let onLogout: () => void = () => {};
 export const setOnLogout = (f: () => void) => { onLogout = f; };
 
-// 'ok' signed in, 'none' no session (the server said so), 'error' we could not ask (offline or too slow)
-export async function refresh(): Promise<'ok' | 'none' | 'error'> {
+// 'ok' signed in, 'none' no session (the server said so), otherwise why we could not ask.
+// The reason is kept so the boot screen can say the true thing instead of guessing.
+export type BootResult = 'ok' | 'none' | 'offline' | 'timeout' | 'server' | 'error';
+export async function refresh(): Promise<BootResult> {
   if (!refreshing) {
-    refreshing = (async (): Promise<'ok' | 'none' | 'error'> => {
+    refreshing = (async (): Promise<BootResult> => {
       const to = withTimeout(BOOT_TIMEOUT_MS);
       try {
         const r = await fetch('/api/v1/auth/refresh', { method: 'POST', credentials: 'same-origin', signal: to.signal });
         if (r.status === 401 || r.status === 403) { token = ''; return 'none'; }
-        if (!r.ok) return 'error';
+        if (!r.ok) return r.status >= 500 ? 'server' : 'error';
         const j = await r.json(); token = j.access_token; return 'ok';
-      } catch { return 'error'; } finally { to.done(); setTimeout(() => { refreshing = null; }, 0); }
+      } catch (e) { return (e as Error)?.name === 'AbortError' ? 'timeout' : 'offline'; } finally { to.done(); setTimeout(() => { refreshing = null; }, 0); }
     })();
   }
   return refreshing;

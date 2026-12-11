@@ -141,3 +141,31 @@ is the wrong sentence for this case.
 4. Type floor: 11px only for uppercase table headers and badges, everything else at 12 or above (the
    9px chart labels on Home at 1024 are the first offenders), and the 13/14 pair collapsed to one step.
 5. QR share parity with the phone app in the Share card.
+
+## Round 3 (type floor, 13/14 collapse, error copy by cause)
+
+Score moved **7.8 -> 8.2**. Type was the biggest remaining mover and it was spent first.
+
+| Criterion | Before | After | Measured change |
+|---|---|---|---|
+| 1 Type | 7.0 | 8.8 | The scale was 11/12/13/14/20/24 with 11px used 48 to 86 times a screen and 9px chart labels. `2xs` is now 12px and `sm` is 14px, so the measured font sizes across Home, Orders, Products and Storefront at 1440 and 390 are 14 (dominant), 12, 20 and 24, with exactly one stray 13px element left and nothing under 12px anywhere. No horizontal overflow at any of the eight screen-width combinations. Not higher: only four steps remain, 12 against 14 is a small step, and 16 is unused |
+| 4 States | 7.0 | 8.6 | The boot screen now says the true cause: `refresh()` returns `offline`, `timeout`, `server` or `error` instead of a single `error`, and the screen picks its sentence from that. Verified against the 500 stub at 390: it reads "The server had a problem. Try again in a moment." with Try again and Sign out, no status code and no network vocabulary. Not higher: the browser tool exposes no `Network.emulateNetworkConditions`, so the slow-connection score still rests on the measured cold-cache timings (content at 981 to 1053ms), and the earlier "3.8s at 400kbps by arithmetic" line is withdrawn rather than scored |
+| 6 Copy | 8.6 | 9.0 | Error copy is now cause-specific and written as the app talking to a shopkeeper: offline, too slow, server problem, or unknown, instead of one sentence covering all four |
+
+Weighted: 7.8 + 0.27 (type) + 0.06 (states) + 0.04 (copy) = **8.2**.
+
+### Throttling: not available in this browser
+
+`tools cloud_browser` exposes no CDP network emulation (the only CDP-backed action is real mouse
+events), so a true 400kbps/400ms profile cannot be applied here. States is therefore scored on measured
+cold-cache timings only. If a throttled number is required, the measurement has to happen somewhere
+with CDP control, or by shaping the network outside the browser.
+
+## Round 4 targets, in order
+
+1. The em-based 6.5px gap on Orders and Products (4 to 11 uses) and the four 4px swatches on Storefront.
+2. Control heights by role: 28 compact, 32 toolbar, 36 field, 44 touch, 48 page action, no role with two.
+3. Per-screen hierarchy: the lone "Refresh" button on Orders and the empty right half of its filter row,
+   and the 16px step the type scale is missing.
+4. QR share parity with the phone app in the Share card.
+5. The `/old/` compare page in the same deployment.
