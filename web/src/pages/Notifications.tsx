@@ -111,14 +111,14 @@ export default function Notifications() {
       </div>
 
       {isLoading ? (
-        <div className="rounded-card bg-surface shadow-card ring-1 ring-line"><LoadingRows rows={5} /></div>
+        <div className="rounded-card bg-surface ring-1 ring-line"><LoadingRows rows={5} /></div>
       ) : isError ? (
-        <div className="rounded-card bg-surface shadow-card ring-1 ring-line">
+        <div className="rounded-card bg-surface ring-1 ring-line">
           <Empty icon={<AlertCircle size={20} />} title="Could not load your notifications" body="Nothing is lost. Try again in a moment."
             action={<Button size="sm" onClick={() => void refetch()}>Try again</Button>} />
         </div>
       ) : !shown.length ? (
-        <div className="rounded-card bg-surface shadow-card ring-1 ring-line">
+        <div className="rounded-card bg-surface ring-1 ring-line">
           <Empty icon={<Bell size={20} />} title={tab === 'unread' ? 'Nothing unread' : 'Nothing yet'}
             body={tab === 'unread' ? 'Every notification has been read.' : 'New orders, low stock and returns show up here as they happen.'} />
         </div>
@@ -127,7 +127,7 @@ export default function Notifications() {
           {groups.map((g) => (
             <div key={g.day}>
               <p className="mb-1.5 px-1 text-2xs font-semibold uppercase tracking-[.08em] text-mut">{g.day}</p>
-              <div className="overflow-hidden rounded-card bg-surface shadow-card ring-1 ring-line">
+              <div className="overflow-hidden rounded-card bg-surface ring-1 ring-line">
                 {g.rows.map((n, i) => {
                   const Icon = ICON[n.kind] ?? Bell;
                   const to = noteLink(n);
@@ -143,7 +143,7 @@ export default function Notifications() {
                           <span className={`truncate text-sm ${unreadRow ? 'font-semibold text-ink' : 'font-medium text-ink2'}`}>{n.title}</span>
                           {unreadRow && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-pri" />}
                         </span>
-                        {n.body && <span className="mt-0.5 block truncate text-xs text-ink2">{prettyBody(n.body)}</span>}
+                        {n.body && <span className="mt-0.5 block text-xs leading-5 text-ink2 line-clamp-2">{prettyBody(n.body)}</span>}
                       </span>
                       <span className="flex shrink-0 items-center gap-2 pt-0.5">
                         <span className="text-2xs text-mut">{when(n.created_at)}</span>

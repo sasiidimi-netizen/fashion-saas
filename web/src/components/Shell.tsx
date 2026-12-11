@@ -6,6 +6,7 @@ import {
   ShoppingBag, Store, ArrowUpRight, Sparkles,
 } from 'lucide-react';
 import { api } from '../lib/api';
+import { inr } from '../lib/format';
 import { planLabel, storefrontHost, useStore } from '../lib/store';
 import { useAuth } from '../lib/auth';
 import { Badge, cx, IconButton } from './ui';
@@ -83,7 +84,7 @@ function QuickSearch() {
             <button key={o.id} onClick={() => go(`/orders/${o.id}`)} className="flex w-full items-center gap-2 rounded-btn px-2.5 py-2 text-left text-sm hover:bg-surface2">
               <span className="tnum font-semibold text-ink">#{o.number}</span>
               <span className="truncate text-ink2">{o.customer_name || 'Walk-in'}</span>
-              <span className="tnum ml-auto text-xs text-mut">₹{(o.total_paise / 100).toLocaleString('en-IN')}</span>
+              <span className="tnum ml-auto text-xs text-mut">{inr(o.total_paise)}</span>
             </button>
           ))}
           {products.length > 0 && <p className="px-2.5 pb-1 pt-2 text-2xs font-semibold uppercase tracking-wide text-mut">Products</p>}

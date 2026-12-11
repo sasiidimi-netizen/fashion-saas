@@ -116,7 +116,7 @@ export default function Products() {
                 <GridPhoto src={p.thumb_url} alt={p.title} />
               </div>
               <div className="p-2.5 sm:p-3">
-                <p className="truncate text-sm font-medium text-ink">{p.title}</p>
+                <p className="line-clamp-2 text-sm font-medium leading-5 text-ink">{p.title}</p>
                 <div className="mt-1 flex items-center justify-between">
                   <span className="tnum text-sm font-semibold">{inr(p.price_paise)}</span>
                   <Badge tone={stockTone(p)}>{stockText(p)}</Badge>

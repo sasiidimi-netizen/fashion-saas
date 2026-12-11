@@ -205,7 +205,7 @@ export default function Storefront() {
 
   return (
     <div className="fade-up">
-      <div className="sticky top-14 z-[5] -mx-6 -mt-6 mb-5 border-b border-line bg-bg/95 px-6 pb-2.5 pt-3 backdrop-blur [&>div]:mb-0">
+      <div className="sticky top-14 z-[5] -mx-3 -mt-6 mb-5 border-b border-line bg-bg/95 px-3 pb-2.5 pt-3 backdrop-blur sm:-mx-6 sm:px-6 [&>div]:mb-0">
       <PageHead
         title="Storefront"
         subtitle="What buyers see when they open your link"
@@ -388,7 +388,7 @@ export default function Storefront() {
                 </div>
                 <div className="mt-2 flex gap-2">
                   <Input value={zoneName} onChange={(e) => setZoneName(e.target.value)} placeholder="Area name" className="max-w-[200px]" />
-                  <Input value={zoneFee} onChange={(e) => setZoneFee(e.target.value.replace(/[^\d.]/g, ''))} placeholder="Fee ₹" className="max-w-[100px]" />
+                  <Input value={zoneFee} onChange={(e) => setZoneFee(e.target.value.replace(/[^\d.]/g, ''))} placeholder="Fee" className="max-w-[100px]" />
                   <Button disabled={!zoneName.trim()} loading={addZone.isPending} onClick={() => addZone.mutate()}><Plus size={13} /> Add</Button>
                 </div>
               </div>

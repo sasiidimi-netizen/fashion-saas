@@ -54,7 +54,7 @@ export default function OrderDetail() {
 
   return (
     <div className="fade-up">
-      <div className="sticky top-14 z-[5] -mx-6 -mt-6 mb-4 border-b border-line bg-bg/95 px-6 pb-2.5 pt-3 backdrop-blur">
+      <div className="sticky top-14 z-[5] -mx-3 -mt-6 mb-4 border-b border-line bg-bg/95 px-3 pb-2.5 pt-3 backdrop-blur sm:-mx-6 sm:px-6">
       <Link to="/orders" className="mb-2 inline-flex items-center gap-1 text-xs font-semibold text-ink2 hover:text-ink"><ArrowLeft size={13} /> Orders</Link>
       <PageHead
         title={<span className="flex items-center gap-2">#{o.number} <Badge tone={toneMap[tone[o.status] as keyof typeof toneMap] ?? 'muted'} dot>{label(o.status, o.method)}</Badge></span>}

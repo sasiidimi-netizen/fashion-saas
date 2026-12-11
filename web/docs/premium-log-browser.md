@@ -99,3 +99,14 @@ whole way down, and Polaris's rule that a nav must show the current section.
   Storefront, and the same first-attempt bug was avoided by pinning at top 14 rather than top 0.
 - The right column (customer, timeline, what happens next) is sticky on wide screens.
 - "1 line" under Items read like a database field; it now says "1 item" / "2 items", the app's wording.
+
+## Sixth pass: the sweep that found the rest
+Ran every page at 1440, 1280 and 390 and read the results instead of trusting the first screen.
+
+| found | fix |
+| --- | --- |
+| Storefront scrolled sideways at 390: the sticky head used -mx-6 while the shell's phone padding is 12px, so it stuck out 24px each side | responsive negative margin (-mx-3, sm:-mx-6) on both sticky heads |
+| the search results in the shell still printed ₹ from a raw toLocaleString | goes through inr() like everything else |
+| `prettyBody` in lib/notifications.ts rewrote the worker's "Rs 2,998" into "₹2,998" | it no longer rewrites money; the browser was the only surface doing it |
+| input labels carried a rupee sign ("Price (₹)", "Fee ₹") | "Price", "Compare at", "Fee", with "in rupees" in the help line |
+| a notification body and a product tile name ended in an ellipsis at 390 | both wrap to two lines (line-clamp-2) instead of cutting a word |

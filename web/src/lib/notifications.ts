@@ -51,7 +51,9 @@ export function noteLink(n: Note): string | null {
 
 // The stored body is written by the server as "Rs 2,998". Same number, printed the way the rest of
 // the dashboard prints money.
-export const prettyBody = (s: string) => (s || '').replace(/\bRs\s?/g, '₹');
+// The worker writes money the way the app prints it ("Rs 2,998"). Rewriting it here made the
+// browser the only place that showed a rupee sign, which is exactly the drift item 19 is about.
+export const prettyBody = (s: string) => s || '';
 
 // The server keeps one row per delivery, so a retried write repeats the same event. Same kind, same
 // entity, same words at the same instant is one notification, and it is shown once.

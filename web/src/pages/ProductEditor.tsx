@@ -251,10 +251,10 @@ export default function ProductEditor() {
           <Card>
             <CardHead title="Price" subtitle="Set an offer price to show a strikethrough on your store" />
             <div className="mt-3 grid grid-cols-2 gap-3">
-              <Field label="Price (₹)" help="What the buyer pays">
+              <Field label="Price" help="What the buyer pays, in rupees">
                 <Input inputMode="decimal" value={offer || listPrice} onChange={(e) => { if (offer) setOffer(e.target.value); else setListPrice(e.target.value); touch(); }} placeholder="899" />
               </Field>
-              <Field label="Compare at (₹)" help="The original price, optional" hint={off ? `${off}% off` : undefined}>
+              <Field label="Compare at" help="The original price, optional" hint={off ? `${off}% off` : undefined}>
                 <Input inputMode="decimal" value={offer ? listPrice : ''} onChange={(e) => { const v = e.target.value; setListPrice(v); setOffer(v ? offer || String(pricePaise / 100) : ''); touch(); }} placeholder="1299" />
               </Field>
             </div>
