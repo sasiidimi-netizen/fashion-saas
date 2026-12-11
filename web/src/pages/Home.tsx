@@ -29,7 +29,8 @@ export default function Home() {
   const [range, setRange] = useState<'7' | '30'>('7');
   const id = store?.id;
 
-  const dashQ = useQuery({ queryKey: ['dashboard', id], enabled: !!id, queryFn: () => api<Dashboard>('GET', `/v1/stores/${id}/lite/dashboard`) });
+  const dashQ = useQuery({ queryKey: ['dashboard', id], enabled: !!id, retry: 1, retryDelay: 1200,
+    queryFn: () => api<Dashboard>('GET', `/v1/stores/${id}/lite/dashboard`, undefined, { timeoutMs: 22000 }) });
   const countsQ = useQuery({ queryKey: ['orders', 'counts', id], enabled: !!id, queryFn: () => api<{ counts: Record<string, number> }>('GET', `/v1/stores/${id}/lite/orders`) });
   const counts = countsQ.data?.counts ?? {};
   const rangeQ = useQuery({
@@ -59,7 +60,7 @@ export default function Home() {
     const h = new Date().getHours();
     return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
   }, []);
-  const host = storefrontHost(frontUrl) || (store ? `${store.slug}.surge.sh` : '');
+  const host = storefrontHost(frontUrl);
 
   return (
     <div className="fade-up">
@@ -75,9 +76,9 @@ export default function Home() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <div className="space-y-4 xl:col-span-2">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Stat label="Sales today" value={d ? inr(d.today.total_paise) : <Skeleton className="h-6 w-20" />} hint={d ? `${d.today.orders} order${d.today.orders === 1 ? '' : 's'}` : undefined} icon={<CircleDollarSign size={15} />} />
+            <Stat label="Sales today" value={d ? inr(d.today.total_paise) : dashQ.isError ? '—' : <Skeleton className="h-6 w-20" />} hint={d ? `${d.today.orders} order${d.today.orders === 1 ? '' : 's'}` : dashQ.isError ? 'could not load' : undefined} icon={<CircleDollarSign size={15} />} />
             <Stat label={`Sales last ${range} days`} value={s ? inr(s.total_paise) : <Skeleton className="h-6 w-20" />} delta={delta} hint={delta != null ? 'vs previous' : `in the last ${range} days`} icon={<BadgeCheck size={15} />} />
-            <Stat label="Orders today" value={d ? d.today.orders : <Skeleton className="h-6 w-10" />} hint={d ? `${d.total_orders} all time` : undefined} icon={<ShoppingBag size={15} />} />
+            <Stat label="Orders today" value={d ? d.today.orders : dashQ.isError ? '—' : <Skeleton className="h-6 w-10" />} hint={d ? `${d.total_orders} all time` : dashQ.isError ? 'could not load' : undefined} icon={<ShoppingBag size={15} />} />
             <Stat label={`Orders last ${range} days`} value={s ? s.orders : <Skeleton className="h-6 w-10" />} hint={s && s.orders ? `avg ${inr(Math.round(s.total_paise / s.orders))}` : 'no orders yet'} icon={<Boxes size={15} />} />
           </div>
 
@@ -98,7 +99,9 @@ export default function Home() {
               <CardHead title="Recent orders" subtitle="The last five that came in" />
               <Link to="/orders" className="text-xs font-semibold text-ink2 hover:text-ink">See all <ArrowRight size={12} className="inline" /></Link>
             </div>
-            {dashQ.isLoading ? <LoadingRows rows={4} /> : !d?.recent?.length ? (
+            {dashQ.isLoading ? <LoadingRows rows={4} /> : dashQ.isError ? (
+              <Empty title="Orders did not load" body="The shop is slow to answer right now. Nothing is lost." action={<Button variant="secondary" size="sm" onClick={() => void dashQ.refetch()}>Try again</Button>} />
+            ) : !d?.recent?.length ? (
               <Empty title="No orders yet" body="Share your store link on WhatsApp and Instagram. Orders land here." action={<Link to="/storefront"><Button variant="primary" size="sm">Get your link</Button></Link>} />
             ) : (
               <Table head={<tr><Th>Order</Th><Th>Customer</Th><Th>When</Th><Th className="text-right">Total</Th><Th>Status</Th></tr>}>
@@ -158,6 +161,8 @@ export default function Home() {
             <CardHead title="Top products" subtitle="By units sold, all time" />
             <div className="mt-3">
               {dashQ.isLoading ? <Skeleton className="h-24 w-full" />
+                : dashQ.isError ? <p className="text-xs text-ink2">Could not load. <button type="button" onClick={() => void dashQ.refetch()} className="font-semibold text-ink underline underline-offset-2">Try again</button></p>
+                : !d?.top_products?.length ? <p className="text-xs text-ink2">Nothing sold yet. Your best sellers appear here.</p>
                 : <BarList rows={(d?.top_products ?? []).map((p) => ({ label: p.title, value: p.qty }))} format={(v) => `${v}`} />}
             </div>
           </Card>
