@@ -5,7 +5,6 @@ import 'api.dart';
 import 'auth.dart';
 import 'onboarding.dart';
 import 'home.dart';
-import 'planpay.dart';
 import 'push.dart';
 import 'i18n.dart';
 import 'countries.dart';
@@ -793,21 +792,6 @@ class _SettingsTabState extends State<SettingsTab> {
                                   style: TextStyle(fontSize: Tx.sm, color: mut),
                                 ),
                               ),
-                            // Every store gets this, whatever its plan state says: the plan can be paid for at
-                            // any time, and the screen carries its own amount, code, UPI ID and reference field.
-                            const SizedBox(height: 12),
-                            Big(
-                              t('payupi'),
-                              () => Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) => PlanPayScreen(widget.shop, serverVpa: '${pay?['upi_id'] ?? ''}'),
-                              )),
-                              key: const Key('settings_pay_upi'),
-                              color: Colors.white,
-                              border: true,
-                              icon: Icons.qr_code_2,
-                              height: 46,
-                              oneLine: true,
-                            ),
                             if (pending)
                               Padding(
                                 padding: const EdgeInsets.only(top: 8),

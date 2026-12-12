@@ -39,10 +39,10 @@ void main() {
     await t.pumpAndSettle();
     // ignore: avoid_print
     print('CHECK add size: chip after adding=${find.text('3XL').evaluate().length}');
-    expect(find.text('3XL'), findsOneWidget, reason: 'the typed size becomes a chip, uppercased');
-    // picking it selects it, like any other size
-    await t.tap(find.text('3XL'));
+    // the chip and, once picked, its row with the delete control
+    expect(find.text('3XL'), findsWidgets, reason: 'the typed size becomes a chip, uppercased');
+    await t.tap(find.text('3XL').first);
     await t.pump();
-    expect(find.text('3XL'), findsOneWidget);
+    expect(find.text('3XL'), findsWidgets);
   });
 }

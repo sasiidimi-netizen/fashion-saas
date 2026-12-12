@@ -2,27 +2,21 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'home.dart';
 import 'theme.dart';
-import 'upi.dart';
 
 /// Plan billing entry points. The trial-start screen is one premium hero: a bold pink gradient
 /// with floating fashion art (hanger, bag, tag, sparkles - all vector, no assets), big type,
 /// the price in the subline only, and one rounded button. Nothing here charges money by itself;
 /// the worker talks to the gateway, and until the owner adds gateway keys every subscribe call stays off.
 
-/// Starts the online subscription: the worker creates the gateway subscription and returns its checkout page, which opens in the browser.
+/// Starts the online payment: the worker creates the gateway subscription and returns its hosted
+/// checkout page, which opens in the browser. Cashfree decides what the seller pays with there; the
+/// app never builds a payment string of its own and never marks a plan paid on the seller's word.
 Future<void> subscribeOnline(BuildContext context, Shop shop) async {
   try {
     final r = await shop.api.call('POST', '${shop.base}/billing/subscribe', <String, dynamic>{}) as Map;
-    // Prefer the direct UPI mandate link: it opens the owner's UPI app (GPay/PhonePe/...) straight away.
-    // In test mode the gateway returns an https simulator link instead, which opens in the browser.
-    final intent = Uri.tryParse('${(r['upi_intent'] as Map?)?['DEFAULT'] ?? ''}');
-    if (intent != null && (intent.scheme == 'upi' || intent.scheme == 'https') && await openPage(intent) && context.mounted) {
-      toast(context, r['mode'] == 'test' ? 'Test mode: no real money moves.' : 'Approve the AutoPay in your UPI app, then come back.');
-      return;
-    }
     final u = Uri.tryParse('${r['checkout_url'] ?? ''}');
     if (u != null && u.scheme == 'https' && await openPage(u) && context.mounted) {
-      toast(context, r['mode'] == 'test' ? 'Test mode: no real money moves.' : 'Approve the AutoPay in your UPI app, then come back.');
+      toast(context, r['mode'] == 'test' ? 'Test mode: no real money moves.' : 'Finish the payment in the checkout, then come back.');
       return;
     }
   } catch (_) {/* fall through to the message below */}
@@ -39,8 +33,8 @@ class PlanLock extends StatelessWidget {
   Widget build(BuildContext context) {
     // No plan yet and online subscribe exists: the trial prompt.
     if (shop.planState == 'pending' && shop.subscribeAvailable) return TrialStartScreen(shop, key: const Key('trial_start'));
-    // The plan price the server sends, with the built-in fallback so the code is always shown.
-    final price = shop.priceRupees ?? planPriceFallbackRupees;
+    // The plan price the server sends, with a built-in fallback so the screen never shows a blank amount.
+    final price = shop.priceRupees ?? 69;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -72,16 +66,6 @@ class PlanLock extends StatelessWidget {
                 Text('\u20B9$price/mo', key: const Key('plan_price'), style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700, color: ink)),
               ]),
             ),
-            // The plan price as a code the seller can pay from any phone: the same UPI string the app
-            // uses everywhere, drawn in the app, with his own account as the payee. No callback comes
-            // back from a UPI code, so the seller sends the reference and he confirms it.
-            if (price > 0) ...[
-              const SizedBox(height: 16),
-              Container(
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
-                child: PayByUpi(amountPaise: price * 100, note: 'Shopmate plan'),
-              ),
-            ],
             const SizedBox(height: 16),
             if (shop.subscribeAvailable) ...[
               SizedBox(
