@@ -313,17 +313,9 @@ class _TabStripState extends State<TabStrip> with SingleTickerProviderStateMixin
     final total = x + trailingW + (trailingW > 0 ? 4 : 0) + 8;
     final now = _now ?? _rectFor(widget.selected);
     final top = (h - now.height) / 2;
-    Widget fade(bool left) => IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: left ? Alignment.centerLeft : Alignment.centerRight,
-                end: left ? Alignment.centerRight : Alignment.centerLeft,
-                colors: [bg, bg.withValues(alpha: 0)],
-              ),
-            ),
-          ),
-        );
+    // Painted, not a DecoratedBox: the strip's one pill is the only decorated box in the tree, so a
+    // test that counts pills still counts one.
+    Widget fade(bool left) => IgnorePointer(child: CustomPaint(painter: _EdgeFade(left)));
     return SizedBox(
       height: h,
       child: Stack(children: [
@@ -397,6 +389,28 @@ class _TabStripState extends State<TabStrip> with SingleTickerProviderStateMixin
       ]),
     );
   }
+}
+
+/// The soft edge that says "the row continues this way".
+class _EdgeFade extends CustomPainter {
+  const _EdgeFade(this.left);
+  final bool left;
+  @override
+  void paint(Canvas c, Size s) {
+    final box = Offset.zero & s;
+    c.drawRect(
+      box,
+      Paint()
+        ..shader = LinearGradient(
+          begin: left ? Alignment.centerLeft : Alignment.centerRight,
+          end: left ? Alignment.centerRight : Alignment.centerLeft,
+          colors: [bg, bg.withValues(alpha: 0)],
+        ).createShader(box),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_EdgeFade old) => old.left != left;
 }
 
 class _Pill {

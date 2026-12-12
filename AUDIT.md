@@ -1,0 +1,98 @@
+# Shopmate A-Z audit log
+
+Started 00:08 IST 2026-12-13 on the user's standing order: deep audit of the whole product
+(seller app, buyer storefront, server, data, payments path), fix what is found, re-test,
+deliver a finished APK by morning. Temp seller password rotation stays held until the ad is posted.
+
+## Fixed and verified
+
+1. **Category chip row** (one shared control, so Products, Orders and the desktop layout all got it).
+   Two defects: the grey pill that marks the selected chip was measured 4px further right per chip
+   before it, so on a late chip the pill sat past its word; and the row never moved, so a chip you
+   tapped could stay half under the screen edge. Now: real 4px gaps in the row so the pill lands
+   exactly on its word, and the row scrolls the smallest amount that brings the selected chip fully
+   in (no jump to the left edge). Both edges fade while there is more row beyond them.
+   Files: `simple_app/lib/controls.dart` (`_TabStripState`).
+   Evidence: `products-chips-before-after.png`, `orders-chips-before-after.png`.
+
+2. **White wash over the Products grid** (the "white shadow"). A 168px white gradient sat over the
+   bottom of the grid and washed out the price line of the cards above the button. Removed. The
+   button now sits on its own solid strip (white bar, 12/16 padding), grid bottom padding 92, so
+   cards stop cleanly at the bar's top edge. Orders never had a gradient.
+   Files: `simple_app/lib/products.dart`.
+   Evidence: `products-bottom-before-after.png`.
+
+   Commit `1418631` pushed to main (confirmed on GitHub).
+
+## Open findings
+
+3. **In-app update/download points at an old build.** `platform_settings`:
+   `app_latest_name=2.16.7`, `app_latest_code=78`,
+   `app_apk_url=.../releases/download/v2.16.7/shopmate.apk`, `app_apk_sha256=f515bbb...`.
+   `/v1/app/version` serves those. The current APK is 2.17.20+100 at
+   https://apk-2188.shopmate-preview.pages.dev/shopmate.apk. Nothing prompts wrongly (78 < 100),
+   but any download link from the app or the site reaches the old release. Fix when the final APK
+   is published: update name, code, url, sha256 in `platform_settings`.
+
+4. **`Api._probe` timer is never cancelled** (`simple_app/lib/api.dart:167`). On the first failed
+   request it starts a 6s periodic `/health` ping that only stops when a request succeeds; it keeps
+   running while the app is backgrounded. Low impact on a phone, but it is an unbounded timer.
+   Candidate fix: cancel on `AppLifecycleState.paused`, restart on resume.
+
+## Checked and sound (no change)
+
+- **Auth guard** (`src/app.ts` preHandler): everything except an explicit allowlist
+  (`/v1/auth/*`, `/health`, `/v1/app/version`, the public policy pages, `/public/*`, `/webhooks/*`,
+  `/billing*`, `/s/*`, `/c/*`, `/app`, `/admin`, `/static/*`) needs a Bearer token. Live probe:
+  `/v1/stores`, `/v1/stores/:id`, `/v1/stores/:id/audit` all 401 without a token.
+- **Tenant isolation**: `/v1/stores/:storeId/*` resolves membership on the server and answers 404
+  (not 403) to a non-member, so another seller's store id reveals nothing.
+- **Webhooks** verify signatures: Razorpay hex HMAC, Cashfree base64 + timestamp with a 30 min
+  window, test provider HMAC with a 5 min window. Bad signature -> 401.
+- **`/billing/cashfree-done`** states nothing about the plan; the webhook decides paid state.
+  `/billing/cashfree-auth` sanitises the session id to `[A-Za-z0-9_-]` before it reaches the page.
+- **`/v1/stores/:id/products`** answers `not_in_lite_plan` for a Lite store, which is why the app
+  uses the Lite routes. Not a bug.
+
+## Noted, not a defect
+
+- `/pricing`, `/terms`, `/refund` on the worker say "first 7 days free", "₹69 per month", "₹2 setup
+  payment". That matches the app's own plan copy (`simple_app/lib/planlock.dart:63`). The user's
+  "no 7 days free" rule was about the landing page (getshopmate), not these policy pages. Raise only
+  if he wants the public policy pages to stop naming the trial.
+
+## Test data in use
+
+- Aarohi test shop `797d28bb-2185-46f2-81bd-0811300b5d8e` (`aarohi-test-studio-3198`):
+  login `sasiidimi+shoptest@gmail.com`, password in `/downloads/shop_temp_password.txt`.
+  11 products across 6 categories (specs, ddd, Gadgets, Sarees, Kurtas, Home), 3 real orders.
+  Its subscription row was set to `active` (renews 2027-01-11) so the app passes the plan gate for
+  screenshots; it was `pending` before. Restore when the audit is done.
+
+## Capture harness
+
+`simple_app/test/auditshots_test.dart` — real app, real backend, 1080x2400 @3 (360x800 logical).
+Run: `cd /downloads/fashion-saas/simple_app && ~/flutter/bin/flutter test test/auditshots_test.dart`
+(`--dart-define=SHOT_PREFIX=b_` to capture the pre-fix code). Writes `/downloads/shots/<prefix><state>.png`.
+The run ends with a "Timer is still pending" assertion in teardown; the frames are written before it.
+It switches the shop's plan row to active, so it needs the plan gate workaround to be reverted later.
+
+## Remaining sweep
+
+- Seller flows: signup/login/OTP/Google, store setup, publish, settings, products create/edit/delete,
+  stock, photo upload, category manage, order status transitions, WhatsApp/call actions, plan gate.
+- States: empty, error, offline, slow server, long text, text scale, desktop layout.
+- API: pagination, invalid input, idempotency, limits, cross-store probes.
+- Buyer storefront: `/s/<slug>`, product page, cart, order placement, order status page.
+- Final: rebuild APK, publish to apk-2188, update `platform_settings` (finding 3), clean install test.
+
+## Pre-existing test failures (baseline needed)
+
+- `simple_app/test/pill_motion_test.dart` fails the same way before and after the chip-row change:
+  its `find.byType(DecoratedBox)` inside TabStrip matches 5 boxes (it wants 1), so the "exactly one
+  pill" assertion fails. Verified by stashing the change and re-running: `count=5` in both. The
+  finder is too broad; the motion numbers themselves are single-pill and monotonic (20 -> 231 px).
+- Running `pill_motion_test.dart`, `premium_checks_test.dart`, `shop_link_test.dart` together:
+  55 pass, 45 fail. Not yet compared against a clean checkout, so the split between pre-existing and
+  regression is unknown. Next run: run the same three files on a stash of the current change and
+  diff the failing test names.
