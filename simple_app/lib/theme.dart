@@ -18,7 +18,7 @@ const badRed = Color(0xFFC70A24);
 // it is the one that stays readable as an icon or a badge on white; the light green is for the mark.
 const shopGreen = Color(0xFF95BF47);
 const shopGreenShade = Color(0xFF5E8E3E);
-const brand = shopGreenShade;
+const brand = ink;
 const kRadiusBtn = 12.0, kRadiusCard = 16.0, kRadiusSheet = 24.0; // radius-200, 300, 400
 
 /// Type scale. One ramp for the whole app: nothing outside it, so a label never
