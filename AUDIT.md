@@ -309,3 +309,14 @@ the same answer for both, so the endpoint does not confirm which emails exist.
 - Text scale 1.3 / 1.5 and the desktop layout on the screens already captured.
 - Buyer checkout end to end in the browser: cart, address, place order, confirmation, order page.
 - Then re-run the screen sweep against 2.17.21 if any app code changes, and rebuild the APK.
+
+## Photo upload and auth error paths (live)
+
+Photo upload through the seller API: a real JPEG and a real PNG both 201 with a `/media/tg/...` URL,
+and fetching that URL returns 200 with the processed bytes (11,778 for a 1200x1600 JPEG). A text file
+sent as an image is refused 415. The product was deleted afterwards.
+
+Auth errors: OTP send with a malformed or missing email 400; register with a 3-character password 400
+(minimum 10); register with a wrong code 401 `otp_required`; register with an email that already has an
+account also 401 `otp_required` (no "this email exists" answer, so the endpoint does not confirm
+accounts); a junk refresh token 401 `invalid_refresh`; a junk Google token 400.
