@@ -4,21 +4,28 @@ import 'theme.dart';
 
 /// The Shopmate bag, drawn as vector paths so it stays sharp at any size and pixel density.
 class ShopLogo extends StatelessWidget {
-  const ShopLogo({super.key, required this.size});
+  const ShopLogo({super.key, required this.size, this.ground = true});
+
+  /// True draws the white square the mark sits on (launcher-style tiles, avatars). False draws the
+  /// bag straight onto whatever is behind it, for a white page where a white square would read as a tile.
+  final bool ground;
   final double size;
   @override
-  Widget build(BuildContext context) => SizedBox(width: size, height: size, child: const CustomPaint(painter: _LogoPainter(), isComplex: false, willChange: false));
+  Widget build(BuildContext context) => SizedBox(width: size, height: size, child: CustomPaint(painter: _LogoPainter(ground), isComplex: false, willChange: false));
 }
 
 class _LogoPainter extends CustomPainter {
-  const _LogoPainter();
+  const _LogoPainter(this.ground);
+  final bool ground;
   @override
   void paint(Canvas canvas, Size s) {
     final k = s.width / 1072;
-    canvas.drawRect(
-      Offset.zero & s,
-      Paint()..color = const Color(0xFFFFFFFF),
-    );
+    if (ground) {
+      canvas.drawRect(
+        Offset.zero & s,
+        Paint()..color = const Color(0xFFFFFFFF),
+      );
+    }
     final p = Path()..fillType = PathFillType.evenOdd;
     p.moveTo(294.00*k,348.00*k);
     p.lineTo(388.00*k,348.00*k);
@@ -88,5 +95,5 @@ class _LogoPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
+  bool shouldRepaint(covariant _LogoPainter old) => old.ground != ground;
 }

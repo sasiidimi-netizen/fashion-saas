@@ -255,7 +255,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         canPop: page == 0 && !authBusy && !gBusy && !shopBusy && !otpMode,
         onPopInvokedWithResult: (didPop, _) { if (!didPop && page == 3 && otpMode && !otpBusy) { otpTimer?.cancel(); setState(() { otpMode = false; authErr = null; }); return; } if (!didPop && page > 0 && !(widget.shopOnly && page >= 4) && !authBusy && !gBusy && !shopBusy) goPage(page == 3 && signin ? 0 : page - 1); },
         child: Scaffold(
-          backgroundColor: _bg,
+          backgroundColor: page == 0 ? Colors.white : _bg,
           body: SafeArea(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 400),
@@ -327,10 +327,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
         ]),
       );
 
-  Widget logo(double s) => ClipRRect(
-        borderRadius: BorderRadius.circular(s * 0.24),
-        child: ShopLogo(size: s),
-      );
+  // The welcome page is white, so the mark goes straight onto it: no white square, no rounded tile.
+  Widget logo(double s) => ShopLogo(size: s, ground: false);
 
   Widget livePill() => AnimatedBuilder(
         animation: pulse,

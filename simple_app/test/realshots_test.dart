@@ -56,12 +56,35 @@ Future<void> preloadPhotos(WidgetTester t) async {
     final r = await http.get(Uri.parse('$base/public/fairy-fashion/products'));
     final j = jsonDecode(r.body) as Map;
     for (final p in (j['products'] as List)) {
-      for (final u in ((p['images'] as List?) ?? const [])) {
-        final url = u as String;
+      final all = <String>[for (final u in ((p['images'] as List?) ?? const [])) u as String];
+      if (p['thumb_url'] is String) all.add(p['thumb_url'] as String);
+      for (final url in all) {
         if (photoMem.containsKey(url)) continue;
         final res = await http.get(Uri.parse(url));
         if (res.statusCode == 200) photoMem[url] = res.bodyBytes;
       }
+    }
+  });
+}
+
+Future<void> preloadImageCache(WidgetTester t) async {
+  await t.runAsync(() async {
+    final r = await http.get(Uri.parse('$base/public/fairy-fashion/products'));
+    final j = jsonDecode(r.body) as Map;
+    for (final p in (j['products'] as List)) {
+      final imgs = ((p['images'] as List?) ?? const []);
+      final url = (p['thumb_url'] as String?) ?? (imgs.isEmpty ? null : imgs.first as String);
+      if (url == null) continue;
+      final res = await http.get(Uri.parse(url));
+      if (res.statusCode != 200) continue;
+      final codec = await ui.instantiateImageCodec(res.bodyBytes, targetWidth: 600);
+      final frame = await codec.getNextFrame();
+      final provider = ResizeImage(NetworkImage(url), width: 600);
+      final key = await provider.obtainKey(ImageConfiguration.empty);
+      PaintingBinding.instance.imageCache.putIfAbsent(
+        key,
+        () => OneFrameImageStreamCompleter(Future<ImageInfo>.value(ImageInfo(image: frame.image))),
+      );
     }
   });
 }
@@ -99,13 +122,14 @@ void main() {
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     await preloadPhotos(t);
+    await preloadImageCache(t);
     print('PHOTOS: ' + photoMem.length.toString());
     final a = (await t.runAsync(liveApi))!;
     await t.pumpWidget(RepaintBoundary(
       key: const Key('shot'),
       child: MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)),
     ));
-    await settle(t, rounds: 12);
+    await settle(t, rounds: 20);
     print('TEXTS: ' + t.widgetList<Text>(find.byType(Text)).map((w) => w.data ?? '').where((x) => x.isNotEmpty).take(25).join(' | '));
     await snap(t, 'mystore');
     await t.tap(find.text('Products').last);
@@ -115,11 +139,11 @@ void main() {
     await t.tap(find.text('Orders').last);
     await settle(t, rounds: 8);
     print('ORDTEXTS: ' + t.widgetList<Text>(find.byType(Text)).map((w) => w.data ?? '').where((x) => x.isNotEmpty).take(20).join(' | '));
-    final all = find.text('All');
-    if (all.evaluate().isNotEmpty) { await t.tap(all.first); await settle(t, rounds: 6); }
+    final all = find.text('Aiswarya Menon');
+    if (all.evaluate().isEmpty) { final a2 = find.text('All'); if (a2.evaluate().isNotEmpty) { await t.tap(a2.first); await settle(t, rounds: 6); } }
     print('ORDTEXTS2: ' + t.widgetList<Text>(find.byType(Text)).map((w) => w.data ?? '').where((x) => x.isNotEmpty).take(24).join(' | '));
     await snap(t, 'orders');
-    final ordCard = find.textContaining('Rs ').first;
-    if (ordCard.evaluate().isNotEmpty) { await t.tap(ordCard); await snap(t, 'order'); }
+    final ordCard = find.text('Aiswarya Menon');
+    if (ordCard.evaluate().isNotEmpty) { await t.tap(ordCard.first); await settle(t, rounds: 6); await snap(t, 'order'); } else { print('NO ORDER CARD'); }
   });
 }
