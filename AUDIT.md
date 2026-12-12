@@ -112,3 +112,14 @@ It switches the shop's plan row to active, so it needs the plan gate workaround 
   all clean.
 - The frames sent to the user were built side by side from full frames, never cropped, so they carry
   no such artifact.
+
+## Test suite state (next run's first job: baseline this)
+
+- `test/premium_checks_test.dart`: passes alone (2/2).
+- `test/pill_motion_test.dart`: fails alone, identically before and after the chip-row change
+  (the "exactly one pill" finder counts 5 DecoratedBoxes in the strip, which was already true).
+- `test/shop_link_test.dart`: **53 pass, 44 fail** alone (97 tests, 1m39s). Unknown whether these
+  were failing before this session's changes.
+- Next: `git stash push -- simple_app/lib` then run `shop_link_test.dart` again and diff the failing
+  names against the current run. Only then can any of the 44 be called a regression. Do not report
+  the app as "tests passing" until this is done.
