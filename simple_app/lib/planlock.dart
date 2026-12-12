@@ -39,7 +39,8 @@ class PlanLock extends StatelessWidget {
   Widget build(BuildContext context) {
     // No plan yet and online subscribe exists: the trial prompt.
     if (shop.planState == 'pending' && shop.subscribeAvailable) return TrialStartScreen(shop, key: const Key('trial_start'));
-    final price = shop.priceRupees;
+    // The plan price the server sends, with the built-in fallback so the code is always shown.
+    final price = shop.priceRupees ?? planPriceFallbackRupees;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -68,13 +69,13 @@ class PlanLock extends StatelessWidget {
                   Text('Shopmate', style: TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700, color: ink)),
                   Text('Your online shop', style: TextStyle(fontSize: Tx.sm, color: mut)),
                 ])),
-                if (price != null) Text('\u20B9$price/mo', key: const Key('plan_price'), style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700, color: ink)),
+                Text('\u20B9$price/mo', key: const Key('plan_price'), style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700, color: ink)),
               ]),
             ),
             // The plan price as a code the seller can pay from any phone: the same UPI string the app
             // uses everywhere, drawn in the app, with his own account as the payee. No callback comes
             // back from a UPI code, so the seller sends the reference and he confirms it.
-            if (price != null && price > 0) ...[
+            if (price > 0) ...[
               const SizedBox(height: 16),
               Container(
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),

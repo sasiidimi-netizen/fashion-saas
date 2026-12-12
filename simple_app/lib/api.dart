@@ -45,7 +45,7 @@ int? parseRupees(String input) {
 }
 
 /// Build number of this app. Keep in step with flutter.versionCode.
-const int kBuildCode = 89; // the release constant; the next APK should report the version it was built as
+const int kBuildCode = 90; // the release constant; the next APK should report the version it was built as
 /// The build code this app compares against the server. Preview builds take it from the page URL so the
 /// update cases can be shown without a new APK; the release build uses the constant above.
 int get buildCode => kFixture ? fixtureBuildCode() : kBuildCode;

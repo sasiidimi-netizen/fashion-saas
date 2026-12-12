@@ -4,21 +4,27 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'api.dart';
 import 'theme.dart';
 
-/// The shop's own UPI details. One place to change: the seller sets these once and every payment step
-/// uses them. Empty means payments are not set up, and the payment step says so instead of showing a
-/// code that would send money nowhere.
+/// The built-in UPI details. The seller sets these once and every payment step uses them, so the
+/// payment screen works on a server that has no UPI settings of its own: the built-in value is the
+/// fallback, never a reason to hide the screen. Empty means payments are not set up, and the payment
+/// step then says so instead of showing a code that would send money nowhere.
 String upiVpa = 'sabeelckd4@okicici';
 String upiPayee = 'Shopmate';
+
+/// The plan price in rupees when the server has not sent one. Mirrors the worker's LITE_PRICE_PAISE,
+/// so the payment screen shows an amount even on a response that is missing the plan block.
+const int planPriceFallbackRupees = 69;
 
 /// The UPI intent the QR encodes and the button opens. Both carry the same string, so a buyer who
 /// scans and a buyer who taps pay exactly the same thing.
 ///
 /// No network call: the code is drawn from this string inside the app.
-String upiIntent({required int amountPaise, String note = ''}) {
+String upiIntent({required int amountPaise, String note = '', String? vpa}) {
   final rupees = (amountPaise / 100).toStringAsFixed(2);
+  final id = (vpa ?? upiVpa).trim();
   final q = <String, String>{
-    'pa': upiVpa,
-    'pn': upiPayee.isEmpty ? upiVpa : upiPayee,
+    'pa': id,
+    'pn': upiPayee.isEmpty ? id : upiPayee,
     'am': rupees,
     'cu': 'INR',
     if (note.isNotEmpty) 'tn': note,
@@ -29,20 +35,26 @@ String upiIntent({required int amountPaise, String note = ''}) {
 
 /// True when the shop can take a UPI payment at all. A VPA that is not the right shape is treated the
 /// same as no VPA: a code that cannot be paid is worse than a plain sentence saying so.
-bool get upiReady => RegExp(r'^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$').hasMatch(upiVpa.trim());
+bool get upiReady => upiReadyFor(upiVpa);
+
+/// The same shape check for any UPI ID, so a server-supplied one is validated the same way.
+bool upiReadyFor(String vpa) => RegExp(r'^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$').hasMatch(vpa.trim());
 
 /// The plan payment step: a code to scan, a button that opens the seller's UPI app, and the plain
 /// truth that a UPI code gives no callback, so Shopmate confirms the payment themselves.
 class PayByUpi extends StatelessWidget {
-  const PayByUpi({super.key, required this.amountPaise, this.note = '', this.caption});
+  const PayByUpi({super.key, required this.amountPaise, this.note = '', this.caption, this.vpa});
   final int amountPaise;
   final String note;
   /// Overrides the closing sentence, which is written for a buyer paying a seller.
   final String? caption;
+  /// The UPI ID to pay. The built-in one is used when this is null or empty.
+  final String? vpa;
 
   @override
   Widget build(BuildContext context) {
-    if (!upiReady) {
+    final id = (vpa == null || vpa!.trim().isEmpty) ? upiVpa : vpa!.trim();
+    if (!upiReadyFor(id)) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -56,7 +68,7 @@ class PayByUpi extends StatelessWidget {
         ]),
       );
     }
-    final intent = upiIntent(amountPaise: amountPaise, note: note);
+    final intent = upiIntent(amountPaise: amountPaise, note: note, vpa: id);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
@@ -79,7 +91,7 @@ class PayByUpi extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Text(upiVpa, style: const TextStyle(color: mut, fontSize: Tx.body, letterSpacing: 0)),
+        Text(id, style: const TextStyle(color: mut, fontSize: Tx.body, letterSpacing: 0)),
         const SizedBox(height: 16),
         Big('Open UPI app', () async {
           final ok = await openPage(Uri.parse(intent));

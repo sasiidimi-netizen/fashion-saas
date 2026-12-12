@@ -5,6 +5,7 @@ import 'api.dart';
 import 'auth.dart';
 import 'onboarding.dart';
 import 'home.dart';
+import 'planpay.dart';
 import 'push.dart';
 import 'i18n.dart';
 import 'countries.dart';
@@ -63,7 +64,6 @@ class _SettingsTabState extends State<SettingsTab> {
   final name = TextEditingController(),
       wa = TextEditingController(),
       fee = TextEditingController(),
-      ref = TextEditingController(),
       ret = TextEditingController(),
       foot = TextEditingController();
   Map? set, ov;
@@ -74,7 +74,6 @@ class _SettingsTabState extends State<SettingsTab> {
       paused = false,
       notify = true;
   String? err;
-  bool payBad = false; // invalid UPI ref: the field itself is outlined red, no helper text
 
   @override
   void initState() {
@@ -467,30 +466,6 @@ class _SettingsTabState extends State<SettingsTab> {
     return w.length > 10 ? w.substring(w.length - 10) : w;
   }
 
-  Future<void> sendRef() async {
-    setState(() {
-      busy = true;
-      payBad = false;
-    });
-    try {
-      await widget.shop.api.call(
-        'POST',
-        '${widget.shop.base}/billing/lite-payments',
-        {'upi_ref': ref.text.trim()},
-      );
-      ref.clear();
-      await load();
-    } catch (e) {
-      if (!mounted) return;
-      if (e is ApiError && e.code == 'invalid') {
-        setState(() => payBad = true);
-      } else {
-        toast(context, errText(e));
-      }
-    }
-    if (mounted) setState(() => busy = false);
-  }
-
   Widget label(String x) => Padding(
     padding: const EdgeInsets.only(left: 4, bottom: 8, top: 16),
     child: Text(
@@ -503,7 +478,6 @@ class _SettingsTabState extends State<SettingsTab> {
     ),
   );
 
-  bool showPlan = false;
 
   Future<void> quick(String key, bool v) async {
     final old = key == 'paused' ? paused : notify;
@@ -809,22 +783,6 @@ class _SettingsTabState extends State<SettingsTab> {
                                     style: TxStyles.h3,
                                   ),
                                 ),
-                                // Only offer the toggle when there is something behind it: a store with no UPI id set up
-                                // used to get a "Plans" button that flipped a flag and revealed nothing at all.
-                                if (plan['state'] == 'trial' &&
-                                    plan['subscribe'] != true &&
-                                    pay != null &&
-                                    '${pay['upi_id']}'.isNotEmpty)
-                                  TextButton(
-                                    // Same as Cancel order: 44 dp of touch, the label unchanged.
-                                    style: TextButton.styleFrom(tapTargetSize: MaterialTapTargetSize.padded, minimumSize: const Size(0, 44)),
-                                    onPressed: () =>
-                                        setState(() => showPlan = !showPlan),
-                                    child: Text(
-                                      t('upgrade'),
-                                      style: const TextStyle(color: mut),
-                                    ),
-                                  ),
                               ],
                             ),
                             if ('${plan['cancel_at_period_end']}' == 'true')
@@ -835,70 +793,29 @@ class _SettingsTabState extends State<SettingsTab> {
                                   style: TextStyle(fontSize: Tx.sm, color: mut),
                                 ),
                               ),
-                            if (plan['state'] == 'expired' || showPlan) ...[
-                              const SizedBox(height: 12),
-                              if (pay != null &&
-                                  '${pay['upi_id']}'.isNotEmpty) ...[
-                                Text(
-                                  // The plan price comes from the shop's own configuration, never a typed-in number.
-                                  widget.shop.priceRupees != null
-                                      ? 'Pay Rs ${widget.shop.priceRupees} by UPI, then send the reference number'
-                                      : t('payupi'),
-                                  style: const TextStyle(
-                                    color: mut,
-                                    fontSize: Tx.body,
-                                  ),
+                            // Every store gets this, whatever its plan state says: the plan can be paid for at
+                            // any time, and the screen carries its own amount, code, UPI ID and reference field.
+                            const SizedBox(height: 12),
+                            Big(
+                              t('payupi'),
+                              () => Navigator.of(context).push(MaterialPageRoute(
+                                builder: (_) => PlanPayScreen(widget.shop, serverVpa: '${pay?['upi_id'] ?? ''}'),
+                              )),
+                              key: const Key('settings_pay_upi'),
+                              color: Colors.white,
+                              border: true,
+                              icon: Icons.qr_code_2,
+                              height: 46,
+                              oneLine: true,
+                            ),
+                            if (pending)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Text(
+                                  t('pending'),
+                                  style: const TextStyle(color: mut, fontSize: Tx.body),
                                 ),
-                                const SizedBox(height: 8),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: SelectableText(
-                                        '${pay['upi_id']}${'${pay['payee']}'.isEmpty ? '' : '  (${pay['payee']})'}',
-                                        style: TxStyles.h3,
-                                      ),
-                                    ),
-                                    IconButton(
-                                      onPressed: () async {
-                                        await Clipboard.setData(
-                                          ClipboardData(
-                                            text: '${pay['upi_id']}',
-                                          ),
-                                        );
-                                        if (context.mounted)
-                                          toast(context, t('copied'));
-                                      },
-                                      icon: const Icon(Icons.copy_outlined),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                if (pending)
-                                  Text(
-                                    t('pending'),
-                                    style: const TextStyle(
-                                      color: mut,
-                                      fontSize: Tx.body,
-                                    ),
-                                  )
-                                else ...[
-                                  TextField(
-                                    controller: ref,
-                                    style: TxStyles.h3,
-                                    onChanged: (_) {
-                                      if (payBad)
-                                        setState(() => payBad = false);
-                                    },
-                                    decoration: badFieldDec(
-                                      payBad,
-                                      hintText: t('upiref'),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Big(t('sendref'), sendRef, busy: busy),
-                                ],
-                              ],
-                            ],
+                              ),
                           ],
                         ),
                       ),
