@@ -14,8 +14,11 @@ const linkBlue = Color(0xFF005BD3);
 const okGreen = Color(0xFF047B5D);
 const badRed = Color(0xFFC70A24);
 // ONE-LINE SWITCH: the app's brand accent (icon tiles, badges, lock and update icons).
-// Shopify green with white as the contrast, per his ask; the mark's shape and lettering are unchanged.
-const brand = Color(0xFF008060);
+// Shopify's greens, per his ask: the bag front and its darker side. `brand` is the darker one, because
+// it is the one that stays readable as an icon or a badge on white; the light green is for the mark.
+const shopGreen = Color(0xFF95BF47);
+const shopGreenShade = Color(0xFF5E8E3E);
+const brand = shopGreenShade;
 const kRadiusBtn = 12.0, kRadiusCard = 16.0, kRadiusSheet = 24.0; // radius-200, 300, 400
 
 /// Type scale. One ramp for the whole app: nothing outside it, so a label never
