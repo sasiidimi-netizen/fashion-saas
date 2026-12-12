@@ -7,7 +7,6 @@ import 'controls.dart';
 import 'home.dart';
 import 'i18n.dart';
 import 'theme.dart';
-import 'upi.dart';
 
 String groupOf(String status) => switch (status) { 'new' => 'new', 'preparing' || 'ready' => 'confirmed', 'on_the_way' => 'shipped', 'delivered' => 'done', 'cancelled' => 'cancelled', 'returned' => 'returned', _ => 'confirmed' };
 
@@ -337,14 +336,7 @@ class _OrdersTabState extends State<OrdersTab> {
         if ('${o['note'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t('note')}: ${o['note']}', style: const TextStyle(color: mut, fontSize: Tx.body))),
         const SizedBox(height: 16),
         Container(height: 1, color: line),
-        const SizedBox(height: 12),
-        // The buyer pays by scanning a UPI code; the seller confirms it. Sits above the status
-        // actions because collecting money comes before moving the order along.
-        if (g == 'new' || g == 'confirmed') ...[
-          Big('Pay by UPI', () => openPayByUpi(context, o), color: Colors.white, border: true, icon: Icons.qr_code_2, height: 46, oneLine: true),
-          const SizedBox(height: 12),
-        ],
-        const SizedBox(height: 4),
+        const SizedBox(height: 16),
         if (g == 'new') ...[
           IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: Big(t('askconf'), () => askConfirm(o), color: Colors.white, border: true, icon: Icons.chat_outlined, height: 46, oneLine: true)), const SizedBox(width: 8), Expanded(child: callBtn)])),
           const SizedBox(height: 12),

@@ -78,11 +78,7 @@ class PlanLock extends StatelessWidget {
               const SizedBox(height: 16),
               Container(
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
-                child: PayByUpi(
-                  amountPaise: price * 100,
-                  note: 'Shopmate plan',
-                  caption: 'A UPI code does not tell the app when money arrives. After you pay, send the reference number from Settings and your plan opens once Shopmate confirms it.',
-                ),
+                child: PayByUpi(amountPaise: price * 100, note: 'Shopmate plan'),
               ),
             ],
             const SizedBox(height: 16),
