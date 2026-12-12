@@ -158,3 +158,27 @@ captures each. Frames in `/downloads/shots/s_*.png`.
 - **Orders list**: 7 chips, real order card (Nithya Raj, Rs 1,699, Pending, #3).
 - **Order detail did not open**: the sweep tapped the first text containing `#` and stayed on the list.
   The card probably needs a different target (the card itself). Re-tap by card, not by text, next run.
+
+## Fixed: buyer order pages leaked names and addresses to anyone with the shop link
+
+`/s/<slug>/order/<number>` drew the buyer's name and full delivery address for anyone who asked, and
+the number is a small integer, so a stranger with a store link could walk 1, 2, 3 and harvest
+customers' names and addresses. Live proof before the fix: `/s/aarohi-test-studio-3198/order/1`
+returned "Order #1 ... Priya Nair ... Deliver to: 12/4 Rose Villa, Near Town Hall, Kalpetta".
+
+Fix (worker, `src/lite.ts` + `src/lite_ui.ts`): the page shows the name and address only when the
+link carries the order's own token (`?t=`, the same `confirm_token` already stored per order and used
+by the `/c/<token>` confirm link). Without a token it still shows the order number, items, total and
+the status timeline, so an old link keeps working but reveals nothing personal. The order-create reply
+now returns `order_token`, and the storefront's "View this order" link appends it. 23 existing orders
+with a null token were backfilled.
+
+Verified live after deploy (version 8b2a2721): a real order placed through
+`POST /public/aarohi-test-studio-3198/lite-orders` (order #4, Rs 1,699, 201, token returned);
+`/order/4` shows "Delivery address is hidden on this link", `/order/4?t=<token>` shows the name and
+the address. Worker tests: 70 pass / 26 fail on `test/ported/*.test.ts` both before and after this
+change, so no regression.
+
+Note: `POST /public/<slug>/orders` (the non-Lite storefront endpoint) needs `variant_id` per item and
+answers 422 `unavailable` when the product has no variants; the Lite endpoint takes `product_id` +
+`qty` and a single-line `address` string. Both are by design, just different shapes.
