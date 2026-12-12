@@ -208,3 +208,23 @@ What to do next, in order:
    in-app update link stops pointing at 2.16.7.
 
 pubspec is bumped to 2.17.21+101 and committed with the fixes; no APK was produced in this run.
+
+### gradle's exact flutter args for this build (captured 2026-12-13 02:04, version 2.17.21+101)
+
+The defines gradle passes, which the assemble step must match or the build id changes and gradle
+recompiles:
+
+`-dDartDefines=RkxVVFRFUl9CVUlMRF9OQU1FPTIuMTcuMjE=,RkxVVFRFUl9CVUlMRF9OVU1CRVI9MTAx,RkxVVFRFUl9WRVJTSU9OPTMuNTAuMQ==,RkxVVFRFUl9DSEFOTkVMPXN0YWJsZQ==,RkxVVFRFUl9HSVRfVVJMPWh0dHBzOi8vZ2l0aHViLmNvbS9mbHV0dGVyL2ZsdXR0ZXIuZ2l0,RkxVVFRFUl9GUkFNRVdPUktfUkVWSVNJT049YWU5YjU4NmYzNA==,RkxVVFRFUl9FTkdJTkVfUkVWSVNJT049NGQzNTcxNDgwMA==,RkxVVFRFUl9EQVJUX1ZFUlNJT049My4xNC4w`
+
+Full sequence, each step alone so it fits the box:
+
+```
+cd /downloads/fashion-saas/simple_app
+F=~/flutter/bin/flutter
+O="-dTargetFile=lib/main.dart -dTargetPlatform=android -dBuildMode=release -dTrackWidgetCreation=true -dTreeShakeIcons=true -dFlavor= -dMinSdkVersion=26 -dDartDefines=<the list above>"
+$F assemble --no-version-check --depfile build/app/intermediates/flutter/release/flutter_build.d --output build/app/intermediates/flutter/release $O kernel_snapshot_program
+$F assemble ... $O -dAndroidArchs="android-arm64" android_aot_bundle_release_android-arm64
+$F assemble ... $O -dAndroidArchs="android-arm"   android_aot_bundle_release_android-arm
+# minify false in android/app/build.gradle.kts for the packaging step, then revert
+$F build apk --release --no-pub --target-platform android-arm,android-arm64
+```
