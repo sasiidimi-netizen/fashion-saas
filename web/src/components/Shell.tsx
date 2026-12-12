@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Mark } from './Mark';
 import { useQuery } from '@tanstack/react-query';
 import {
   Bell, Box, Check, ChevronDown, ExternalLink, Home, LogOut, Package, Search, Settings,
@@ -131,7 +132,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen bg-bg">
       <aside className="fixed inset-y-0 left-0 z-20 flex w-[236px] flex-col bg-rail px-3 py-4 max-[1023px]:w-[68px] max-[1023px]:px-2 max-[839px]:hidden">
         <Link to="/" title="Shopmate" className="flex items-center gap-3 rounded-btn px-1.5 py-1 max-[1023px]:justify-center max-[1023px]:px-0">
-          <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-white text-[13px] font-bold text-ink">S</span>
+          <Mark size={28} />
           <span className="text-sm font-semibold tracking-[-.01em] text-white max-[1023px]:hidden">shopmate</span>
         </Link>
 

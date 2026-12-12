@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { Button, Field, Input } from '../components/ui';
+import { Mark } from '../components/Mark';
 import { markDemo } from '../lib/demo';
 
 export default function SignIn() {
@@ -78,7 +79,7 @@ export default function SignIn() {
     <div className="grid min-h-screen lg:grid-cols-[1fr_460px]">
       <div className="relative hidden flex-col justify-between bg-rail p-10 lg:flex">
         <div className="flex items-center gap-3">
-          <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-white text-[13px] font-bold text-ink">S</span>
+          <Mark size={28} />
           <span className="text-sm font-semibold text-white">shopmate</span>
         </div>
         <div className="max-w-md">
@@ -98,7 +99,7 @@ export default function SignIn() {
       <div className="flex items-center justify-center bg-surface px-6 py-12">
         <div className="w-full max-w-[340px]">
           <div className="mb-6 flex items-center gap-2 lg:hidden">
-            <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-ink text-[13px] font-bold text-white">S</span>
+            <Mark size={28} />
             <span className="text-sm font-semibold">shopmate</span>
           </div>
           <h2 className="text-xl font-semibold tracking-[-.01em]">{mode === 'in' ? 'Sign in' : 'Create your shop'}</h2>

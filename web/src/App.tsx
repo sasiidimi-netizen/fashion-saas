@@ -5,6 +5,7 @@ import { Shell } from './components/Shell';
 import { useState } from 'react';
 import { WifiOff } from 'lucide-react';
 import { Button, Skeleton, Spinner } from './components/ui';
+import { Mark } from './components/Mark';
 import SignIn from './pages/SignIn';
 import Home from './pages/Home';
 import Orders from './pages/Orders';
@@ -58,7 +59,7 @@ function Splash() {
     <div className="flex min-h-screen bg-bg" aria-busy="true" aria-label="Opening your shop">
       <aside className="fixed inset-y-0 left-0 hidden w-[236px] flex-col bg-rail px-3 py-4 lg:flex">
         <div className="flex items-center gap-3 px-1.5 py-1">
-          <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-white text-[13px] font-bold text-ink">S</span>
+          <Mark size={28} />
           <span className="text-sm font-semibold text-white">shopmate</span>
         </div>
         <div className="mt-4 space-y-1">

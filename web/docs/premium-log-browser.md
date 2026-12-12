@@ -534,3 +534,23 @@ His words at 16:04: "Then use cashfree don't want upi or qr."
 Open, and it is the one thing not yet proved: the demo shop is in its trial, so the route answers "already
 subscribed" and the button (correctly) does not appear for it. The sentence for that case has not been
 exercised on a live screen yet. Next pass: a shop with an ended trial, press it, read what it says.
+
+## Forty-seventh: the mark is green and white, and it is vector
+His words: "make our shopmate logo color only change, the Shopify colours green and white", then "Sharpen and
+good", then "Render first".
+
+47. The mark is one green tile (#008060) with a white S. Two colours, nothing else; the shape and the lettering
+    are the ones that were already there. It is drawn as an SVG (`components/Mark.tsx`), so the same mark is
+    sharp at 28 in the rail, at 20 on a phone header and at any size a future screen needs. Used in the rail,
+    the sign-in panel, the create-a-shop screen and the splash.
+48. The tab icon is generated from that same vector at 16, 32 and 180, and the page declares all three plus the
+    SVG. Nothing raster is scaled anywhere: the PNGs are rendered at their exact pixel sizes from the vector,
+    not resized afterwards.
+49. Contrast, measured rather than eyeballed, because a green mark on a near-black rail is the case that goes
+    muddy: white on the green tile is 4.93:1 (the S is 13.5px bold, so it needs 4.5), and the green tile against
+    the rail's #1A1A1A is 3.53:1, which clears the 3:1 a graphic needs to stay a distinct shape. On the white
+    page the tile is 4.93:1.
+
+What changed that he did not literally ask for, and can be reverted on its own: the tab icon used to be the
+hanger glyph on a near-black tile. It is now the same green tile with the white S as the rest of the product, so
+the tab and the sidebar are one mark. If the hanger is wanted back, it is one file.
