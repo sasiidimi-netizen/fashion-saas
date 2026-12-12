@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'home.dart';
 import 'theme.dart';
+import 'upi.dart';
 
 /// Plan billing entry points. The trial-start screen is one premium hero: a bold pink gradient
 /// with floating fashion art (hanger, bag, tag, sparkles - all vector, no assets), big type,
@@ -70,6 +71,20 @@ class PlanLock extends StatelessWidget {
                 if (price != null) Text('\u20B9$price/mo', key: const Key('plan_price'), style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700, color: ink)),
               ]),
             ),
+            // The plan price as a code the seller can pay from any phone: the same UPI string the app
+            // uses everywhere, drawn in the app, with his own account as the payee. No callback comes
+            // back from a UPI code, so the seller sends the reference and he confirms it.
+            if (price != null && price > 0) ...[
+              const SizedBox(height: 16),
+              Container(
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
+                child: PayByUpi(
+                  amountPaise: price * 100,
+                  note: 'Shopmate plan',
+                  caption: 'A UPI code does not tell the app when money arrives. After you pay, send the reference number from Settings and your plan opens once Shopmate confirms it.',
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             if (shop.subscribeAvailable) ...[
               SizedBox(

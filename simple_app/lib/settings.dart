@@ -840,7 +840,10 @@ class _SettingsTabState extends State<SettingsTab> {
                               if (pay != null &&
                                   '${pay['upi_id']}'.isNotEmpty) ...[
                                 Text(
-                                  t('payupi'),
+                                  // The plan price comes from the shop's own configuration, never a typed-in number.
+                                  widget.shop.priceRupees != null
+                                      ? 'Pay Rs ${widget.shop.priceRupees} by UPI, then send the reference number'
+                                      : t('payupi'),
                                   style: const TextStyle(
                                     color: mut,
                                     fontSize: Tx.body,

@@ -212,7 +212,7 @@ const Map<String, List<String>> _t = {
   'plan': ['Your plan'],
   'daysleft': ['days left'],
   'expired': ['Your plan has ended. Pay to continue.'],
-  'payupi': ['Pay ₹69 by UPI, then send the reference number'],
+  'payupi': ['Pay by UPI, then send the reference number'],
   'upiref': ['UPI reference number'],
   'sendref': ['I have paid'],
   'pending': ['Payment is being checked'],

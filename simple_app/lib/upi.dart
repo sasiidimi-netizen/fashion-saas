@@ -34,10 +34,12 @@ bool get upiReady => RegExp(r'^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$').hasMatch
 /// The payment step: a code to scan, a button that opens the buyer's UPI app, and the plain truth
 /// that a UPI code gives no callback, so the seller confirms the payment themselves.
 class PayByUpi extends StatelessWidget {
-  const PayByUpi({super.key, required this.amountPaise, this.note = '', this.orderNumber});
+  const PayByUpi({super.key, required this.amountPaise, this.note = '', this.orderNumber, this.caption});
   final int amountPaise;
   final String note;
   final Object? orderNumber;
+  /// Overrides the closing sentence, which is written for a buyer paying a seller.
+  final String? caption;
 
   @override
   Widget build(BuildContext context) {
@@ -87,10 +89,10 @@ class PayByUpi extends StatelessWidget {
           }
         }, icon: Icons.open_in_new_rounded, height: 46, oneLine: true),
         const SizedBox(height: 10),
-        const Text(
-          'A UPI code does not tell the app when money arrives. Once the buyer pays, check your UPI app and mark the order yourself.',
+        Text(
+          caption ?? 'A UPI code does not tell the app when money arrives. Once the buyer pays, check your UPI app and mark the order yourself.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: mut, fontSize: Tx.cap, height: 1.4),
+          style: const TextStyle(color: mut, fontSize: Tx.cap, height: 1.4),
         ),
       ]),
     );
