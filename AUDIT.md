@@ -182,3 +182,29 @@ change, so no regression.
 Note: `POST /public/<slug>/orders` (the non-Lite storefront endpoint) needs `variant_id` per item and
 answers 422 `unavailable` when the product has no variants; the Lite endpoint takes `product_id` +
 `qty` and a single-line `address` string. Both are by design, just different shapes.
+
+## APK build: blocked in this box right now (needs the documented two-step, with gradle's own defines)
+
+The box is 1 CPU / 2 GB. A single `flutter build apk --release` cannot finish:
+- `:app:minifyReleaseWithR8` alone runs past 112 s (the per-call limit), twice, with 512m and with
+  1200m of heap. With one core it will not fit.
+- With minify temporarily off, `:app:compileFlutterBuildRelease` fails: `Target
+  kernel_snapshot_program failed: Exception`. Run directly, that same target succeeds in 32 s, so the
+  failure is in the gradle-invoked call (most likely memory: gradle daemon plus the Dart frontend on a
+  2 GB box, which is exactly what `/downloads/shots/apk-build-2.17.0.md` describes).
+
+What to do next, in order:
+1. Get gradle's exact flutter args: `flutter build apk --release -v` and copy the `flutter assemble`
+   line it prints (it carries the `-dDartDefines=<base64>` list). The 2.17.0 recipe warns that a
+   mismatch changes the build id and gradle recompiles.
+2. Run that assemble for `kernel_snapshot_program`, then `android_aot_bundle_release_android-arm64`
+   and `android_aot_bundle_release_android-arm` (each fits in ~50 s here when run alone).
+3. Then `flutter build apk --release --no-pub --target-platform android-arm,android-arm64` only
+   packages (~37 s in the 2.17.0 record).
+4. Minify: 2.16.9 and 2.17.0 shipped with R8 off (the build.gradle.kts flags temporarily false and
+   reverted). Do the same; the APK lands around 23 MB instead of 18.6 MB. Flags are back to `true` now.
+5. After the APK exists: publish to a new `apk-<code>` Pages project, then update
+   `platform_settings` (`app_latest_name`, `app_latest_code`, `app_apk_url`, `app_apk_sha256`) so the
+   in-app update link stops pointing at 2.16.7.
+
+pubspec is bumped to 2.17.21+101 and committed with the fixes; no APK was produced in this run.
