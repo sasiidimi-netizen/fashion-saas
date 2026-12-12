@@ -282,3 +282,14 @@ silently and still answers 200, so a typo in the app would look like success. De
 zones, not on settings. Pause and unpause were both applied and read back from
 `/public/<slug>/lite-store` (its payload nests everything under `store`: `store.paused`,
 `store.name`, `store.status.open`).
+
+## Offline and plan-gate states
+
+- Offline: booting the app against a host that does not resolve lands on a plain screen - icon,
+  "You are offline", "No internet connection. Check your Wi-Fi or mobile data.", one "Try again"
+  button. No spinner, no blank page. Frame: `/downloads/shots/g_offline.png`.
+- The plan gate ("Start your shop") does not show while the store is inside its free trial. The test
+  shop's subscription row has `trial_end = 2026-12-19`, so with `status='pending'` the dashboard still
+  opens, which is the intended trial behaviour. The gate I saw earlier was a store with no trial end.
+  The test shop's row is back to how I found it (`pending`, no `renews_at`); its trial still runs to
+  19 Dec, so screenshots keep working.
