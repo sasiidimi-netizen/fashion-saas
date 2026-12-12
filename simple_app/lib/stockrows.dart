@@ -4,7 +4,7 @@ import 'i18n.dart';
 /// size-tracked products, to the total for the rest.
 const lowStockMax = 2;
 
-const _sizeOrder = ['S', 'M', 'L', 'XL', 'XXL', 'Free'];
+const _sizeOrder = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free'];
 
 /// One product's stock problem, computed from the product list payload.
 class StockIssue {

@@ -14,7 +14,7 @@ import 'imgcache.dart';
 import 'stockrows.dart';
 import 'theme.dart';
 
-const _sizeChoices = ['S', 'M', 'L', 'XL', 'XXL', 'Free'];
+const _sizeChoices = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free'];
 
 /// One confirmation for every destructive tap in the app: same card, same red action, same words.
 /// Every delete and every discard goes through here, so the shape can never drift screen to screen.
