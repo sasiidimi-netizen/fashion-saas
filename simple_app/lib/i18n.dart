@@ -109,7 +109,9 @@ const Map<String, List<String>> _t = {
 
 
   'stock_bad': ['Enter a whole number, like 5. Leave it empty for no limit.'],
+  'delsize': ['Delete this size'],
   'delcat': ['Delete this category'],
+  'delsizeq': ['Delete this size?'],
   'delcatq': ['Delete this category?'],
   'delcatb': ['Products in it move to Uncategorised.'],
   'catdeleted': ['Category deleted'],

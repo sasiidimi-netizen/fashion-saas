@@ -1276,77 +1276,28 @@ class _ProductEditState extends State<ProductEdit> {
     });
   }
 
-  /// Takes a size off the product. A size the seller typed also leaves the row; a preset stays as a
-  /// chip, unpicked. Stock that belongs to the size is never thrown away silently: when it holds a
-  /// count, the dialog names the count and asks first.
-  Future<void> removeSize() async {
-    final onProduct = <String>[
-      ..._sizeChoices.where(sizes.contains),
-      ...sizes.where((s) => !_sizeChoices.contains(s)),
-    ];
-    if (onProduct.isEmpty) {
-      toast(context, 'No sizes on this product yet.');
-      return;
-    }
-    final pick = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Remove a size', style: TextStyle(fontSize: Tx.dlg, fontWeight: FontWeight.w700, letterSpacing: 0)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text('Pick the size to take off this product.', style: TextStyle(fontSize: Tx.body, color: mut, height: 1.4)),
-            const SizedBox(height: 8),
-            for (final s in onProduct)
-              ListTile(
-                key: Key('remove_size_$s'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(s == 'Free' ? 'Free of size' : s, style: const TextStyle(fontSize: Tx.h3, color: ink)),
-                trailing: Text('${sizeStock?[s] ?? 0} in stock', style: const TextStyle(fontSize: Tx.sm, color: mut)),
-                onTap: () => Navigator.pop(ctx, s),
-              ),
-          ],
-        ),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel', style: TextStyle(color: mut, fontSize: Tx.h3))),
-        ],
-      ),
+  /// Sizes currently on the product, presets first in their own order, then the ones he typed.
+  List<String> get _onProduct => <String>[
+    ..._sizeChoices.where(sizes.contains),
+    ...sizes.where((s) => !_sizeChoices.contains(s)),
+  ];
+
+  /// Deletes one size, exactly the way the category control does it: the same red text button on the
+  /// row, the same confirm dialog, and the stock count named in the body before anything goes.
+  Future<void> deleteSize(String s) async {
+    final qty = sizeStock?[s] ?? 0;
+    final name = s == 'Free' ? 'Free of size' : s;
+    final ok = await confirmAction(
+      context,
+      t('delsizeq'),
+      qty > 0 ? '$name has $qty in stock. Deleting the size removes that stock count from the product.' : '$name comes off this product.',
+      t('delete'),
     );
-    if (pick == null || !mounted) return;
-    final qty = sizeStock?[pick] ?? 0;
-    if (qty > 0) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text('Remove this size?', style: TextStyle(fontSize: Tx.dlg, fontWeight: FontWeight.w700, letterSpacing: 0)),
-          content: Text(
-            '${pick == 'Free' ? 'Free of size' : pick} has $qty in stock. Removing the size removes that stock count from the product.',
-            style: const TextStyle(fontSize: Tx.body, height: 1.45, color: mut),
-          ),
-          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep it', style: TextStyle(color: mut, fontSize: Tx.h3))),
-            FilledButton(
-              key: const Key('remove_size_confirm'),
-              style: FilledButton.styleFrom(backgroundColor: ink, foregroundColor: Colors.white),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Remove', style: TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600)),
-            ),
-          ],
-        ),
-      );
-      if (ok != true || !mounted) return;
-    }
+    if (!ok || !mounted) return;
     setState(() {
-      sizes.remove(pick);
-      sizeStock?.remove(pick);
-      _extra.remove(pick);
+      sizes.remove(s);
+      sizeStock?.remove(s);
+      _extra.remove(s);
       if (sizeStock != null && sizeStock!.isEmpty) sizeStock = null;
       mark();
     });
@@ -2142,17 +2093,14 @@ class _ProductEditState extends State<ProductEdit> {
                   chip(
                     s,
                     sizes.contains(s),
+                    // Picking adds a size. Taking one off is the delete control below, never a second
+                    // tap on the chip: a stray tap must not drop a size and its stock.
                     () => setState(() {
-                      if (sizes.contains(s)) {
-                        sizes.remove(s);
-                        sizeStock?.remove(s);
-                        if (sizeStock != null && sizeStock!.isEmpty) sizeStock = null;
-                      } else {
-                        if (s == 'Free') { sizes.clear(); sizeStock?.clear(); }
-                        else { sizes.remove('Free'); sizeStock?.remove('Free'); }
-                        sizes.add(s);
-                        sizeStock?.putIfAbsent(s, () => 0);
-                      }
+                      if (sizes.contains(s)) return;
+                      if (s == 'Free') { sizes.clear(); sizeStock?.clear(); }
+                      else { sizes.remove('Free'); sizeStock?.remove('Free'); }
+                      sizes.add(s);
+                      sizeStock?.putIfAbsent(s, () => 0);
                       mark();
                     }),
                   ),
@@ -2160,24 +2108,48 @@ class _ProductEditState extends State<ProductEdit> {
                 // again to unpick. The chip stays on the row so it can be picked again.
                 for (final s in _extra)
                   chip(s, sizes.contains(s), () => setState(() {
-                    if (sizes.contains(s)) {
-                      sizes.remove(s);
-                      sizeStock?.remove(s);
-                    } else {
-                      sizes.remove('Free');
-                      sizes.add(s);
-                      sizeStock?.putIfAbsent(s, () => 0);
-                    }
+                    if (sizes.contains(s)) return;
+                    sizes.remove('Free');
+                    sizes.add(s);
+                    sizeStock?.putIfAbsent(s, () => 0);
                     mark();
                   })),
                 // The presets are not the whole world: a seller with 3XL or a 28 has to be able to
                 // say so. It becomes an ordinary chip, and the save path already carries it.
                 chip('+ Add size', false, addSize),
-                // The way back out, in the same shape: a size he typed leaves the row, a preset only
-                // stops being picked, and stock with a count in it asks before it goes.
-                if (sizes.isNotEmpty) chip('- Remove size', false, removeSize),
               ],
             ),
+            // One row per size on the product, each carrying the same red "Delete this size" control
+            // the category field uses, with its stock count beside it.
+            for (final s in _onProduct)
+              SizedBox(
+                height: 48,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        s == 'Free' ? 'Free of size' : s,
+                        style: const TextStyle(fontSize: Tx.h3, color: ink),
+                      ),
+                    ),
+                    if (sizeStock != null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: Text('${sizeStock?[s] ?? 0} in stock', style: const TextStyle(fontSize: Tx.sm, color: mut)),
+                      ),
+                    TextButton.icon(
+                      key: Key('del_size_$s'),
+                      onPressed: () => deleteSize(s),
+                      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                      icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFF8E0B21)),
+                      label: Text(
+                        t('delsize'),
+                        style: const TextStyle(color: Color(0xFF8E0B21), fontSize: Tx.sm, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.only(top: 16),
               child: Card1(

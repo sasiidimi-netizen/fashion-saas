@@ -19,7 +19,7 @@ void main() {
     Push.start = (_) async {};
   });
 
-  testWidgets('a typed size can be removed from the row, and a size with stock asks first', (t) async {
+  testWidgets('each size carries the same Delete this size control as the category, with its confirm', (t) async {
     final a = await s.signedApi();
     await s.pumpApp(t, MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)), h: 2400);
     final shop = (t.widget(find.byType(Tabs)) as Tabs).shop;
@@ -28,7 +28,6 @@ void main() {
     await t.tap(find.textContaining('Add product').first);
     await t.pumpAndSettle();
 
-    // a typed size, then remove it again
     await t.dragUntilVisible(find.text('+ Add size'), find.byType(Scrollable).first, const Offset(0, -200));
     await t.pumpAndSettle();
     await t.tap(find.text('+ Add size'));
@@ -36,34 +35,32 @@ void main() {
     await t.enterText(find.byKey(const Key('add_size_field')), '4xl');
     await t.tap(find.byKey(const Key('add_size_save')));
     await t.pumpAndSettle();
-    expect(find.text('4XL'), findsOneWidget);
-    // ignore: avoid_print
-    print('CHECK remove size: chip after add=${find.text('4XL').evaluate().length}, remove chip=${find.text('- Remove size').evaluate().length}');
-    expect(find.text('- Remove size'), findsOneWidget, reason: 'the way out sits beside the way in');
+    await t.tap(find.text('4XL').first);
+    await t.pumpAndSettle();
 
-    await t.tap(find.text('- Remove size'));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('remove_size_4XL')));
-    await t.pumpAndSettle();
     // ignore: avoid_print
-    print('CHECK remove size: chip after remove=${find.text('4XL').evaluate().length}');
-    expect(find.text('4XL'), findsNothing, reason: 'a typed size leaves the row when removed');
+    print('CHECK delete size: chip=${find.text('4XL').evaluate().length}, delete controls=${find.text('Delete this size').evaluate().length}, old remove chip=${find.text('- Remove size').evaluate().length}');
+    expect(find.text('4XL'), findsNWidgets(2), reason: 'the chip and its row');
+    expect(find.text('Delete this size'), findsWidgets, reason: 'one delete control per size on the product');
+    expect(find.text('- Remove size'), findsNothing, reason: 'the chip-style removal is gone');
 
-    // a size with stock in it asks before it goes
-    await t.dragUntilVisible(find.text('M'), find.byType(Scrollable).first, const Offset(0, -200));
+    // a second tap on a picked chip must not delete anything
+    await t.tap(find.text('4XL').first);
     await t.pumpAndSettle();
-    await t.tap(find.text('M'));
+    expect(find.text('4XL'), findsNWidgets(2), reason: 'tapping a picked chip is not a delete');
+
+    final del = find.byKey(const Key('del_size_4XL'));
+    await t.dragUntilVisible(del, find.byType(Scrollable).first, const Offset(0, -200));
     await t.pumpAndSettle();
-    await t.tap(find.text('- Remove size'));
+    await t.tap(del);
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('remove_size_M')));
-    await t.pumpAndSettle();
-    // M carries no stock yet, so nothing needs confirming; with stock in it the dialog names the
-    // count and asks before the row goes (remove_size_confirm).
     // ignore: avoid_print
-    print('CHECK remove size: confirm shown for empty stock=${find.byKey(const Key('remove_size_confirm')).evaluate().length}');
+    print('CHECK delete size: confirm title=${find.text('Delete this size?').evaluate().length}');
+    expect(find.text('Delete this size?'), findsOneWidget, reason: 'the same confirm the category delete uses');
+    await t.tap(find.text('Delete'));
+    await t.pumpAndSettle();
     // ignore: avoid_print
-    print('CHECK remove size: M still a chip=${find.text('M').evaluate().length}');
-    expect(find.text('M'), findsOneWidget, reason: 'a preset stays as a chip, only unpicked');
+    print('CHECK delete size: chip after delete=${find.text('4XL').evaluate().length}');
+    expect(find.text('4XL'), findsNothing, reason: 'the size and its row are gone');
   });
 }
