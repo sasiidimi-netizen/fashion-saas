@@ -293,3 +293,19 @@ zones, not on settings. Pause and unpause were both applied and read back from
   opens, which is the intended trial behaviour. The gate I saw earlier was a store with no trial end.
   The test shop's row is back to how I found it (`pending`, no `renews_at`); its trial still runs to
   19 Dec, so screenshots keep working.
+
+## Auth and tenant isolation pass (live)
+
+Signed in as the test seller and aimed at five stores that are not his:
+`/lite/products`, `/lite/settings`, `/lite/orders` and a `PATCH /lite/settings {name:'hijack'}` on each
+answered **404** every time. No read leaked and no write landed. `/v1/stores` with no token and with a
+malformed token both 401. Login with a wrong password 401 and with an address that has no account 401,
+the same answer for both, so the endpoint does not confirm which emails exist.
+
+## Next in the sweep
+
+- Signup and OTP: send, wrong code, expired code, duplicate email.
+- Photo upload through the seller API (multipart shape, size and type limits, the served bytes).
+- Text scale 1.3 / 1.5 and the desktop layout on the screens already captured.
+- Buyer checkout end to end in the browser: cart, address, place order, confirmation, order page.
+- Then re-run the screen sweep against 2.17.21 if any app code changes, and rebuild the APK.
