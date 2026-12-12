@@ -113,6 +113,9 @@ void main() {
     await settle(t, rounds: 8);
     print('PROD: ' + t.widgetList<Text>(find.byType(Text)).map((w) => w.data ?? '').where((x) => x.isNotEmpty).take(16).join(' | '));
     await snap(t, pfx + 'prod_rest');
+    // the same state again after five quiet seconds: a patch that disappears was animation residue
+    await t.pump(const Duration(seconds: 5));
+    await snap(t, pfx + 'prod_rest_late');
 
     // the grid: a row of cards parked under the action button, then the very end of the list
     final grid = find.byType(GridView);

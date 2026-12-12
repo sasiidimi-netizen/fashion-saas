@@ -123,3 +123,17 @@ It switches the shop's plan row to active, so it needs the plan gate workaround 
 - Next: `git stash push -- simple_app/lib` then run `shop_link_test.dart` again and diff the failing
   names against the current run. Only then can any of the 44 be called a regression. Do not report
   the app as "tests passing" until this is done.
+
+## Baseline result: the 44 failures are not mine
+
+Ran `test/shop_link_test.dart` twice, once on the current tree and once with `simple_app/lib`
+stashed back to the last commit, capturing every failing test name with `--reporter expanded`:
+44 failures both times, and `diff` of the two sorted lists is empty. So the chip-row and action-bar
+changes broke none of them, and the suite was already in that state before this session. The 44 are
+a real backlog to work through, not a regression to chase.
+
+Tree note: an old stash ("stock-sheet redesign v2 (on hold)") got merged into the working tree during
+that baseline run and broke `lib/store.dart` (`outIssues` undefined, `stockrows.dart` replaced by an
+older 609-line version). Restored `stockrows.dart`, `i18n.dart`, `shop_link_test.dart` and the goldens
+from HEAD; `flutter analyze lib` is back to 0 errors and `stripshot_test.dart` passes. The old stash
+is still in `git stash list` untouched.
