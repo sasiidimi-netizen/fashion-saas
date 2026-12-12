@@ -1282,18 +1282,9 @@ class _ProductEditState extends State<ProductEdit> {
     ...sizes.where((s) => !_sizeChoices.contains(s)),
   ];
 
-  /// Deletes one size, exactly the way the category control does it: the same red text button on the
-  /// row, the same confirm dialog, and the stock count named in the body before anything goes.
-  Future<void> deleteSize(String s) async {
-    final qty = sizeStock?[s] ?? 0;
-    final name = s == 'Free' ? 'Free of size' : s;
-    final ok = await confirmAction(
-      context,
-      t('delsizeq'),
-      qty > 0 ? '$name has $qty in stock. Deleting the size removes that stock count from the product.' : '$name comes off this product.',
-      t('delete'),
-    );
-    if (!ok || !mounted) return;
+  /// Deletes one size the way the site deletes a category: the trash on the row does it straight
+  /// away, no dialog, and the consequence is the line under the list.
+  void deleteSize(String s) {
     setState(() {
       sizes.remove(s);
       sizeStock?.remove(s);
@@ -2119,6 +2110,14 @@ class _ProductEditState extends State<ProductEdit> {
                 chip('+ Add size', false, addSize),
               ],
             ),
+            if (_onProduct.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'Deleting a size takes it off this product and removes its stock count.',
+                  style: const TextStyle(fontSize: Tx.sm, color: mut, height: 1.4),
+                ),
+              ),
             // One row per size on the product, each carrying the same red "Delete this size" control
             // the category field uses, with its stock count beside it.
             for (final s in _onProduct)
@@ -2137,14 +2136,17 @@ class _ProductEditState extends State<ProductEdit> {
                         padding: const EdgeInsets.only(right: 4),
                         child: Text('${sizeStock?[s] ?? 0} in stock', style: const TextStyle(fontSize: Tx.sm, color: mut)),
                       ),
-                    TextButton.icon(
-                      key: Key('del_size_$s'),
-                      onPressed: () => deleteSize(s),
-                      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                      icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFF8E0B21)),
-                      label: Text(
-                        t('delsize'),
-                        style: const TextStyle(color: Color(0xFF8E0B21), fontSize: Tx.sm, fontWeight: FontWeight.w600),
+                    // The same trash the site puts at the end of a category row: 28px glyph in a 44px
+                    // touch box, no dialog, and the line under the list says what happens.
+                    SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: IconButton(
+                        key: Key('del_size_$s'),
+                        padding: EdgeInsets.zero,
+                        onPressed: () => deleteSize(s),
+                        tooltip: t('delsize'),
+                        icon: const Icon(Icons.delete_outline, size: 28, color: mut),
                       ),
                     ),
                   ],
