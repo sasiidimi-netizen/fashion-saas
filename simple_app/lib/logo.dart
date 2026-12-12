@@ -83,13 +83,8 @@ class _LogoPainter extends CustomPainter {
     p.cubicTo(619.97*k,760.51*k, 605.44*k,767.13*k, 589.23*k,771.51*k);
     p.cubicTo(573.01*k,775.90*k, 556.29*k,778.09*k, 539.05*k,778.09*k);
     p.close();
-    // Shopify's two greens: the bag front, then the darker side clipped to the bag's own shape so the
-    // silhouette is untouched. The S stays the white ground showing through, as before.
+    // One flat green bag. The S is the white ground showing through the even-odd path.
     canvas.drawPath(p, Paint()..color = shopGreen..isAntiAlias = true);
-    canvas.save();
-    canvas.clipPath(p);
-    canvas.drawRect(Rect.fromLTRB(s.width * 0.611, 0, s.width, s.height), Paint()..color = shopGreenShade..isAntiAlias = true);
-    canvas.restore();
   }
 
   @override
