@@ -101,15 +101,14 @@ It switches the shop's plan row to active, so it needs the plan gate workaround 
   regression is unknown. Next run: run the same three files on a stash of the current change and
   diff the failing test names.
 
-## Open visual question (must settle before shipping the APK)
+## Settled: no white patch on the selected chip
 
-- In the app-level capture harness (`auditshots_test.dart`), the selected chip in Products and Orders
-  shows a white patch over its left part in some frames (`a_prod_rest.png`, `a_prod_chip_gadgets.png`,
-  `a_orders_tab_returned.png`). The same `TabStrip` rendered alone in `test/stripshot_test.dart`
-  (`strip_alone_rest.png`, `strip_alone_scrolled.png`, `strip_alone_scrolled_late.png`) is clean in
-  every state, including after a drag and after a 4 second quiet wait. So the control itself draws
-  correctly and the patch comes from the app shell around it (tap/ripple residue is the leading
-  suspicion, since the frames follow taps).
-  Next: render the real app once outside the test renderer (an emulator frame or the web build) and
-  look at the same chip. If the patch is there, it is a real bug; if not, it is capture residue.
-  Do not ship the APK on the strength of the test-renderer frames alone.
+- A white patch seemed to cover part of the selected chip in some stacked-crop montages I built for
+  myself. Checked at 1:1 on the real frames instead: `a_prod_rest.png` and `a_prod_chip_gadgets.png`
+  bands (y 290-500) and `a_orders_tab_returned.png` (y 140-350) are clean - grey pill, label centred,
+  edges faded. The patch was an artifact of my own montage cropping, not the app. Lesson: judge a
+  frame at 1:1, never from a stacked montage of crops.
+- `test/stripshot_test.dart` keeps the isolated control capture (rest, after a drag, after a 4s wait);
+  all clean.
+- The frames sent to the user were built side by side from full frames, never cropped, so they carry
+  no such artifact.
