@@ -5,7 +5,7 @@ export const UPI_VPA = 'sabeelckd4@okicici';
 export const UPI_PAYEE = 'Shopmate';
 
 /** True when the shop can take a UPI payment at all. A VPA that is not the right shape counts as not set up. */
-export const upiReady = () => /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/.test(UPI_VPA.trim());
+export const upiReady = (vpa?: string) => /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/.test((vpa || UPI_VPA).trim());
 
 /**
  * The UPI intent the QR encodes and the button opens. Both carry the same string, so a buyer who scans
@@ -14,11 +14,12 @@ export const upiReady = () => /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/.test(UPI
  * Encoded by hand rather than with URLSearchParams: that writes a space as "+", and UPI apps read the
  * query values as percent-encoding, so a note with a space would arrive mangled.
  */
-export function upiIntent({ amountPaise, note = '' }: { amountPaise: number; note?: string }): string {
+export function upiIntent({ amountPaise, note = '', vpa, payee }: { amountPaise: number; note?: string; vpa?: string; payee?: string }): string {
   const rupees = (amountPaise / 100).toFixed(2);
+  const to = (vpa || UPI_VPA).trim();
   const pairs: [string, string][] = [
-    ['pa', UPI_VPA],
-    ['pn', UPI_PAYEE || UPI_VPA],
+    ['pa', to],
+    ['pn', (payee || UPI_PAYEE || to).trim()],
     ['am', rupees],
     ['cu', 'INR'],
   ];

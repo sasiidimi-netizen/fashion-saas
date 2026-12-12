@@ -425,3 +425,20 @@ Not done, on purpose, matching the app: nothing marks the order paid. A UPI code
 recording an "I have paid" claim needs fields the server does not have yet (no upi_vpa on stores, no payment
 claim on lite_orders). The shop's UPI ID is one constant in `web/src/lib/upi.ts`, the same shape as the app's
 `upi.dart`, and it is the same for every shop until the server can hold one per shop.
+
+## Pay by UPI moves to the plan, and leaves the order
+His correction at 15:02: the UPI is a seller paying him for the plan, not a buyer paying a seller. At 15:04 he
+said remove the order step completely.
+
+31. The order screen has no UPI: no button, no sheet, no import, no state. Removed, not hidden. Checked by
+    loading an order and reading every button on it: Cancel, Mark packed, WhatsApp, Call, and nothing else.
+32. The plan screen has it instead. Settings shows "Pay Rs 69 by UPI" with the shop's UPI ID and a copy button,
+    and "Pay by UPI" opens the same sheet: amount, code, ID, Open UPI app, and the sentence that a UPI code
+    tells Shopmate nothing, so the plan stays as it is until the payment is confirmed.
+33. The amount is the plan's own price from the server (`pay.amount_paise`, falling back to
+    `plan.price_paise`), never a number typed into the page. The code for the plan reads
+    `upi://pay?pa=sabeelckd4%40okicici&pn=Shopmate&am=69.00&cu=INR&tn=Shopmate%20plan`.
+34. The UPI ID comes from the server's `pay.upi_id` when it is there, and falls back to the one constant, so a
+    future per-shop or per-plan ID needs no change on this screen.
+
+The step is drawn for every seller, which is what he asked for: it is his own UPI ID that receives the money.

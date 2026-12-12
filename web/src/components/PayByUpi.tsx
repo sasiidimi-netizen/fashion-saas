@@ -12,9 +12,16 @@ import { inr } from '../lib/format';
  * The code is drawn here from the same string the button opens. No image service, no network call, nothing
  * that can be slow or wrong on a bad connection.
  */
-export function PayByUpi({ amountPaise, note, orderNumber }: { amountPaise: number; note?: string | null; orderNumber?: string | number }) {
-  const ready = upiReady();
-  const intent = ready ? upiIntent({ amountPaise, note: upiNote(note, orderNumber) }) : '';
+export function PayByUpi({ amountPaise, note, orderNumber, vpa, payee, footnote, what = 'order' }: {
+  amountPaise: number; note?: string | null; orderNumber?: string | number;
+  vpa?: string; payee?: string;
+  /** What the money is for, used in the last sentence. */
+  what?: 'order' | 'plan';
+  footnote?: string;
+}) {
+  const shown = (vpa || UPI_VPA).trim();
+  const ready = upiReady(shown);
+  const intent = ready ? upiIntent({ amountPaise, note: upiNote(note, orderNumber), vpa: shown, payee }) : '';
   const [png, setPng] = useState<string | null>(null);
   const [noApp, setNoApp] = useState(false);
 
@@ -58,7 +65,7 @@ export function PayByUpi({ amountPaise, note, orderNumber }: { amountPaise: numb
           ? <img src={png} data-intent={intent} alt={`UPI code for ${inr(amountPaise)}`} width={208} height={208} className="block h-[208px] w-[208px]" />
           : <div className="h-[208px] w-[208px] rounded-btn bg-surface2" aria-hidden />}
       </div>
-      <p className="mt-3 select-text text-sm text-ink2">{UPI_VPA}</p>
+      <p className="mt-3 select-text text-sm text-ink2">{shown}</p>
       <Button variant="primary" className="mt-4 w-full" onClick={openApp}>
         Open UPI app <ArrowUpRight size={14} />
       </Button>
@@ -68,7 +75,9 @@ export function PayByUpi({ amountPaise, note, orderNumber }: { amountPaise: numb
         </p>
       )}
       <p className="mt-3 text-2xs leading-relaxed text-mut">
-        A UPI code does not tell the app when money arrives. Once the buyer pays, check your UPI app and mark the order yourself.
+        {footnote ?? (what === 'plan'
+          ? 'A UPI code does not tell Shopmate when money arrives. Your plan stays as it is until the payment is confirmed.'
+          : 'A UPI code does not tell the app when money arrives. Once the buyer pays, check your UPI app and mark the order yourself.')}
       </p>
     </div>
   );
