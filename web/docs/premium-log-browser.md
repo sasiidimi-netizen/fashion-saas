@@ -596,3 +596,16 @@ only one that is a bag with a white S on the rail, which is what he asked for.
 
 55. The tab icons are re-rendered from the shipped file at 16, 32 and 180. 32 and 180 carry the letter; 16 drops
     the white S, because at that size the letter is mush and the bag still reads.
+
+## Fiftieth: one flat green
+He decided: one flat bag, #95BF47, white S, no second green.
+
+56. The darker side is gone from the site mark. The file carries exactly two fills now, #95BF47 and #FFFFFF, with
+    the app's bag geometry and the white S unchanged. Checked by reading the file's fills, not by looking at the
+    picture: two of them.
+57. The tab icons are re-rendered from it, so the shade is gone there too. The 16 still carries the bag without
+    the letter, which he confirmed he wants kept: at 16px a white S on green is mush.
+
+What a flat fill costs, said plainly: the handle and the body are now the same green, so the bag reads as one
+solid shape rather than a bag with a lit side. On the dark rail it still reads as a bag because the white S sits
+in it. That is the trade he chose.
