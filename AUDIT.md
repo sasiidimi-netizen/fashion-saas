@@ -100,3 +100,16 @@ It switches the shop's plan row to active, so it needs the plan gate workaround 
   55 pass, 45 fail. Not yet compared against a clean checkout, so the split between pre-existing and
   regression is unknown. Next run: run the same three files on a stash of the current change and
   diff the failing test names.
+
+## Open visual question (must settle before shipping the APK)
+
+- In the app-level capture harness (`auditshots_test.dart`), the selected chip in Products and Orders
+  shows a white patch over its left part in some frames (`a_prod_rest.png`, `a_prod_chip_gadgets.png`,
+  `a_orders_tab_returned.png`). The same `TabStrip` rendered alone in `test/stripshot_test.dart`
+  (`strip_alone_rest.png`, `strip_alone_scrolled.png`, `strip_alone_scrolled_late.png`) is clean in
+  every state, including after a drag and after a 4 second quiet wait. So the control itself draws
+  correctly and the patch comes from the app shell around it (tap/ripple residue is the leading
+  suspicion, since the frames follow taps).
+  Next: render the real app once outside the test renderer (an emulator frame or the web build) and
+  look at the same chip. If the patch is there, it is a real bug; if not, it is capture residue.
+  Do not ship the APK on the strength of the test-renderer frames alone.
