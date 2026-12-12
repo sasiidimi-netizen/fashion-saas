@@ -6,7 +6,7 @@ import type { Product } from './types';
  */
 export const LOW_STOCK_MAX = 2;
 
-const SIZE_ORDER = ['S', 'M', 'L', 'XL', 'XXL', 'Free'];
+const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free'];
 
 export type IssueKind = 'out' | 'partial' | 'low';
 

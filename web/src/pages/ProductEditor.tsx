@@ -294,8 +294,19 @@ export default function ProductEditor() {
             <CardHead title="Sizes and stock" action={<Switch checked={hasSizes} onCheckedChange={(v) => { setHasSizes(v); touch(); }} label="Track sizes" />} />
             {hasSizes ? (
               <div className="mt-3">
-                <div className="flex gap-2">
-                  <Input value={sizeDraft} onChange={(e) => setSizeDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addSize()} placeholder="S, M, L, XL, Free" className="max-w-[220px]" />
+                {/* The sizes a clothing shop actually sells, one tap each. Typing is still there for
+                    anything else (a 32, a "M/L", a free size). */}
+                <div className="flex flex-wrap gap-1.5">
+                  {['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free'].map((s) => (
+                    <button key={s} type="button" disabled={sizes.includes(s)}
+                      onClick={() => { setSizes((x) => [...x, s]); touch(); }}
+                      className="inline-flex h-8 min-w-[46px] items-center justify-center rounded-full bg-surface2 px-3 text-xs font-semibold text-ink transition-colors hover:bg-black/[.06] disabled:opacity-35">
+                      {s}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-2 flex gap-2">
+                  <Input value={sizeDraft} onChange={(e) => setSizeDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addSize()} placeholder="Another size" className="max-w-[220px]" />
                   <Button onClick={addSize}><Plus size={13} /> Add size</Button>
                 </div>
                 <div className="mt-3 space-y-1.5">

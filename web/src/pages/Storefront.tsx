@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Camera, Check, Download, ExternalLink, ImagePlus, Link2, MessageCircle, Pause, Plus, Share, Store, Tag, Trash2, X } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
@@ -207,29 +207,28 @@ export default function Storefront() {
           <StorefrontNav />
         </nav>
 
-        <div className="space-y-4">
-          <Card className="bg-surface2">
-            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-              <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-[12px] bg-white ring-1 ring-line">
-                {s?.logo_url ? <img src={s.logo_url} alt="" className="h-full w-full object-cover" /> : <Store size={20} className="text-mut" />}
-              </div>
-              <div className="min-w-0 flex-1 basis-[calc(100%-4.5rem)]">
-                <p className="truncate text-sm font-semibold">{name || store?.name}</p>
-                <p className="truncate text-xs text-ink2">{host}</p>
-              </div>
-              <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
-                <Badge tone={paused ? 'bad' : 'ok'} dot>{paused ? 'Paused' : 'Live'}</Badge>
-                <div className="flex items-center gap-2 rounded-btn bg-white px-2.5 py-1.5 ring-1 ring-inset ring-line">
-                  <Pause size={12} className="text-ink2" />
-                  <span className="text-xs font-medium text-ink2">Pause store</span>
-                  <Switch checked={paused} onCheckedChange={(v) => { setPaused(v); patch.mutate({ paused: v }); }} label="Pause store" />
-                </div>
-              </div>
+        <div className="space-y-6">
+          {/* Who this shop is, stated once, with air around it. Not a card: the page already has a card. */}
+          <div className="flex flex-wrap items-center gap-4 border-b border-line pb-6">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[14px] bg-surface2 ring-1 ring-line">
+              {s?.logo_url ? <img src={s.logo_url} alt="" className="h-full w-full object-cover" /> : <Store size={20} className="text-mut" />}
             </div>
-          </Card>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[17px] font-medium leading-6 tracking-[-.01em] text-ink">{name || store?.name}</p>
+              <p className="mt-0.5 flex items-center gap-2 text-xs text-ink2">
+                <span className="truncate">{host}</span>
+                <span className="text-line">·</span>
+                <span className={paused ? 'text-bad' : 'text-ok'}>{paused ? 'Paused' : 'Live'}</span>
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-medium text-ink2">Pause store</span>
+              <Switch checked={paused} onCheckedChange={(v) => { setPaused(v); patch.mutate({ paused: v }); }} label="Pause store" />
+            </div>
+          </div>
 
-          <Card id="brand">
-            <CardHead title="Brand" subtitle="Logo and the photo buyers see at the top" />
+          <div className="overflow-hidden rounded-card bg-surface ring-1 ring-line">
+          <Section id="brand" title="Brand" subtitle="The logo and photo buyers see at the top">
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <p className="mb-1.5 text-xs font-semibold">Logo</p>
@@ -295,10 +294,9 @@ export default function Storefront() {
                 <input ref={slideRef} type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && addSlide.mutate(e.target.files[0])} />
               </div>
             </div>
-          </Card>
+          </Section>
 
-          <Card id="look">
-            <CardHead title="Look" subtitle="The colour of your store page" />
+          <Section id="look" title="Look" subtitle="The colour of your store page">
             <div className="mt-4 grid grid-cols-1 gap-4">
               <Field label="Accent colour" help="Buttons and highlights on your store">
                 <div className="flex flex-wrap gap-3">
@@ -321,10 +319,9 @@ export default function Storefront() {
                 <Input value={tagline} maxLength={120} onChange={(e) => setTagline(e.target.value)} placeholder="Handpicked ethnic wear, Kochi" />
               </Field>
             </div>
-          </Card>
+          </Section>
 
-          <Card id="details">
-            <CardHead title="Store details" />
+          <Section id="details" title="Store details" subtitle="Name, contact and the words on your page">
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Shop name"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
               <Field label="WhatsApp number" help="Orders open a chat with this number"><Input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="9876543210" /></Field>
@@ -338,10 +335,9 @@ export default function Storefront() {
                 <Field label="Footer note" hint="120"><Input value={footerNote} maxLength={120} onChange={(e) => setFooterNote(e.target.value)} placeholder="Thank you for shopping small" /></Field>
               </div>
             </div>
-          </Card>
+          </Section>
 
-          <Card id="orders">
-            <CardHead title="Order types" subtitle="How buyers can get their order" />
+          <Section id="orders" title="Order types" subtitle="How buyers can get their order">
             <div className="mt-4 space-y-3">
               <div className="flex items-center justify-between rounded-btn bg-surface2 px-3 py-2.5">
                 <div><p className="text-sm font-medium">Pickup from shop</p><p className="text-2xs text-mut">Buyer collects it</p></div>
@@ -372,10 +368,9 @@ export default function Storefront() {
                 </div>
               </div>
             )}
-          </Card>
+          </Section>
 
-          <Card id="categories">
-            <CardHead title="Categories" subtitle="Group your products so buyers can filter them" action={<Tag size={15} className="text-mut" />} />
+          <Section id="categories" title="Categories" subtitle="Group your products so buyers can filter them" action={<Tag size={15} className="text-mut" />}>
             <div className="mt-3 space-y-3">
               {cats.map((c, i) => (
                 <div key={c.id} className="flex items-center gap-4 rounded-btn bg-white px-2 py-1 ring-1 ring-inset ring-line">
@@ -398,20 +393,18 @@ export default function Storefront() {
               <Button disabled={!catName.trim() || cats.length >= 12} loading={addCat.isPending} onClick={() => addCat.mutate()}><Plus size={13} /> Add</Button>
             </div>
             <p className="mt-2 text-2xs text-mut">Tap a name to rename it. Removing a category leaves its products in place, just unfiled. Up to 12.</p>
-          </Card>
+          </Section>
 
 
-          <Card id="payments">
-            <CardHead title="Payments" subtitle="How buyers pay you" />
+          <Section id="payments" title="Payments" subtitle="How buyers pay you">
             <div className="mt-3">
               <Field label="Payment note" hint={`${payNote.length}/200`} help="Shown at checkout. UPI id, or 'cash on delivery'.">
                 <TextArea value={payNote} maxLength={200} rows={3} onChange={(e) => setPayNote(e.target.value)} placeholder="UPI: yourname@okhdfcbank. Or pay cash when you pick up." />
               </Field>
             </div>
-          </Card>
+          </Section>
 
-          <Card id="share">
-            <CardHead title="Share" subtitle="One link, every order" action={<Badge tone="ok" dot>Live</Badge>} />
+          <Section id="share" title="Share" subtitle="One link, every order">
             <div className="mt-3 space-y-2">
               {url && <CopyField value={url} label="Copy store link" />}
               <div className="flex gap-2">
@@ -449,7 +442,8 @@ export default function Storefront() {
               </div>
             </div>
             <p className="mt-3 text-2xs text-mut">Changes show on your live store within a minute.</p>
-          </Card>
+          </Section>
+          </div>
         </div>
       </div>
     </div>
@@ -461,6 +455,23 @@ export default function Storefront() {
  * re-rendering that form every time the highlighted row changed cost a 60ms long task mid-scroll.
  * Now a change repaints seven links and nothing else.
  */
+/** One section of the storefront form. Sections are separated by a hairline, not by a box each: seven
+ *  identical cards read as a template, one document reads as a page. */
+function Section({ id, title, subtitle, action, children }: { id: string; title: string; subtitle?: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section id={id} className="scroll-mt-[132px] border-t border-line px-5 py-7 first:border-t-0 sm:px-7">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-medium leading-6 text-ink">{title}</h2>
+          {subtitle && <p className="mt-1 text-xs leading-relaxed text-ink2">{subtitle}</p>}
+        </div>
+        {action}
+      </div>
+      <div className="mt-5">{children}</div>
+    </section>
+  );
+}
+
 function StorefrontNav() {
   const [active, setActive] = useState(SECTIONS[0].id);
   useEffect(() => {

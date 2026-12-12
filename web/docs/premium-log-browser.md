@@ -442,3 +442,13 @@ said remove the order step completely.
     future per-shop or per-plan ID needs no change on this screen.
 
 The step is drawn for every seller, which is what he asked for: it is his own UPI ID that receives the money.
+
+## Design pass, storefront and product sizes
+35. The storefront form was seven identical cards, which is what "template" looks like: the same ring, the same
+    18px semibold heading, the same padding, seven times. It is one document now, sections separated by a
+    hairline, headings at 15px medium with a quieter second line, and more air between sections than inside
+    them. The shop's identity at the top is no longer a card at all: logo, name, address and Live sit on the
+    page with a hairline under them.
+36. XS joins the size presets, in the editor and in the order sizes are sorted by. The editor offered no
+    presets at all, only a text box, so XS, S, M, L, XL, XXL and Free are now one tap each above the box, and
+    the box stays for anything else.
