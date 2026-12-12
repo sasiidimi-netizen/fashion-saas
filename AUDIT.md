@@ -263,3 +263,22 @@ that with "Improperly formatted define flag", which gradle reports as
    `android/app/src/main/jniLibs/<abi>/libapp.so`, then
    `./gradlew assembleRelease -x compileFlutterBuildRelease --offline` with `JAVA_HOME=~/jdk17` (~60 s).
 5. Revert the two build.gradle.kts flags and delete `android/app/src/main/jniLibs` (both done).
+
+## API pass: products and settings on the live server
+
+Product lifecycle on the test shop, all through the seller API:
+- create 201 (title, price, compare price, sizes, colour, stock, category), patch 200, the new price
+  (Rs 999) and the sold-out flag showed on the public storefront, delete 200 and it disappeared from
+  the public list, a second delete answered 200 (idempotent).
+- Validation holds: price below zero, compare price below the price, empty title and a negative size
+  stock all answer 400. Category create 201 and delete 200.
+- The public product payload has no `sold_out` key (availability comes from stock), so a probe that
+  looks for that key sees `null`; not a missing field.
+
+Settings: `PATCH /v1/stores/:id/lite/settings` updates only the fields in its schema (name, whatsapp,
+brand colour, tagline, pay note, pickup, delivery, hours, font, about, instagram, address, returns,
+footer note, paused, notify, slideshow, template). An unknown key such as `delivery_fee` is dropped
+silently and still answers 200, so a typo in the app would look like success. Delivery fees live on
+zones, not on settings. Pause and unpause were both applied and read back from
+`/public/<slug>/lite-store` (its payload nests everything under `store`: `store.paused`,
+`store.name`, `store.status.open`).
