@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Check, CreditCard, KeyRound, LogOut, QrCode, Receipt, Store } from 'lucide-react';
+import { Check, CreditCard, KeyRound, LogOut, Receipt, Store } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
+import { startPlanPayment } from '../lib/planPay';
 import { useAuth } from '../lib/auth';
 import { planLabel, storefrontHost, useStore } from '../lib/store';
-import { UPI_VPA, upiReady } from '../lib/upi';
 import { inr, plural, when } from '../lib/format';
-import { Badge, Button, Card, CardHead, Field, Input, Modal, PageHead, Skeleton, useToast } from '../components/ui';
-import { PayByUpi } from '../components/PayByUpi';
+import { Badge, Button, Card, CardHead, Field, Input, PageHead, Skeleton, useToast } from '../components/ui';
 
 const EVENT_LABEL: Record<string, string> = {
   trial_started: 'Trial started', trial_ended: 'Trial ended', renewed: 'Plan renewed', plan_renewed: 'Plan renewed',
@@ -31,20 +30,28 @@ export default function Account() {
   // plan.receipts is a list of plan events, not money. Real receipts are the payments the worker returns.
   const planEvents: { type?: string; at?: string }[] = (lite as any)?.plan?.receipts ?? [];
   const payments: any[] = (lite as any)?.payments ?? [];
-  const upi = (lite as any)?.pay?.upi_id as string | undefined;
-  // The plan's own price, from the server. Falls back to the plan payload, never to a literal.
-  const planAmount = Number((lite as any)?.pay?.amount_paise ?? (lite as any)?.plan?.price_paise ?? 0);
-  const planVpa = (upi || UPI_VPA).trim();
-  const planPayable = liteReady && planAmount > 0 && upiReady(planVpa);
-  const payee = (lite as any)?.pay?.payee as string | undefined;
-  const [copied, setCopied] = useState(false);
-  const [upiOpen, setUpiOpen] = useState(false);
 
   const changePw = useMutation({
     mutationFn: () => api('POST', '/v1/account/password', { current: cur, next }),
     onSuccess: () => { toast.push('Password changed'); setCur(''); setNext(''); setConfirm(''); },
     onError: (e: any) => toast.push((e as ApiError).message || 'Could not change the password', 'bad'),
   });
+
+  // Paying the plan by card. The price shown is the plan's own price from the server, never a literal.
+  const planPrice = Number((lite as any)?.plan?.price_paise ?? 0);
+  const planState = String((plan as any)?.state ?? '');
+  const canPay = liteReady && planPrice > 0 && (planState === 'expired' || planState === 'pending');
+  const [paying, setPaying] = useState(false);
+  const [payLine, setPayLine] = useState('');
+  async function payPlan() {
+    if (!store) return;
+    setPaying(true);
+    setPayLine('');
+    const r = await startPlanPayment(store.id);
+    if (r.kind === 'go') { window.location.assign(r.url); return; }
+    setPaying(false);
+    setPayLine(r.message);
+  }
 
   const mismatch = !!next && !!confirm && next !== confirm;
   const canSave = cur.length > 0 && next.length >= 10 && next === confirm;
@@ -90,21 +97,15 @@ export default function Account() {
                 When a plan payment is confirmed, the date, amount and reference appear here.
               </p>
             )}
-            {/* Paying the plan: the same UPI step as an order, for every seller. The amount is the plan's
-                own price from the server, never a number typed here. */}
-            {planPayable ? (
+            {canPay ? (
               <div className="mt-3 rounded-btn bg-surface2 p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-2xs text-ink2">Pay {inr(planAmount)} by UPI</p>
-                    <p className="mt-0.5 truncate select-all text-sm font-semibold text-ink">{planVpa}{payee ? `  (${payee})` : ''}</p>
-                  </div>
-                  <button onClick={() => { void navigator.clipboard?.writeText(planVpa); setCopied(true); window.setTimeout(() => setCopied(false), 1500); }}
-                    className="shrink-0 rounded-btn bg-white px-2.5 py-1 text-2xs font-semibold text-ink2 ring-1 ring-inset ring-line transition-colors hover:bg-surface2 hover:text-ink">
-                    {copied ? 'Copied' : 'Copy'}
-                  </button>
-                </div>
-                <Button variant="primary" className="mt-2.5 w-full" onClick={() => setUpiOpen(true)}><QrCode size={13} /> Pay by UPI</Button>
+                <Button variant="primary" className="w-full" loading={paying} onClick={() => void payPlan()}>
+                  <CreditCard size={13} /> Pay {inr(planPrice)}
+                </Button>
+                <p className="mt-1.5 text-2xs leading-relaxed text-ink2">
+                  Opens Cashfree's own checkout. Your plan changes only after the payment reaches us, never before.
+                </p>
+                {payLine ? <p className="mt-1.5 text-2xs leading-relaxed text-bad">{payLine}</p> : null}
               </div>
             ) : null}
           </div>
@@ -134,9 +135,6 @@ export default function Account() {
         </div>
       </div>
 
-      <Modal open={upiOpen} onOpenChange={setUpiOpen} title="Pay by UPI" description="Scan this with any UPI app, or open the app on this device.">
-        <PayByUpi amountPaise={planAmount} note="Shopmate plan" vpa={planVpa} payee={payee} what="plan" />
-      </Modal>
     </div>
   );
 }

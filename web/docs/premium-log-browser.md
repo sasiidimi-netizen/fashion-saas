@@ -511,3 +511,26 @@ class as an error code on screen, only quieter.
 Checked at 1440 and 390 on the real page: eight rows, eight sentences, no row taller than its neighbours, and
 the card still ends on the same note. Build clean, no console errors beyond the session refresh the app always
 does on a cold tab.
+
+## Forty-third: UPI and the code leave the site, Cashfree takes over the plan payment
+His words at 16:04: "Then use cashfree don't want upi or qr."
+
+43. The UPI sheet, the plan card's UPI ID with its copy button, and the code drawn in the browser are gone from
+    the site. Not hidden behind a flag: `lib/upi.ts` and `components/PayByUpi.tsx` are deleted, and the
+    Settings screen has no reference to either. Checked by loading Settings and reading the page: no "upi", no
+    "scan", no UPI ID.
+44. The plan card pays by card instead. One button, "Pay Rs 69", carrying the plan's own price from the server,
+    and one line under it: "Opens Cashfree's own checkout. Your plan changes only after the payment reaches us,
+    never before." Pressing it calls the worker's `POST /v1/stores/:id/billing/subscribe` (the route the app
+    agent built, per the contract it gave) and sends the tab to the `checkout_url` that comes back. No gateway
+    script is loaded, no key is in the bundle, and nothing on this side can mark a plan paid.
+45. Every way that call can end is a sentence, mapped in one place (`lib/planPay.ts`): already subscribed, not
+    switched on yet, a phone number missing, the provider not answering, no plan to pay for, not the owner,
+    offline. The status code and the server's own name for the problem never reach the screen.
+46. The plan-lock screen had the same dead end: it called the same route, swallowed the answer and said
+    "Online payment is not available right now." It now goes to the same checkout, and says the true sentence
+    when there is nothing to start.
+
+Open, and it is the one thing not yet proved: the demo shop is in its trial, so the route answers "already
+subscribed" and the button (correctly) does not appear for it. The sentence for that case has not been
+exercised on a live screen yet. Next pass: a shop with an ended trial, press it, read what it says.

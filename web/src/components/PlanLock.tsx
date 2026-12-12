@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Lock, Store as StoreIcon, Shirt, ShoppingBag, Tag, Sparkles } from 'lucide-react';
-import { api } from '../lib/api';
+import { startPlanPayment } from '../lib/planPay';
 import { useStore, planLockPreview } from '../lib/store';
 import { inr } from '../lib/format';
 import { Button, useToast } from './ui';
@@ -35,19 +35,11 @@ export default function PlanLock() {
     if (!store) return;
     setBusy(true);
     try {
-      const r = await api<{ checkout_url?: string; upi_intent?: Record<string, string>; mode?: string }>(
-        'POST', `/v1/stores/${store.id}/billing/subscribe`, {},
-      );
-      const intent = r?.upi_intent?.DEFAULT ?? '';
-      const url = intent.startsWith('upi://') || intent.startsWith('https://') ? intent : (r?.checkout_url ?? '');
-      if (url) {
-        window.open(url, '_blank', 'noopener');
-        toast.push(r?.mode === 'test' ? 'Test mode: no real money moves.' : 'Approve the payment in your UPI app, then come back.', 'ok');
-      } else {
-        toast.push('Online payment is not available right now. Use the payment option in Settings.', 'bad');
-      }
-    } catch {
-      toast.push('Online payment is not available right now. Use the payment option in Settings.', 'bad');
+      // Card checkout through the worker. The page never builds an address, never sees a key, and never
+      // decides that a payment happened; every failure is a sentence, not a dead end.
+      const r = await startPlanPayment(store.id);
+      if (r.kind === 'go') { window.location.assign(r.url); return; }
+      toast.push(r.message, 'bad');
     } finally {
       setBusy(false);
     }
