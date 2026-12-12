@@ -18,15 +18,17 @@ export const KIND_LABEL: Record<string, string> = {
   integration: 'Integrations',
 };
 
-export const KIND_ONE: Record<string, string> = {
-  new_order: 'New order',
-  payment_paid: 'Payment received',
-  payment_failed: 'Payment failed',
-  low_stock: 'Low stock',
-  shipment: 'Shipping',
-  return_update: 'Return',
-  subscription: 'Plan',
-  integration: 'Integration',
+// Under the switch, the plural label said its own singular back at the reader ("New orders" / "New order"),
+// which is a key with a space in it, not a sentence. Each kind now says what actually arrives.
+export const KIND_WHAT: Record<string, string> = {
+  new_order: 'Each time a buyer places an order.',
+  payment_paid: 'Money that reaches you.',
+  payment_failed: 'A payment that did not go through.',
+  low_stock: 'When a product or a size is running out.',
+  shipment: 'When an order is marked shipped or delivered.',
+  return_update: 'When a buyer sends something back.',
+  subscription: 'Your plan changing, and its receipts.',
+  integration: 'A connected app starting or stopping.',
 };
 
 export interface Note {

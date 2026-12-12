@@ -496,3 +496,18 @@ Measured, because a skeleton that is merely pretty still jumps: the items card s
 198px once the order is on screen at 1440, and 239 against 238 at 390. One pixel, both widths. The header
 block copies the loaded header's own classes (the sticky wrapper, PageHead's `mb-5`) rather than eyeballing
 the gap, which is why the numbers line up.
+
+## Forty-second: the switch rows were reading their own keys back
+Under each switch in "What reaches you", the second line was the singular of the label above it: "New orders /
+New order", "Payments received / Payment received", "Plan and billing / Plan", "Integrations / Integration".
+That is the kind's key with a space in it, and it says nothing the label did not already say. It is the same
+class as an error code on screen, only quieter.
+
+42. Each kind now says what actually arrives: "Each time a buyer places an order.", "Money that reaches you.",
+    "A payment that did not go through.", "When a product or a size is running out.", "When an order is marked
+    shipped or delivered.", "When a buyer sends something back.", "Your plan changing, and its receipts.",
+    "A connected app starting or stopping."
+
+Checked at 1440 and 390 on the real page: eight rows, eight sentences, no row taller than its neighbours, and
+the card still ends on the same note. Build clean, no console errors beyond the session refresh the app always
+does on a cold tab.

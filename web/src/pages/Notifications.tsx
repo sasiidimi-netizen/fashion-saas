@@ -11,7 +11,7 @@ import { api } from '../lib/api';
 import { useStore } from '../lib/store';
 import { dayKey, when } from '../lib/format';
 import { Badge, Button, Card, CardHead, Empty, LoadingRows, PageHead, Segmented, Switch, useToast } from '../components/ui';
-import { KINDS, KIND_LABEL, KIND_ONE, noteLink, prettyBody, useNotifications, type Note } from '../lib/notifications';
+import { KINDS, KIND_LABEL, KIND_WHAT, noteLink, prettyBody, useNotifications, type Note } from '../lib/notifications';
 
 const ICON: Record<string, any> = {
   new_order: ShoppingBag,
@@ -166,7 +166,7 @@ export default function Notifications() {
             <div key={k} className="flex items-center justify-between gap-3 py-2.5">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-ink">{KIND_LABEL[k]}</p>
-                <p className="text-2xs text-mut">{KIND_ONE[k]}</p>
+                <p className="text-2xs text-mut">{KIND_WHAT[k]}</p>
               </div>
               <Switch checked={!off.includes(k)} onCheckedChange={(v) => toggle(k, v)} label={KIND_LABEL[k]} />
             </div>
