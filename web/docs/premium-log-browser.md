@@ -452,3 +452,15 @@ The step is drawn for every seller, which is what he asked for: it is his own UP
 36. XS joins the size presets, in the editor and in the order sizes are sorted by. The editor offered no
     presets at all, only a text box, so XS, S, M, L, XL, XXL and Free are now one tap each above the box, and
     the box stays for anything else.
+
+## Removing a size
+37. The size presets are toggles: tap one to add it, tap it again to take it away, in the same row and the same
+    shape as before. A size that is on the product is drawn filled with a small x, so "this one is on" and
+    "tap to remove" are the same control instead of two.
+38. Every size row's remove button opens the same question. It says what goes with the size: "4 pieces counted
+    in XS come off the stock total. Nothing else about the product changes." With no stock it says the total
+    does not change. Confirming drops the size and its stock entry together, so a removed size cannot leave a
+    stock row behind that the save would silently discard.
+
+Checked by driving it: turn on size tracking, add XS, type 4 into its stock, tap XS again, read the question,
+confirm. The chip goes back to unselected, the row disappears, the total goes back to 0 pieces.

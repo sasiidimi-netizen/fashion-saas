@@ -28,6 +28,9 @@ export default function ProductEditor() {
   const [category, setCategory] = useState('');
   const [hasSizes, setHasSizes] = useState(false);
   const [sizes, setSizes] = useState<string[]>([]);
+  // The size waiting to be removed. Removing one is the only way stock can disappear, so it asks first and
+  // says how many pieces go with it.
+  const [removing, setRemoving] = useState<string | null>(null);
   const [sizeStock, setSizeStock] = useState<Record<string, string>>({});
   const [stock, setStock] = useState('');
   const [colors, setColors] = useState<string[]>([]);
@@ -81,6 +84,15 @@ export default function ProductEditor() {
   const pricePaise = offerPaise ?? listPaise;
   const off = offerPaise && listPaise > offerPaise ? Math.round((1 - offerPaise / listPaise) * 100) : 0;
   const sizeTotal = useMemo(() => sizes.reduce((a, s) => a + Number(sizeStock[s] || 0), 0), [sizes, sizeStock]);
+  // How much stock the size being removed carries, so the question can state the consequence.
+  const removingStock = removing ? Number(sizeStock[removing] || 0) : 0;
+  const confirmRemove = () => {
+    if (!removing) return;
+    setSizes((x) => x.filter((y) => y !== removing));
+    setSizeStock((m) => { const next = { ...m }; delete next[removing]; return next; });
+    setRemoving(null);
+    touch();
+  };
   const valid = title.trim().length > 0 && pricePaise > 0 && (!offerPaise || offerPaise < listPaise);
 
   const save = useMutation({
@@ -297,13 +309,20 @@ export default function ProductEditor() {
                 {/* The sizes a clothing shop actually sells, one tap each. Typing is still there for
                     anything else (a 32, a "M/L", a free size). */}
                 <div className="flex flex-wrap gap-1.5">
-                  {['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free'].map((s) => (
-                    <button key={s} type="button" disabled={sizes.includes(s)}
-                      onClick={() => { setSizes((x) => [...x, s]); touch(); }}
-                      className="inline-flex h-8 min-w-[46px] items-center justify-center rounded-full bg-surface2 px-3 text-xs font-semibold text-ink transition-colors hover:bg-black/[.06] disabled:opacity-35">
-                      {s}
-                    </button>
-                  ))}
+                  {['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free'].map((s) => {
+                    const on = sizes.includes(s);
+                    return (
+                      <button key={s} type="button"
+                        onClick={() => (on ? setRemoving(s) : (setSizes((x) => [...x, s]), touch()))}
+                        aria-pressed={on}
+                        title={on ? `Remove ${s}` : `Add ${s}`}
+                        className={on
+                          ? 'inline-flex h-8 min-w-[46px] items-center justify-center gap-1 rounded-full bg-ink px-3 text-xs font-semibold text-white transition-colors hover:bg-bad'
+                          : 'inline-flex h-8 min-w-[46px] items-center justify-center rounded-full bg-surface2 px-3 text-xs font-semibold text-ink transition-colors hover:bg-black/[.06]'}>
+                        {s}{on && <X size={11} className="opacity-70" />}
+                      </button>
+                    );
+                  })}
                 </div>
                 <div className="mt-2 flex gap-2">
                   <Input value={sizeDraft} onChange={(e) => setSizeDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addSize()} placeholder="Another size" className="max-w-[220px]" />
@@ -315,7 +334,7 @@ export default function ProductEditor() {
                       <span className="w-16 text-sm font-semibold">{s}</span>
                       <Input inputMode="numeric" value={sizeStock[s] ?? ''} onChange={(e) => { setSizeStock((m) => ({ ...m, [s]: e.target.value.replace(/\D/g, '') })); touch(); }} className="h-8 w-24" placeholder="0" />
                       <span className="text-2xs text-mut">in stock</span>
-                      <button onClick={() => { setSizes((x) => x.filter((y) => y !== s)); touch(); }} className="ml-auto text-mut hover:text-bad"><X size={14} /></button>
+                      <button onClick={() => setRemoving(s)} title={`Remove ${s}`} aria-label={`Remove ${s}`} className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-btn text-mut transition-colors hover:bg-badSoft hover:text-bad"><X size={14} /></button>
                     </div>
                   ))}
                   {!sizes.length && <p className="text-2xs text-mut">Add the sizes you sell. Stock is counted per size.</p>}
@@ -389,6 +408,15 @@ export default function ProductEditor() {
           )}
         </div>
       </div>
+
+      <Modal open={!!removing} onOpenChange={(v) => !v && setRemoving(null)} title={removing ? `Remove size ${removing}?` : 'Remove size'}
+        footer={<><Button onClick={() => setRemoving(null)}>Keep it</Button><Button variant="danger" onClick={confirmRemove}>Remove size</Button></>}>
+        <p className="text-sm leading-relaxed text-ink2">
+          {removingStock > 0
+            ? `${removingStock} ${removingStock === 1 ? 'piece' : 'pieces'} counted in ${removing} come off the stock total. Nothing else about the product changes.`
+            : `No stock is counted in ${removing}, so the total does not change.`}
+        </p>
+      </Modal>
 
       <Modal open={delOpen} onOpenChange={setDelOpen} title="Delete this product?"
         description="It disappears from your store straight away. Orders already placed keep their record."
