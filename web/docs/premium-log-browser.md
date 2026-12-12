@@ -574,3 +574,25 @@ sits on the dark rail without going muddy, which was the worry.
 
 Not yet done: the app agent is sending its own SVG. If that file splits the bag into a front and a right side,
 its split wins and this file is replaced wholesale; the site takes the identical file rather than a redrawing.
+
+## Forty-ninth: the app's own vector, and the one thing it needed on a dark rail
+The app agent's SVG arrived. Its geometry is the real one: the bag, the handle, the S, and the right side in the
+shade #5E8E3E, which is better than the split I had guessed (I had put the shade on the handle).
+
+53. The site's mark is that file's geometry, unchanged. Two things had to change for it to work off the app's
+    white card, and both are recorded here rather than done quietly:
+    - the white 108x108 backdrop rectangle is gone. The app draws the mark on white, where the S reads as a
+      hole. On the rail, which is #1A1A1A, the same file rendered as a small white chip with a tiny bag inside
+      it, and the S read as dark. Measured before deciding: the bag was 35% of the tile, so at 28px it was
+      about 10px of green in a white square.
+    - the S is painted white explicitly, from the same path the app uses for it, because without the backdrop
+      there is nothing white behind it.
+54. The frame is the bag's own bounds, so the mark fills the 28px slot instead of floating in padding. Every
+    path, every coordinate is the app's.
+
+Frames of all three states were captured before choosing: the file as it arrived (white chip), the file with
+just the backdrop removed (dark S on green), and the shipped one (green bag, white S). The shipped one is the
+only one that is a bag with a white S on the rail, which is what he asked for.
+
+55. The tab icons are re-rendered from the shipped file at 16, 32 and 180. 32 and 180 carry the letter; 16 drops
+    the white S, because at that size the letter is mush and the bag still reads.
