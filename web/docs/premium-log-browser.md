@@ -481,3 +481,18 @@ category leaves its products in place, just unfiled."
 
 Checked by driving it: turn size tracking on, add XS, S and M, remove S with the trash. XS and M remain, S's
 row and its stock entry are gone, the total is unchanged at 0 pieces, and no dialog appears anywhere.
+
+## Forty-first: the wait on the order screen is drawn as the page that is coming
+The order screen's loading state was one grey rectangle the height of a coffee cup, with no back link, no
+title, no actions, and no hint of the items table. Every other screen in the app had been reshaped to its
+content long ago; this one had not.
+
+41. The wait now has the page's own bones: the back link, the order number with its status chip, the line of
+    date, method and total, the two action buttons on the right, the items card with three item rows and the
+    totals footer, and the summary card in its column. It carries `aria-busy` and a label, so a screen reader
+    says the order is loading rather than reading an empty page.
+
+Measured, because a skeleton that is merely pretty still jumps: the items card sits at 199px while loading and
+198px once the order is on screen at 1440, and 239 against 238 at 390. One pixel, both widths. The header
+block copies the loaded header's own classes (the sticky wrapper, PageHead's `mb-5`) rather than eyeballing
+the gap, which is why the numbers line up.

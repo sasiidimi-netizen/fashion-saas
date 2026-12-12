@@ -42,7 +42,64 @@ export default function OrderDetail() {
   });
 
   const o = orderQ.data;
-  if (orderQ.isLoading) return <div className="space-y-3"><Skeleton className="h-8 w-52" /><Skeleton className="h-64 w-full rounded-card" /></div>;
+  // The wait is drawn as the page that is coming: a back link, a title with its chip, the two action
+  // buttons, then the items card and the summary column in their real places. One grey rectangle told the
+  // seller nothing about what was loading and moved everything when the data landed.
+  if (orderQ.isLoading) return (
+    <div aria-busy="true" aria-label="Loading order">
+      {/* Same sticky block and the same margins as the loaded header, so nothing jumps down when the order
+          arrives. PageHead's own mb-5 is reproduced here for the same reason. */}
+      <div className="sticky top-14 z-[5] -mx-3 -mt-6 mb-4 border-b border-line bg-bg px-3 pb-2.5 pt-3 sm:-mx-6 sm:px-6">
+        <Skeleton className="mb-2 h-4 w-14" />
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4 max-[639px]:flex-col max-[639px]:items-stretch max-[639px]:gap-3">
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-28" />
+            <Skeleton className="mt-1 h-5 w-52" />
+          </div>
+          <div className="flex shrink-0 items-center gap-2 max-[639px]:w-full max-[639px]:justify-end">
+            <Skeleton className="h-9 w-24 rounded-full" />
+            <Skeleton className="h-9 w-32 rounded-full" />
+          </div>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <div className="overflow-hidden rounded-card bg-surface ring-1 ring-line">
+            <div className="space-y-2 p-5 pb-3">
+              <Skeleton className="h-4 w-16" />
+              <Skeleton className="h-3 w-12" />
+            </div>
+            <div className="divide-y divide-line2 border-t border-line">
+              {[0, 1, 2].map((n) => (
+                <div key={n} className="flex items-center gap-4 px-5 py-3">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <Skeleton className="h-3.5 w-2/5" />
+                    <Skeleton className="h-2.5 w-16" />
+                  </div>
+                  <Skeleton className="h-3 w-6" />
+                  <Skeleton className="h-3 w-14" />
+                  <Skeleton className="h-3 w-16" />
+                </div>
+              ))}
+            </div>
+            <div className="space-y-2 border-t border-line px-5 py-3">
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-4 w-full" />
+            </div>
+          </div>
+        </div>
+        <div className="space-y-4">
+          <div className="space-y-3 rounded-card bg-surface p-5 ring-1 ring-line">
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-3/4" />
+            <Skeleton className="h-9 w-full rounded-full" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
   // A request that failed is not a deleted order. Saying "not found" here would send the seller
   // looking for a lost sale that is still there.
   if (orderQ.isError) return <div className="rounded-card bg-surface ring-1 ring-line"><ErrorState title="This order did not load" body="The shop did not answer. The order is still there." onRetry={() => void orderQ.refetch()} busy={orderQ.isFetching} /></div>;
