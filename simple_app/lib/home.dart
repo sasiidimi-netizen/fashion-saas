@@ -129,6 +129,9 @@ class Shop {
 
   /// True while the gateway runs in test mode: screens say so, no real money moves.
   bool planTestMode = false;
+  /// A brand-new seller: the subscription has never reached a gateway, so the app holds them on the
+  /// AutoPay setup step until the mandate is confirmed. Not dismissible.
+  final ValueNotifier<bool> needsSetup = ValueNotifier<bool>(false);
   List<dynamic> planReceipts = const [];
 
   /// Order opened from the bell: the Orders tab shows it first, highlighted.
@@ -510,7 +513,10 @@ class _TabsState extends State<Tabs>
     if (deskLayout(context)) return Desk(s);
     Widget gated(Widget page) => ValueListenableBuilder<bool>(
       valueListenable: s.locked,
-      builder: (_, l, _) => l ? PlanLock(s) : page,
+      builder: (_, l, _) => ValueListenableBuilder<bool>(
+        valueListenable: s.needsSetup,
+        builder: (_, ns, _) => ns ? PlanSetup(s) : (l ? PlanLock(s) : page),
+      ),
     );
     final pages = [
       gated(StoreTab(s)),

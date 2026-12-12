@@ -121,6 +121,7 @@ class _StoreTabState extends State<StoreTab> {
           if (pl is Map) {
             widget.shop.locked.value = pl['locked'] == true;
             widget.shop.subscribeAvailable = pl['subscribe'] == true;
+            widget.shop.needsSetup.value = pl['needs_setup'] == true;
             widget.shop.planState = '${pl['state'] ?? ''}';
             final dl = pl['days_left'];
             widget.shop.planDaysLeft = dl is num ? dl.toInt() : 0;
