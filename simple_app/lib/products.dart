@@ -1224,8 +1224,56 @@ class _ProductEditState extends State<ProductEdit> {
   }
   bool _dirty =
       false; // anything changed since the form opened or was last saved
+  /// Sizes the seller typed that are not in the presets. They live on the row so they can be
+  /// picked and unpicked like the rest, instead of vanishing the moment they are deselected.
+  final Set<String> _extra = {};
+
   void mark() {
     if (!_dirty) setState(() => _dirty = true);
+  }
+
+  /// A size the preset list does not carry: the seller types it and it becomes one of the chips.
+  /// The save path already sends any size outside the presets, so this is only the way in.
+  Future<void> addSize() async {
+    final ctl = TextEditingController();
+    final v = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Add a size', style: TextStyle(fontSize: Tx.dlg, fontWeight: FontWeight.w700, letterSpacing: 0)),
+        content: TextField(
+          key: const Key('add_size_field'),
+          controller: ctl,
+          autofocus: true,
+          maxLength: 12,
+          textCapitalization: TextCapitalization.characters,
+          buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
+          decoration: const InputDecoration(hintText: 'For example 3XL or 28'),
+          onSubmitted: (x) => Navigator.pop(ctx, x),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel', style: TextStyle(color: mut, fontSize: Tx.h3))),
+          FilledButton(
+            key: const Key('add_size_save'),
+            style: FilledButton.styleFrom(backgroundColor: ink, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, ctl.text),
+            child: const Text('Add', style: TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600)),
+          ),
+        ],
+      ),
+    );
+    final s = (v ?? '').trim().toUpperCase();
+    if (s.isEmpty || !mounted) return;
+    if (sizes.contains(s) || _sizeChoices.contains(s) || _extra.contains(s)) return; // already there
+    setState(() {
+      _extra.add(s);
+      sizes.remove('Free');
+      sizes.add(s);
+      sizeStock?.putIfAbsent(s, () => 0);
+      mark();
+    });
   }
 
   String? get pid => widget.copy ? null : widget.product?['id'] as String?;
@@ -2032,6 +2080,23 @@ class _ProductEditState extends State<ProductEdit> {
                       mark();
                     }),
                   ),
+                // Sizes the seller typed. They behave exactly like the presets: tap to pick, tap
+                // again to unpick. The chip stays on the row so it can be picked again.
+                for (final s in _extra)
+                  chip(s, sizes.contains(s), () => setState(() {
+                    if (sizes.contains(s)) {
+                      sizes.remove(s);
+                      sizeStock?.remove(s);
+                    } else {
+                      sizes.remove('Free');
+                      sizes.add(s);
+                      sizeStock?.putIfAbsent(s, () => 0);
+                    }
+                    mark();
+                  })),
+                // The presets are not the whole world: a seller with 3XL or a 28 has to be able to
+                // say so. It becomes an ordinary chip, and the save path already carries it.
+                chip('+ Add size', false, addSize),
               ],
             ),
             Padding(
