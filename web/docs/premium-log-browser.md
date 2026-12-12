@@ -554,3 +554,23 @@ good", then "Render first".
 What changed that he did not literally ask for, and can be reverted on its own: the tab icon used to be the
 hanger glyph on a near-black tile. It is now the same green tile with the white S as the rest of the product, so
 the tab and the sidebar are one mark. If the hanger is wanted back, it is one file.
+
+## Forty-eighth: the bag, in the app's own greens
+He rejected the first green: it was not Shopify's, and he wanted the bag the app has, not a tile.
+
+50. The mark is the app's bag: the geometry is the path in `simple_app/lib/logo.dart`, unchanged, with the two
+    greens he named. Bag front #95BF47, the handle in the shade #5E8E3E, the S in white. Nothing of the shape,
+    the handle or the letter was redrawn.
+51. There is one file, `public/mark.svg`, and everything points at it: the rail, the sign-in panel, the
+    create-a-shop screen, the splash, and the tab icon. The React component is an `<img>` at the size the
+    screen asks for, so what the app draws and what the site draws cannot drift apart.
+52. The tab icon is rendered from that same file at 16, 32 and 180. At 16 the S is mush at that size, so the
+    16 render carries the bag and the handle without the letter; 32 and 180 carry the letter. That is the only
+    difference between the three, and it is deliberate.
+
+Contrast, measured: white S on #95BF47 is 2.1:1. That is the brand's own ratio and the app has it too, so it is
+kept rather than corrected; the S is a logo, not text. The bag against the rail's #1A1A1A is 6.1:1, so the mark
+sits on the dark rail without going muddy, which was the worry.
+
+Not yet done: the app agent is sending its own SVG. If that file splits the bag into a front and a right side,
+its split wins and this file is replaced wholesale; the site takes the identical file rather than a redrawing.

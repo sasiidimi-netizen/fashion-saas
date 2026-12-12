@@ -9,8 +9,9 @@ export default {
         // mut is the 12px caption colour, so it has to clear 4.5:1 on white and on #F7F7F7: #8A8A8A measured 3.45:1
         ink: '#0D0D0D', ink2: '#5E5E5E', mut: '#6E6E6E', line: '#E8E8E8', line2: '#F1F1F1',
         pri: '#0D0D0D', priHover: '#000000',
-        // The mark: one green, one white, and nothing else. Shape and lettering are unchanged.
-        mark: '#008060',
+        // The mark's two greens, from the app's logo. Used by the vector itself; kept here so a future
+        // screen that tints to the brand has one place to read it from.
+        mark: '#95BF47', markShade: '#5E8E3E',
         ok: '#047B5D', okSoft: '#E3F1EC', warn: '#8A6116', warnSoft: '#FFF4E0',
         bad: '#C70A24', badSoft: '#FDECEE', info: '#005BD3', infoSoft: '#EAF1FF',
         rail: '#1A1A1A', railHi: '#2B2B2B', railMut: '#B5B5B5',
