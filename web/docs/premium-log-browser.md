@@ -351,3 +351,44 @@ the local build of 5aa8655 (the branch tip). Every number below came from that b
 
 Deliberate exception, recorded so it is not "fixed" later: a failed category rename keeps the text the
 person typed. Every other control reverts. The reason is above.
+
+## The sign-in screen, 12:15
+He tried to sign in on the preview from his phone and got a red line reading exactly "google_closed" above
+the Sign in button, with an email and password filled in.
+
+What produced it, in order of what actually happened:
+
+- "google_closed" is not a server answer. It is the name of an error the Google popup path throws when its
+  window closes before it posts a result (`web/src/lib/auth.tsx`). The email and password form never returned
+  it; it cannot.
+- The Google button wrote its failure into the same error slot the form uses, and that slot is drawn
+  directly above the Sign in button. So a Google failure sat there looking exactly like a failed sign-in,
+  and it stayed there while he typed. Nothing cleared it except a successful submit.
+- The popup could not have succeeded on the preview address anyway. The redirect URI was hardcoded to
+  https://shopmate-app.pages.dev/g.html, so on any other address the popup's result was posted to a
+  different origin and dropped, and the promise hung until its 180 second timeout. Asking Google directly
+  with the preview address returns "You can't sign in because this app sent an invalid request", which is
+  the redirect URI not being registered for that address.
+
+21. Google failures have their own slot under the Google button, and it is cleared when the form is
+    submitted or the mode is switched.
+22. Every Google failure now says a sentence, never a name: "Your browser blocked the Google window...",
+    "The Google window closed before it finished. Try again, or sign in with your email and password."
+23. The redirect URI is this origin's /g.html, the timeout is 90 seconds instead of 180, and a window that
+    reports closed during its first second and a half is not believed (browsers report that while navigating).
+24. "That password does not match. Try again or reset it." was telling people to reset a password with no
+    reset flow anywhere on either surface. It reads "That email and password do not match. Check them and
+    try again."
+
+Rule for the log, from this: no error code, enum name or HTTP status may reach a user-visible string. Every
+failure is a sentence that says what happened and what the person can do next. `friendly()` in lib/api.ts is
+the single place that decides; anything thrown outside it carries a sentence, not a token.
+
+Proved, and not proved:
+- Proved: an email and password submission reaches the server from the preview origin (wrong credentials
+  return 401 bad_credentials and the form says so), and every Google failure now shows a plain sentence in
+  its own slot, with the form's slot empty. Both measured at 390 in headless Chrome, screenshots kept.
+- Not proved: a successful sign-in end to end. That needs his password, or a test account, and creating one
+  needs a six-digit code from an inbox this agent does not have.
+- Google sign-in cannot work on preview.shopmate-app.pages.dev until that address is added to the OAuth
+  client's authorized redirect URIs. That is a console change on his Google account, not a code change.

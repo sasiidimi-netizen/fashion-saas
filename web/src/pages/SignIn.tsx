@@ -18,6 +18,9 @@ export default function SignIn() {
   const [note, setNote] = useState<string | null>(null);
   const [demoBusy, setDemoBusy] = useState(false);
   const [demoErr, setDemoErr] = useState<string | null>(null);
+  // Google gets its own slot. It used to share the form's, so a closed Google window left a red line
+  // sitting directly above the Sign in button, and the next thing anyone typed looked like a failure.
+  const [googleErr, setGoogleErr] = useState<string | null>(null);
 
   // The account and the shop are decided on the server; nothing here chooses either.
   const openDemo = async () => {
@@ -36,12 +39,12 @@ export default function SignIn() {
   };
 
   const flip = (next: 'in' | 'up') => {
-    setMode(next); setErr(null); setNote(null); setCodeSent(false); setCode('');
+    setMode(next); setErr(null); setNote(null); setGoogleErr(null); setCodeSent(false); setCode('');
   };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setBusy(true); setErr(null); setNote(null);
+    setBusy(true); setErr(null); setNote(null); setGoogleErr(null);
     try {
       if (mode === 'in') await signIn(email.trim(), password);
       else await signUp(email, password, name, code.replace(/\D/g, ''));
@@ -139,9 +142,10 @@ export default function SignIn() {
           <div className="my-4 flex items-center gap-3 text-2xs text-mut">
             <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
           </div>
-          <Button variant="secondary" className="w-full" onClick={() => signInGoogle().catch((e) => setErr(e?.message || 'Google sign-in did not finish.'))}>
+          <Button variant="secondary" className="w-full" onClick={() => { setGoogleErr(null); signInGoogle().catch((e) => setGoogleErr(e?.message || 'Google sign-in did not finish. Use your email and password below.')); }}>
             Continue with Google
           </Button>
+          {googleErr && <p className="mt-2 rounded-btn bg-badSoft px-3 py-2 text-xs font-medium text-bad">{googleErr}</p>}
 
           {/* The demo is only drawn where the server says the demo account is configured and its
               password authenticates. A button that answers 502 is worse than no button: he opens

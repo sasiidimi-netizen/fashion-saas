@@ -4,7 +4,8 @@ export class ApiError extends Error {
 }
 export function friendly(code: string, status = 0): string {
   const m: Record<string, string> = {
-    bad_credentials: 'That password does not match. Try again or reset it.',
+    // There is no reset flow on either surface, so the copy must not offer one.
+    bad_credentials: 'That email and password do not match. Check them and try again.',
     invalid_body: 'Please check the details and try again.',
     bad_transition: 'This order already moved on. Refresh to see its latest status.',
     not_found: 'We could not find that.',
