@@ -720,26 +720,31 @@ class _ProductsTabState extends State<ProductsTab> {
                         mainAxisSpacing: 0,
                         crossAxisSpacing: 12,
                         childAspectRatio: (MediaQuery.sizeOf(context).width < 380 ? 0.55 : 0.60) / (1 + (MediaQuery.textScalerOf(context).scale(14) / 14 - 1).clamp(0.0, 1.0) * 0.55),
-                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 150),
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 92),
                         children: [for (var i = 0; i < list.length; i++) RepaintBoundary(child: Appear(index: i, child: tile(list[i] as Map)))],
                       ),
                     ),
             ),
           ],
         ),
-        // Soft fade under the action button so cards wash out well before they reach it, never
-        // chopped hard. Tall enough to reach near-opaque at the button's top edge.
-        Positioned(left: 0, right: 0, bottom: 0, height: 168, child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [bg.withValues(alpha: 0), bg.withValues(alpha: 0.97)], stops: const [0, 0.45]))))),
+        // The action bar is its own solid strip, not a wash over the grid: cards stop at its edge
+        // instead of fading to white behind the button.
         Positioned(
-          right: 20,
-          bottom: 16,
-          left: 20,
-          child: selecting
-              ? Big(
-                  t('movebtn').replaceFirst('{n}', '${picked.length}'),
-                  picked.isEmpty ? () {} : movePicked,
-                )
-              : Big('+  ${t('addproduct')}', () => open()),
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: ColoredBox(
+            color: bg,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              child: selecting
+                  ? Big(
+                      t('movebtn').replaceFirst('{n}', '${picked.length}'),
+                      picked.isEmpty ? () {} : movePicked,
+                    )
+                  : Big('+  ${t('addproduct')}', () => open()),
+            ),
+          ),
         ),
       ],
     );

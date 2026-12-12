@@ -169,6 +169,12 @@ class _TabStripState extends State<TabStrip> with SingleTickerProviderStateMixin
   late final AnimationController _c = AnimationController(vsync: this, duration: _motion);
   _Pill? _from, _to, _now;
 
+  // The row scrolls sideways, so it owns its own position: a chip that is selected (tapped, or
+  // restored from state) is always brought fully into view instead of sitting half under the
+  // edge, and the two edges fade while there is more row beyond them.
+  final ScrollController _sc = ScrollController();
+  bool _back = false, _fwd = false;
+
   @override
   void initState() {
     super.initState();
@@ -181,6 +187,7 @@ class _TabStripState extends State<TabStrip> with SingleTickerProviderStateMixin
             a.height + (b.height - a.height) * v,
           ));
     });
+    _sc.addListener(_onScroll);
   }
 
   @override
@@ -190,6 +197,60 @@ class _TabStripState extends State<TabStrip> with SingleTickerProviderStateMixin
     _now ??= _rectFor(widget.selected);
     _from ??= _now;
     _to ??= _now;
+    _syncEdges();
+    if (!_revealedOnce) {
+      _revealedOnce = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(animate: false));
+    }
+  }
+
+  bool _revealedOnce = false;
+
+  void _onScroll() {
+    if (!_sc.hasClients) return;
+    final p = _sc.position;
+    final back = p.pixels > 0.5;
+    final fwd = p.pixels < p.maxScrollExtent - 0.5;
+    if (back != _back || fwd != _fwd) {
+      setState(() {
+        _back = back;
+        _fwd = fwd;
+      });
+    }
+  }
+
+  void _syncEdges() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _onScroll();
+    });
+  }
+
+  /// Scrolls the selected chip inside the viewport with the strip's own lead-in kept in front of
+  /// it, so the pill is never clipped by either edge.
+  void _reveal({bool animate = true}) {
+    if (!_sc.hasClients) return;
+    final p = _sc.position;
+    final r = _rectFor(widget.selected);
+    final lead = widget.padding.left;
+    final tail = widget.padding.right;
+    final view = p.viewportDimension;
+    // Only move the row when the chip is actually out of sight: the smallest scroll that brings it
+    // fully in, never a jump to the left edge, so opening a screen keeps the first chip where it was.
+    double target;
+    if (r.left < p.pixels + lead - 4) {
+      target = r.left - lead + 4;
+    } else if (r.left + r.width > p.pixels + view - tail + 4) {
+      target = r.left + r.width + tail - view - 4;
+    } else {
+      return;
+    }
+    target = target.clamp(0.0, p.maxScrollExtent);
+    if ((p.pixels - target).abs() < 1) return;
+    if (animate) {
+      _sc.animateTo(target, duration: _motion, curve: Curves.easeOutQuad);
+    } else {
+      _sc.jumpTo(target);
+    }
   }
 
   @override
@@ -205,11 +266,16 @@ class _TabStripState extends State<TabStrip> with SingleTickerProviderStateMixin
       } else {
         _c.forward(from: 0);
       }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _reveal();
+        _onScroll();
+      });
     }
   }
 
   @override
-  void dispose() { _c.dispose(); super.dispose(); }
+  void dispose() { _c.dispose(); _sc.dispose(); super.dispose(); }
 
   TextPainter _painter(String label, bool bold) => TextPainter(
         text: TextSpan(
@@ -247,9 +313,23 @@ class _TabStripState extends State<TabStrip> with SingleTickerProviderStateMixin
     final total = x + trailingW + (trailingW > 0 ? 4 : 0) + 8;
     final now = _now ?? _rectFor(widget.selected);
     final top = (h - now.height) / 2;
+    Widget fade(bool left) => IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: left ? Alignment.centerLeft : Alignment.centerRight,
+                end: left ? Alignment.centerRight : Alignment.centerLeft,
+                colors: [bg, bg.withValues(alpha: 0)],
+              ),
+            ),
+          ),
+        );
     return SizedBox(
       height: h,
-      child: SingleChildScrollView(
+      child: Stack(children: [
+        Positioned.fill(
+          child: SingleChildScrollView(
+        controller: _sc,
         scrollDirection: Axis.horizontal,
         padding: widget.padding,
         child: SizedBox(
@@ -265,7 +345,8 @@ class _TabStripState extends State<TabStrip> with SingleTickerProviderStateMixin
                 child: DecoratedBox(decoration: BoxDecoration(color: line, borderRadius: BorderRadius.circular(999))),
               ),
             Positioned.fill(child: Row(children: [
-              for (var i = 0; i < widget.tabs.length; i++)
+              for (var i = 0; i < widget.tabs.length; i++) ...[
+                if (i > 0) const SizedBox(width: 4),
                 Pressable(
                   key: widget.keyPrefix == null ? null : Key('${widget.keyPrefix}_${widget.tabs[i].id}'),
                   radius: 999,
@@ -291,7 +372,9 @@ class _TabStripState extends State<TabStrip> with SingleTickerProviderStateMixin
                     ),
                   ),
                 ),
-              if (widget.trailingLabel != null)
+              ],
+              if (widget.trailingLabel != null) ...[
+                const SizedBox(width: 4),
                 Pressable(
                   key: widget.trailingKey,
                   radius: 999,
@@ -302,11 +385,16 @@ class _TabStripState extends State<TabStrip> with SingleTickerProviderStateMixin
                     child: Center(child: Text(widget.trailingLabel!, maxLines: 1, softWrap: false, style: const TextStyle(fontSize: Tx.control, fontWeight: FontWeight.w400, letterSpacing: 0, color: mut))),
                   ),
                 ),
+              ],
               const SizedBox(width: 8),
             ])),
           ]),
         ),
-      ),
+          ),
+        ),
+        if (_back) Positioned(left: 0, top: 0, bottom: 0, width: 28, child: fade(true)),
+        if (_fwd) Positioned(right: 0, top: 0, bottom: 0, width: 28, child: fade(false)),
+      ]),
     );
   }
 }
