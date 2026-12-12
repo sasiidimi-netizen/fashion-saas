@@ -35,8 +35,8 @@ Future<void> subscribeOnline(BuildContext context, Shop shop) async {
   if (context.mounted) toast(context, 'No UPI app answered and the payment page did not open. Try again.');
 }
 
-/// The setup gate a brand-new seller lands on after onboarding: the ₹2 AutoPay authorisation, which is
-/// refunded once the mandate is set up, then 7 days free. It is not dismissible - the app opens only
+/// The setup gate a brand-new seller lands on after onboarding: Rs 2 to start, refunded once the
+/// mandate is set up, then 7 days free. It is not dismissible - the app opens only
 /// after the webhook confirms the mandate - and it shows no code to scan.
 class PlanSetup extends StatelessWidget {
   const PlanSetup(this.shop, {super.key});
@@ -58,9 +58,9 @@ class PlanSetup extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            const Text('Set up your plan', key: Key('plan_setup_title'), textAlign: TextAlign.center, style: TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w700, color: ink)),
+            const Text('Start your shop', key: Key('plan_setup_title'), textAlign: TextAlign.center, style: TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w700, color: ink)),
             const SizedBox(height: 8),
-            const Text('One last step. Set up the AutoPay with Rs 2 now - it comes back to you as soon as the AutoPay is set up - and your shop opens for 7 days free. After that it is Rs 69 a month.', textAlign: TextAlign.center, style: TextStyle(fontSize: Tx.body, height: 1.45, color: mut)),
+            const Text('One last step. Rs 2 now to start, and it comes back to you. Then 7 days free, then Rs 69 a month.', textAlign: TextAlign.center, style: TextStyle(fontSize: Tx.body, height: 1.45, color: mut)),
             const SizedBox(height: 24),
             SizedBox(
               height: 52,
@@ -68,11 +68,11 @@ class PlanSetup extends StatelessWidget {
                 key: const Key('plan_setup_pay'),
                 style: FilledButton.styleFrom(backgroundColor: ink, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                 onPressed: () => subscribeOnline(context, shop),
-                child: const Text('Set up AutoPay', style: TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700)),
+                child: const Text('Start with Rs 2', style: TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700)),
               ),
             ),
             const SizedBox(height: 12),
-            const Text('Your shop opens by itself the moment the AutoPay is confirmed. Keep this screen open or come back to it.', textAlign: TextAlign.center, style: TextStyle(fontSize: Tx.sm, color: mut, height: 1.4)),
+            const Text('Your shop opens by itself once the Rs 2 payment is confirmed. Keep this screen open or come back to it.', textAlign: TextAlign.center, style: TextStyle(fontSize: Tx.sm, color: mut, height: 1.4)),
           ]),
         ),
       ),

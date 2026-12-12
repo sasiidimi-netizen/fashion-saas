@@ -29,7 +29,8 @@ void main() {
     print('CHECK plan setup: title=${find.byKey(const Key('plan_setup_title')).evaluate().length}, button=${find.byKey(const Key('plan_setup_pay')).evaluate().length}, products=${find.text('Products').evaluate().length}');
     expect(find.byKey(const Key('plan_setup_title')), findsOneWidget, reason: 'the setup step is shown');
     expect(find.byKey(const Key('plan_setup_pay')), findsOneWidget, reason: 'one way forward');
-    expect(find.textContaining('Rs 2'), findsOneWidget, reason: 'the Rs 2 setup is stated plainly');
+    expect(find.text('Start with Rs 2'), findsOneWidget, reason: 'the amount is the thing he taps');
+    expect(find.textContaining('AutoPay'), findsNothing, reason: 'the screen does not say AutoPay');
     // confirmed: the gate lifts
     shop.needsSetup.value = false;
     await t.pumpAndSettle();
