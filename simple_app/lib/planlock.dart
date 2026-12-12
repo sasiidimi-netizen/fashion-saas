@@ -8,19 +8,31 @@ import 'theme.dart';
 /// the price in the subline only, and one rounded button. Nothing here charges money by itself;
 /// the worker talks to the gateway, and until the owner adds gateway keys every subscribe call stays off.
 
-/// Starts the online payment: the worker creates the gateway subscription and returns its hosted
-/// checkout page, which opens in the browser. Cashfree decides what the seller pays with there; the
-/// app never builds a payment string of its own and never marks a plan paid on the seller's word.
+/// Starts the plan payment. The worker asks Cashfree for a mandate authorisation and hands back one
+/// deep link per UPI app; opening that link puts the seller straight into their UPI app with the
+/// amount already filled, which is the flow he asked for. Only when no app answers does it fall back
+/// to Cashfree's hosted page. Our own UI never shows a code to scan.
 Future<void> subscribeOnline(BuildContext context, Shop shop) async {
   try {
     final r = await shop.api.call('POST', '${shop.base}/billing/subscribe', <String, dynamic>{}) as Map;
+    final intents = (r['upi_intent'] as Map?) ?? const {};
+    for (final v in intents.values) {
+      final u = Uri.tryParse('$v');
+      if (u == null || '$v'.trim().isEmpty) continue;
+      // One attempt is enough: if the phone has no UPI app, every link fails the same way.
+      if (await openPage(u) && context.mounted) {
+        toast(context, r['mode'] == 'test' ? 'Test mode: no real money moves.' : 'Approve the mandate in your UPI app, then come back.');
+        return;
+      }
+      break;
+    }
     final u = Uri.tryParse('${r['checkout_url'] ?? ''}');
     if (u != null && u.scheme == 'https' && await openPage(u) && context.mounted) {
-      toast(context, r['mode'] == 'test' ? 'Test mode: no real money moves.' : 'Finish the payment in the checkout, then come back.');
+      toast(context, r['mode'] == 'test' ? 'Test mode: no real money moves.' : 'Finish the payment on the page, then come back.');
       return;
     }
   } catch (_) {/* fall through to the message below */}
-  if (context.mounted) toast(context, 'Online payment is not available right now.');
+  if (context.mounted) toast(context, 'No UPI app answered and the payment page did not open. Try again.');
 }
 
 /// Shown instead of Store, Products and Orders when plans are switched on and this shop has no plan left.

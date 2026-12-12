@@ -5,6 +5,7 @@ import 'api.dart';
 import 'auth.dart';
 import 'onboarding.dart';
 import 'home.dart';
+import 'planlock.dart';
 import 'push.dart';
 import 'i18n.dart';
 import 'countries.dart';
@@ -783,6 +784,19 @@ class _SettingsTabState extends State<SettingsTab> {
                                   ),
                                 ),
                               ],
+                            ),
+                            // Every store can start a plan payment from here, whatever its state says.
+                            // Tapping it goes straight into a UPI app; the page is only the fallback.
+                            const SizedBox(height: 12),
+                            Big(
+                              'Pay for your plan',
+                              () => subscribeOnline(context, widget.shop),
+                              key: const Key('settings_pay_plan'),
+                              color: Colors.white,
+                              border: true,
+                              icon: Icons.arrow_outward_rounded,
+                              height: 46,
+                              oneLine: true,
                             ),
                             if ('${plan['cancel_at_period_end']}' == 'true')
                               const Padding(
