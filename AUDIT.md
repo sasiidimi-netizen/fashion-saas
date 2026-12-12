@@ -137,3 +137,24 @@ that baseline run and broke `lib/store.dart` (`outIssues` undefined, `stockrows.
 older 609-line version). Restored `stockrows.dart`, `i18n.dart`, `shop_link_test.dart` and the goldens
 from HEAD; `flutter analyze lib` is back to 0 errors and `stripshot_test.dart` passes. The old stash
 is still in `git stash list` untouched.
+
+## Screen sweep (real backend, 360x800, 2026-12-13)
+
+Harness `test/screensweep_test.dart` walks Store, Settings, Add product, Manage categories, Orders and
+captures each. Frames in `/downloads/shots/s_*.png`.
+
+- **Store (dashboard)**: correct. `Rs 1,899`, `Last 7 days | 1 order`, a Saturday bar labelled 1,899,
+  weekday axis, "Action needed 2" with Ship 1 confirmed order / Add your logo / Share your store.
+  The first capture shows the sales card's loading skeleton; tapping "7 days" fills it in with real
+  numbers. The skeleton is a capture-harness artifact (the first HTTPS request in the test isolate
+  starts before any `runAsync` turn), not an app bug: `GET /v1/stores/:id/lite/sales` answers 200 in
+  0.37s with `{"total_paise":0,"orders":0,...}` for today.
+- **Settings**: shop card, order alerts, shop name, WhatsApp, delivery fee 0, return days None,
+  storefront note, home delivery / pickup toggles, "Your plan" below the fold. No layout fault seen.
+- **Add product**: photo picker, name, price, offer price, description; scrolled: category chips
+  (None/specs/ddd/Gadgets/Sarees/Kurtas/Home/New category), stock, sizes. Chip row renders clean.
+- **Manage categories**: opens; only the title is visible in the text dump (list is drawn below).
+  Needs a second look at the frame.
+- **Orders list**: 7 chips, real order card (Nithya Raj, Rs 1,699, Pending, #3).
+- **Order detail did not open**: the sweep tapped the first text containing `#` and stayed on the list.
+  The card probably needs a different target (the card itself). Re-tap by card, not by text, next run.
