@@ -267,7 +267,9 @@ class _SalesCardState extends State<SalesCard> {
                   const SizedBox(height: 4),
                 ] else
                   const SizedBox(height: 16),
-                Container(height: 6 + (compact ? 15.0 : 30.0) * (bars[i].$2 / mx), decoration: BoxDecoration(color: (mode == 'today' || mode == '7d') ? (i == bars.length - 1 ? Colors.white : Colors.white24) : Colors.white.withValues(alpha: bars[i].$2 > 0 ? 1 : 0.35), borderRadius: BorderRadius.circular(6))),
+                // One or two days only: a bar that fills the whole card reads as a broken chart, not as
+                // a day's sales. Cap it and centre it, so Today looks like one column the way it should.
+                Center(child: Container(width: bars.length <= 2 ? 56 : null, height: 6 + (compact ? 15.0 : 30.0) * (bars[i].$2 / mx), decoration: BoxDecoration(color: (mode == 'today' || mode == '7d') ? (i == bars.length - 1 ? Colors.white : Colors.white24) : Colors.white.withValues(alpha: bars[i].$2 > 0 ? 1 : 0.35), borderRadius: BorderRadius.circular(6)))),
                 const SizedBox(height: 4),
                 Text(labels[i], maxLines: 1, overflow: TextOverflow.clip, softWrap: false, style: const TextStyle(color: Colors.white70, fontSize: Tx.micro, height: 1.2)),
               ]),
