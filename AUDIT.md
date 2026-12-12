@@ -228,3 +228,38 @@ $F assemble ... $O -dAndroidArchs="android-arm"   android_aot_bundle_release_and
 # minify false in android/app/build.gradle.kts for the packaging step, then revert
 $F build apk --release --no-pub --target-platform android-arm,android-arm64
 ```
+
+## APK 2.17.21+101 built and published
+
+- File: `/downloads/shopmate-2.17.21.apk`, 23,668,656 bytes,
+  sha256 `48f7c2ffb4dac3fc3c0d48ca620cce11a200c2d876b6a24779ca953a918c7854`.
+- URL: https://apk-2121.shopmate-preview.pages.dev/shopmate.apk (Cloudflare Pages, project
+  `shopmate-preview`, branch `apk-2121`). Downloaded back from that URL: same size, same sha256.
+- `platform_settings` now carries this url and sha, and `app_latest_name=2.17.21`.
+  `app_latest_code` is still 78 on purpose: that stops the app from pushing an update prompt to
+  everyone for a build nobody has installed yet. Flip it to 101 once someone has installed and run it.
+- Verified: versionCode 101 / versionName 2.17.21; launchable `MainActivity`; native code
+  arm64-v8a + armeabi-v7a; zip integrity clean; signed with the same debug certificate
+  (SHA-256 8e921939...e14e30d881) that signed 2.16.8 through 2.17.20, so install-over works.
+  Asset list (20 entries, same fonts, AssetManifest, NOTICES) is identical to the shipped 2.17.20.
+- **Not install-tested**: this box has no KVM and only an x86_64 host, the SDK's arm64 system image
+  cannot run on it, and the APK carries no x86 libs. A real install/run has to happen on a phone.
+
+### The build recipe that actually worked (replaces the 2.17.0 notes)
+
+`flutter build apk` cannot work here: gradle hands the flutter tool a base64 `-dDartDefines` list
+whose second segment (`FLUTTER_BUILD_NUMBER=101`) has no `=` padding, and this SDK's tool rejects
+that with "Improperly formatted define flag", which gradle reports as
+`Target kernel_snapshot_program failed`. Padded or raw defines fail the same way. So:
+
+1. `flutter assemble ... kernel_snapshot_program` (no `-dDartDefines`) - ~35 s.
+2. `flutter assemble ... -dAndroidArchs="android-arm" android_aot_bundle_release_android-arm` - ~50 s,
+   then copy `build/app/intermediates/flutter/release/armeabi-v7a/app.so` somewhere safe.
+3. `flutter assemble ... -dAndroidArchs="android-arm64" android_aot_bundle_release_android-arm64` -
+   ~50 s, copy its `arm64-v8a/app.so`. Each single-arch run wipes the other arch's output, which is
+   why both get copied out.
+4. `isMinifyEnabled`/`isShrinkResources` false in `android/app/build.gradle.kts` (R8 alone runs past
+   the 2-minute limit on one core), copy both `app.so` to
+   `android/app/src/main/jniLibs/<abi>/libapp.so`, then
+   `./gradlew assembleRelease -x compileFlutterBuildRelease --offline` with `JAVA_HOME=~/jdk17` (~60 s).
+5. Revert the two build.gradle.kts flags and delete `android/app/src/main/jniLibs` (both done).

@@ -139,11 +139,21 @@ void main() {
       await t.tap(find.text('Orders').last);
       await settle(t);
       await snap(t, 's_orders_list');
-      final card = find.textContaining('#');
-      if (card.evaluate().isNotEmpty) {
-        await t.tap(card.first);
+      // open the order card by the buyer's name, then by the card's own tap target
+      final byName = find.text('Nithya Raj');
+      if (byName.evaluate().isNotEmpty) {
+        await t.tap(byName.first);
         await settle(t);
         await snap(t, 's_order_detail');
+        if (t.widgetList<Text>(find.byType(Text)).every((w) => (w.data ?? '') != 'Order #3')) {
+          // still on the list: try the card container itself
+          final cards = find.byType(InkWell);
+          if (cards.evaluate().isNotEmpty) {
+            await t.tap(cards.first);
+            await settle(t);
+            await snap(t, 's_order_detail2');
+          }
+        }
       }
     }
   });
