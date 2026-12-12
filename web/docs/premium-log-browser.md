@@ -464,3 +464,20 @@ The step is drawn for every seller, which is what he asked for: it is his own UP
 
 Checked by driving it: turn on size tracking, add XS, type 4 into its stock, tap XS again, read the question,
 confirm. The chip goes back to unselected, the row disappears, the total goes back to 0 pieces.
+
+## Removing a size, matched to removing a category
+He looked at the first attempt and said: "add the delete this size, like our delete this category." So the
+control is copied from the one that already exists, not invented.
+
+The category control, for the record: in Storefront, each category row is a line with the name in it, an up
+arrow, a down arrow, and a trash icon at the far right. The trash is a 28px icon button with a 44px touch box,
+it turns red on hover, there is no dialog, and the consequence is one line under the list: "Removing a
+category leaves its products in place, just unfiled."
+
+39. Size rows end with the same trash icon, same size, same hover, same 44px box. No dialog. The line under
+    the list now says what happens: "Removing a size takes its stock count with it."
+40. The chip-toggle delete from the first attempt is gone. Chips are add-only again, greyed once the size is on,
+    which is what they were before he asked for anything.
+
+Checked by driving it: turn size tracking on, add XS, S and M, remove S with the trash. XS and M remain, S's
+row and its stock entry are gone, the total is unchanged at 0 pieces, and no dialog appears anywhere.
