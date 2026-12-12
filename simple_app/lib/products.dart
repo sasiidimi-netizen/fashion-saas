@@ -1276,6 +1276,82 @@ class _ProductEditState extends State<ProductEdit> {
     });
   }
 
+  /// Takes a size off the product. A size the seller typed also leaves the row; a preset stays as a
+  /// chip, unpicked. Stock that belongs to the size is never thrown away silently: when it holds a
+  /// count, the dialog names the count and asks first.
+  Future<void> removeSize() async {
+    final onProduct = <String>[
+      ..._sizeChoices.where(sizes.contains),
+      ...sizes.where((s) => !_sizeChoices.contains(s)),
+    ];
+    if (onProduct.isEmpty) {
+      toast(context, 'No sizes on this product yet.');
+      return;
+    }
+    final pick = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Remove a size', style: TextStyle(fontSize: Tx.dlg, fontWeight: FontWeight.w700, letterSpacing: 0)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Pick the size to take off this product.', style: TextStyle(fontSize: Tx.body, color: mut, height: 1.4)),
+            const SizedBox(height: 8),
+            for (final s in onProduct)
+              ListTile(
+                key: Key('remove_size_$s'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(s == 'Free' ? 'Free of size' : s, style: const TextStyle(fontSize: Tx.h3, color: ink)),
+                trailing: Text('${sizeStock?[s] ?? 0} in stock', style: const TextStyle(fontSize: Tx.sm, color: mut)),
+                onTap: () => Navigator.pop(ctx, s),
+              ),
+          ],
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel', style: TextStyle(color: mut, fontSize: Tx.h3))),
+        ],
+      ),
+    );
+    if (pick == null || !mounted) return;
+    final qty = sizeStock?[pick] ?? 0;
+    if (qty > 0) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text('Remove this size?', style: TextStyle(fontSize: Tx.dlg, fontWeight: FontWeight.w700, letterSpacing: 0)),
+          content: Text(
+            '${pick == 'Free' ? 'Free of size' : pick} has $qty in stock. Removing the size removes that stock count from the product.',
+            style: const TextStyle(fontSize: Tx.body, height: 1.45, color: mut),
+          ),
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep it', style: TextStyle(color: mut, fontSize: Tx.h3))),
+            FilledButton(
+              key: const Key('remove_size_confirm'),
+              style: FilledButton.styleFrom(backgroundColor: ink, foregroundColor: Colors.white),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Remove', style: TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w600)),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    setState(() {
+      sizes.remove(pick);
+      sizeStock?.remove(pick);
+      _extra.remove(pick);
+      if (sizeStock != null && sizeStock!.isEmpty) sizeStock = null;
+      mark();
+    });
+  }
+
   String? get pid => widget.copy ? null : widget.product?['id'] as String?;
 
   @override
@@ -2097,6 +2173,9 @@ class _ProductEditState extends State<ProductEdit> {
                 // The presets are not the whole world: a seller with 3XL or a 28 has to be able to
                 // say so. It becomes an ordinary chip, and the save path already carries it.
                 chip('+ Add size', false, addSize),
+                // The way back out, in the same shape: a size he typed leaves the row, a preset only
+                // stops being picked, and stock with a count in it asks before it goes.
+                if (sizes.isNotEmpty) chip('- Remove size', false, removeSize),
               ],
             ),
             Padding(
