@@ -110,7 +110,7 @@ class _WebFrame extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(72, 56, 72, 56),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Container(width: 38, height: 38, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)), alignment: Alignment.center, child: const Text('S', style: TextStyle(color: _ink, fontSize: Tx.dlg, fontWeight: FontWeight.w800))),
+                Container(width: 38, height: 38, decoration: BoxDecoration(color: const Color(0xFF008060), borderRadius: BorderRadius.circular(10)), alignment: Alignment.center, child: const Text('S', style: TextStyle(color: Colors.white, fontSize: Tx.dlg, fontWeight: FontWeight.w800))),
                 const SizedBox(width: 12),
                 const Text('SHOPMATE', style: TextStyle(color: Colors.white, fontSize: Tx.h3, fontWeight: FontWeight.w800, letterSpacing: 2.4)),
               ]),

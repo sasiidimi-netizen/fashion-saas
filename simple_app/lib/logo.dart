@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'theme.dart';
+
 /// The Shopmate bag, drawn as vector paths so it stays sharp at any size and pixel density.
 class ShopLogo extends StatelessWidget {
   const ShopLogo({super.key, required this.size});
@@ -81,7 +83,7 @@ class _LogoPainter extends CustomPainter {
     p.cubicTo(619.97*k,760.51*k, 605.44*k,767.13*k, 589.23*k,771.51*k);
     p.cubicTo(573.01*k,775.90*k, 556.29*k,778.09*k, 539.05*k,778.09*k);
     p.close();
-    canvas.drawPath(p, Paint()..color = const Color(0xFF000000)..isAntiAlias = true);
+    canvas.drawPath(p, Paint()..color = brand..isAntiAlias = true);
   }
 
   @override

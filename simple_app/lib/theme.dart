@@ -13,8 +13,9 @@ const inputLine = Color(0xFF8A8A8A); // input border
 const linkBlue = Color(0xFF005BD3);
 const okGreen = Color(0xFF047B5D);
 const badRed = Color(0xFFC70A24);
-// ONE-LINE SWITCH: the app's brand accent (icon tiles, QR badge, lock and update icons). Pink was `Color(0xFFCC4F75)`; now neutral.
-const brand = ink;
+// ONE-LINE SWITCH: the app's brand accent (icon tiles, badges, lock and update icons).
+// Shopify green with white as the contrast, per his ask; the mark's shape and lettering are unchanged.
+const brand = Color(0xFF008060);
 const kRadiusBtn = 12.0, kRadiusCard = 16.0, kRadiusSheet = 24.0; // radius-200, 300, 400
 
 /// Type scale. One ramp for the whole app: nothing outside it, so a label never
