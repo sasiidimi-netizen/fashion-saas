@@ -216,8 +216,8 @@ export default function Storefront() {
             <div className="min-w-0 flex-1">
               <p className="truncate text-[17px] font-medium leading-6 tracking-[-.01em] text-ink">{name || store?.name}</p>
               <p className="mt-0.5 flex items-center gap-2 text-xs text-ink2">
-                <span className="truncate">{host}</span>
-                <span className="text-line">·</span>
+                {/* the address arrives with the settings; until then there is no dangling separator */}
+                {host && <><span className="min-w-0 flex-1 truncate">{host}</span><span className="text-line">·</span></>}
                 <span className={paused ? 'text-bad' : 'text-ok'}>{paused ? 'Paused' : 'Live'}</span>
               </p>
             </div>
