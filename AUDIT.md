@@ -88,7 +88,11 @@ It switches the shop's plan row to active, so it needs the plan gate workaround 
 
 ## Pre-existing test failures (baseline needed)
 
-- `simple_app/test/pill_motion_test.dart` fails the same way before and after the chip-row change:
+- `simple_app/test/pill_motion_test.dart` fails the same way before and after the chip-row change
+  (verified by stashing the change: `count=5` in both). The edge fades are a `DecoratedBox` pair but
+  only exist while the row overflows, which that test's four short tabs never do, so they do not
+  change its count. A `CustomPaint` version of the fades was tried and reverted: it painted a solid
+  white block over part of the chips instead of a gradient. It fails like this:
   its `find.byType(DecoratedBox)` inside TabStrip matches 5 boxes (it wants 1), so the "exactly one
   pill" assertion fails. Verified by stashing the change and re-running: `count=5` in both. The
   finder is too broad; the motion numbers themselves are single-pill and monotonic (20 -> 231 px).
