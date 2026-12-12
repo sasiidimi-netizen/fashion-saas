@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check, MapPin, MessageCircle, Phone, RotateCcw, StickyNote, X } from 'lucide-react';
+import { ArrowLeft, Check, MapPin, MessageCircle, Phone, QrCode, RotateCcw, StickyNote, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { useStore } from '../lib/store';
 import type { Order } from '../lib/types';
 import { inr, phoneShow, plural, when } from '../lib/format';
 import { CANCEL_REASONS, canCancel, canReturn, label, nextStep, tone } from '../lib/status';
 import { Badge, Button, Card, CardHead, Empty, ErrorState, Field, Input, Modal, PageHead, Select, Skeleton, useToast } from '../components/ui';
+import { PayByUpi } from '../components/PayByUpi';
 
 const toneMap = { ok: 'ok', warn: 'warn', bad: 'bad', info: 'info', muted: 'muted' } as const;
 
@@ -20,6 +21,7 @@ export default function OrderDetail() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState(CANCEL_REASONS[0]);
   const [shipOpen, setShipOpen] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
   const [courier, setCourier] = useState('');
   const [tracking, setTracking] = useState('');
 
@@ -60,6 +62,7 @@ export default function OrderDetail() {
         title={<span className="flex items-center gap-2">#{o.number} <Badge tone={toneMap[tone[o.status] as keyof typeof toneMap] ?? 'muted'} dot>{label(o.status, o.method)}</Badge></span>}
         subtitle={`${when(o.created_at)} · ${o.method === 'delivery' ? 'Delivery' : o.method === 'pickup' ? 'Pickup' : 'In shop'} · ${inr(o.total_paise)}`}
         actions={<>
+          <Button variant="secondary" onClick={() => setPayOpen(true)}><QrCode size={13} /> Pay by UPI</Button>
           {canReturn(o.status) && <Button variant="secondary" onClick={() => move.mutate({ status: 'returned' })}><RotateCcw size={13} /> Returned</Button>}
           {canCancel(o.status) && <Button variant="secondary" onClick={() => setCancelOpen(true)}><X size={13} /> Cancel</Button>}
           {step && (
@@ -195,6 +198,10 @@ export default function OrderDetail() {
           <Field label="Courier"><Input value={courier} onChange={(e) => setCourier(e.target.value)} placeholder="India Post, Delhivery…" /></Field>
           <Field label="Tracking number"><Input value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder="Optional" /></Field>
         </div>
+      </Modal>
+
+      <Modal open={payOpen} onOpenChange={setPayOpen} title="Pay by UPI" description="The buyer scans this with any UPI app.">
+        <PayByUpi amountPaise={o.total_paise} note={o.note} orderNumber={o.number} />
       </Modal>
 
       <button className="sr-only" onClick={() => nav('/orders')}>back</button>

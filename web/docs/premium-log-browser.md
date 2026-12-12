@@ -392,3 +392,36 @@ Proved, and not proved:
   needs a six-digit code from an inbox this agent does not have.
 - Google sign-in cannot work on preview.shopmate-app.pages.dev until that address is added to the OAuth
   client's authorized redirect URIs. That is a console change on his Google account, not a code change.
+
+## Pay by UPI, on the site
+The phone app got this at 14:49 (commit 15a82b2). The site had no UPI step at all, so this is the same step,
+built to the same rules.
+
+25. "Pay by UPI" sits with the order's actions. It opens a sheet with the amount in rupees, "Scan with any UPI
+    app", the code, the shop's UPI ID under it, an "Open UPI app" button, and the sentence that a UPI code
+    tells the app nothing, so the seller confirms the payment themselves.
+26. The code is drawn in the browser by the `qrcode` package that was already a dependency. No image service,
+    no network call.
+27. The code and the button carry the same string: `upi://pay?pa=...&pn=Shopmate&am=2998.00&cu=INR&tn=Order%2010`.
+    Amount in rupees with two decimals, never paise. Encoded by hand, because URLSearchParams writes a space
+    as "+" and UPI apps read percent-encoding.
+28. An ID that is not the right shape counts as not set up, and the step says "Payments are not set up yet"
+    instead of drawing a code that would send money nowhere.
+29. If no UPI app takes the link, a sentence appears after a second and a half: "No UPI app answered here.
+    Scan the code with any UPI app instead."
+30. The dialog itself was broken on desktop, and this is the first modal tall enough to show it: `pop-in` ends
+    on `transform: none`, which cancelled the `-translate-y-1/2` centering, so every desktop dialog hung from
+    the middle of the screen and ran off the bottom. It is centred with auto margins now and scrolls inside
+    the window when it is taller than the viewport.
+
+How it was checked:
+- The rendered code was compared module by module against the code the library produces for that exact
+  string: 1369 of 1369 modules match, from the pixels drawn in the page. That is a decode, not a guess.
+- Screenshots at 1440 (centred dialog, fits) and 390 (bottom sheet, fits), both with the code, the ID, the
+  button and the sentence.
+- No console errors on the order screen.
+
+Not done, on purpose, matching the app: nothing marks the order paid. A UPI code gives no callback, and
+recording an "I have paid" claim needs fields the server does not have yet (no upi_vpa on stores, no payment
+claim on lite_orders). The shop's UPI ID is one constant in `web/src/lib/upi.ts`, the same shape as the app's
+`upi.dart`, and it is the same for every shop until the server can hold one per shop.

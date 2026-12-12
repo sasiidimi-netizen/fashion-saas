@@ -280,7 +280,10 @@ export function Modal({ open, onOpenChange, title, description, children, footer
         <Dialog.Overlay className="fixed inset-0 z-40 bg-[#1A1A1A]/35 backdrop-blur-[1px]" />
         <Dialog.Content className={cx('pop-in fixed z-50 w-[calc(100vw-32px)] rounded-sheet bg-white p-5 shadow-pop',
           // phones get a bottom sheet: full width, rises from the bottom, scrolls inside
-          'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2',
+          // Centred with margins, not with a transform: the pop-in animation ends on `transform: none`, which
+          // cancelled the translate and left every desktop dialog hanging from the middle of the screen and
+          // running off the bottom. A tall dialog scrolls inside the window instead.
+          'inset-0 m-auto h-fit max-h-[calc(100vh-32px)] overflow-y-auto',
           'max-[839px]:inset-x-0 max-[839px]:bottom-0 max-[839px]:top-auto max-[839px]:left-0 max-[839px]:w-full max-[839px]:max-h-[88vh] max-[839px]:translate-x-0 max-[839px]:translate-y-0 max-[839px]:overflow-y-auto max-[839px]:rounded-b-none max-[839px]:px-4 max-[839px]:pb-[calc(16px+env(safe-area-inset-bottom))]',
           width)}>
           <div className="flex items-start justify-between gap-4">
