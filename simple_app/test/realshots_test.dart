@@ -132,6 +132,8 @@ void main() {
     await settle(t, rounds: 20);
     print('TEXTS: ' + t.widgetList<Text>(find.byType(Text)).map((w) => w.data ?? '').where((x) => x.isNotEmpty).take(25).join(' | '));
     await snap(t, 'mystore');
+    final wk = find.text('7 days');
+    if (wk.evaluate().isNotEmpty) { await t.tap(wk.first); await settle(t, rounds: 10); await snap(t, 'mystore_7d'); } else { print('NO 7 DAYS TAB'); }
     await t.tap(find.text('Products').last);
     await snap(t, 'products');
     final card = find.textContaining('Saree').first;
