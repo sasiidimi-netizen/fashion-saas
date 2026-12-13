@@ -35,9 +35,9 @@ Future<void> subscribeOnline(BuildContext context, Shop shop) async {
   if (context.mounted) toast(context, 'No UPI app answered and the payment page did not open. Try again.');
 }
 
-/// The setup gate a brand-new seller lands on after onboarding: Rs 2 to start, refunded once the
-/// mandate is set up, then 7 days free. It is not dismissible - the app opens only
-/// after the webhook confirms the mandate - and it shows no code to scan.
+/// No setup payment any more: a new shop starts its 20 free days by itself, so this screen is not
+/// reached. It is kept for the case where a shop somehow has no subscription row at all, and its
+/// words say the same offer as everywhere else: 20 days free, no setup fee.
 class PlanSetup extends StatelessWidget {
   const PlanSetup(this.shop, {super.key});
   final Shop shop;
@@ -60,7 +60,7 @@ class PlanSetup extends StatelessWidget {
             const SizedBox(height: 20),
             const Text('Start your shop', key: Key('plan_setup_title'), textAlign: TextAlign.center, style: TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w700, color: ink)),
             const SizedBox(height: 8),
-            const Text('One last step. Rs 2 now to start, and it comes back to you. Then 7 days free, then Rs 69 a month.', textAlign: TextAlign.center, style: TextStyle(fontSize: Tx.body, height: 1.45, color: mut)),
+            const Text('Your first 20 days are free. No setup fee and no card needed.', textAlign: TextAlign.center, style: TextStyle(fontSize: Tx.body, height: 1.45, color: mut)),
             const SizedBox(height: 24),
             SizedBox(
               height: 52,
@@ -68,11 +68,11 @@ class PlanSetup extends StatelessWidget {
                 key: const Key('plan_setup_pay'),
                 style: FilledButton.styleFrom(backgroundColor: ink, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                 onPressed: () => subscribeOnline(context, shop),
-                child: const Text('Start with Rs 2', style: TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700)),
+                child: const Text('Start free', style: TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700)),
               ),
             ),
             const SizedBox(height: 12),
-            const Text('Your shop opens by itself once the Rs 2 payment is confirmed. Keep this screen open or come back to it.', textAlign: TextAlign.center, style: TextStyle(fontSize: Tx.sm, color: mut, height: 1.4)),
+            const Text('Your shop opens by itself in a moment.', textAlign: TextAlign.center, style: TextStyle(fontSize: Tx.sm, color: mut, height: 1.4)),
           ]),
         ),
       ),
@@ -108,7 +108,7 @@ class PlanLock extends StatelessWidget {
             const SizedBox(height: 20),
             const Text('Choose a plan', textAlign: TextAlign.center, style: TextStyle(fontSize: Tx.h1, fontWeight: FontWeight.w700, color: ink)),
             const SizedBox(height: 8),
-            const Text('Your free period has ended. Pick a plan to open your shop again. Your products and orders are safe.', textAlign: TextAlign.center, style: TextStyle(fontSize: Tx.body, height: 1.4, color: mut)),
+            const Text('Your 20 free days are over. Your shop is still open and your products and orders are safe. Pick a plan to keep it running.', textAlign: TextAlign.center, style: TextStyle(fontSize: Tx.body, height: 1.4, color: mut)),
             const SizedBox(height: 24),
             Container(
               padding: const EdgeInsets.all(16),
@@ -214,7 +214,7 @@ class _TrialStartState extends State<TrialStartScreen> with SingleTickerProvider
           key: const Key('plan_subscribe'),
           style: FilledButton.styleFrom(backgroundColor: dark ? ink : Colors.white, foregroundColor: dark ? Colors.white : brand, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
           onPressed: () => subscribeOnline(context, widget.shop),
-          child: const Text('Start with ₹2', style: TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700)),
+          child: const Text('Start free', style: TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700)),
         ),
       );
 

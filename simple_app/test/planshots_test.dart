@@ -1,126 +1,96 @@
-// Throwaway capture of the two plan screens at 1080x2400, same harness as igshots_test.dart.
-// Not part of CI and not committed.
-import 'dart:async';
+// The 20-day trial and the day-20 nudge, captured from the running app.
+// SHOT_PREFIX=pick the phase: trial (Settings plan line) or ended (Store nudge, Products still open).
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import 'package:shop_link/api.dart';
 import 'package:shop_link/home.dart';
 import 'package:shop_link/theme.dart';
 
 import 'shop_link_test.dart' as s;
 
-class _ImgClient implements HttpClient {
-  @override
-  dynamic noSuchMethod(Invocation i) => null;
-  @override
-  Future<HttpClientRequest> getUrl(Uri u) async => _ImgReq(u);
-  @override
-  Future<HttpClientRequest> openUrl(String m, Uri u) async => _ImgReq(u);
-  @override
-  set autoUncompress(bool v) {}
-}
+const base = 'https://shopmate-workers.uw1o5j.workers.dev';
+const pfx = String.fromEnvironment('SHOT_PREFIX', defaultValue: 'trial_');
 
-class _ImgReq implements HttpClientRequest {
-  _ImgReq(this.u);
-  final Uri u;
-  @override
-  dynamic noSuchMethod(Invocation i) => null;
-  @override
-  HttpHeaders get headers => _H();
-  @override
-  Future<HttpClientResponse> close() async => _ImgRes(File('/tmp/shotimgs/${u.pathSegments.last}').readAsBytesSync());
-}
-
-class _H implements HttpHeaders {
-  @override
-  dynamic noSuchMethod(Invocation i) => null;
-}
-
-class _ImgRes extends Stream<List<int>> implements HttpClientResponse {
-  _ImgRes(this.b);
-  final List<int> b;
-  @override
-  int get statusCode => 200;
-  @override
-  int get contentLength => b.length;
-  @override
-  HttpClientResponseCompressionState get compressionState => HttpClientResponseCompressionState.notCompressed;
-  @override
-  StreamSubscription<List<int>> listen(void Function(List<int>)? onData, {Function? onError, void Function()? onDone, bool? cancelOnError}) =>
-      Stream<List<int>>.value(b).listen(onData, onError: onError, onDone: onDone, cancelOnError: cancelOnError);
-  @override
-  dynamic noSuchMethod(Invocation i) => null;
+Future<void> settle(WidgetTester t, {int rounds = 10}) async {
+  for (var i = 0; i < rounds; i++) {
+    await t.runAsync(() => Future.delayed(const Duration(milliseconds: 400)));
+    for (var j = 0; j < 3; j++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+  }
 }
 
 Future<void> snap(WidgetTester t, String name) async {
-  for (var i = 0; i < 8; i++) { await t.pump(const Duration(milliseconds: 250)); }
-  await t.runAsync(() => Future.delayed(const Duration(milliseconds: 300)));
-  for (var i = 0; i < 4; i++) { await t.pump(const Duration(milliseconds: 250)); }
+  await settle(t, rounds: 3);
   final ro = t.renderObject(find.byKey(const Key('shot'))) as RenderRepaintBoundary;
   await t.runAsync(() async {
     final img = await ro.toImage(pixelRatio: 3);
     final bd = await img.toByteData(format: ui.ImageByteFormat.png);
-    File('/downloads/ig/$name.png').writeAsBytesSync(bd!.buffer.asUint8List());
+    File('/downloads/shots/$name.png').writeAsBytesSync(bd!.buffer.asUint8List());
     img.dispose();
   });
-  print('WROTE /downloads/ig/$name.png');
+  print('SNAP $name :: ' + t.widgetList<Text>(find.byType(Text)).map((w) => w.data ?? '').where((x) => x.isNotEmpty).take(22).join(' | '));
 }
 
-Future<void> boot(WidgetTester t) async {
-  FlutterSecureStorage.setMockInitialValues({});
-  await s.loadFonts();
-  s.shotThumb = 'https://img.test';
-  debugDisableShadows = false;
-  addTearDown(() { s.shotThumb = null; debugDisableShadows = true; });
-  final a = await s.signedApi();
-  t.view.physicalSize = const Size(1080, 2400);
-  t.view.devicePixelRatio = 3;
-  addTearDown(t.view.reset);
-  await t.pumpWidget(RepaintBoundary(
-    key: const Key('shot'),
-    child: MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      home: Gate(a),
-    ),
-  ));
-  // the trial hero animates forever, so settling can never finish: pump a fixed beat instead
-  try {
-    await t.pumpAndSettle(const Duration(milliseconds: 150), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 2));
-  } catch (_) {
-    await t.pump(const Duration(milliseconds: 600));
-  }
+Future<Api> liveApi() async {
+  final pw = File('/downloads/shop_temp_password.txt').readAsStringSync().trim();
+  final r = await http.post(Uri.parse('$base/v1/auth/login'),
+      headers: {'content-type': 'application/json'},
+      body: jsonEncode({'email': 'sasiidimi+shoptest@gmail.com', 'password': pw}));
+  if (r.statusCode != 200) throw StateError('login ${r.statusCode}');
+  final j = jsonDecode(r.body) as Map;
+  final a = Api(base);
+  await a.write('access', j['access_token'] as String);
+  await a.write('refresh', j['refresh_token'] as String?);
+  await a.restore();
+  return a;
 }
 
 void main() {
-  tearDown(() {
-    s.planLocked = false;
-    s.planSubscribe = false;
-    s.planStateOverride = '';
-    s.planExtra = const {};
+  setUpAll(() async {
+    await s.loadFonts();
   });
 
-  testWidgets('plan: trial start', (t) async {
-    await HttpOverrides.runZoned(() async {
-      s.planLocked = true;
-      s.planSubscribe = true;
-      s.planStateOverride = 'pending';
-      await boot(t);
-      await snap(t, 'phone_plan_trial');
-    }, createHttpClient: (_) => _ImgClient());
-  });
+  testWidgets('plan offer', (t) async {
+    HttpOverrides.global = null;
+    FlutterSecureStorage.setMockInitialValues({});
+    debugDisableShadows = false;
+    addTearDown(() => debugDisableShadows = true);
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final a = (await t.runAsync(liveApi))!;
+    await t.pumpWidget(RepaintBoundary(
+      key: const Key('shot'),
+      child: MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: Gate(a)),
+    ));
+    await settle(t, rounds: 16);
+    await snap(t, pfx + 'store');
 
-  testWidgets('plan: choose a plan', (t) async {
-    await HttpOverrides.runZoned(() async {
-      s.planLocked = true;
-      s.planSubscribe = true;
-      await boot(t);
-      await snap(t, 'phone_plan_choose');
-    }, createHttpClient: (_) => _ImgClient());
+    // Settings: the plan line lives under "Your plan"
+    if (find.text('Settings').evaluate().isNotEmpty) {
+      await t.tap(find.text('Settings').last);
+      await settle(t, rounds: 6);
+      final sc = find.byType(Scrollable);
+      if (sc.evaluate().isNotEmpty) {
+        await t.drag(sc.first, const Offset(0, -700));
+        await settle(t, rounds: 4);
+      }
+      await snap(t, pfx + 'settings_plan');
+    }
+
+    // Products must still open when the free days are over
+    if (find.text('Products').evaluate().isNotEmpty) {
+      await t.tap(find.text('Products').last);
+      await settle(t, rounds: 6);
+      await snap(t, pfx + 'products');
+    }
   });
 }

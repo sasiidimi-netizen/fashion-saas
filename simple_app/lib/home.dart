@@ -120,6 +120,9 @@ class Shop {
 
   /// Plan billing state from the server: pending (no mandate yet), trial, active, past_due, expired.
   String planState = '';
+
+  /// The 20 free days are over: the shop stays open and the seller is asked to pay, never locked out.
+  bool planNudge = false;
   int planDaysLeft = 0;
 
   /// Next debit date, or the trial end date during the trial. ISO text from the server.

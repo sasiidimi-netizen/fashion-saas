@@ -120,6 +120,7 @@ class _StoreTabState extends State<StoreTab> {
           final pl = j['plan'];
           if (pl is Map) {
             widget.shop.locked.value = pl['locked'] == true;
+            widget.shop.planNudge = pl['nudge'] == true;
             widget.shop.subscribeAvailable = pl['subscribe'] == true;
             widget.shop.needsSetup.value = pl['needs_setup'] == true;
             widget.shop.planState = '${pl['state'] ?? ''}';
@@ -523,28 +524,43 @@ class _StoreTabState extends State<StoreTab> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (err != null) Card1(child: Text(err!)),
+                // Day 20 is a nudge, not a lock: the shop, its products and its orders stay open and
+                // the seller is asked to pick a plan. No price here - the price belongs on the plan card.
                 if (plan != null && plan['state'] == 'expired')
                   Card1(
-                    child: Row(
+                    key: const Key('plan_nudge'),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          plan['state'] == 'expired'
-                              ? Icons.lock_clock_outlined
-                              : Icons.timer_outlined,
-                          color: plan['state'] == 'expired'
-                              ? const Color(0xFF8E0B21)
-                              : mut,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            plan['state'] == 'expired'
-                                ? t('expired')
-                                : '${plan['days_left']} ${t('daysleft')}',
-                            style: const TextStyle(
-                              fontSize: Tx.h3,
-                              fontWeight: FontWeight.w600,
+                        Row(
+                          children: [
+                            const Icon(Icons.timer_outlined, color: Color(0xFF8E0B21)),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'Your 20 free days are over',
+                                style: const TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700),
+                              ),
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Your shop is still open and your products and orders are safe. Choose a plan to keep it running.',
+                          style: TextStyle(fontSize: Tx.body, height: 1.4, color: mut),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 44,
+                          child: FilledButton(
+                            key: const Key('plan_nudge_btn'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: ink,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            onPressed: () => widget.shop.openTab(3),
+                            child: const Text('See plans', style: TextStyle(fontSize: Tx.h3, fontWeight: FontWeight.w700)),
                           ),
                         ),
                       ],
