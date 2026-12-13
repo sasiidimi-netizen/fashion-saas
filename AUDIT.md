@@ -355,3 +355,15 @@ Test data added to the test shop: orders #8 (Audit Browser, Rs 1,699, Indigo Kur
 - The plan gate is per screen: with `status='pending'` (the ₹2 not paid yet) the Store dashboard opens
   but Products and Orders show "Start your shop / Start with Rs 2", and the trial only starts after
   that payment. That matches the gate copy. The test shop's row is back to `pending`.
+
+## Observation: the /s/<slug> hand-off to the surge copy is inconsistent
+
+`/s/nila-studio` answers 302 to `https://nila-studio.surge.sh/`, but `/s/retro-dcf4` and
+`/s/fashion-hub-463c` answer 200 and serve the worker-rendered page, although all three shops have a
+published front row (`store_fronts.published_hash<>''`, `moved_to=''`) and all three surge pages answer
+200 to a HEAD from here. The hand-off in `worker.ts` is best-effort: it HEADs the surge host with a
+1.5 s abort and falls back to the worker page if that fails, and it memoises the answer for 60 s per
+isolate. So those two are most likely timing out or being refused from Cloudflare's edge, not a data
+problem. The shop itself renders correctly either way (`RETRO`, 2 active products, 3 categories, not
+paused; `/s/retro-dcf4` 200). Left alone: changing it would change which page his customers land on,
+and both pages show the same classic template.
