@@ -367,3 +367,18 @@ isolate. So those two are most likely timing out or being refused from Cloudflar
 problem. The shop itself renders correctly either way (`RETRO`, 2 active products, 3 categories, not
 paused; `/s/retro-dcf4` 200). Left alone: changing it would change which page his customers land on,
 and both pages show the same classic template.
+
+## What the 44 failing app tests actually are
+
+Not crashes and not runtime bugs: stale expectations against UI that has since changed. Samples from
+the run:
+- `Found 0 widgets with text "My Store"` (twice) - the shop-name text the test looks for is gone.
+- `Expected: contains '2 x Cotton Kurta (M, Blue)...'` / `Actual: <null>` - the order text helper
+  returned null, so the test never got an order to inspect.
+- `Found 0 widgets with text "Why cancel?"` - the cancel-reason sheet the test drives is not the
+  current one.
+- `Found 0 widgets with key 'del_cat'` and `key 'sizerow_S'` - keys the tests tap no longer exist.
+
+So the suite has rotted against the UI rather than exposing user-facing breakage. Fixing it means
+re-pointing ~44 tests at the current widgets, which is a job of its own; it is worth doing before the
+next round of UI work, not something to rush at the end of this one.
