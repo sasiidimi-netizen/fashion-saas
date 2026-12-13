@@ -341,3 +341,17 @@ Two things came out of it:
 
 Test data added to the test shop: orders #8 (Audit Browser, Rs 1,699, Indigo Kurta now sold out) and
 #9 (Audit Token, Rs 899, Block Print Dupatta).
+
+## Large text and tablet
+
+- Text scale 1.3 on a 360x800 phone: Products and Orders both hold. Product titles truncate with an
+  ellipsis (two columns at 1.3x), prices, "Only 5 left", the "Sold out" badge, the order card's
+  WhatsApp/Call/Confirm/Cancel buttons and the delivery address all stay readable and unclipped, and
+  the selected chip ("All", "Pending") is fully visible with the row scrolling. Frames
+  `/downloads/shots/x_products.png`, `x_orders.png`.
+- Tablet 1024x1366: the app keeps the phone layout with a two-column grid, so the cards are very
+  large. That is by design - `deskLayout` in `lib/desktop/desk.dart` is gated on `kIsWeb`, so the
+  desktop layout only ever appears in the browser build. Worth knowing, not a defect for a phone app.
+- The plan gate is per screen: with `status='pending'` (the ₹2 not paid yet) the Store dashboard opens
+  but Products and Orders show "Start your shop / Start with Rs 2", and the trial only starts after
+  that payment. That matches the gate copy. The test shop's row is back to `pending`.
