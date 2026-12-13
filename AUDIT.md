@@ -320,3 +320,24 @@ Auth errors: OTP send with a malformed or missing email 400; register with a 3-c
 (minimum 10); register with a wrong code 401 `otp_required`; register with an email that already has an
 account also 401 `otp_required` (no "this email exists" answer, so the endpoint does not confirm
 accounts); a junk refresh token 401 `invalid_refresh`; a junk Google token 400.
+
+## Buyer checkout end to end (real browser, 2026-12-13 07:28-07:30)
+
+Walked the storefront in the cloud browser on the test shop: home (categories, featured products with
+prices, discounts and stock counts) -> product page (breadcrumb, price, 26% OFF, "Only 1 left", quantity
+stepper, ADD TO CART / BUY NOW) -> BUY NOW -> checkout (details, delivery vs pickup, address, pincode,
+cash on delivery, notes, order summary, "PLACE ORDER · Rs 1,699") -> filled the form -> order #8 placed,
+confirmation shows items, totals, delivery address and "what happens next".
+
+Two things came out of it:
+- The product I bought went to "Sold out" on the storefront straight after (stock 1 -> 0), and the page
+  switched to "SOLD OUT" buttons. Correct.
+- **Bug found and fixed**: the confirmation screen's "View this order" link had no `?t=` token, so the
+  buyer's own order page showed "Delivery address is hidden on this link" - the privacy fix had taken
+  the address away from the buyer too. Cause: the client built `last` from the order reply without
+  copying `order_token`. Fixed in `src/lite_ui.ts`, deployed (version e57ea231). Verified with order #9:
+  the link now ends `?t=k5OqsQTW...` and clicking it shows "Audit Token ... Deliver to: 33 Token Lane,
+  Kalpetta, Kerala, PIN 673121" and the progress timeline.
+
+Test data added to the test shop: orders #8 (Audit Browser, Rs 1,699, Indigo Kurta now sold out) and
+#9 (Audit Token, Rs 899, Block Print Dupatta).
