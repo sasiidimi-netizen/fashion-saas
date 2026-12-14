@@ -630,3 +630,9 @@ At 390 the Sales card header put "See report" and the 7 days / 30 days switch on
 title, and the switch answered by breaking "7 days" and "30 days" each onto two lines. A segmented label
 now never wraps, and a card header wraps its action under the title when the two do not fit. At 1440 the
 action still sits on the right of the same row, checked side by side before and after.
+
+## Storefront on a phone had no way to jump
+The rail of seven sections (Brand, Look, Store details, Order types, Categories, Payments, Share) is
+hidden below lg, so on a phone the page was one long scroll with no navigation. It is now a scrollable
+chip row under the head: 628px of chips in a 390px viewport, the current section drawn in ink. Checked by
+tapping Share on the rendered page: it jumps to that section.

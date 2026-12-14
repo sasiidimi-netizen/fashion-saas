@@ -202,6 +202,10 @@ export default function Storefront() {
       />
       </div>
 
+      <div className="-mx-3 mb-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:-mx-6 sm:px-6 lg:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <StorefrontNav variant="chips" />
+      </div>
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[200px_1fr]">
         <nav className="hidden lg:block">
           <StorefrontNav />
@@ -472,7 +476,7 @@ function Section({ id, title, subtitle, action, children }: { id: string; title:
   );
 }
 
-function StorefrontNav() {
+function StorefrontNav({ variant = 'rail' }: { variant?: 'rail' | 'chips' }) {
   const [active, setActive] = useState(SECTIONS[0].id);
   useEffect(() => {
     let raf = 0;
@@ -497,6 +501,20 @@ function StorefrontNav() {
     window.addEventListener('resize', onScroll);
     return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); if (raf) cancelAnimationFrame(raf); };
   }, []);
+  // A phone gets the same seven sections as one scrollable chip row: the rail is hidden below lg,
+  // and without this the page was one long scroll with no way to jump to Payments or Share.
+  if (variant === 'chips') {
+    return (
+      <>
+        {SECTIONS.map((x) => (
+          <a key={x.id} href={`#${x.id}`} aria-current={active === x.id ? 'true' : undefined}
+            className={active === x.id
+              ? 'shrink-0 whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-white'
+              : 'shrink-0 whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-ink2 ring-1 ring-inset ring-line hover:text-ink'}>{x.label}</a>
+        ))}
+      </>
+    );
+  }
   return (
     <div className="sticky top-20 space-y-0.5">
       {SECTIONS.map((x) => (
