@@ -636,3 +636,10 @@ The rail of seven sections (Brand, Look, Store details, Order types, Categories,
 hidden below lg, so on a phone the page was one long scroll with no navigation. It is now a scrollable
 chip row under the head: 628px of chips in a 390px viewport, the current section drawn in ink. Checked by
 tapping Share on the rendered page: it jumps to that section.
+
+## Settings, when the plan read fails
+With /lite answering 500 the plan card sat on "Status Trial", "Renews —", "Plan price —" and a receipts line
+reading "loading" forever. Dashes that never fill in read as a plan with no price, not as a read that did
+not happen. The card now says "The plan could not be read just now. Nothing has changed on your shop."
+with a Try again, and the receipts row stops pretending to load. Checked both ways: with the read failing
+and with it healthy, on the rendered page.
