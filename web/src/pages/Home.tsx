@@ -143,7 +143,14 @@ export default function Home() {
           </Card>
 
           <Card>
-            <CardHead title="Your store" subtitle="Live and taking orders" action={<Badge tone="ok" dot>Live</Badge>} />
+            {/* The badge and the line under it come from the store's own status, so the card cannot
+                say "Live" in one place and "not published yet" in another. */}
+            <CardHead
+              title="Your store"
+              subtitle={store?.status === 'published' ? 'Live and taking orders' : store?.status === 'paused' ? 'Paused, not taking orders' : 'Not live yet'}
+              action={store?.status === 'published'
+                ? <Badge tone="ok" dot>Live</Badge>
+                : store?.status === 'paused' ? <Badge tone="warn" dot>Paused</Badge> : <Badge tone="muted" dot>Draft</Badge>} />
             <div className="mt-3 flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-surface2 text-sm font-bold text-ink2 ring-1 ring-inset ring-line">
                 {settings.logo_url ? <img src={settings.logo_url} alt="" className="h-full w-full object-cover" /> : (store?.name ?? 'S').slice(0, 1)}
@@ -155,7 +162,11 @@ export default function Home() {
             </div>
             <div className="mt-3">
               {host ? <CopyField value={`https://${host}`} label="Copy store link" /> : (
-                <p className="rounded-btn bg-surface2 px-3 py-2 text-2xs leading-relaxed text-ink2">Your shop page is not published yet. It goes live on its own once you finish the storefront details.</p>
+                <p className="rounded-btn bg-surface2 px-3 py-2 text-2xs leading-relaxed text-ink2">
+                  {store?.status === 'published'
+                    ? 'Your shop is live. The link for it is not available here yet.'
+                    : 'Your shop page is not published yet. It goes live on its own once you finish the storefront details.'}
+                </p>
               )}
             </div>
             <div className="mt-2 flex gap-2">

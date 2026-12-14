@@ -617,3 +617,10 @@ range picked above them: Best day, Average day, Days with a sale.
 
 Average day first came out as "Rs 679.60". The house rule is whole rupees, so it rounds to the rupee
 before formatting: Rs 680. Checked on the rendered page, not in the source.
+
+## The store card said Live and "not published yet" at the same time
+On Home the card carried a green Live badge and, two lines down, "Your shop page is not published yet".
+Both were hardcoded. They are now read from the store's own status: published shows Live and "Live and
+taking orders", paused shows Paused, anything else shows Draft. When the store is published but no link
+has been assigned yet, the line says "Your shop is live. The link for it is not available here yet."
+instead of claiming the shop is not published. Checked on the rendered page.
