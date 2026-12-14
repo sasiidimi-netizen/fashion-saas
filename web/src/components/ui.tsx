@@ -67,7 +67,9 @@ export function Card({ className, children, pad = true, id }: { className?: stri
 
 export function CardHead({ title, subtitle, action, className }: { title: ReactNode; subtitle?: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cx('flex items-start justify-between gap-4', className)}>
+    // flex-wrap lets a wide action (a range switch, two buttons) drop under the title on a phone
+    // instead of squeezing its labels onto two lines.
+    <div className={cx('flex flex-wrap items-start justify-between gap-x-4 gap-y-2', className)}>
       <div className="min-w-0">
         <h2 className="text-lg font-semibold tracking-normal text-ink">{title}</h2>
         {subtitle && <p className="mt-0.5 text-xs text-ink2">{subtitle}</p>}
@@ -189,7 +191,7 @@ export function Segmented<T extends string>({ value, onChange, options, size = '
     <div className="inline-flex rounded-btn bg-black/[.06] p-0.5">
       {options.map((o) => (
         <button key={o.value} onClick={() => onChange(o.value)}
-          className={cx('rounded-lg font-semibold transition-all', size === 'sm' ? 'h-6 px-2 text-2xs' : 'h-8 px-2.5 text-xs',
+          className={cx('whitespace-nowrap rounded-lg font-semibold transition-all', size === 'sm' ? 'h-6 px-2 text-2xs' : 'h-8 px-2.5 text-xs',
             value === o.value ? 'bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,.12)]' : 'text-ink2 hover:text-ink')}>
           {o.label}
         </button>

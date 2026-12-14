@@ -624,3 +624,9 @@ Both were hardcoded. They are now read from the store's own status: published sh
 taking orders", paused shows Paused, anything else shows Draft. When the store is published but no link
 has been assigned yet, the line says "Your shop is live. The link for it is not available here yet."
 instead of claiming the shop is not published. Checked on the rendered page.
+
+## The range switch on a phone broke its own labels
+At 390 the Sales card header put "See report" and the 7 days / 30 days switch on the same line as the
+title, and the switch answered by breaking "7 days" and "30 days" each onto two lines. A segmented label
+now never wraps, and a card header wraps its action under the title when the two do not fit. At 1440 the
+action still sits on the right of the same row, checked side by side before and after.
