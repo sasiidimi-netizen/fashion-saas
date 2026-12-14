@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Check, CreditCard, KeyRound, LogOut, Receipt, Store } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
+import { startPlanPayment } from '../lib/planPay';
 import { useAuth } from '../lib/auth';
 import { planLabel, storefrontHost, useStore } from '../lib/store';
 import { inr, plural, when } from '../lib/format';
-import { Badge, Button, Card, CardHead, Field, Input, PageHead, useToast } from '../components/ui';
+import { Badge, Button, Card, CardHead, Field, Input, PageHead, Skeleton, useToast } from '../components/ui';
 
 const EVENT_LABEL: Record<string, string> = {
   trial_started: 'Trial started', trial_ended: 'Trial ended', renewed: 'Plan renewed', plan_renewed: 'Plan renewed',
@@ -23,12 +24,12 @@ export default function Account() {
   const [confirm, setConfirm] = useState('');
 
   const pl = planLabel(plan);
+  // Nothing on this page may print a zero it has not read yet: Rs 0 a month and "none yet" are
+  // answers, and until the shop answers they are not true.
+  const liteReady = Object.keys(lite ?? {}).length > 0;
   // plan.receipts is a list of plan events, not money. Real receipts are the payments the worker returns.
   const planEvents: { type?: string; at?: string }[] = (lite as any)?.plan?.receipts ?? [];
   const payments: any[] = (lite as any)?.payments ?? [];
-  const upi = (lite as any)?.pay?.upi_id as string | undefined;
-  const payee = (lite as any)?.pay?.payee as string | undefined;
-  const [copied, setCopied] = useState(false);
 
   const changePw = useMutation({
     mutationFn: () => api('POST', '/v1/account/password', { current: cur, next }),
@@ -36,27 +37,43 @@ export default function Account() {
     onError: (e: any) => toast.push((e as ApiError).message || 'Could not change the password', 'bad'),
   });
 
+  // Paying the plan by card. The price shown is the plan's own price from the server, never a literal.
+  const planPrice = Number((lite as any)?.plan?.price_paise ?? 0);
+  const planState = String((plan as any)?.state ?? '');
+  const canPay = liteReady && planPrice > 0 && (planState === 'expired' || planState === 'pending');
+  const [paying, setPaying] = useState(false);
+  const [payLine, setPayLine] = useState('');
+  async function payPlan() {
+    if (!store) return;
+    setPaying(true);
+    setPayLine('');
+    const r = await startPlanPayment(store.id);
+    if (r.kind === 'go') { window.location.assign(r.url); return; }
+    setPaying(false);
+    setPayLine(r.message);
+  }
+
   const mismatch = !!next && !!confirm && next !== confirm;
   const canSave = cur.length > 0 && next.length >= 10 && next === confirm;
 
   return (
     <div className="fade-up">
-      <PageHead title="Settings" subtitle={store ? store.name : ''} />
+      <PageHead title="Settings" subtitle={`${store?.name ?? ''} · the same login as the phone app`} />
 
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <Card>
           <CardHead title="Plan" subtitle="Shopmate for one shop" action={<Badge tone={plan?.state === 'active' ? 'ok' : plan?.state === 'expired' ? 'bad' : 'warn'} dot>{pl.name}</Badge>} />
           <div className="mt-3 space-y-2 text-sm">
             <div className="flex justify-between gap-4"><span className="text-ink2">Status</span><span className="font-medium">{pl.note || 'Trial'}</span></div>
             <div className="flex justify-between gap-4"><span className="text-ink2">{plan?.state === 'trial' ? 'Trial ends' : 'Renews'}</span><span className="font-medium">{plan && (plan as any).renews_at ? when((plan as any).renews_at) : '—'}</span></div>
-            <div className="flex justify-between gap-4"><span className="text-ink2">Plan price</span><span className="tnum font-medium">{inr((lite as any)?.plan?.price_paise ?? 0)} / month</span></div>
+            <div className="flex justify-between gap-4"><span className="text-ink2">Plan price</span><span className="tnum font-medium">{liteReady ? `${inr((lite as any)?.plan?.price_paise ?? 0)} / month` : '—'}</span></div>
           </div>
 
           <div className="mt-4 border-t border-line pt-3">
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-2 text-xs font-semibold text-ink"><Receipt size={13} className="text-mut" /> Receipts</h3>
-              <span className="text-2xs text-mut">{payments.length ? plural(payments.length, 'receipt') : 'none yet'}</span>
+              <span className="text-2xs text-mut">{!liteReady ? 'loading' : payments.length ? plural(payments.length, 'receipt') : 'none yet'}</span>
             </div>
             {payments.length ? (
               <div className="mt-2 space-y-1.5">
@@ -72,31 +89,30 @@ export default function Account() {
                   </div>
                 ))}
               </div>
+            ) : !liteReady ? (
+              <div className="mt-2 space-y-1.5"><Skeleton className="h-6 w-full" /><Skeleton className="h-6 w-2/3" /></div>
             ) : (
               <p className="mt-2 rounded-btn bg-surface2 p-3 text-2xs leading-relaxed text-ink2">
                 No payments yet, so there is nothing to receipt. {plan?.state === 'trial' && (plan as any).renews_at ? `Your trial runs until ${when((plan as any).renews_at)}. ` : ''}
                 When a plan payment is confirmed, the date, amount and reference appear here.
               </p>
             )}
-            {/* Read-only copy of what the phone app shows in Settings (settings.dart): the same sentence,
-                the same UPI id with the payee in brackets, and a copy button. No reference field here yet. */}
-            {upi ? (
+            {canPay ? (
               <div className="mt-3 rounded-btn bg-surface2 p-3">
-                <p className="text-2xs text-ink2">Pay {inr((lite as any)?.pay?.amount_paise ?? 0)} by UPI, then send the reference number</p>
-                <div className="mt-1.5 flex items-center justify-between gap-2">
-                  <span className="select-all text-sm font-semibold text-ink">{upi}{payee ? `  (${payee})` : ''}</span>
-                  <button onClick={() => { void navigator.clipboard?.writeText(upi); setCopied(true); window.setTimeout(() => setCopied(false), 1500); }}
-                    className="shrink-0 rounded-btn bg-white px-2.5 py-1 text-2xs font-semibold text-ink2 shadow-card ring-1 ring-inset ring-line">
-                    {copied ? 'Copied' : 'Copy'}
-                  </button>
-                </div>
+                <Button variant="primary" className="w-full" loading={paying} onClick={() => void payPlan()}>
+                  <CreditCard size={13} /> Pay {inr(planPrice)}
+                </Button>
+                <p className="mt-1.5 text-2xs leading-relaxed text-ink2">
+                  Opens Cashfree's own checkout. Your plan changes only after the payment reaches us, never before.
+                </p>
+                {payLine ? <p className="mt-1.5 text-2xs leading-relaxed text-bad">{payLine}</p> : null}
               </div>
             ) : null}
-            <p className="mt-2 text-2xs leading-relaxed text-mut">Paying from the phone app keeps this plan in step.</p>
           </div>
 
         </Card>
 
+        <div className="space-y-4">
         <Card>
           <CardHead title="Password" subtitle="Same login as the phone app" action={<KeyRound size={15} className="text-mut" />} />
           <div className="mt-3 space-y-2.5">
@@ -112,11 +128,13 @@ export default function Account() {
           <div className="mt-3 space-y-2 text-sm">
             <div className="flex justify-between gap-4"><span className="text-ink2">Signed in on</span><span className="truncate font-medium">{email || 'this device'}</span></div>
             <div className="flex justify-between gap-4"><span className="text-ink2">Shop</span><span className="truncate font-medium">{store?.name}</span></div>
-            <div className="flex justify-between gap-4"><span className="text-ink2">Store link</span>{frontUrl ? <a href={frontUrl} target="_blank" rel="noreferrer" className="truncate font-medium underline decoration-line underline-offset-2 hover:text-ink">{host}</a> : <span className="truncate font-medium">{host}</span>}</div>
+            <div className="flex justify-between gap-4"><span className="text-ink2">Store link</span>{frontUrl ? <a href={frontUrl} target="_blank" rel="noreferrer" className="truncate font-medium underline decoration-line underline-offset-2 hover:text-ink">{host}</a> : <span className="truncate font-medium">{liteReady ? 'Not published yet' : '—'}</span>}</div>
           </div>
           <Button variant="secondary" className="mt-4" onClick={signOut}><LogOut size={13} /> Sign out</Button>
         </Card>
+        </div>
       </div>
+
     </div>
   );
 }

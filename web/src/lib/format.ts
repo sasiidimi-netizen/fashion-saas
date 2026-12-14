@@ -1,11 +1,20 @@
+// Exactly the app's rupees() in simple_app/lib/api.dart, so one number reads the same on both
+// surfaces: "Rs 20,388", no decimals when the paise are zero, Indian grouping.
 export function inr(paise: number | null | undefined): string {
-  const v = Number(paise ?? 0) / 100;
-  const whole = Math.trunc(Math.abs(v));
-  const frac = Math.round((Math.abs(v) - whole) * 100);
+  const p = Math.trunc(Number(paise ?? 0));
+  const neg = p < 0;
+  const a = Math.abs(p);
+  const whole = Math.trunc(a / 100), frac = a % 100;
   const s = String(whole);
-  let out = s.length <= 3 ? s : s.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + s.slice(-3);
-  if (frac) out += '.' + String(frac).padStart(2, '0');
-  return (v < 0 ? '-' : '') + '₹' + out;
+  let out = s;
+  if (s.length > 3) {
+    let rest = s.slice(0, s.length - 3);
+    const parts: string[] = [];
+    while (rest.length > 2) { parts.unshift(rest.slice(rest.length - 2)); rest = rest.slice(0, rest.length - 2); }
+    if (rest) parts.unshift(rest);
+    out = parts.join(',') + ',' + s.slice(s.length - 3);
+  }
+  return (neg ? '-Rs ' : 'Rs ') + out + (frac === 0 ? '' : '.' + String(frac).padStart(2, '0'));
 }
 const IST = 'Asia/Kolkata';
 export function when(iso?: string | null): string {

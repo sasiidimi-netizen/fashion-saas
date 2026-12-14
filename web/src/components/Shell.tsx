@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Mark } from './Mark';
 import { useQuery } from '@tanstack/react-query';
 import {
   Bell, Box, Check, ChevronDown, ExternalLink, Home, LogOut, Package, Search, Settings,
   ShoppingBag, Store, ArrowUpRight, Sparkles,
 } from 'lucide-react';
 import { api } from '../lib/api';
+import { inr } from '../lib/format';
 import { planLabel, storefrontHost, useStore } from '../lib/store';
 import { useAuth } from '../lib/auth';
 import { Badge, cx, IconButton } from './ui';
@@ -83,7 +85,7 @@ function QuickSearch() {
             <button key={o.id} onClick={() => go(`/orders/${o.id}`)} className="flex w-full items-center gap-2 rounded-btn px-2.5 py-2 text-left text-sm hover:bg-surface2">
               <span className="tnum font-semibold text-ink">#{o.number}</span>
               <span className="truncate text-ink2">{o.customer_name || 'Walk-in'}</span>
-              <span className="tnum ml-auto text-xs text-mut">₹{(o.total_paise / 100).toLocaleString('en-IN')}</span>
+              <span className="tnum ml-auto text-xs text-mut">{inr(o.total_paise)}</span>
             </button>
           ))}
           {products.length > 0 && <p className="px-2.5 pb-1 pt-2 text-2xs font-semibold uppercase tracking-wide text-mut">Products</p>}
@@ -114,6 +116,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const { unread } = useNotifications();
   const needsYou = (counts.new ?? 0) + (counts.preparing ?? 0) + (counts.ready ?? 0);
   const pl = planLabel(plan);
+  // Until the shop answers, the rail must not claim the plan is fine: "All features on" is a fact,
+  // not a placeholder.
+  const planKnown = !!plan;
   const host = storefrontHost(frontUrl);
 
   useEffect(() => { setMenu(false); }, [loc.pathname]);
@@ -127,7 +132,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen bg-bg">
       <aside className="fixed inset-y-0 left-0 z-20 flex w-[236px] flex-col bg-rail px-3 py-4 max-[1023px]:w-[68px] max-[1023px]:px-2 max-[839px]:hidden">
         <Link to="/" title="Shopmate" className="flex items-center gap-3 rounded-btn px-1.5 py-1 max-[1023px]:justify-center max-[1023px]:px-0">
-          <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-white text-[13px] font-bold text-ink">S</span>
+          <Mark size={28} />
           <span className="text-sm font-semibold tracking-[-.01em] text-white max-[1023px]:hidden">shopmate</span>
         </Link>
 
@@ -138,7 +143,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </span>
           <span className="min-w-0 flex-1 max-[1023px]:hidden">
             <span className="block truncate text-xs font-semibold text-white">{store?.name ?? 'Your store'}</span>
-            <span className="block truncate text-2xs text-railMut">{host}</span>
+            <span title={host} className="block select-text text-[10px] leading-tight tracking-[-0.01em] text-railMut">{host}</span>
           </span>
           <ChevronDown size={14} className={cx('text-railMut transition-transform max-[1023px]:hidden', menu && 'rotate-180')} />
         </button>
@@ -185,8 +190,8 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-2 text-2xs font-semibold text-white">
             <Sparkles size={12} /> {pl.name}
           </div>
-          <p className="mt-0.5 text-2xs text-railMut">{pl.note || 'All features on'}</p>
-          <Link to="/account" className="mt-2 flex items-center gap-1 text-2xs font-semibold text-white hover:underline">
+          <p className="mt-0.5 text-2xs text-railMut">{!planKnown ? '—' : pl.note || 'All features on'}</p>
+          <Link to="/account" className="-my-1 mt-1 flex min-h-[24px] items-center gap-1 py-1 text-2xs font-semibold text-white hover:underline">
             Manage plan <ArrowUpRight size={11} />
           </Link>
         </div>

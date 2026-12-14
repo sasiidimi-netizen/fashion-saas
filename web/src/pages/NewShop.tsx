@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Store } from 'lucide-react';
 import { api } from '../lib/api';
+import { Mark } from '../components/Mark';
 import { useAuth } from '../lib/auth';
 import { Button, Field, Input } from '../components/ui';
 
@@ -38,7 +39,7 @@ export default function NewShop() {
     <div className="flex min-h-screen items-center justify-center bg-bg px-6 py-12">
       <div className="w-full max-w-[420px]">
         <div className="mb-6 flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-ink text-[13px] font-bold text-white">S</span>
+          <Mark size={28} />
           <span className="text-sm font-semibold">shopmate</span>
         </div>
         <h1 className="text-xl font-semibold tracking-[-.01em]">Set up your shop</h1>

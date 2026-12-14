@@ -5,7 +5,7 @@ import { ArrowRight, BadgeCheck, Boxes, CircleDollarSign, Clock3, ExternalLink, 
 import { api } from '../lib/api';
 import { storefrontHost, useStore } from '../lib/store';
 import type { Order } from '../lib/types';
-import { inr, when } from '../lib/format';
+import { inr, plural, when } from '../lib/format';
 import { label, tone } from '../lib/status';
 import { AreaChart, BarList } from '../components/chart';
 import { Badge, Button, Card, CardHead, CopyField, Empty, LoadingRows, PageHead, Segmented, Skeleton, Stat, Td, Th, Table, Row } from '../components/ui';
@@ -79,14 +79,17 @@ export default function Home() {
             <Stat label="Sales today" value={d ? inr(d.today.total_paise) : dashQ.isError ? '—' : <Skeleton className="h-6 w-20" />} hint={d ? `${d.today.orders} order${d.today.orders === 1 ? '' : 's'}` : dashQ.isError ? 'could not load' : undefined} icon={<CircleDollarSign size={15} />} />
             <Stat label={`Sales last ${range} days`} value={s ? inr(s.total_paise) : <Skeleton className="h-6 w-20" />} delta={delta} hint={delta != null ? 'vs previous' : `in the last ${range} days`} icon={<BadgeCheck size={15} />} />
             <Stat label="Orders today" value={d ? d.today.orders : dashQ.isError ? '—' : <Skeleton className="h-6 w-10" />} hint={d ? `${d.total_orders} all time` : dashQ.isError ? 'could not load' : undefined} icon={<ShoppingBag size={15} />} />
-            <Stat label={`Orders last ${range} days`} value={s ? s.orders : <Skeleton className="h-6 w-10" />} hint={s && s.orders ? `avg ${inr(Math.round(s.total_paise / s.orders))}` : 'no orders yet'} icon={<Boxes size={15} />} />
+            <Stat label={`Orders last ${range} days`} value={s ? s.orders : <Skeleton className="h-6 w-10" />} hint={s && s.orders ? `avg ${inr(Math.round(s.total_paise / s.orders / 100) * 100)}` : 'no orders yet'} icon={<Boxes size={15} />} />
           </div>
 
           <Card>
             <CardHead
               title="Sales"
-              subtitle={s ? `${inr(s.total_paise)} from ${s.orders} order${s.orders === 1 ? '' : 's'}` : `Last ${range} days`}
-              action={<Segmented value={range} onChange={setRange} options={[{ value: '7', label: '7 days' }, { value: '30', label: '30 days' }]} />}
+              subtitle={s ? `${inr(s.total_paise)} from ${plural(s.orders, 'order')}` : `Last ${range} days`}
+              action={<div className="flex items-center gap-3">
+                <Link to="/analytics" className="whitespace-nowrap text-xs font-semibold text-ink2 hover:text-ink">See report</Link>
+                <Segmented value={range} onChange={setRange} options={[{ value: '7', label: '7 days' }, { value: '30', label: '30 days' }]} />
+              </div>}
             />
             <div className="mt-4">
               {rangeQ.isLoading ? <Skeleton className="h-[180px] w-full rounded-lg" />
@@ -102,7 +105,7 @@ export default function Home() {
             {dashQ.isLoading ? <LoadingRows rows={4} /> : dashQ.isError ? (
               <Empty title="Orders did not load" body="The shop is slow to answer right now. Nothing is lost." action={<Button variant="secondary" size="sm" onClick={() => void dashQ.refetch()}>Try again</Button>} />
             ) : !d?.recent?.length ? (
-              <Empty title="No orders yet" body="Share your store link on WhatsApp and Instagram. Orders land here." action={<Link to="/storefront"><Button variant="primary" size="sm">Get your link</Button></Link>} />
+              <Empty title="No orders yet" body="Share your shop link on WhatsApp and Instagram. Orders show up here as they come in." action={<Link to="/storefront"><Button variant="primary" size="sm">Get your link</Button></Link>} />
             ) : (
               <Table head={<tr><Th>Order</Th><Th>Customer</Th><Th>When</Th><Th className="text-right">Total</Th><Th>Status</Th></tr>}>
                 {d.recent.map((o) => (
@@ -121,7 +124,7 @@ export default function Home() {
 
         <div className="space-y-4">
           <Card>
-            <CardHead title="Needs you" subtitle={`${(counts.new ?? 0) + (counts.preparing ?? 0) + (counts.ready ?? 0)} things open`} />
+            <CardHead title="Needs you" subtitle={countsQ.isError ? 'Could not load' : `${(counts.new ?? 0) + (counts.preparing ?? 0) + (counts.ready ?? 0)} things open`} />
             <div className="mt-3 space-y-1.5">
               {[
                 { k: 'new', t: 'to confirm', icon: <Clock3 size={14} /> },
@@ -131,7 +134,7 @@ export default function Home() {
                 <Link key={r.k} to={`/orders?status=${r.k}`} className="flex items-center gap-3 rounded-btn px-2 py-2 hover:bg-surface2">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-black/[.05] text-ink2">{r.icon}</span>
                   <span className="text-sm text-ink">
-                    <span className="tnum font-semibold">{counts[r.k] ?? 0}</span> {r.t}
+                    <span className="tnum font-semibold">{countsQ.isError ? '—' : (counts[r.k] ?? 0)}</span> {r.t}
                   </span>
                   <ArrowRight size={13} className="ml-auto text-mut" />
                 </Link>
@@ -140,7 +143,14 @@ export default function Home() {
           </Card>
 
           <Card>
-            <CardHead title="Your store" subtitle="Live and taking orders" action={<Badge tone="ok" dot>Live</Badge>} />
+            {/* The badge and the line under it come from the store's own status, so the card cannot
+                say "Live" in one place and "not published yet" in another. */}
+            <CardHead
+              title="Your store"
+              subtitle={store?.status === 'published' ? 'Live and taking orders' : store?.status === 'paused' ? 'Paused, not taking orders' : 'Not live yet'}
+              action={store?.status === 'published'
+                ? <Badge tone="ok" dot>Live</Badge>
+                : store?.status === 'paused' ? <Badge tone="warn" dot>Paused</Badge> : <Badge tone="muted" dot>Draft</Badge>} />
             <div className="mt-3 flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-surface2 text-sm font-bold text-ink2 ring-1 ring-inset ring-line">
                 {settings.logo_url ? <img src={settings.logo_url} alt="" className="h-full w-full object-cover" /> : (store?.name ?? 'S').slice(0, 1)}
@@ -152,7 +162,11 @@ export default function Home() {
             </div>
             <div className="mt-3">
               {host ? <CopyField value={`https://${host}`} label="Copy store link" /> : (
-                <p className="rounded-btn bg-surface2 px-3 py-2 text-2xs leading-relaxed text-ink2">Your shop page is not published yet. It goes live on its own once you finish the storefront details.</p>
+                <p className="rounded-btn bg-surface2 px-3 py-2 text-2xs leading-relaxed text-ink2">
+                  {store?.status === 'published'
+                    ? 'Your shop is live. The link for it is not available here yet.'
+                    : 'Your shop page is not published yet. It goes live on its own once you finish the storefront details.'}
+                </p>
               )}
             </div>
             <div className="mt-2 flex gap-2">

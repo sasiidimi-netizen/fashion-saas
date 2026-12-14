@@ -18,7 +18,7 @@ export function AreaChart({ data, height = 200, format, className }: { data: Poi
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const W = Math.max(280, cw || 760), H = height, padL = 58, padR = 10, padT = 14, padB = 30;
+  const W = Math.max(280, cw || 760), H = height, padL = 68, padR = 10, padT = 14, padB = 30;
   const peak = Math.max(0, ...data.map((d) => d.value));
   const max = peak || 1;
   const plotW = W - padL - padR, plotH = H - padT - padB;
@@ -31,7 +31,14 @@ export function AreaChart({ data, height = 200, format, className }: { data: Poi
   const area = `${line} L ${x(data.length - 1).toFixed(1)} ${y(0)} L ${x(0).toFixed(1)} ${y(0)} Z`;
   // with no sales at all, one flat ₹0 label beats a ₹0.01 tick from rounding
   const ticks = peak ? [0, 0.5, 1].map((f) => Math.round(max * f)) : [0];
-  const labelEvery = Math.max(1, Math.ceil(data.length / 6));
+  // Which x labels get drawn, decided in pixels rather than by "every Nth point". Walking from the
+  // last point leftwards and keeping a label only when it clears the previous one by 72px means the
+  // last label can never be drawn on top of its neighbour, whatever the width or the range is.
+  const labelIdx: number[] = [];
+  for (let i = data.length - 1; i >= 0; i--) {
+    if (!labelIdx.length || x(labelIdx[labelIdx.length - 1]) - x(i) >= 72) labelIdx.push(i);
+  }
+  labelIdx.reverse();
 
   return (
     <div className={className} ref={wrap}>
@@ -46,29 +53,29 @@ export function AreaChart({ data, height = 200, format, className }: { data: Poi
           }}>
           <defs>
             <linearGradient id={`g${id}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#303030" stopOpacity="0.14" />
-              <stop offset="100%" stopColor="#303030" stopOpacity="0.01" />
+              <stop offset="0%" stopColor="#0D0D0D" stopOpacity="0.10" />
+              <stop offset="100%" stopColor="#0D0D0D" stopOpacity="0.01" />
             </linearGradient>
           </defs>
           {ticks.map((t, i) => (
             <g key={i}>
-              <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="#EDEDED" strokeWidth={1} />
-              <text x={padL - 8} y={y(t) + 3.5} textAnchor="end" fontSize={12} fill="#8A8A8A">
+              <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="#E8E8E8" strokeWidth={1} />
+              <text x={padL - 10} y={y(t) + 4} textAnchor="end" fontSize={11} fill="#5E5E5E" style={{ fontVariantNumeric: 'tabular-nums' }}>
                 {format(t)}
               </text>
             </g>
           ))}
           <path d={area} fill={`url(#g${id})`} />
-          <path d={line} fill="none" stroke="#303030" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          {data.map((d, i) => (i % labelEvery === 0 || i === data.length - 1) && (
-            <text key={d.label + i} x={x(i)} y={H - 8} textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'} fontSize={12} fill="#8A8A8A">
-              {d.label}
+          <path d={line} fill="none" stroke="#0D0D0D" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          {labelIdx.map((i) => (
+            <text key={data[i].label + i} x={x(i)} y={H - 8} textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'} fontSize={12} fill="#6E6E6E">
+              {data[i].label}
             </text>
           ))}
           {hover !== null && (
             <g>
               <line x1={x(hover)} x2={x(hover)} y1={padT} y2={y(0)} stroke="#C9C9C9" strokeWidth={1} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
-              <circle cx={x(hover)} cy={y(data[hover].value)} r={3.5} fill="#fff" stroke="#303030" strokeWidth={2} />
+              <circle cx={x(hover)} cy={y(data[hover].value)} r={3.5} fill="#fff" stroke="#0D0D0D" strokeWidth={2} />
             </g>
           )}
         </svg>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { Button, Field, Input } from '../components/ui';
+import { Mark } from '../components/Mark';
 import { markDemo } from '../lib/demo';
 
 export default function SignIn() {
@@ -18,6 +19,9 @@ export default function SignIn() {
   const [note, setNote] = useState<string | null>(null);
   const [demoBusy, setDemoBusy] = useState(false);
   const [demoErr, setDemoErr] = useState<string | null>(null);
+  // Google gets its own slot. It used to share the form's, so a closed Google window left a red line
+  // sitting directly above the Sign in button, and the next thing anyone typed looked like a failure.
+  const [googleErr, setGoogleErr] = useState<string | null>(null);
 
   // The account and the shop are decided on the server; nothing here chooses either.
   const openDemo = async () => {
@@ -36,12 +40,12 @@ export default function SignIn() {
   };
 
   const flip = (next: 'in' | 'up') => {
-    setMode(next); setErr(null); setNote(null); setCodeSent(false); setCode('');
+    setMode(next); setErr(null); setNote(null); setGoogleErr(null); setCodeSent(false); setCode('');
   };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setBusy(true); setErr(null); setNote(null);
+    setBusy(true); setErr(null); setNote(null); setGoogleErr(null);
     try {
       if (mode === 'in') await signIn(email.trim(), password);
       else await signUp(email, password, name, code.replace(/\D/g, ''));
@@ -75,7 +79,7 @@ export default function SignIn() {
     <div className="grid min-h-screen lg:grid-cols-[1fr_460px]">
       <div className="relative hidden flex-col justify-between bg-rail p-10 lg:flex">
         <div className="flex items-center gap-3">
-          <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-white text-[13px] font-bold text-ink">S</span>
+          <Mark size={28} />
           <span className="text-sm font-semibold text-white">shopmate</span>
         </div>
         <div className="max-w-md">
@@ -95,7 +99,7 @@ export default function SignIn() {
       <div className="flex items-center justify-center bg-surface px-6 py-12">
         <div className="w-full max-w-[340px]">
           <div className="mb-6 flex items-center gap-2 lg:hidden">
-            <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-ink text-[13px] font-bold text-white">S</span>
+            <Mark size={28} />
             <span className="text-sm font-semibold">shopmate</span>
           </div>
           <h2 className="text-xl font-semibold tracking-[-.01em]">{mode === 'in' ? 'Sign in' : 'Create your shop'}</h2>
@@ -139,16 +143,23 @@ export default function SignIn() {
           <div className="my-4 flex items-center gap-3 text-2xs text-mut">
             <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
           </div>
-          <Button variant="secondary" className="w-full" onClick={() => signInGoogle().catch((e) => setErr(e?.message || 'Google sign-in did not finish.'))}>
+          <Button variant="secondary" className="w-full" onClick={() => { setGoogleErr(null); signInGoogle().catch((e) => setGoogleErr(e?.message || 'Google sign-in did not finish. Use your email and password below.')); }}>
             Continue with Google
           </Button>
+          {googleErr && <p className="mt-2 rounded-btn bg-badSoft px-3 py-2 text-xs font-medium text-bad">{googleErr}</p>}
 
-          <div className="mt-6 rounded-card border border-dashed border-line bg-surface2/50 p-3.5">
-            <p className="text-2xs font-semibold uppercase tracking-[.08em] text-mut">Demo</p>
-            <p className="mt-1 text-2xs leading-relaxed text-ink2">Look around a sample shop with sample orders in it. It is read-only: nothing you do there is saved.</p>
-            <Button variant="secondary" size="sm" className="mt-2.5 w-full" loading={demoBusy} onClick={() => void openDemo()}>Open the demo shop</Button>
-            {demoErr && <p className="mt-2 text-2xs font-medium text-bad">{demoErr}</p>}
-          </div>
+          {/* The demo is only drawn where the server says the demo account is configured and its
+              password authenticates. A button that answers 502 is worse than no button: he opens
+              this screen first, and a dead control on it reads as a broken product. Builds set
+              VITE_DEMO=on only after the pair has been proven against the worker. */}
+          {import.meta.env.VITE_DEMO === 'on' && (
+            <div className="mt-6 rounded-card border border-dashed border-line bg-surface2/50 p-3.5">
+              <p className="text-2xs font-semibold uppercase tracking-[.08em] text-mut">Demo</p>
+              <p className="mt-1 text-2xs leading-relaxed text-ink2">Look around a sample shop with sample orders in it. It is read-only: nothing you do there is saved.</p>
+              <Button variant="secondary" size="sm" className="mt-2.5 w-full" loading={demoBusy} onClick={() => void openDemo()}>Open the demo shop</Button>
+              {demoErr && <p className="mt-2 text-2xs font-medium text-bad">{demoErr}</p>}
+            </div>
+          )}
           <p className="mt-6 text-2xs leading-relaxed text-mut">
             {mode === 'in' ? (
               <>New here? <button type="button" onClick={() => flip('up')} className="font-medium text-ink underline underline-offset-2">Create your shop</button>, or start in the Shopmate phone app and sign in here with the same details.</>

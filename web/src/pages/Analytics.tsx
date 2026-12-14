@@ -7,7 +7,7 @@ import { useStore } from '../lib/store';
 import { inr, plural } from '../lib/format';
 import { label } from '../lib/status';
 import { AreaChart, BarList } from '../components/chart';
-import { Badge, Button, Card, CardHead, Empty, PageHead, Segmented, Skeleton, Stat } from '../components/ui';
+import { Badge, Button, Card, CardHead, Empty, ErrorState, PageHead, Segmented, Skeleton, Stat } from '../components/ui';
 
 interface Sales { total_paise: number; orders: number; trend: { day: string; n: number; total_paise: number }[] }
 interface Dash { week: { total_paise: number; orders: number }; today: { total_paise: number; orders: number }; total_orders: number; top_products: { title: string; qty: number }[] }
@@ -43,10 +43,9 @@ export default function Analytics() {
 
   const s = rangeQ.data;
   const prev = prevQ.data;
-  const aov = s && s.orders ? Math.round(s.total_paise / s.orders) : 0;
-  const prevAov = prev && prev.orders ? Math.round(prev.total_paise / prev.orders) : 0;
+  const aov = s && s.orders ? Math.round(s.total_paise / s.orders / 100) * 100 : 0;
+  const prevAov = prev && prev.orders ? Math.round(prev.total_paise / prev.orders / 100) * 100 : 0;
   const pct = (a: number, b: number) => (b > 0 ? Math.round(((a - b) / b) * 100) : null);
-  const units = (dashQ.data?.top_products ?? []).reduce((a, p) => a + p.qty, 0);
   const repeat = useMemo(() => {
     const c = custQ.data?.customers ?? [];
     if (!c.length) return null;
@@ -60,7 +59,7 @@ export default function Analytics() {
     <div className="fade-up">
       <PageHead
         title="Analytics"
-        subtitle={s ? `${inr(s.total_paise)} from ${plural(s.orders, 'order')} in the last ${range} days` : 'Loading…'}
+        subtitle={s ? `${inr(s.total_paise)} from ${plural(s.orders, 'order')} in the last ${range} days` : rangeQ.isError ? 'Could not load' : 'Loading…'}
         actions={<Segmented value={range} onChange={setRange} options={[{ value: '7', label: '7 days' }, { value: '30', label: '30 days' }, { value: '90', label: '90 days' }]} />}
       />
 
@@ -73,16 +72,19 @@ export default function Analytics() {
 
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">
-          <CardHead title="Sales over time" subtitle={`Last ${range} days, IST days`} />
+          <CardHead title="Sales over time" subtitle={`Last ${range} days · IST`} />
           <div className="mt-4">
             {rangeQ.isLoading ? <Skeleton className="h-[220px] w-full rounded-lg" />
+              : rangeQ.isError ? <ErrorState title="Sales did not load" body="The shop did not answer just now." onRetry={() => void rangeQ.refetch()} busy={rangeQ.isFetching} />
               : <AreaChart height={220} data={(s?.trend ?? []).map((t) => ({ label: dayLabel(t.day), value: t.total_paise }))} format={inr} />}
           </div>
           <div className="mt-3 grid grid-cols-3 gap-3 border-t border-line pt-3 text-center">
             {[
               { l: 'Best day', v: s ? inr(Math.max(0, ...(s.trend ?? []).map((t) => t.total_paise))) : '—' },
-              { l: 'Orders with items', v: s ? `${(s.trend ?? []).filter((t) => t.n > 0).length} days` : '—' },
-              { l: 'Units sold', v: units || '—' },
+              // Every number in this strip describes the range picked above it. Average day is the
+              // range's sales spread over its days; the last cell counts the days that had a sale.
+              { l: 'Average day', v: s && (s.trend ?? []).length ? inr(Math.round(s.total_paise / (s.trend ?? []).length / 100) * 100) : '—' },
+              { l: 'Days with a sale', v: s ? plural((s.trend ?? []).filter((t) => t.n > 0).length, 'day') : '—' },
             ].map((x) => (
               <div key={x.l}>
                 <p className="tnum text-sm font-semibold">{x.v}</p>
@@ -95,9 +97,11 @@ export default function Analytics() {
         <Card>
           <CardHead title="Orders by status" subtitle="All time" />
           <div className="mt-3">
-            {countsQ.isLoading ? <Skeleton className="h-28 w-full" /> : statusRows.length ? <BarList rows={statusRows} /> : <Empty title="No orders yet" body="Once orders come in they show here." />}
+            {countsQ.isLoading ? <BarSkeleton rows={3} />
+              : countsQ.isError ? <p className="text-xs text-ink2">Could not load. <button type="button" onClick={() => void countsQ.refetch()} className="font-semibold text-ink underline underline-offset-2">Try again</button></p>
+              : statusRows.length ? <BarList rows={statusRows} /> : <Empty title="No orders yet" body="Once orders come in they show here." />}
           </div>
-          <Link to="/orders" className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-ink2 hover:text-ink">See orders <ArrowRight size={12} /></Link>
+          <Link to="/orders" className="mt-4 inline-flex min-h-[32px] items-center gap-1 text-xs font-semibold text-ink2 hover:text-ink">See orders <ArrowRight size={12} /></Link>
         </Card>
       </div>
 
@@ -105,12 +109,13 @@ export default function Analytics() {
         <Card>
           <CardHead title="Top products" subtitle="By units sold, all time" />
           <div className="mt-3">
-            {dashQ.isLoading ? <Skeleton className="h-32 w-full" />
+            {dashQ.isLoading ? <BarSkeleton rows={5} />
+              : dashQ.isError ? <p className="text-xs text-ink2">Could not load. <button type="button" onClick={() => void dashQ.refetch()} className="font-semibold text-ink underline underline-offset-2">Try again</button></p>
               : <BarList rows={(dashQ.data?.top_products ?? []).map((p) => ({ label: p.title, value: p.qty }))} format={(v) => `${v} sold`} />}
           </div>
         </Card>
         <Card>
-          <CardHead title="Best customers" subtitle="By what they have spent" action={<Link to="/customers" className="text-xs font-semibold text-ink2 hover:text-ink">All</Link>} />
+          <CardHead title="Best customers" subtitle="By what they have spent" action={<Link to="/customers" className="-my-2 inline-flex min-h-[32px] items-center px-1 text-xs font-semibold text-ink2 hover:text-ink">All</Link>} />
           <div className="mt-3 space-y-2">
             {(custQ.data?.customers ?? []).slice(0, 5).map((c) => (
               <div key={c.phone} className="flex items-center gap-3 rounded-btn px-1 py-1.5">
@@ -122,10 +127,28 @@ export default function Analytics() {
                 <span className="tnum ml-auto text-sm font-semibold">{inr(c.total_paise)}</span>
               </div>
             ))}
-            {custQ.isFetched && !(custQ.data?.customers ?? []).length && <p className="text-xs text-mut">No customers yet.</p>}
+            {custQ.isError && <p className="text-xs text-ink2">Could not load. <button type="button" onClick={() => void custQ.refetch()} className="font-semibold text-ink underline underline-offset-2">Try again</button></p>}
+            {custQ.isFetched && !custQ.isError && !(custQ.data?.customers ?? []).length && <p className="text-xs text-mut">No customers yet.</p>}
           </div>
         </Card>
       </div>
+    </div>
+  );
+}
+
+/** Loading bars that occupy the same height as the bar list they replace. */
+function BarSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <div className="space-y-2.5" aria-hidden>
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i}>
+          <div className="flex items-center justify-between gap-3">
+            <Skeleton className="h-3" style={{ width: `${58 - i * 7}%` }} />
+            <Skeleton className="h-3 w-6" />
+          </div>
+          <Skeleton className="mt-1.5 h-1.5 rounded-full" style={{ width: `${86 - i * 13}%` }} />
+        </div>
+      ))}
     </div>
   );
 }

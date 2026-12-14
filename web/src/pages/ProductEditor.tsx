@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ImagePlus, Plus, Trash2, X } from 'lucide-react';
+import { ArrowLeft, CloudOff, ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { useStore } from '../lib/store';
 import type { Product } from '../lib/types';
 import { inr } from '../lib/format';
-import { Badge, Button, Card, CardHead, Field, Input, Modal, PageHead, Select, Switch, TextArea, useToast } from '../components/ui';
+import { Badge, Button, ErrorState, Card, CardHead, Field, Input, Modal, PageHead, Select, Switch, TextArea, useToast } from '../components/ui';
 
 type Img = { id?: string; url: string; local?: File };
 
@@ -81,6 +81,13 @@ export default function ProductEditor() {
   const pricePaise = offerPaise ?? listPaise;
   const off = offerPaise && listPaise > offerPaise ? Math.round((1 - offerPaise / listPaise) * 100) : 0;
   const sizeTotal = useMemo(() => sizes.reduce((a, s) => a + Number(sizeStock[s] || 0), 0), [sizes, sizeStock]);
+  // Removing a size takes its stock row with it. Same control as removing a category: one icon at the end of
+  // the row, no dialog, and the consequence said once under the list.
+  const removeSize = (size: string) => {
+    setSizes((x) => x.filter((y) => y !== size));
+    setSizeStock((m) => { const next = { ...m }; delete next[size]; return next; });
+    touch();
+  };
   const valid = title.trim().length > 0 && pricePaise > 0 && (!offerPaise || offerPaise < listPaise);
 
   const save = useMutation({
@@ -184,6 +191,25 @@ export default function ProductEditor() {
     touch();
   };
 
+  // An editor that opens blank because the product never arrived is a trap: type a title and save
+  // and you have created a second product instead of editing the first.
+  if (!isNew && !loaded && productsQ.isFetched) {
+    const failed = productsQ.isError || !productsQ.data?.products.some((x) => x.id === id);
+    return (
+      <div className="fade-up">
+        <Link to="/products" className="mb-3 inline-flex items-center gap-1 text-xs font-semibold text-ink2 hover:text-ink"><ArrowLeft size={13} /> Products</Link>
+        <div className="rounded-card bg-surface ring-1 ring-line">
+          <ErrorState
+            title={failed ? 'This product did not load' : 'Loading the product'}
+            body={failed ? 'Editing stays closed so a save cannot create a duplicate. The product itself is untouched.' : 'One moment.'}
+            onRetry={failed ? () => void productsQ.refetch() : undefined}
+            busy={productsQ.isFetching}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="fade-up">
       <Link to="/products" className="mb-3 inline-flex items-center gap-1 text-xs font-semibold text-ink2 hover:text-ink"><ArrowLeft size={13} /> Products</Link>
@@ -202,6 +228,11 @@ export default function ProductEditor() {
           <Card>
             <CardHead title="Photos" subtitle="First photo is the cover. Up to 6." />
             <div className="mt-3 flex flex-wrap gap-3">
+              {imagesQ.isError && !images.length && (
+                <p className="mb-2 flex items-center gap-2 rounded-btn bg-badSoft px-3 py-2 text-2xs font-medium text-bad">
+                  <CloudOff size={13} /> The photos did not load. Saving will not touch them; reload this page before adding or removing any.
+                </p>
+              )}
               {images.map((im, i) => (
                 <div key={i} className="group relative h-[124px] w-[100px] overflow-hidden rounded-lg ring-1 ring-line">
                   <img src={im.url} alt="" className="h-full w-full object-cover" />
@@ -232,29 +263,33 @@ export default function ProductEditor() {
               <Field label="Description" help="What it is, the fabric, the fit. Buyers read this before they ask." hint={`${desc.length}/1000`}>
                 <TextArea value={desc} maxLength={1000} rows={4} onChange={(e) => { setDesc(e.target.value); touch(); }} placeholder="Soft cotton, hand block print, comes with a dupatta." />
               </Field>
-              <Field label="Category">
-                <Select value={category} onChange={(e) => { setCategory(e.target.value); touch(); }}>
-                  <option value="">No category</option>
-                  {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              <Field label="Category" help={settingsQ.isError ? 'Categories did not load, so this stays as it is.' : undefined}>
+                <Select value={category} disabled={settingsQ.isError} onChange={(e) => { setCategory(e.target.value); touch(); }}>
+                  {settingsQ.isError
+                    ? <option value={category}>{category ? 'Keeping the current category' : 'Could not load categories'}</option>
+                    : <option value="">No category</option>}
+                  {!settingsQ.isError && cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </Select>
               </Field>
-              <Field label={cats.length ? 'New category' : 'No categories yet'} hint={cats.length ? 'Add one without leaving this page.' : 'Add your first one here, then it is picked above.'}>
-                <div className="flex gap-2">
-                  <Input value={catDraft} onChange={(e) => setCatDraft(e.target.value)} placeholder="Kurtis, Sarees…" maxLength={40}
-                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void addCategory(); } }} />
-                  <Button variant="secondary" onClick={() => void addCategory()} loading={catBusy}>Add</Button>
-                </div>
-              </Field>
+              {!settingsQ.isError && (
+                <Field label={cats.length ? 'New category' : 'No categories yet'} hint={cats.length ? 'Add one without leaving this page.' : 'Add your first one here, then it is picked above.'}>
+                  <div className="flex gap-2">
+                    <Input value={catDraft} onChange={(e) => setCatDraft(e.target.value)} placeholder="Kurtis, Sarees…" maxLength={40}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void addCategory(); } }} />
+                    <Button variant="secondary" onClick={() => void addCategory()} loading={catBusy}>Add</Button>
+                  </div>
+                </Field>
+              )}
             </div>
           </Card>
 
           <Card>
             <CardHead title="Price" subtitle="Set an offer price to show a strikethrough on your store" />
             <div className="mt-3 grid grid-cols-2 gap-3">
-              <Field label="Price (₹)" help="What the buyer pays">
+              <Field label="Price" help="What the buyer pays, in rupees">
                 <Input inputMode="decimal" value={offer || listPrice} onChange={(e) => { if (offer) setOffer(e.target.value); else setListPrice(e.target.value); touch(); }} placeholder="899" />
               </Field>
-              <Field label="Compare at (₹)" help="The original price, optional" hint={off ? `${off}% off` : undefined}>
+              <Field label="Compare at" help="The original price, optional" hint={off ? `${off}% off` : undefined}>
                 <Input inputMode="decimal" value={offer ? listPrice : ''} onChange={(e) => { const v = e.target.value; setListPrice(v); setOffer(v ? offer || String(pricePaise / 100) : ''); touch(); }} placeholder="1299" />
               </Field>
             </div>
@@ -266,8 +301,19 @@ export default function ProductEditor() {
             <CardHead title="Sizes and stock" action={<Switch checked={hasSizes} onCheckedChange={(v) => { setHasSizes(v); touch(); }} label="Track sizes" />} />
             {hasSizes ? (
               <div className="mt-3">
-                <div className="flex gap-2">
-                  <Input value={sizeDraft} onChange={(e) => setSizeDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addSize()} placeholder="S, M, L, XL, Free" className="max-w-[220px]" />
+                {/* The sizes a clothing shop actually sells, one tap each. Typing is still there for
+                    anything else (a 32, a "M/L", a free size). */}
+                <div className="flex flex-wrap gap-1.5">
+                  {['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free'].map((s) => (
+                    <button key={s} type="button" disabled={sizes.includes(s)}
+                      onClick={() => { setSizes((x) => [...x, s]); touch(); }}
+                      className="inline-flex h-8 min-w-[46px] items-center justify-center rounded-full bg-surface2 px-3 text-xs font-semibold text-ink transition-colors hover:bg-black/[.06] disabled:opacity-35">
+                      {s}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-2 flex gap-2">
+                  <Input value={sizeDraft} onChange={(e) => setSizeDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addSize()} placeholder="Another size" className="max-w-[220px]" />
                   <Button onClick={addSize}><Plus size={13} /> Add size</Button>
                 </div>
                 <div className="mt-3 space-y-1.5">
@@ -276,12 +322,12 @@ export default function ProductEditor() {
                       <span className="w-16 text-sm font-semibold">{s}</span>
                       <Input inputMode="numeric" value={sizeStock[s] ?? ''} onChange={(e) => { setSizeStock((m) => ({ ...m, [s]: e.target.value.replace(/\D/g, '') })); touch(); }} className="h-8 w-24" placeholder="0" />
                       <span className="text-2xs text-mut">in stock</span>
-                      <button onClick={() => { setSizes((x) => x.filter((y) => y !== s)); touch(); }} className="ml-auto text-mut hover:text-bad"><X size={14} /></button>
+                      <button onClick={() => removeSize(s)} title={`Remove ${s}`} aria-label={`Remove ${s}`} className="relative ml-auto inline-flex h-7 w-7 items-center justify-center rounded-btn text-mut transition-colors after:absolute after:-inset-2 hover:bg-badSoft hover:text-bad"><Trash2 size={13} /></button>
                     </div>
                   ))}
                   {!sizes.length && <p className="text-2xs text-mut">Add the sizes you sell. Stock is counted per size.</p>}
                 </div>
-                <p className="mt-2 text-2xs text-mut">Total {sizeTotal} pieces. A size at 0 shows sold out on the store.</p>
+                <p className="mt-2 text-2xs text-mut">Total {sizeTotal} pieces. A size at 0 shows sold out on the store. Removing a size takes its stock count with it.</p>
               </div>
             ) : (
               <div className="mt-3 max-w-[240px]">

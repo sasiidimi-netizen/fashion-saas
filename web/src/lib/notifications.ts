@@ -18,15 +18,17 @@ export const KIND_LABEL: Record<string, string> = {
   integration: 'Integrations',
 };
 
-export const KIND_ONE: Record<string, string> = {
-  new_order: 'New order',
-  payment_paid: 'Payment received',
-  payment_failed: 'Payment failed',
-  low_stock: 'Low stock',
-  shipment: 'Shipping',
-  return_update: 'Return',
-  subscription: 'Plan',
-  integration: 'Integration',
+// Under the switch, the plural label said its own singular back at the reader ("New orders" / "New order"),
+// which is a key with a space in it, not a sentence. Each kind now says what actually arrives.
+export const KIND_WHAT: Record<string, string> = {
+  new_order: 'Each time a buyer places an order.',
+  payment_paid: 'Money that reaches you.',
+  payment_failed: 'A payment that did not go through.',
+  low_stock: 'When a product or a size is running out.',
+  shipment: 'When an order is marked shipped or delivered.',
+  return_update: 'When a buyer sends something back.',
+  subscription: 'Your plan changing, and its receipts.',
+  integration: 'A connected app starting or stopping.',
 };
 
 export interface Note {
@@ -51,7 +53,9 @@ export function noteLink(n: Note): string | null {
 
 // The stored body is written by the server as "Rs 2,998". Same number, printed the way the rest of
 // the dashboard prints money.
-export const prettyBody = (s: string) => (s || '').replace(/\bRs\s?/g, '₹');
+// The worker writes money the way the app prints it ("Rs 2,998"). Rewriting it here made the
+// browser the only place that showed a rupee sign, which is exactly the drift item 19 is about.
+export const prettyBody = (s: string) => s || '';
 
 // The server keeps one row per delivery, so a retried write repeats the same event. Same kind, same
 // entity, same words at the same instant is one notification, and it is shown once.

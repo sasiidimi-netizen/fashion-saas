@@ -13,7 +13,7 @@ export function nextStep(s: Status, method: string): Next | null {
   const pickup = method !== 'delivery';
   switch (s) {
     case 'new': return { to: 'preparing', label: 'Confirm order', help: 'The buyer is told you have the order.' };
-    case 'preparing': return { to: 'ready', label: pickup ? 'Mark ready for pickup' : 'Mark packed', help: pickup ? 'Tell the buyer it is ready at the shop.' : 'Pack it, then mark it shipped.' };
+    case 'preparing': return { to: 'ready', label: pickup ? 'Mark ready for pickup' : 'Mark packed', help: pickup ? 'Tell the buyer it is ready at the shop.' : 'Pack it. The order still shows Confirmed until you mark it shipped.' };
     case 'ready': return pickup ? { to: 'delivered', label: 'Mark picked up', help: 'The buyer collected the order.' } : { to: 'on_the_way', label: 'Mark shipped', help: 'Add the courier and tracking if you have them. Send tracking on WhatsApp after this.' };
     case 'on_the_way': return { to: 'delivered', label: 'Mark delivered', help: 'The return window starts from today.' };
     default: return null;
