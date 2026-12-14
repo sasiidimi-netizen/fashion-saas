@@ -609,3 +609,11 @@ He decided: one flat bag, #95BF47, white S, no second green.
 What a flat fill costs, said plainly: the handle and the body are now the same green, so the bag reads as one
 solid shape rather than a bag with a lit side. On the dark rail it still reads as a bag because the white S sits
 in it. That is the trade he chose.
+
+## The range strip on Analytics said three things that were not the range
+The card is titled "Last 30 days", but one cell was labelled "Orders with items" and printed a count of
+days, and the last cell was "Units sold" pulled from the all-time top-products list. Both now describe the
+range picked above them: Best day, Average day, Days with a sale.
+
+Average day first came out as "Rs 679.60". The house rule is whole rupees, so it rounds to the rupee
+before formatting: Rs 680. Checked on the rendered page, not in the source.

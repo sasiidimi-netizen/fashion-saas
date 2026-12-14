@@ -46,7 +46,6 @@ export default function Analytics() {
   const aov = s && s.orders ? Math.round(s.total_paise / s.orders / 100) * 100 : 0;
   const prevAov = prev && prev.orders ? Math.round(prev.total_paise / prev.orders / 100) * 100 : 0;
   const pct = (a: number, b: number) => (b > 0 ? Math.round(((a - b) / b) * 100) : null);
-  const units = (dashQ.data?.top_products ?? []).reduce((a, p) => a + p.qty, 0);
   const repeat = useMemo(() => {
     const c = custQ.data?.customers ?? [];
     if (!c.length) return null;
@@ -82,8 +81,10 @@ export default function Analytics() {
           <div className="mt-3 grid grid-cols-3 gap-3 border-t border-line pt-3 text-center">
             {[
               { l: 'Best day', v: s ? inr(Math.max(0, ...(s.trend ?? []).map((t) => t.total_paise))) : '—' },
-              { l: 'Orders with items', v: s ? plural((s.trend ?? []).filter((t) => t.n > 0).length, 'day') : '—' },
-              { l: 'Units sold', v: units || '—' },
+              // Every number in this strip describes the range picked above it. Average day is the
+              // range's sales spread over its days; the last cell counts the days that had a sale.
+              { l: 'Average day', v: s && (s.trend ?? []).length ? inr(Math.round(s.total_paise / (s.trend ?? []).length / 100) * 100) : '—' },
+              { l: 'Days with a sale', v: s ? plural((s.trend ?? []).filter((t) => t.n > 0).length, 'day') : '—' },
             ].map((x) => (
               <div key={x.l}>
                 <p className="tnum text-sm font-semibold">{x.v}</p>
