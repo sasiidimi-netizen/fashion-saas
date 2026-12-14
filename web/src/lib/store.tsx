@@ -19,8 +19,10 @@ interface StoreValue {
   ready: boolean;
   error: unknown;
   retryStores: () => void;
+  liteError: unknown;
+  retryLite: () => void;
 }
-const Ctx = createContext<StoreValue>({ store: null, lite: {}, plan: null, settings: {}, frontUrl: '', stores: [], selectStore: () => {}, ready: false, error: null, retryStores: () => {} });
+const Ctx = createContext<StoreValue>({ store: null, lite: {}, plan: null, settings: {}, frontUrl: '', stores: [], selectStore: () => {}, ready: false, error: null, retryStores: () => {}, liteError: null, retryLite: () => {} });
 export const useStore = () => useContext(Ctx);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -57,6 +59,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       frontUrl: liteQ.data?.front_url ?? '', stores, selectStore,
       ready: storesQ.isFetched, error: storesQ.error,
       retryStores: () => { void storesQ.refetch(); },
+      // A plan read that failed is not a plan that is loading: pages that show plan figures need to be
+      // able to say so and offer the retry, instead of a row of dashes that never fills in.
+      liteError: liteQ.error,
+      retryLite: () => { void liteQ.refetch(); },
     }}>
       {children}
     </Ctx.Provider>
