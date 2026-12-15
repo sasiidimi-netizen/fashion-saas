@@ -643,3 +643,29 @@ reading "loading" forever. Dashes that never fill in read as a plan with no pric
 not happen. The card now says "The plan could not be read just now. Nothing has changed on your shop."
 with a Try again, and the receipts row stops pretending to load. Checked both ways: with the read failing
 and with it healthy, on the rendered page.
+## Two rows both called Confirmed
+Orders by status listed Confirmed twice, 4 and 1, because the two database states preparing and ready
+share one word on screen while the Orders tabs already show a single Confirmed 5. The panel now groups by
+the word the seller reads, in status order. Verified on the live site after deploy: Pending 2, Confirmed 5,
+Shipped 1, Delivered 1, Cancelled 1, matching the tabs.
+
+## A failed write must never read as a saved one
+The read audit broke every screen's reads. This is the same treatment for the writes: each action was made
+to fail with a 500 on the exact request its button sends, then the rendered screen was read to see what it
+claimed and what state it was left in. Thirteen paths, all pass, all on the deployed bundle:
+Confirm order from the list and from the order page, Mark packed, Mark delivered, Mark returned,
+Cancel order with a reason, Save changes on a product, Delete a product, Add product, Save all on the
+storefront, add a category, Change password, Mark all notifications read. In every case the screen said
+"Something went wrong. Try again." and left the real state alone: order badges did not move, the product
+stayed unsaved with its edit intact and the head still reading Unsaved changes, the delete and cancel
+dialogs stayed open so the seller can retry, and the typed password stayed in its fields.
+The demo session's own refusal reads "This is the demo shop, so changes are off. Sign in with your own shop
+to make them."
+
+Not covered, and why: the Mark shipped dialog (courier and tracking) needs an order in ready-and-delivery,
+which the read-only demo shop has none of, and photo uploads (product photos, logo, hero, slides) need a
+writable shop to reach at all. Both are open.
+
+A harness note that nearly became a false bug report: the first pass showed no toast on four of these and
+looked like four failures. The toast lives 3.6 seconds and the script was reading it at 4.7. Read the toast
+window, not the clock.
