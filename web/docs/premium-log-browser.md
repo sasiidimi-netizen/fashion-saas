@@ -669,3 +669,18 @@ writable shop to reach at all. Both are open.
 A harness note that nearly became a false bug report: the first pass showed no toast on four of these and
 looked like four failures. The toast lives 3.6 seconds and the script was reading it at 4.7. Read the toast
 window, not the clock.
+
+## The courier and tracking were saved, then never shown
+The ship dialog asks for a courier and a tracking number, the order carries both, and no screen showed them
+again: the seller's only copy was the message he sent himself. Found on a real order in a test shop, where
+the API returned courier "Delhivery" and tracking "DLV-QA-000123" on an order whose page showed neither.
+The order page now has a Shipping card with both values and a Copy button on the tracking number. Checked at
+1440 and 390 on a rendered order.
+
+## What a writable shop proved that the demo could not
+The demo shop refuses every write, so the failed-write audit could only test the client's failure handling.
+A fresh test shop with its own login closed the gaps: product create with an uploaded photo, storefront logo,
+cover photo and slideshow upload, a real cash-on-delivery order through the storefront, then confirm, pack
+and ship with courier and tracking. Every one of those was reloaded before it counted, and every one survived.
+Two writes were also broken on purpose in the live page by failing the request the button sends: the
+storefront save and Mark delivered both said "Something went wrong. Try again." and changed nothing.
