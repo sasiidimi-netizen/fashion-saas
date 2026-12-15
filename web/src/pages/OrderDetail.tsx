@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check, MapPin, MessageCircle, Phone, RotateCcw, StickyNote, X } from 'lucide-react';
+import { ArrowLeft, Check, MapPin, MessageCircle, Phone, RotateCcw, StickyNote, Truck, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { useStore } from '../lib/store';
 import type { Order } from '../lib/types';
@@ -188,6 +188,30 @@ export default function OrderDetail() {
               {o.customer_phone && <a href={`tel:${o.customer_phone}`} className="flex-1"><Button size="sm" className="w-full"><Phone size={13} /> Call</Button></a>}
             </div>
           </Card>
+
+          {o.method === 'delivery' && (o.courier || o.tracking) && (
+            // The courier and tracking are typed in the ship dialog and saved on the order, but nothing
+            // ever showed them again, so the only copy was the seller's own WhatsApp message. Show what
+            // was saved, and make the tracking easy to copy.
+            <Card>
+              <CardHead title="Shipping" action={<Truck size={15} className="text-mut" />} />
+              <div className="mt-2 space-y-2 text-sm">
+                {o.courier && <div className="flex justify-between gap-4"><span className="text-ink2">Courier</span><span className="font-medium">{o.courier}</span></div>}
+                {o.tracking && (
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-ink2">Tracking</span>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="tnum truncate font-medium">{o.tracking}</span>
+                      <Button size="sm" variant="tertiary" onClick={async () => {
+                        try { await navigator.clipboard.writeText(o.tracking as string); toast.push('Tracking number copied'); }
+                        catch { toast.push('Could not copy. Select the number and copy it.', 'bad'); }
+                      }}>Copy</Button>
+                    </span>
+                  </div>
+                )}
+              </div>
+            </Card>
+          )}
 
           <Card>
             <CardHead title="Timeline" />
