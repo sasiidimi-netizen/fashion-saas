@@ -5,7 +5,7 @@ import { ArrowRight, Boxes, CircleDollarSign, ShoppingBag, Users } from 'lucide-
 import { api } from '../lib/api';
 import { useStore } from '../lib/store';
 import { inr, plural } from '../lib/format';
-import { label } from '../lib/status';
+import { STATUSES, label } from '../lib/status';
 import { AreaChart, BarList } from '../components/chart';
 import { Badge, Button, Card, CardHead, Empty, ErrorState, PageHead, Segmented, Skeleton, Stat } from '../components/ui';
 
@@ -53,7 +53,19 @@ export default function Analytics() {
     return { pct: Math.round((back / c.length) * 100), back, total: c.length };
   }, [custQ.data]);
   const counts = countsQ.data?.counts ?? {};
-  const statusRows = Object.entries(counts).filter(([, n]) => n > 0).map(([k, n]) => ({ label: label(k as any), value: n }));
+  // Two database states share one word: preparing and ready are both "Confirmed" to a seller. Listing them
+  // raw drew Confirmed twice with different counts, while the Orders tabs show one Confirmed. Group by the
+  // word the seller reads, in the same order the status list uses.
+  const statusRows = useMemo(() => {
+    const by = new Map<string, number>();
+    for (const k of STATUSES) {
+      const n = Number(counts[k] ?? 0);
+      if (!n) continue;
+      const l = label(k);
+      by.set(l, (by.get(l) ?? 0) + n);
+    }
+    return [...by.entries()].map(([l, v]) => ({ label: l, value: v }));
+  }, [countsQ.data]);
 
   return (
     <div className="fade-up">
